@@ -6,6 +6,9 @@
   <title>GPS Caminhoneiro Seguro</title>
 
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0" rel="stylesheet" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth-compat.js"></script>
@@ -361,6 +364,201 @@
     .gps-position svg { display:block; overflow:visible; filter:drop-shadow(0 2px 3px #0005); }
     .gps-position-arrow, .gps-position-dot { fill:#1967d2; stroke:#fff; stroke-width:2.5; }
     .gps-position-arrow[hidden], .gps-position-dot[hidden] { display:none; }
+
+    .material-symbol {
+      font-family: 'Material Symbols Rounded';
+      font-weight: normal;
+      font-style: normal;
+      font-size: 22px;
+      line-height: 1;
+      display: inline-block;
+      white-space: nowrap;
+      direction: ltr;
+      -webkit-font-feature-settings: 'liga';
+      -webkit-font-smoothing: antialiased;
+      font-feature-settings: 'liga';
+    }
+
+    .home-shortcuts,
+    .vehicle-peek,
+    .bottom-nav { display: none; }
+
+    @media (max-width: 600px) {
+      body { background: #dfe8e3; }
+      #map { inset: 0; }
+      .topbar {
+        top: env(safe-area-inset-top);
+        height: 58px;
+        padding: 0 14px;
+        background: transparent;
+        border: 0;
+        pointer-events: none;
+      }
+      .topbar h1 {
+        overflow: hidden;
+        max-width: calc(100vw - 88px);
+        padding: 8px 12px;
+        border-radius: 18px;
+        background: rgba(255,255,255,.95);
+        color: #18382e;
+        font-size: 14px;
+        box-shadow: 0 2px 10px rgba(20,40,32,.16);
+        pointer-events: auto;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .topbar button {
+        width: 42px;
+        height: 42px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: #fff;
+        color: #174a38;
+        font-size: 0;
+        box-shadow: 0 2px 10px rgba(20,40,32,.16);
+        pointer-events: auto;
+      }
+      .topbar button::before {
+        content: 'menu';
+        font: 22px 'Material Symbols Rounded';
+      }
+      .menu { top: calc(62px + env(safe-area-inset-top)); }
+      .route-box {
+        top: calc(64px + env(safe-area-inset-top));
+        right: 12px;
+        left: 12px;
+        width: auto;
+        max-width: none;
+        max-height: calc(100dvh - 250px - env(safe-area-inset-bottom));
+        padding: 10px;
+        overflow-y: auto;
+        border: 1px solid rgba(255,255,255,.82);
+        border-radius: 22px;
+        background: rgba(255,255,255,.97);
+        box-shadow: 0 5px 20px rgba(18,44,35,.2);
+      }
+      .route-box input {
+        margin: 4px 0 7px;
+        min-height: 46px;
+        padding: 0 16px;
+        border: 1px solid #e0e7e2;
+        border-radius: 16px;
+        background: #f5f8f6;
+        color: #1b3028;
+        font-size: 15px;
+      }
+      .route-box input::placeholder { color: #6b7c73; opacity: 1; }
+      .route-box > .btn.secondary.full { margin: 2px 0 5px !important; min-height: 38px; }
+      .route-actions { flex-direction: row; gap: 7px; }
+      .route-actions button { min-height: 42px; padding: 9px 10px; font-size: 13px; }
+      .route-actions button:first-child { flex: 1; }
+      .route-actions button:last-child { flex: 1.2; }
+      .home-shortcuts {
+        position: fixed;
+        top: calc(300px + env(safe-area-inset-top));
+        left: 12px;
+        right: 12px;
+        z-index: 1400;
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding: 2px 1px 6px;
+        scrollbar-width: none;
+      }
+      .home-shortcuts::-webkit-scrollbar { display: none; }
+      .home-shortcut {
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-items: center;
+        gap: 7px;
+        min-height: 42px;
+        padding: 0 14px;
+        border: 1px solid rgba(255,255,255,.8);
+        border-radius: 24px;
+        background: rgba(255,255,255,.97);
+        color: #20372e;
+        box-shadow: 0 2px 9px rgba(18,44,35,.16);
+        font-size: 13px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .home-shortcut .material-symbol { color: #176b4b; font-size: 20px; }
+      .vehicle-peek {
+        position: fixed;
+        right: 12px;
+        bottom: calc(78px + env(safe-area-inset-bottom));
+        left: 12px;
+        z-index: 1300;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 70px;
+        padding: 12px 14px;
+        border: 1px solid rgba(255,255,255,.86);
+        border-radius: 20px;
+        background: rgba(255,255,255,.97);
+        box-shadow: 0 3px 16px rgba(18,44,35,.18);
+        color: #20372e;
+      }
+      .vehicle-peek-icon {
+        display: grid;
+        flex: 0 0 42px;
+        width: 42px;
+        height: 42px;
+        place-items: center;
+        border-radius: 14px;
+        background: #e5f4ed;
+        color: #176b4b;
+      }
+      .vehicle-peek-copy { min-width: 0; flex: 1; }
+      .vehicle-peek-copy strong { display: block; font-size: 14px; }
+      .vehicle-peek-copy span { display: block; margin-top: 3px; color: #65766d; font-size: 12px; }
+      .vehicle-peek > .material-symbol { color: #73847a; }
+      .bottom-nav {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 2000;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        padding: 7px 8px calc(7px + env(safe-area-inset-bottom));
+        border-top: 1px solid #e5eae7;
+        background: rgba(255,255,255,.98);
+        box-shadow: 0 -4px 16px rgba(20,40,32,.08);
+      }
+      .bottom-nav button {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        min-height: 54px;
+        border: 0;
+        border-radius: 16px;
+        background: transparent;
+        color: #64736b;
+        font: inherit;
+        font-size: 10px;
+        font-weight: 700;
+      }
+      .bottom-nav button .material-symbol { font-size: 23px; }
+      .bottom-nav button.active {
+        background: #e8f4ee;
+        color: #126044;
+      }
+      .leaflet-top { top: calc(350px + env(safe-area-inset-top)); }
+      .leaflet-right { right: 8px; }
+      #recenterButton { bottom: calc(162px + env(safe-area-inset-bottom)); }
+      .navigation-hud { top: calc(10px + env(safe-area-inset-top)); }
+      body.navigation-mode .topbar,
+      body.navigation-mode .route-box,
+      body.navigation-mode .home-shortcuts,
+      body.navigation-mode .vehicle-peek,
+      body.navigation-mode .bottom-nav { display: none; }
+      body.navigation-mode .leaflet-top { top: var(--navigation-hud-bottom, 180px); }
+    }
   </style>
 </head>
 
@@ -406,6 +604,31 @@
       ▶ Iniciar viagem
     </button>
   </section>
+
+  <div class="home-shortcuts" aria-label="Atalhos do caminhoneiro">
+    <button class="home-shortcut" type="button" onclick="abrirPainel('truckPanel')">
+      <span class="material-symbol" aria-hidden="true">local_shipping</span><span>Meu caminhão</span>
+    </button>
+    <button class="home-shortcut" type="button" onclick="abrirPainel('roadAlertPanel')">
+      <span class="material-symbol" aria-hidden="true">warning</span><span>Alertas da rota</span>
+    </button>
+    <button class="home-shortcut" type="button" onclick="abrirPainel('sourcesPanel')">
+      <span class="material-symbol" aria-hidden="true">height</span><span>Alturas e restrições</span>
+    </button>
+  </div>
+
+  <button class="vehicle-peek" type="button" onclick="abrirPainel('truckPanel')" aria-label="Abrir perfil do caminhão">
+    <span class="vehicle-peek-icon material-symbol" aria-hidden="true">local_shipping</span>
+    <span class="vehicle-peek-copy"><strong id="vehicleSummaryTitle">Configure seu caminhão</strong><span id="vehicleSummaryDetail">Altura, largura e comprimento para planejar com mais segurança</span></span>
+    <span class="material-symbol" aria-hidden="true">chevron_right</span>
+  </button>
+
+  <nav class="bottom-nav" aria-label="Navegação principal">
+    <button class="active" type="button" onclick="irParaMapa(this)"><span class="material-symbol" aria-hidden="true">map</span><span>Mapa</span></button>
+    <button type="button" onclick="abrirPainel('historyPanel', this)"><span class="material-symbol" aria-hidden="true">route</span><span>Viagens</span></button>
+    <button type="button" onclick="abrirPainel('roadAlertPanel', this)"><span class="material-symbol" aria-hidden="true">warning</span><span>Alertas</span></button>
+    <button type="button" onclick="abrirPainel('truckPanel', this)"><span class="material-symbol" aria-hidden="true">local_shipping</span><span>Caminhão</span></button>
+  </nav>
 
   <div id="map"></div>
   <div id="notice" class="notice"></div>
@@ -1114,7 +1337,9 @@
       stopsLayer = L.layerGroup().addTo(map);
     }
 
-    function abrirPainel(id) {
+    function abrirPainel(id, navButton = null) {
+      document.querySelectorAll('.bottom-nav button').forEach(botao => botao.classList.remove('active'));
+      if (navButton) navButton.classList.add('active');
       document.getElementById('menu').classList.remove('open');
       document.getElementById('panelBackdrop').classList.add('open');
 
@@ -1138,6 +1363,13 @@
       });
     }
 
+    function irParaMapa(botao) {
+      fecharPaineis();
+      document.querySelectorAll('.bottom-nav button').forEach(item => item.classList.remove('active'));
+      if (botao) botao.classList.add('active');
+      map?.invalidateSize();
+    }
+
     function obterPerfilCaminhao() {
       try {
         return JSON.parse(localStorage.getItem('truckProfile')) || {};
@@ -1153,6 +1385,16 @@
       document.getElementById('truckWidth').value = perfil.width_m || '';
       document.getElementById('truckLength').value = perfil.length_m || '';
       document.getElementById('truckMargin').value = perfil.margin_m ?? 0.15;
+      const titulo = document.getElementById('vehicleSummaryTitle');
+      const detalhe = document.getElementById('vehicleSummaryDetail');
+      if (titulo && detalhe) {
+        const altura = Number(perfil.height_m);
+        const comprimento = Number(perfil.length_m);
+        titulo.textContent = perfil.name || (altura ? 'Perfil do caminhão salvo' : 'Configure seu caminhão');
+        detalhe.textContent = altura
+          ? `Altura ${altura.toFixed(2)} m${comprimento ? ` · Comprimento ${comprimento.toFixed(0)} m` : ''}`
+          : 'Informe altura, largura e comprimento para alertas personalizados';
+      }
     }
 
     async function salvarCaminhao() {
@@ -1170,6 +1412,7 @@
       }
 
       localStorage.setItem('truckProfile', JSON.stringify(perfil));
+      carregarPerfilCaminhao();
 
       if (currentUser) {
         try {
@@ -1829,3 +2072,4 @@
   </script>
 </body>
 </html>
+
