@@ -1201,6 +1201,7 @@
     let db;
     let map;
     let routeLayer = null;
+    let alternativePreviewLayer = null;
     let clearanceLayer = null;
     let policeLayer = null;
     let dirtRoadLayer = null;
@@ -3330,18 +3331,47 @@
 
       if (routeLayer) {
         map.removeLayer(routeLayer);
+        routeLayer = null;
+      }
+      if (alternativePreviewLayer) {
+        map.removeLayer(alternativePreviewLayer);
+        alternativePreviewLayer = null;
+      }
+
+      const mostrarTodas = !document.body.classList.contains('navigation-mode');
+      const limitesRotas = L.latLngBounds();
+      alternativePreviewLayer = L.layerGroup();
+
+      if (mostrarTodas) {
+        const coresAlternativas = ['#e88422', '#8a63c7', '#008b83'];
+        routeAlternatives.forEach((rota, rotaIndice) => {
+          if (rotaIndice === indice) return;
+          const alternativa = L.geoJSON(rota.geometry, {
+            interactive: false,
+            style: {
+              color: coresAlternativas[rotaIndice % coresAlternativas.length],
+              weight: 5,
+              opacity: 0.88,
+              dashArray: '9 8'
+            }
+          });
+          alternativePreviewLayer.addLayer(alternativa);
+          limitesRotas.extend(alternativa.getBounds());
+        });
+        alternativePreviewLayer.addTo(map);
       }
 
       routeLayer = L.geoJSON(currentRoute.geometry, {
         style: {
           color: '#1a73e8',
-          weight: 6,
-          opacity: 0.9
+          weight: 7,
+          opacity: 1
         }
       }).addTo(map);
+      limitesRotas.extend(routeLayer.getBounds());
 
       const celular = window.matchMedia('(max-width: 600px)').matches;
-      map.fitBounds(routeLayer.getBounds(), {
+      map.fitBounds(limitesRotas, {
         paddingTopLeft: [35, 35],
         paddingBottomRight: [35, Math.min(260, window.innerHeight * (celular ? 0.34 : 0.28))]
       });
@@ -3418,6 +3448,10 @@
       }
 
       document.body.classList.add('navigation-mode');
+      if (alternativePreviewLayer) {
+        map.removeLayer(alternativePreviewLayer);
+        alternativePreviewLayer = null;
+      }
       history.pushState({gpsNavigation:true}, '', location.href);
       document.getElementById('navigationHud').style.display = 'flex';
 
@@ -3515,6 +3549,7 @@
       if (!peloHistorico && history.state?.gpsNavigation) history.back();
 
       map.invalidateSize();
+      if (routeAlternatives.length) selecionarRota(selectedRouteIndex, true);
 
       if (vozAtiva) {
         falar('Viagem encerrada.', true);
