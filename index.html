@@ -811,6 +811,21 @@
       .route-preview-option { flex:0 0 148px; min-height:56px; }
     }
 
+  
+    .location-fab {
+      position:fixed; z-index:1250; right:14px; bottom:24px;
+      display:grid; width:48px; height:48px; place-items:center;
+      border:0; border-radius:50%; background:#fff; color:#1967d2;
+      box-shadow:0 2px 10px rgba(0,0,0,.24); cursor:pointer;
+    }
+    .location-fab .material-symbol { font-size:24px; }
+    .location-fab:disabled { opacity:.65; cursor:wait; }
+    body.navigation-mode #myLocationButton { display:none; }
+    html[data-theme="dark"] .location-fab { background:#26372e; color:#8ab4f8; }
+    @media (max-width:600px) {
+      .location-fab { right:14px; bottom:calc(88px + env(safe-area-inset-bottom)); }
+    }
+
   </style>
 </head>
 
@@ -917,6 +932,9 @@
   </button>
   <button id="reportAlertButton" class="alert-fab" type="button" onclick="abrirAlertasRapidos()" aria-label="Relatar alerta na rodovia" title="Relatar alerta na rodovia">
     <span class="material-symbol" aria-hidden="true">warning</span>
+  </button>
+  <button id="myLocationButton" class="location-fab" type="button" onclick="localizarMinhaPosicao()" aria-label="Carregar minha localização" title="Carregar minha localização">
+    <span class="material-symbol" aria-hidden="true">my_location</span>
   </button>
 
   <div id="map"></div>
@@ -1293,6 +1311,36 @@
         paddingTopLeft: [28, hud.getBoundingClientRect().bottom + 18],
         paddingBottomRight: [28, 75]
       });
+    }
+
+    function localizarMinhaPosicao() {
+      if (!navigator.geolocation) {
+        aviso('Ative o GPS do aparelho e permita a localização para continuar.', 'error');
+        return;
+      }
+
+      const botao = document.getElementById('myLocationButton');
+      botao.disabled = true;
+      botao.setAttribute('aria-busy', 'true');
+      aviso('Buscando sua localização…');
+
+      navigator.geolocation.getCurrentPosition(
+        posicao => {
+          botao.disabled = false;
+          botao.removeAttribute('aria-busy');
+          const ponto = mostrarPosicaoGps(posicao);
+          map.setView(ponto, Math.max(map.getZoom(), 16), {animate:true});
+          aviso('Sua localização foi marcada no mapa.', 'ok');
+        },
+        erro => {
+          botao.disabled = false;
+          botao.removeAttribute('aria-busy');
+          aviso(erro.code === 1
+            ? 'Permita o acesso à localização nas configurações do GPS.'
+            : 'O GPS não encontrou sua posição. Confira se a localização está ligada e tente de novo.', 'error');
+        },
+        opcoesGps
+      );
     }
 
     function recentralizarMapa() {
