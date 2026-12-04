@@ -925,11 +925,15 @@
         <hr />
         <h3>Administradores</h3>
         <div id="adminUsersArea" hidden>
-          <p class="small">Informe o UID Firebase da pessoa. Não use e-mail ou senha.</p>
-          <div class="field-grid"><input id="newAdminUid" maxlength="128" placeholder="UID do usuário" aria-label="UID do novo administrador" /><button class="btn" type="button" onclick="adicionarAdministrador()">Adicionar</button></div>
+          <p id="adminUsersPolicy" class="small">Informe o UID Firebase da pessoa. Não use e-mail ou senha.</p>
+          <div class="field-grid">
+            <input id="newAdminUid" maxlength="128" placeholder="UID do usuário" aria-label="UID do novo administrador" />
+            <select id="newAdminRole" aria-label="Função do novo usuário"><option value="admin">Administrador</option><option value="master">Master</option></select>
+          </div>
+          <button class="btn full" type="button" onclick="adicionarAdministrador()">Adicionar conta</button>
           <div id="adminUsersList"></div>
         </div>
-        <p id="adminUsersNote" class="small" hidden>Apenas o administrador principal pode gerenciar outros administradores.</p>
+        <p id="adminUsersNote" class="small" hidden>A gestão de contas está disponível para usuários com função master.</p>
         <h3>Registros recentes</h3>
         <div id="adminRecordsList"></div>
       </div>
@@ -988,6 +992,7 @@
     let mapOverlayTimer = null;
     let mapOverlayLastQuery = 0;
     let currentAdminRole = null;
+    let currentAdminIsPrimary = false;
     let adminPinTarget = null;
     let restrictionRows = [];
     let roadSegmentRows = [];
@@ -1675,6 +1680,7 @@
   async function carregarAcessoAdmin(user) {
     currentAdminUid = user?.uid || null;
     currentAdminRole = null;
+    currentAdminIsPrimary = false;
     const menuButton = document.getElementById('adminMenuButton');
     const status = document.getElementById('adminAccessStatus');
     const workspace = document.getElementById('adminWorkspace');
@@ -1687,22 +1693,32 @@
     try {
       const snapshot = await db.collection('admin_users').doc(user.uid).get();
       if (currentUser?.uid !== user.uid) return;
-      const role = snapshot.exists ? snapshot.data().role : null;
+      const adminData = snapshot.exists ? snapshot.data() : null;
+      const role = adminData?.role || null;
       if (!['master', 'admin'].includes(role)) {
         menuButton.hidden = true;
         if (status) status.textContent = 'Esta conta não tem acesso ao painel administrativo.';
         if (workspace) workspace.hidden = true;
         currentAdminRole = null;
+        currentAdminIsPrimary = false;
         return;
       }
       currentAdminRole = role;
+      currentAdminIsPrimary = role === 'master' && adminData?.is_primary === true;
       menuButton.hidden = false;
-      if (status) status.textContent = role === 'master' ? 'Acesso: administrador principal.' : 'Acesso: administrador.';
+      if (status) status.textContent = currentAdminIsPrimary ? 'Acesso: master principal.' : role === 'master' ? 'Acesso: master.' : 'Acesso: administrador.';
       if (workspace) workspace.hidden = false;
       const userArea = document.getElementById('adminUsersArea');
       const userNote = document.getElementById('adminUsersNote');
+      const userPolicy = document.getElementById('adminUsersPolicy');
+      const masterOption = document.querySelector('#newAdminRole option[value="master"]');
       userArea.hidden = role !== 'master';
       userNote.hidden = role === 'master';
+      if (masterOption) masterOption.hidden = !currentAdminIsPrimary;
+      document.getElementById('newAdminRole').value = 'admin';
+      if (userPolicy) userPolicy.textContent = currentAdminIsPrimary
+        ? 'Você pode cadastrar administradores e masters. Somente esta conta principal pode remover contas master.'
+        : 'Você pode cadastrar e remover administradores comuns. Contas master não podem remover umas às outras.';
       await Promise.all([carregarRegistrosAdmin(), role === 'master' ? carregarListaAdministradores() : Promise.resolve()]);
     } catch (error) {
       menuButton.hidden = true;
@@ -1797,12 +1813,15 @@
         const text = document.createElement('span');
         text.textContent = `${doc.id} · ${row.role || 'sem função'}`;
         item.append(text);
-        if (doc.id !== currentAdminUid && row.role !== 'master') {
+        const podeRemover = doc.id !== currentAdminUid && (
+          row.role === 'admin' || (currentAdminIsPrimary && row.role === 'master' && row.is_primary !== true)
+        );
+        if (podeRemover) {
           const remove = document.createElement('button');
           remove.className = 'btn danger';
           remove.type = 'button';
           remove.textContent = 'Remover';
-          remove.addEventListener('click', () => removerAdministrador(doc.id));
+          remove.addEventListener('click', () => removerAdministrador(doc.id, row.role));
           item.append(remove);
         }
         host.append(item);
@@ -1818,11 +1837,15 @@
     if (currentAdminRole !== 'master') return;
     const uidInput = document.getElementById('newAdminUid');
     const uid = uidInput.value.trim();
+    const role = document.getElementById('newAdminRole').value;
     if (!uid || uid.length > 128 || /\s/.test(uid)) { aviso('Informe um UID Firebase válido.', 'warn'); return; }
+    if (role === 'master' && !currentAdminIsPrimary) { aviso('Somente a conta master principal pode criar outras contas master.', 'error'); return; }
     try {
-      await db.collection('admin_users').doc(uid).set({role: 'admin', created_by: currentAdminUid, created_at: firebase.firestore.FieldValue.serverTimestamp()});
+      const target = db.collection('admin_users').doc(uid);
+      if ((await target.get()).exists) { aviso('Esse UID já tem uma função administrativa.', 'warn'); return; }
+      await target.set({role, is_primary: false, created_by: currentAdminUid, created_at: firebase.firestore.FieldValue.serverTimestamp()});
       uidInput.value = '';
-      aviso('Administrador adicionado.', 'ok');
+      aviso(role === 'master' ? 'Conta master adicionada.' : 'Administrador adicionado.', 'ok');
       await carregarListaAdministradores();
     } catch (error) {
       aviso('Não foi possível adicionar. Confirme se as regras administrativas já estão ativas.', 'error');
@@ -1830,9 +1853,11 @@
     }
   }
 
-  async function removerAdministrador(uid) {
+  async function removerAdministrador(uid, role) {
     if (currentAdminRole !== 'master' || uid === currentAdminUid) return;
-    if (!confirm('Remover este administrador? Ele perderá acesso ao painel.')) return;
+    if (role === 'master' && !currentAdminIsPrimary) { aviso('Somente a conta principal pode remover outra conta master.', 'error'); return; }
+    if (!['admin', 'master'].includes(role)) return;
+    if (!confirm(`Remover esta conta ${role === 'master' ? 'master' : 'administradora'}? Ela perderá o acesso correspondente.`)) return;
     try {
       await db.collection('admin_users').doc(uid).delete();
       await carregarListaAdministradores();

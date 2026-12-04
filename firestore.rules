@@ -11,10 +11,17 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/admin_users/$(request.auth.uid)).data.role in ['master', 'admin'];
     }
 
-    function adminPrincipal() {
+    function masterAtivo() {
       return request.auth != null
         && exists(/databases/$(database)/documents/admin_users/$(request.auth.uid))
         && get(/databases/$(database)/documents/admin_users/$(request.auth.uid)).data.role == 'master';
+    }
+
+    function masterPrincipal() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admin_users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admin_users/$(request.auth.uid)).data.role == 'master'
+        && get(/databases/$(database)/documents/admin_users/$(request.auth.uid)).data.is_primary == true;
     }
 
     function registroVerificado() {
@@ -25,20 +32,22 @@ service cloud.firestore {
     }
 
     match /admin_users/{uid} {
-      allow get: if request.auth != null && (request.auth.uid == uid || adminPrincipal());
-      allow list: if adminPrincipal();
-      allow create: if adminPrincipal()
-        && request.resource.data.keys().hasOnly(['role', 'created_by', 'created_at'])
-        && request.resource.data.role == 'admin'
+      allow get: if request.auth != null && (request.auth.uid == uid || adminAtivo());
+      allow list: if adminAtivo();
+      allow create: if masterAtivo()
+        && request.resource.data.keys().hasOnly(['role', 'is_primary', 'created_by', 'created_at'])
+        && request.resource.data.role in ['admin', 'master']
+        && request.resource.data.is_primary == false
         && request.resource.data.created_by == request.auth.uid
-        && request.resource.data.created_at == request.time;
-      allow update: if adminPrincipal()
-        && resource.data.role == 'admin'
-        && request.resource.data.keys().hasOnly(['role', 'created_by', 'created_at'])
-        && request.resource.data.role == 'admin'
-        && request.resource.data.created_by == request.auth.uid
-        && request.resource.data.created_at == request.time;
-      allow delete: if adminPrincipal() && resource.data.role == 'admin';
+        && request.resource.data.created_at == request.time
+        && (request.resource.data.role == 'admin' || masterPrincipal());
+      allow update: if false;
+      allow delete: if (masterPrincipal()
+          && resource.data.is_primary != true
+          && resource.data.role in ['admin', 'master'])
+        || (masterAtivo()
+          && resource.data.role == 'admin'
+          && resource.data.is_primary != true);
     }
 
     match /road_clearances/{id} {
