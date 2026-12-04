@@ -34,13 +34,25 @@ service cloud.firestore {
     match /admin_users/{uid} {
       allow get: if request.auth != null && (request.auth.uid == uid || adminAtivo());
       allow list: if adminAtivo();
-      allow create: if masterAtivo()
-        && request.resource.data.keys().hasOnly(['role', 'is_primary', 'created_by', 'created_at'])
-        && request.resource.data.role in ['admin', 'master']
-        && request.resource.data.is_primary == false
-        && request.resource.data.created_by == request.auth.uid
-        && request.resource.data.created_at == request.time
-        && (request.resource.data.role == 'admin' || masterPrincipal());
+      allow create: if (
+          uid == 'r6RsZGKRB0gEbX3loOEyTaxgpZZ2'
+          && request.auth != null
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasAll(['role', 'is_primary', 'created_by', 'created_at'])
+          && request.resource.data.keys().hasOnly(['role', 'is_primary', 'created_by', 'created_at'])
+          && request.resource.data.role == 'master'
+          && request.resource.data.is_primary == true
+          && request.resource.data.created_by == request.auth.uid
+          && request.resource.data.created_at == request.time
+        ) || (
+          masterAtivo()
+          && request.resource.data.keys().hasOnly(['role', 'is_primary', 'created_by', 'created_at'])
+          && request.resource.data.role in ['admin', 'master']
+          && request.resource.data.is_primary == false
+          && request.resource.data.created_by == request.auth.uid
+          && request.resource.data.created_at == request.time
+          && (request.resource.data.role == 'admin' || masterPrincipal())
+        );
       allow update: if false;
       allow delete: if (masterPrincipal()
           && resource.data.is_primary != true
