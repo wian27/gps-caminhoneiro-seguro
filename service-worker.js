@@ -1,24 +1,52 @@
-const CACHE_NAME = 'gps-caminhoneiro-shell-v2';
+const CACHE_NAME = 'gps-caminhoneiro-shell-v3';
+const VENDOR_CACHE = 'gps-caminhoneiro-vendor-v1';
 const APP_SHELL = [
   './index.html',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];
+const OFFLINE_VENDOR_URLS = [
+  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
+  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+  'https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js',
+  'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth-compat.js',
+  'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore-compat.js'
+];
+const OFFLINE_VENDOR_HOSTS = new Set([
+  'unpkg.com',
+  'www.gstatic.com',
+  'fonts.googleapis.com',
+  'fonts.gstatic.com'
+]);
 
 self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(APP_SHELL))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const shell = await caches.open(CACHE_NAME);
+    await shell.addAll(APP_SHELL);
+
+    const vendor = await caches.open(VENDOR_CACHE);
+    await Promise.allSettled(OFFLINE_VENDOR_URLS.map(async url => {
+      try {
+        const response = await fetch(url, {mode: 'no-cors'});
+        if (response.ok || response.type === 'opaque') {
+          await vendor.put(url, response);
+        }
+      } catch {}
+    }));
+
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
       .then(keys => Promise.all(keys
-        .filter(key => key.startsWith('gps-caminhoneiro-shell-') && key !== CACHE_NAME)
+        .filter(key =>
+          (key.startsWith('gps-caminhoneiro-shell-') && key !== CACHE_NAME) ||
+          (key.startsWith('gps-caminhoneiro-vendor-') && key !== VENDOR_CACHE)
+        )
         .map(key => caches.delete(key))))
       .then(() => self.clients.claim())
   );
@@ -26,7 +54,27 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   const request = event.request;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  if (request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+  if (OFFLINE_VENDOR_HOSTS.has(url.hostname)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(VENDOR_CACHE);
+      const cached = await cache.match(request);
+      try {
+        const response = await fetch(request);
+        if (response.ok || response.type === 'opaque') {
+          await cache.put(request, response.clone());
+        }
+        return response;
+      } catch {
+        return cached || Response.error();
+      }
+    })());
+    return;
+  }
+
+  if (url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(
