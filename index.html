@@ -1418,16 +1418,12 @@
     for (const row of ativos) {
       if (currentUser?.uid !== userId || !navigator.onLine) break;
       try {
-        const ref = db.collection("gps_road_reports").doc(row.id);
-        const existente = await ref.get();
-        if (!existente.exists) {
-          await ref.set({
-            user_id: userId,
-            kind: row.kind,
-            location: new firebase.firestore.GeoPoint(row.lat, row.lng),
-            created_at: firebase.firestore.FieldValue.serverTimestamp()
-          });
-        }
+        await db.collection("gps_road_reports").add({
+          user_id: userId,
+          kind: row.kind,
+          location: new firebase.firestore.GeoPoint(row.lat, row.lng),
+          created_at: firebase.firestore.FieldValue.serverTimestamp()
+        });
         salvarAlertasPendentes(lerAlertasPendentes().filter(item => item.id !== row.id));
         publicados++;
       } catch (error) {
