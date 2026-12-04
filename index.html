@@ -433,6 +433,26 @@
     .suggestion-item:hover, .suggestion-item:focus { background: #f1f7f3; }
     .suggestion-item .material-symbol { flex: 0 0 auto; color: #176b4b; }
     .suggestion-label { min-width: 0; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+    .alert-fab {
+      position: fixed;
+      right: 14px;
+      bottom: calc(282px + env(safe-area-inset-bottom));
+      z-index: 1200;
+      display: grid;
+      width: 56px;
+      height: 56px;
+      place-items: center;
+      border: 0;
+      border-radius: 50%;
+      background: #d93025;
+      color: #fff;
+      box-shadow: 0 3px 12px rgba(0,0,0,.28);
+      cursor: pointer;
+    }
+    .alert-fab .material-symbol { font-size: 28px; }
+    body.navigation-mode .alert-fab { display: none; }
+    .community-report-icon { display:grid; place-items:center; border:2px solid #fff; border-radius:50%; color:#fff; box-shadow:0 2px 8px #0005; }
+    .community-report-icon .material-symbol { font-size:19px; }
     .map-fab {
       position: fixed;
       right: 14px;
@@ -724,6 +744,9 @@
   <button id="shareRouteButton" class="map-fab" type="button" onclick="compartilharRota()" aria-label="Compartilhar rota">
     <span class="material-symbol" aria-hidden="true">share</span>
   </button>
+  <button id="reportAlertButton" class="alert-fab" type="button" onclick="abrirAlertasRapidos()" aria-label="Relatar alerta na rodovia" title="Relatar alerta na rodovia">
+    <span class="material-symbol" aria-hidden="true">warning</span>
+  </button>
 
   <div id="map"></div>
   <div id="notice" class="notice"></div>
@@ -737,14 +760,25 @@
       <h3>Comunicados oficiais</h3>
       <div id="officialRoadList"></div>
       <h3>Relatar ocorrência</h3>
-      <p class="small">Relatos comunitários duram seis horas. Registre com o veículo parado.</p>
+      <p class="small">Qualquer usuário conectado pode relatar uma ocorrência. Os relatos ficam no mapa por seis horas. Registre somente com o veículo parado.</p>
     <form id="reportForm">
       <label for="reportType">Relatar ocorrência na rodovia</label>
       <select id="reportType">
-        <option value="policia">Ocorrência com polícia ou atendimento policial</option>
-        <option value="acidente">Acidente</option>
-        <option value="objeto">Objeto na pista</option>
-        <option value="interdicao">Pista interditada</option>
+        <option value="policia">Polícia ou fiscalização na rodovia</option>
+        <option value="acidente">Acidente ou veículo envolvido</option>
+        <option value="interdicao">Faixa bloqueada ou pista interditada</option>
+        <option value="buraco">Buraco ou pavimento danificado</option>
+        <option value="objeto">Objeto ou carga caída na pista</option>
+        <option value="obra">Obra ou manutenção na pista</option>
+        <option value="congestionamento">Congestionamento ou lentidão</option>
+        <option value="veiculo_parado">Veículo parado ou pane no acostamento</option>
+        <option value="alagamento">Alagamento ou água sobre a pista</option>
+        <option value="deslizamento">Deslizamento ou queda de barreira</option>
+        <option value="pista_escorregadia">Pista escorregadia ou óleo</option>
+        <option value="neblina">Neblina ou baixa visibilidade</option>
+        <option value="animal">Animal na pista</option>
+        <option value="vento_forte">Vento forte ou risco para veículos altos</option>
+        <option value="outro">Outro risco ou obstáculo no trânsito</option>
       </select>
       <div class="map-actions">
         <button class="btn" type="submit">Usar minha localização</button>
@@ -1254,7 +1288,25 @@
 
   let routeDetailsLayer;
   let communityLayer;
-  const reportLabels = {policia:"Atendimento policial", acidente:"Acidente", objeto:"Objeto na pista", interdicao:"Pista interditada"};
+  const reportLabels = {
+    policia:"Polícia ou fiscalização", acidente:"Acidente", interdicao:"Faixa bloqueada ou pista interditada",
+    buraco:"Buraco ou pavimento danificado", objeto:"Objeto ou carga caída na pista", obra:"Obra ou manutenção",
+    congestionamento:"Congestionamento ou lentidão", veiculo_parado:"Veículo parado ou pane", alagamento:"Alagamento",
+    deslizamento:"Deslizamento ou queda de barreira", pista_escorregadia:"Pista escorregadia ou óleo",
+    neblina:"Neblina ou baixa visibilidade", animal:"Animal na pista", vento_forte:"Vento forte", outro:"Outro risco na rodovia"
+  };
+  const reportMarkerStyles = {
+    policia:["local_police","#1967d2"], acidente:["car_crash","#d93025"], interdicao:["block","#b3261e"],
+    buraco:["warning","#a15c00"], objeto:["deployed_code","#b06000"], obra:["construction","#8a5a00"],
+    congestionamento:["traffic","#d97706"], veiculo_parado:["minor_crash","#a15c00"], alagamento:["flood","#1769aa"],
+    deslizamento:["landslide","#795548"], pista_escorregadia:["oil_barrel","#6b5b00"], neblina:["foggy","#5f6368"],
+    animal:["pets","#548235"], vento_forte:["air","#4b6c8b"], outro:["warning","#7e57c2"]
+  };
+
+  function abrirAlertasRapidos() {
+    abrirPainel("roadAlertPanel");
+    document.getElementById("reportType").focus();
+  }
   const reportStatus = document.getElementById("reportStatus");
   let reportPin = false;
   let reportPending = false;
@@ -1278,8 +1330,16 @@
     if (currentUser?.uid !== userId) return;
     communityLayer.clearLayers();
     for (const row of data) {
-      L.circleMarker([row.location.latitude, row.location.longitude], {color:"#9334e6", radius:7, fillOpacity:.8})
-        .bindPopup(textoSeguro(reportLabels[row.kind]) + " · relato comunitário").addTo(communityLayer);
+      const [icon, color] = reportMarkerStyles[row.kind] || reportMarkerStyles.outro;
+      const marker = L.divIcon({
+        className: "community-report-icon",
+        html: `<span class="material-symbol" aria-hidden="true">${icon}</span>`,
+        iconSize: [36, 36], iconAnchor: [18, 18]
+      });
+      L.marker([row.location.latitude, row.location.longitude], {icon: marker, title: reportLabels[row.kind] || "Alerta na rodovia"})
+        .bindPopup(textoSeguro(reportLabels[row.kind] || "Alerta na rodovia") + " · relato comunitário · confirme as condições no local")
+        .on("add", event => { const element = event.target.getElement(); if (element) element.style.backgroundColor = color; })
+        .addTo(communityLayer);
     }
   }
 
