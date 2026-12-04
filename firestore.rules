@@ -115,7 +115,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll(['user_id', 'kind', 'location', 'created_at'])
         && request.resource.data.keys().hasOnly(['user_id', 'kind', 'location', 'created_at'])
         && request.resource.data.user_id == request.auth.uid
-        && request.resource.data.kind in ['policia', 'acidente', 'objeto', 'interdicao']
+        && request.resource.data.kind in ['policia', 'acidente', 'interdicao', 'buraco', 'objeto', 'obra', 'congestionamento', 'veiculo_parado', 'alagamento', 'deslizamento', 'pista_escorregadia', 'neblina', 'animal', 'vento_forte', 'outro']
         && request.resource.data.location is latlng
         && request.resource.data.created_at == request.time;
     }
