@@ -121,6 +121,8 @@ service cloud.firestore {
     }
 
     match /gps_road_reports/{id} {
+      allow get: if request.auth != null
+        && resource.data.user_id == request.auth.uid;
       allow list: if request.auth != null
         && request.query.limit <= 250;
       allow create: if request.auth != null
