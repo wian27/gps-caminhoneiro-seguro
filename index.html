@@ -699,6 +699,59 @@
       body.navigation-mode .bottom-nav { display: none; }
       body.navigation-mode .leaflet-top { top: var(--navigation-hud-bottom, 180px); }
     }
+    html[data-theme="light"] { color-scheme: light; }
+    html[data-theme="dark"] { color-scheme: dark; }
+    html[data-theme="dark"] body { background:#101815; color:#e9f0ec; }
+    html[data-theme="dark"] .topbar { background:#17231d !important; color:#f1f5f2; border-color:#293a31 !important; }
+    html[data-theme="dark"] .topbar h1 { background:#202d26 !important; color:#f1f5f2 !important; }
+    html[data-theme="dark"] .route-box,
+    html[data-theme="dark"] .menu,
+    html[data-theme="dark"] .panel,
+    html[data-theme="dark"] .card,
+    html[data-theme="dark"] .vehicle-peek,
+    html[data-theme="dark"] .bottom-nav,
+    html[data-theme="dark"] .suggestion-list,
+    html[data-theme="dark"] .route-option,
+    html[data-theme="dark"] .home-shortcut,
+    html[data-theme="dark"] .map-fab {
+      background:#18231d !important; color:#e8f0eb !important; border-color:#35463c !important;
+    }
+    html[data-theme="dark"] .route-box input,
+    html[data-theme="dark"] .panel input,
+    html[data-theme="dark"] .panel select,
+    html[data-theme="dark"] .panel textarea {
+      background:#222f28 !important; color:#f0f5f2 !important; border-color:#46574c !important;
+    }
+    html[data-theme="dark"] input::placeholder,
+    html[data-theme="dark"] textarea::placeholder { color:#a8b6ad !important; }
+    html[data-theme="dark"] .menu button,
+    html[data-theme="dark"] .suggestion-item {
+      background:#18231d !important; color:#e8f0eb !important; border-color:#35463c !important;
+    }
+    html[data-theme="dark"] .menu button:hover,
+    html[data-theme="dark"] .suggestion-item:hover { background:#26372e !important; }
+    html[data-theme="dark"] .btn.secondary,
+    html[data-theme="dark"] .close-btn,
+    html[data-theme="dark"] .bottom-nav button {
+      background:#26372e !important; color:#e8f0eb !important;
+    }
+    html[data-theme="dark"] .route-option.selected,
+    html[data-theme="dark"] .bottom-nav button.active { background:#173e31 !important; border-color:#36a77b !important; color:#eafff4 !important; }
+    html[data-theme="dark"] .small,
+    html[data-theme="dark"] .vehicle-peek-copy span { color:#b9c6be !important; }
+    html[data-theme="dark"] .admin-note { background:#3b3320; color:#ffecb5; }
+    html[data-theme="dark"] .connection-badge { background:#3b3320; color:#ffecb5; }
+    html[data-theme="dark"] .leaflet-tile { filter:invert(1) hue-rotate(180deg) brightness(.86) saturate(.72); }
+    html[data-theme="dark"] .leaflet-control-layers,
+    html[data-theme="dark"] .leaflet-popup-content-wrapper,
+    html[data-theme="dark"] .leaflet-popup-tip,
+    html[data-theme="dark"] .leaflet-control-zoom a {
+      background:#18231d !important; color:#e8f0eb !important; border-color:#405047 !important;
+    }
+    html[data-theme="dark"] .leaflet-control-attribution {
+      background:rgba(24,35,29,.82) !important; color:#d0d9d3 !important;
+    }
+
   </style>
 </head>
 
@@ -710,6 +763,7 @@
   </header>
 
   <nav class="menu" id="menu">
+    <button id="themeMenuButton" type="button" onclick="alternarTema()">🌗 Tema: automático</button>
     <button onclick="abrirPainel('savedPanel')">⭐ Lugares salvos</button>
     <button onclick="abrirPainel('accountPanel')">👤 Entrar / Minha conta</button>
     <button onclick="abrirPainel('truckPanel')">🚛 Meu caminhão</button>
@@ -1200,6 +1254,103 @@
         box.classList.remove('show');
       }, 5000);
     }
+
+    function idiomaDoTelefone() {
+      const raw = navigator.languages?.[0] || navigator.language || 'pt-BR';
+      const normalized = String(raw).toLowerCase();
+      if (normalized.startsWith('pt')) return 'pt';
+      if (normalized.startsWith('es')) return 'es';
+      return 'en';
+    }
+
+    function mensagemErroUsuario(error, contexto = 'login') {
+      const idioma = idiomaDoTelefone();
+      const mensagens = {
+        pt: {
+          'auth/invalid-credential': 'E-mail ou senha incorretos. Confira os dados e tente novamente.',
+          'auth/wrong-password': 'Senha incorreta. Confira e tente novamente.',
+          'auth/user-not-found': 'Não encontramos uma conta com esse e-mail.',
+          'auth/user-disabled': 'Esta conta está desativada. Entre em contato com o suporte.',
+          'auth/invalid-email': 'Digite um endereço de e-mail válido.',
+          'auth/email-already-in-use': 'Este e-mail já está cadastrado. Tente entrar na sua conta.',
+          'auth/weak-password': 'A senha é muito fraca. Escolha uma senha mais segura.',
+          'auth/too-many-requests': 'Muitas tentativas. Aguarde alguns minutos e tente novamente.',
+          'auth/network-request-failed': 'Sem conexão. Verifique a internet e tente novamente.',
+          'auth/operation-not-allowed': 'Este método de acesso ainda não está ativado.',
+          'auth/unauthorized-domain': 'Este endereço do aplicativo ainda não está autorizado no Firebase.',
+          'auth/popup-blocked': 'O navegador bloqueou a janela de acesso. Permita pop-ups e tente novamente.',
+          'auth/popup-closed-by-user': 'A janela de acesso foi fechada antes da conclusão.',
+          'auth/account-exists-with-different-credential': 'Já existe uma conta com este e-mail. Entre pelo método usado no cadastro.',
+          'route-error': 'Não foi possível calcular a rota. Confira a conexão e tente novamente.',
+          'storage-error': 'Não foi possível salvar a rota offline. Libere espaço no navegador e tente novamente.'
+        },
+        en: {
+          'auth/invalid-credential': 'The email or password is incorrect. Check your details and try again.',
+          'auth/wrong-password': 'The password is incorrect. Check it and try again.',
+          'auth/user-not-found': 'We could not find an account with this email.',
+          'auth/user-disabled': 'This account is disabled. Contact support.',
+          'auth/invalid-email': 'Enter a valid email address.',
+          'auth/email-already-in-use': 'This email is already registered. Try signing in.',
+          'auth/weak-password': 'This password is too weak. Choose a stronger password.',
+          'auth/too-many-requests': 'Too many attempts. Wait a few minutes and try again.',
+          'auth/network-request-failed': 'No connection. Check your internet and try again.',
+          'auth/operation-not-allowed': 'This sign-in method is not enabled yet.',
+          'auth/unauthorized-domain': 'This app domain is not authorized in Firebase yet.',
+          'auth/popup-blocked': 'The browser blocked the sign-in window. Allow pop-ups and try again.',
+          'auth/popup-closed-by-user': 'The sign-in window was closed before completion.',
+          'auth/account-exists-with-different-credential': 'An account already exists with this email. Sign in using the method used when you registered.',
+          'route-error': 'Could not calculate the route. Check your connection and try again.',
+          'storage-error': 'Could not save the offline route. Free up browser storage and try again.'
+        },
+        es: {
+          'auth/invalid-credential': 'El correo o la contraseña no son correctos. Revise los datos e inténtelo de nuevo.',
+          'auth/wrong-password': 'La contraseña no es correcta. Revísela e inténtelo de nuevo.',
+          'auth/user-not-found': 'No encontramos una cuenta con este correo.',
+          'auth/user-disabled': 'Esta cuenta está desactivada. Contacte con soporte.',
+          'auth/invalid-email': 'Escriba una dirección de correo válida.',
+          'auth/email-already-in-use': 'Este correo ya está registrado. Intente iniciar sesión.',
+          'auth/weak-password': 'La contraseña es demasiado débil. Elija una más segura.',
+          'auth/too-many-requests': 'Demasiados intentos. Espere unos minutos e inténtelo de nuevo.',
+          'auth/network-request-failed': 'No hay conexión. Compruebe internet e inténtelo de nuevo.',
+          'auth/operation-not-allowed': 'Este método de acceso aún no está activado.',
+          'auth/unauthorized-domain': 'Este dominio de la aplicación aún no está autorizado en Firebase.',
+          'auth/popup-blocked': 'El navegador bloqueó la ventana de acceso. Permita las ventanas emergentes e inténtelo de nuevo.',
+          'auth/popup-closed-by-user': 'La ventana de acceso se cerró antes de completar el proceso.',
+          'auth/account-exists-with-different-credential': 'Ya existe una cuenta con este correo. Inicie sesión con el método utilizado al registrarse.',
+          'route-error': 'No fue posible calcular la ruta. Compruebe la conexión e inténtelo de nuevo.',
+          'storage-error': 'No fue posible guardar la ruta sin conexión. Libere espacio en el navegador e inténtelo de nuevo.'
+        }
+      };
+      const catalogo = mensagens[idioma] || mensagens.en;
+      const fallback = idioma === 'pt'
+        ? (contexto === 'route' ? 'Não foi possível calcular a rota. Confira a conexão e tente novamente.' : contexto === 'storage' ? 'Não foi possível salvar a rota offline. Libere espaço no navegador e tente novamente.' : contexto === 'google' ? 'Não foi possível entrar com o Google. Tente novamente.' : contexto === 'reset' ? 'Não foi possível enviar o link de recuperação. Confira o e-mail e tente novamente.' : contexto === 'signup' ? 'Não foi possível criar a conta. Confira os dados e tente novamente.' : 'Não foi possível entrar. Confira seus dados e tente novamente.')
+        : idioma === 'es'
+          ? (contexto === 'route' ? 'No fue posible calcular la ruta. Compruebe la conexión e inténtelo de nuevo.' : contexto === 'storage' ? 'No fue posible guardar la ruta sin conexión. Libere espacio en el navegador e inténtelo de nuevo.' : contexto === 'google' ? 'No fue posible iniciar sesión con Google. Inténtelo de nuevo.' : contexto === 'reset' ? 'No fue posible enviar el enlace de recuperación. Revise el correo e inténtelo de nuevo.' : contexto === 'signup' ? 'No fue posible crear la cuenta. Revise los datos e inténtelo de nuevo.' : 'No fue posible iniciar sesión. Revise sus datos e inténtelo de nuevo.')
+          : (contexto === 'route' ? 'Could not calculate the route. Check your connection and try again.' : contexto === 'storage' ? 'Could not save the offline route. Free up browser storage and try again.' : contexto === 'google' ? 'Could not sign in with Google. Please try again.' : contexto === 'reset' ? 'Could not send the recovery link. Check the email and try again.' : contexto === 'signup' ? 'Could not create the account. Check your details and try again.' : 'Could not sign in. Check your details and try again.');
+      return catalogo[error?.code] || fallback;
+    }
+
+    let themePreference = localStorage.getItem('gpsThemePreference') || 'auto';
+    const systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+    function aplicarTema() {
+      const tema = themePreference === 'auto' ? (systemDarkQuery.matches ? 'dark' : 'light') : themePreference;
+      document.documentElement.dataset.theme = tema;
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.content = tema === 'dark' ? '#101815' : '#146c43';
+      const button = document.getElementById('themeMenuButton');
+      if (button) button.textContent = themePreference === 'auto' ? '🌗 Tema: automático' : themePreference === 'dark' ? '🌙 Tema: escuro' : '☀️ Tema: claro';
+    }
+
+    function alternarTema() {
+      themePreference = themePreference === 'auto' ? 'light' : themePreference === 'light' ? 'dark' : 'auto';
+      localStorage.setItem('gpsThemePreference', themePreference);
+      aplicarTema();
+    }
+
+    systemDarkQuery.addEventListener?.('change', () => {
+      if (themePreference === 'auto') aplicarTema();
+    });
 
     function atualizarBotaoVoz() {
       const botao = document.getElementById('voiceButton');
@@ -2585,11 +2736,12 @@
       if (!email || !password) return aviso("Informe e-mail e senha.", "warn");
       try {
         const auth = firebase.auth();
+        auth.useDeviceLanguage();
         if (criar) await auth.createUserWithEmailAndPassword(email, password);
         else await auth.signInWithEmailAndPassword(email, password);
         aviso(criar ? "Conta criada." : "Login realizado.");
       } catch (error) {
-        aviso("Falha no acesso: " + error.code, "error");
+        aviso(mensagemErroUsuario(error, criar ? 'signup' : 'login'), "error");
       }
     }
 
@@ -2600,34 +2752,25 @@
         return aviso("Digite seu e-mail para receber o link de recuperação.", "warn");
       }
       try {
-        await firebase.auth().sendPasswordResetEmail(email);
+        const auth = firebase.auth();
+        auth.useDeviceLanguage();
+        await auth.sendPasswordResetEmail(email);
         aviso("Se houver uma conta vinculada a esse e-mail, enviaremos um link de recuperação. Confira também o spam.");
       } catch (error) {
-        const mensagens = {
-          "auth/invalid-email": "Confira se o e-mail foi digitado corretamente.",
-          "auth/too-many-requests": "Muitas tentativas. Aguarde alguns minutos e tente novamente.",
-          "auth/network-request-failed": "Sem conexão no momento. Verifique a internet e tente novamente."
-        };
-        aviso(mensagens[error.code] || "Não foi possível enviar o link agora. Confira o e-mail e tente novamente.", "error");
+        aviso(mensagemErroUsuario(error, 'reset'), "error");
       }
     }
 
     async function entrarComGoogle() {
       try {
+        const auth = firebase.auth();
+        auth.useDeviceLanguage();
         const provider = new firebase.auth.GoogleAuthProvider();
         provider.setCustomParameters({prompt: "select_account"});
-        await firebase.auth().signInWithPopup(provider);
+        await auth.signInWithPopup(provider);
         aviso("Login com Google realizado.");
       } catch (error) {
-        const mensagens = {
-          "auth/operation-not-allowed": "O login Google ainda precisa ser ativado nos provedores do Firebase Authentication.",
-          "auth/unauthorized-domain": "O domínio deste aplicativo precisa ser autorizado no Firebase Authentication.",
-          "auth/popup-blocked": "O navegador bloqueou a janela do Google. Permita pop-ups para este site e tente novamente.",
-          "auth/popup-closed-by-user": "A janela de login foi fechada antes da conclusão.",
-          "auth/account-exists-with-different-credential": "Já existe uma conta com esse e-mail. Entre pelo método usado no cadastro.",
-          "auth/network-request-failed": "Sem conexão no momento. Verifique a internet e tente novamente."
-        };
-        aviso(mensagens[error.code] || "Não foi possível entrar com o Google. Tente novamente ou use e-mail e senha.", "error");
+        aviso(mensagemErroUsuario(error, 'google'), "error");
       }
     }
 
@@ -2994,7 +3137,7 @@
         }
       } catch (erro) {
         console.error(erro);
-        aviso(`Erro ao calcular rota: ${erro.message}`, 'error');
+        aviso(mensagemErroUsuario({code: 'route-error'}, 'route'), 'error');
       }
     }
 
@@ -3081,7 +3224,7 @@
         document.getElementById('offlineRouteNote').textContent = 'Rota salva neste aparelho. Ela pode ser aberta sem internet; os blocos do mapa não foram baixados.';
         aviso('Rota salva para uso offline. Baixe também uma área de mapa compatível para ver o fundo de ruas.', 'ok');
       } catch (error) {
-        aviso(error.message || 'Não foi possível salvar a rota neste aparelho.', 'error');
+        aviso(mensagemErroUsuario({code: 'storage-error'}, 'storage'), 'error');
       }
     }
 
@@ -3336,6 +3479,7 @@
     });
 
     document.addEventListener('DOMContentLoaded', async () => {
+      aplicarTema();
       iniciarMapa();
       atualizarIndicadorConexao();
       let savedOfflinePack = null;
@@ -3371,6 +3515,7 @@
 
       try {
         firebase.initializeApp(firebaseConfig);
+        firebase.auth().useDeviceLanguage();
         db = firebase.firestore();
         firebase.auth().onAuthStateChanged(async user => {
           currentUser = user;
