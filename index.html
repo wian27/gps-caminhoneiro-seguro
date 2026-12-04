@@ -115,6 +115,8 @@
       font-weight: 700;
     }
 
+    .menu button[hidden] { display: none !important; }
+
     .menu button:hover {
       background: #edf7f0;
     }
@@ -823,14 +825,17 @@
       </div>
 
       <div id="loginArea">
-        <label>E-mail</label>
-        <input id="emailInput" type="email" placeholder="seuemail@exemplo.com" />
+        <p class="small">Entre para usar os recursos da sua conta e enviar alertas à comunidade.</p>
+        <label for="emailInput">E-mail</label>
+        <input id="emailInput" type="email" autocomplete="email" placeholder="seuemail@exemplo.com" />
 
-        <label>Senha</label>
-        <input id="passwordInput" type="password" placeholder="Sua senha" />
+        <label for="passwordInput">Senha</label>
+        <input id="passwordInput" type="password" autocomplete="current-password" placeholder="Sua senha" />
 
-        <button class="btn full" onclick="entrar()">Entrar</button>
-        <button class="btn secondary full" onclick="entrar(true)">Criar conta</button>
+        <button class="btn full" type="button" onclick="entrar()">Entrar com e-mail</button>
+        <button class="btn secondary full" type="button" onclick="entrarComGoogle()">Continuar com Google</button>
+        <button class="btn secondary full" type="button" onclick="recuperarSenha()">Esqueci minha senha</button>
+        <button class="btn secondary full" type="button" onclick="entrar(true)">Criar conta</button>
       </div>
     </section>
 
@@ -2444,6 +2449,44 @@
         aviso(criar ? "Conta criada." : "Login realizado.");
       } catch (error) {
         aviso("Falha no acesso: " + error.code, "error");
+      }
+    }
+
+    async function recuperarSenha() {
+      const email = document.getElementById("emailInput").value.trim();
+      if (!email) {
+        document.getElementById("emailInput").focus();
+        return aviso("Digite seu e-mail para receber o link de recuperação.", "warn");
+      }
+      try {
+        await firebase.auth().sendPasswordResetEmail(email);
+        aviso("Se houver uma conta vinculada a esse e-mail, enviaremos um link de recuperação. Confira também o spam.");
+      } catch (error) {
+        const mensagens = {
+          "auth/invalid-email": "Confira se o e-mail foi digitado corretamente.",
+          "auth/too-many-requests": "Muitas tentativas. Aguarde alguns minutos e tente novamente.",
+          "auth/network-request-failed": "Sem conexão no momento. Verifique a internet e tente novamente."
+        };
+        aviso(mensagens[error.code] || "Não foi possível enviar o link agora. Confira o e-mail e tente novamente.", "error");
+      }
+    }
+
+    async function entrarComGoogle() {
+      try {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({prompt: "select_account"});
+        await firebase.auth().signInWithPopup(provider);
+        aviso("Login com Google realizado.");
+      } catch (error) {
+        const mensagens = {
+          "auth/operation-not-allowed": "O login Google ainda precisa ser ativado nos provedores do Firebase Authentication.",
+          "auth/unauthorized-domain": "O domínio deste aplicativo precisa ser autorizado no Firebase Authentication.",
+          "auth/popup-blocked": "O navegador bloqueou a janela do Google. Permita pop-ups para este site e tente novamente.",
+          "auth/popup-closed-by-user": "A janela de login foi fechada antes da conclusão.",
+          "auth/account-exists-with-different-credential": "Já existe uma conta com esse e-mail. Entre pelo método usado no cadastro.",
+          "auth/network-request-failed": "Sem conexão no momento. Verifique a internet e tente novamente."
+        };
+        aviso(mensagens[error.code] || "Não foi possível entrar com o Google. Tente novamente ou use e-mail e senha.", "error");
       }
     }
 
