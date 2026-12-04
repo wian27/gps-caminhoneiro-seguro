@@ -475,6 +475,20 @@
     .saved-place-actions { display: flex; gap: 8px; margin-top: 8px; }
     .saved-place-actions > * { flex: 1; }
     .install-help { margin-top: 14px; padding: 12px; border-radius: 10px; background: #edf7f1; color: #274e3b; font-size: 13px; line-height: 1.5; }
+    .connection-badge {
+      position: fixed; z-index: 3500; top: 66px; left: 12px; right: 12px;
+      margin: auto; max-width: 560px; padding: 9px 12px; border-radius: 12px;
+      background: #fff4d6; color: #684500; box-shadow: 0 2px 10px #0002;
+      font-size: 12px; line-height: 1.4;
+    }
+    .connection-badge[hidden] { display: none; }
+    body.navigation-mode .connection-badge { top: 92px; }
+    body.offline-mode #map {
+      background-color: #e7ece9;
+      background-image: linear-gradient(0deg, transparent 49%, rgba(70,92,80,.08) 50%, transparent 51%),
+        linear-gradient(90deg, transparent 49%, rgba(70,92,80,.08) 50%, transparent 51%);
+      background-size: 64px 64px;
+    }
     .admin-form { display: grid; gap: 10px; }
     .admin-form .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .admin-form .field-grid > div { min-width: 0; }
@@ -736,7 +750,15 @@
     <button id="startTripButton" class="btn full start-trip-button" onclick="iniciarViagem()">
       ▶ Iniciar viagem
     </button>
+    <button id="saveOfflineRouteButton" class="btn secondary full" type="button" onclick="salvarRotaOffline()" hidden>
+      ⬇ Salvar rota para usar offline
+    </button>
+    <button id="loadOfflineRouteButton" class="btn secondary full" type="button" onclick="carregarRotaOffline()" hidden>
+      ↻ Usar rota salva neste aparelho
+    </button>
+    <p id="offlineRouteNote" class="small" aria-live="polite"></p>
   </section>
+  <div id="connectionBadge" class="connection-badge" role="status" hidden></div>
 
   <div class="home-shortcuts" aria-label="Atalhos do caminhoneiro">
     <button id="homeShortcut" class="home-shortcut" type="button" onclick="routeToSavedPlace('home')" hidden>
@@ -1314,6 +1336,7 @@
 
   let routeDetailsLayer;
   let communityLayer;
+  let pendingReportsLayer;
   const reportLabels = {
     policia:"Polícia ou fiscalização", acidente:"Acidente", interdicao:"Faixa bloqueada ou pista interditada",
     buraco:"Buraco ou pavimento danificado", objeto:"Objeto ou carga caída na pista", obra:"Obra ou manutenção",
@@ -1336,6 +1359,115 @@
   const reportStatus = document.getElementById("reportStatus");
   let reportPin = false;
   let reportPending = false;
+  const PENDING_REPORTS_PREFIX = "gpsPendingRoadReports:";
+  const PENDING_REPORT_MAX_AGE = 6 * 60 * 60 * 1000;
+
+  function pendingReportsKey() {
+    return currentUser ? PENDING_REPORTS_PREFIX + currentUser.uid : null;
+  }
+
+  function lerAlertasPendentes() {
+    const key = pendingReportsKey();
+    if (!key) return [];
+    try { return JSON.parse(localStorage.getItem(key) || "[]"); }
+    catch { return []; }
+  }
+
+  function salvarAlertasPendentes(rows) {
+    const key = pendingReportsKey();
+    if (!key) return;
+    localStorage.setItem(key, JSON.stringify(rows));
+    renderizarAlertasPendentes();
+  }
+
+  function renderizarAlertasPendentes() {
+    if (!pendingReportsLayer) return;
+    pendingReportsLayer.clearLayers();
+    for (const row of lerAlertasPendentes()) {
+      if (!Number.isFinite(row.lat) || !Number.isFinite(row.lng)) continue;
+      const style = reportMarkerStyles[row.kind] || reportMarkerStyles.outro;
+      const marker = L.divIcon({
+        className: "community-report-icon",
+        html: '<span class="material-symbol" aria-hidden="true">' + style[0] + '</span>',
+        iconSize: [36, 36], iconAnchor: [18, 18]
+      });
+      L.marker([row.lat, row.lng], {icon: marker, title: reportLabels[row.kind] || "Alerta pendente"})
+        .bindPopup(textoSeguro(reportLabels[row.kind] || "Alerta na rodovia") + " · salvo neste aparelho; aguardando conexão")
+        .on("add", event => { const element = event.target.getElement(); if (element) element.style.backgroundColor = style[1]; })
+        .addTo(pendingReportsLayer);
+    }
+  }
+
+  function criarIdLocal() {
+    return crypto.randomUUID?.() || ("offline-" + Date.now() + "-" + Math.random().toString(36).slice(2));
+  }
+
+  async function sincronizarAlertasPendentes() {
+    if (!currentUser || !db || !navigator.onLine) return;
+    const userId = currentUser.uid;
+    const rows = lerAlertasPendentes();
+    if (!rows.length) return;
+    const agora = Date.now();
+    const ativos = rows.filter(row => agora - row.createdAt <= PENDING_REPORT_MAX_AGE);
+    const vencidos = rows.length - ativos.length;
+    if (vencidos) {
+      salvarAlertasPendentes(ativos);
+      reportStatus.textContent = vencidos + " alerta(s) offline expiraram após 6 horas e não foram publicados.";
+    }
+    let publicados = 0;
+    for (const row of ativos) {
+      if (currentUser?.uid !== userId || !navigator.onLine) break;
+      try {
+        const ref = db.collection("gps_road_reports").doc(row.id);
+        const existente = await ref.get();
+        if (!existente.exists) {
+          await ref.set({
+            user_id: userId,
+            kind: row.kind,
+            location: new firebase.firestore.GeoPoint(row.lat, row.lng),
+            created_at: firebase.firestore.FieldValue.serverTimestamp()
+          });
+        }
+        salvarAlertasPendentes(lerAlertasPendentes().filter(item => item.id !== row.id));
+        publicados++;
+      } catch (error) {
+        console.warn("Alerta aguardando conexão:", error.code || error.message);
+        break;
+      }
+    }
+    if (publicados && currentUser?.uid === userId) {
+      reportStatus.textContent = publicados + " alerta(s) sincronizado(s) e compartilhado(s) com os demais usuários.";
+      await refreshReports();
+    } else if (ativos.length && !navigator.onLine) {
+      reportStatus.textContent = "Alertas salvos neste aparelho; serão enviados quando a internet voltar.";
+    }
+  }
+
+  async function registrarAlertaLocal(kind, lat, lng) {
+    if (!currentUser) {
+      reportStatus.textContent = "Entre na conta antes de registrar alertas offline.";
+      return;
+    }
+    const rows = lerAlertasPendentes();
+    rows.push({id: criarIdLocal(), kind, lat, lng, createdAt: Date.now()});
+    salvarAlertasPendentes(rows);
+    reportStatus.textContent = navigator.onLine
+      ? "Enviando alerta para os demais usuários…"
+      : "Alerta salvo neste aparelho; será compartilhado quando a internet voltar.";
+    await sincronizarAlertasPendentes();
+  }
+
+  function atualizarIndicadorConexao() {
+    const badge = document.getElementById("connectionBadge");
+    if (!badge) return;
+    badge.hidden = navigator.onLine;
+    if (!navigator.onLine) {
+      badge.textContent = "Sem internet. A rota salva e o GPS continuam disponíveis; alertas ficam neste aparelho até a conexão voltar. O fundo do mapa não foi baixado.";
+      document.body.classList.add("offline-mode");
+    } else {
+      document.body.classList.remove("offline-mode");
+    }
+  }
 
   async function refreshReports() {
     if (!currentUser) return;
@@ -1346,12 +1478,20 @@
         .where("created_at", ">=", new Date(Date.now() - 21600000))
         .orderBy("created_at", "desc").limit(250).get();
       data = snapshot.docs.map(doc => doc.data());
+      localStorage.setItem("gpsCommunityReportsCache", JSON.stringify({savedAt:Date.now(), rows:data}));
     } catch {
-      if (currentUser?.uid === userId) {
-        communityLayer.clearLayers();
-        reportStatus.textContent = "Relatos compartilhados indisponíveis.";
+      let cache = null;
+      try { cache = JSON.parse(localStorage.getItem("gpsCommunityReportsCache") || "null"); } catch {}
+      if (cache && Date.now() - cache.savedAt <= PENDING_REPORT_MAX_AGE) {
+        data = cache.rows || [];
+        if (currentUser?.uid === userId) reportStatus.textContent = "Mostrando os alertas da última atualização; sem conexão.";
+      } else {
+        if (currentUser?.uid === userId) {
+          communityLayer.clearLayers();
+          reportStatus.textContent = "Relatos compartilhados indisponíveis.";
+        }
+        return;
       }
-      return;
     }
     if (currentUser?.uid !== userId) return;
     communityLayer.clearLayers();
@@ -1369,7 +1509,7 @@
     }
   }
 
-  async function submitReport(lat, lng) {
+  async function submitReport(lat, lng, kind = document.getElementById("reportType").value) {
     if (reportPending) return;
     if (!currentUser) {
       reportStatus.textContent = "Entre na sua conta para publicar.";
@@ -1377,16 +1517,7 @@
     }
     reportPending = true;
     try {
-      await db.collection("gps_road_reports").add({
-        user_id: currentUser.uid,
-        kind: document.getElementById("reportType").value,
-        location: new firebase.firestore.GeoPoint(lat, lng),
-        created_at: firebase.firestore.FieldValue.serverTimestamp()
-      });
-      reportStatus.textContent = "Relato publicado por 6 horas.";
-      await refreshReports();
-    } catch {
-      reportStatus.textContent = "Não foi possível publicar o relato.";
+      await registrarAlertaLocal(kind, lat, lng);
     } finally {
       reportPending = false;
     }
@@ -2165,6 +2296,7 @@
       clearanceLayer = L.layerGroup().addTo(map);
       stopsLayer = L.layerGroup().addTo(map);
       communityLayer = L.layerGroup().addTo(map);
+      pendingReportsLayer = L.layerGroup().addTo(map);
       L.control.layers(null, {
         'Bases policiais': policeLayer,
         'Estradas sem pavimento': dirtRoadLayer,
@@ -2920,8 +3052,59 @@
         padding: [35, 35]
       });
 
+      document.getElementById('saveOfflineRouteButton').hidden = false;
+      const pack = JSON.parse(localStorage.getItem('gpsOfflineRoute') || 'null');
+      document.getElementById('loadOfflineRouteButton').hidden = !pack;
+      document.getElementById('offlineRouteNote').textContent = pack
+        ? 'Rota escolhida pronta para salvar neste aparelho. O fundo de ruas exige um provedor de mapas offline.'
+        : 'Salve a rota enquanto estiver conectado. O traçado e as instruções ficam disponíveis sem internet.';
       exibirAlternativasDeRota();
-      void loadRouteDetails(currentRoute);
+      if (navigator.onLine) void loadRouteDetails(currentRoute);
+      else {
+        document.getElementById('routeDetails').textContent = 'Rota offline: o traçado salvo está disponível. Alertas e bases podem estar desatualizados.';
+        resumoBases = 'Sem conexão para atualizar bases policiais.';
+        exibirBasesNaNavegacao();
+      }
+    }
+
+    function salvarRotaOffline() {
+      if (!currentRoute) { aviso('Calcule e escolha uma rota antes de salvar.', 'warn'); return; }
+      const pacote = {
+        version: 1,
+        downloadedAt: new Date().toISOString(),
+        origin: document.getElementById('originInput').value.trim(),
+        destination: document.getElementById('destinationInput').value.trim(),
+        route: currentRoute
+      };
+      try {
+        const serialized = JSON.stringify(pacote);
+        if (serialized.length > 4 * 1024 * 1024) throw new Error('A rota é grande demais para guardar neste navegador.');
+        localStorage.setItem('gpsOfflineRoute', serialized);
+        document.getElementById('loadOfflineRouteButton').hidden = false;
+        document.getElementById('offlineRouteNote').textContent = 'Rota salva neste aparelho. Ela pode ser aberta sem internet; os blocos do mapa não foram baixados.';
+        aviso('Rota salva para uso offline. Baixe também uma área de mapa compatível para ver o fundo de ruas.', 'ok');
+      } catch (error) {
+        aviso(error.message || 'Não foi possível salvar a rota neste aparelho.', 'error');
+      }
+    }
+
+    function carregarRotaOffline() {
+      let pacote;
+      try { pacote = JSON.parse(localStorage.getItem('gpsOfflineRoute') || 'null'); }
+      catch { pacote = null; }
+      if (!pacote?.route?.geometry?.coordinates?.length) {
+        aviso('Nenhuma rota offline válida foi encontrada neste aparelho.', 'warn');
+        return;
+      }
+      document.getElementById('originInput').value = pacote.origin || '';
+      document.getElementById('destinationInput').value = pacote.destination || '';
+      routeAlternatives = [pacote.route];
+      selectedRouteIndex = 0;
+      etapasFaladas = new Set();
+      document.getElementById('startTripButton').style.display = 'block';
+      selecionarRota(0);
+      document.getElementById('routeDetails').textContent = 'Rota salva no aparelho. Sem internet, o mapa de ruas e atualizações ao vivo não estão disponíveis.';
+      aviso('Rota offline carregada. Confira as condições e a sinalização no local.', 'ok');
     }
 
     function iniciarViagem() {
@@ -2929,8 +3112,18 @@
         aviso('Primeiro escolha e calcule uma rota.', 'warn');
         return;
       }
+      if (!navigator.onLine) {
+        let pacote = null;
+        try { pacote = JSON.parse(localStorage.getItem('gpsOfflineRoute') || 'null'); } catch {}
+        if (!pacote?.route?.geometry?.coordinates?.length) {
+          aviso('Sem internet, carregue primeiro uma rota salva neste aparelho.', 'warn');
+          return;
+        }
+        if (!window.confirm('Você está sem internet. O traçado e o GPS funcionam, mas o fundo de ruas e atualizações ao vivo não estão disponíveis. Quer iniciar mesmo assim?')) return;
+      }
 
       document.body.classList.add('navigation-mode');
+      history.pushState({gpsNavigation:true}, '', location.href);
       document.getElementById('navigationHud').style.display = 'flex';
 
       document.getElementById('navigationTitle').textContent =
@@ -3010,7 +3203,9 @@
       aviso('Viagem iniciada. Respeite a sinalização da via.', 'ok');
     }
 
-    function encerrarViagem() {
+    function encerrarViagem(confirmado = false, peloHistorico = false) {
+      if (!document.body.classList.contains('navigation-mode')) return;
+      if (!confirmado && !window.confirm('Deseja realmente sair da navegação? A rota salva continuará neste aparelho, mas a navegação será encerrada.')) return;
       if (navigationWatchId !== null) {
         navigator.geolocation.clearWatch(navigationWatchId);
         navigationWatchId = null;
@@ -3022,6 +3217,7 @@
 
       document.body.classList.remove('navigation-mode');
       document.getElementById('navigationHud').style.display = 'none';
+      if (!peloHistorico && history.state?.gpsNavigation) history.back();
 
       map.invalidateSize();
 
@@ -3144,6 +3340,29 @@
 
     document.addEventListener('DOMContentLoaded', async () => {
       iniciarMapa();
+      atualizarIndicadorConexao();
+      let savedOfflinePack = null;
+      try { savedOfflinePack = JSON.parse(localStorage.getItem('gpsOfflineRoute') || 'null'); } catch {}
+      document.getElementById('loadOfflineRouteButton').hidden = !savedOfflinePack;
+      window.addEventListener('online', () => {
+        atualizarIndicadorConexao();
+        if (currentUser) {
+          void sincronizarAlertasPendentes();
+          void refreshReports();
+        }
+      });
+      window.addEventListener('offline', atualizarIndicadorConexao);
+      window.addEventListener('popstate', () => {
+        if (!document.body.classList.contains('navigation-mode')) return;
+        if (window.confirm('Deseja realmente sair da navegação?')) encerrarViagem(true, true);
+        else history.pushState({gpsNavigation:true}, '', location.href);
+      });
+      window.addEventListener('beforeunload', event => {
+        if (!document.body.classList.contains('navigation-mode')) return;
+        event.preventDefault();
+        event.returnValue = '';
+      });
+      renderizarAlertasPendentes();
       carregarPerfilCaminhao();
       carregarLugaresSalvos();
       registrarPwa();
@@ -3162,8 +3381,10 @@
           communityLayer.clearLayers();
           atualizarConta();
           void carregarAcessoAdmin(user);
+          renderizarAlertasPendentes();
           if (!user) return;
           void refreshReports();
+          void sincronizarAlertasPendentes();
           try {
             const snapshot = await db.collection("vehicle_profiles").doc(user.uid).get();
             if (currentUser?.uid !== user.uid || !snapshot.exists) return;
