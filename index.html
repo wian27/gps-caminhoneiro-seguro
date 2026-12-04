@@ -4,6 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GPS Caminhoneiro Seguro</title>
+  <meta name="theme-color" content="#123f32" />
+  <meta name="description" content="Navegação e alertas de estrada para caminhoneiros e carretas." />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icons/icon-192.png" type="image/png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
 
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -383,6 +388,81 @@
     .vehicle-peek,
     .bottom-nav { display: none; }
 
+    .destination-search { position: relative; }
+    .suggestion-list {
+      display: none;
+      position: absolute;
+      top: calc(100% - 5px);
+      right: 0;
+      left: 0;
+      z-index: 4500;
+      overflow: hidden;
+      border: 1px solid #dce5df;
+      border-radius: 14px;
+      background: #fff;
+      box-shadow: 0 8px 22px rgba(20,40,32,.18);
+    }
+    .suggestion-list.open { display: block; }
+    .restriction-marker { display: grid; place-items: center; }
+    .restriction-marker .material-symbol {
+      display: grid;
+      width: 32px;
+      height: 32px;
+      place-items: center;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      background: #b83b35;
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,.35);
+    }
+    .police-base-icon .material-symbol { color: #174ea6; font-size: 20px; }
+    .suggestion-item {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border: 0;
+      border-bottom: 1px solid #edf1ee;
+      background: #fff;
+      color: #20372e;
+      text-align: left;
+      cursor: pointer;
+    }
+    .suggestion-item:last-child { border-bottom: 0; }
+    .suggestion-item:hover, .suggestion-item:focus { background: #f1f7f3; }
+    .suggestion-item .material-symbol { flex: 0 0 auto; color: #176b4b; }
+    .suggestion-label { min-width: 0; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+    .map-fab {
+      position: fixed;
+      right: 14px;
+      bottom: 220px;
+      z-index: 1200;
+      display: grid;
+      width: 48px;
+      height: 48px;
+      place-items: center;
+      border: 0;
+      border-radius: 16px;
+      background: #fff;
+      color: #174a38;
+      box-shadow: 0 2px 10px rgba(20,40,32,.22);
+      cursor: pointer;
+    }
+    body.navigation-mode #shareRouteButton { display: none; }
+    .saved-place-actions { display: flex; gap: 8px; margin-top: 8px; }
+    .saved-place-actions > * { flex: 1; }
+    .install-help { margin-top: 14px; padding: 12px; border-radius: 10px; background: #edf7f1; color: #274e3b; font-size: 13px; line-height: 1.5; }
+    .admin-form { display: grid; gap: 10px; }
+    .admin-form .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .admin-form .field-grid > div { min-width: 0; }
+    .admin-form input, .admin-form select, .admin-form textarea { width: 100%; }
+    .admin-coordinates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .admin-note { padding: 10px; border-left: 4px solid #e6a700; background: #fff8db; border-radius: 8px; font-size: 14px; line-height: 1.45; }
+    .admin-record { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+    .admin-record button { flex: 0 0 auto; }
+    #routeDetails { white-space: pre-line; }
+
     @media (max-width: 600px) {
       body { background: #dfe8e3; }
       #map { inset: 0; }
@@ -396,7 +476,7 @@
       }
       .topbar h1 {
         overflow: hidden;
-        max-width: calc(100vw - 88px);
+        max-width: calc(100vw - 142px);
         padding: 8px 12px;
         border-radius: 18px;
         background: rgba(255,255,255,.95);
@@ -423,6 +503,7 @@
         content: 'menu';
         font: 22px 'Material Symbols Rounded';
       }
+      .topbar button#headerInstallButton::before { display: none; }
       .menu { top: calc(62px + env(safe-area-inset-top)); }
       .route-box {
         top: calc(64px + env(safe-area-inset-top));
@@ -483,6 +564,7 @@
         font-weight: 700;
         white-space: nowrap;
       }
+    .home-shortcut[hidden] { display: none; }
       .home-shortcut .material-symbol { color: #176b4b; font-size: 20px; }
       .vehicle-peek {
         position: fixed;
@@ -551,6 +633,7 @@
       .leaflet-top { top: calc(350px + env(safe-area-inset-top)); }
       .leaflet-right { right: 8px; }
       #recenterButton { bottom: calc(162px + env(safe-area-inset-bottom)); }
+      #shareRouteButton { right: 14px; bottom: calc(222px + env(safe-area-inset-bottom)); }
       .navigation-hud { top: calc(10px + env(safe-area-inset-top)); }
       body.navigation-mode .topbar,
       body.navigation-mode .route-box,
@@ -565,15 +648,20 @@
 <body>
   <header class="topbar">
     <h1>🚛 GPS Caminhoneiro Seguro</h1>
+    <button id="headerInstallButton" type="button" onclick="instalarAplicativo()" aria-label="Instalar aplicativo"><span class="material-symbol" aria-hidden="true">install_mobile</span></button>
     <button id="menuButton">☰ Menu</button>
   </header>
 
   <nav class="menu" id="menu">
+    <button onclick="abrirPainel('savedPanel')">⭐ Lugares salvos</button>
     <button onclick="abrirPainel('accountPanel')">👤 Entrar / Minha conta</button>
     <button onclick="abrirPainel('truckPanel')">🚛 Meu caminhão</button>
     <button onclick="abrirPainel('historyPanel')">🕘 Histórico de viagens</button>
     <button onclick="abrirPainel('sourcesPanel')">🏗️ Alturas e fontes</button>
     <button onclick="abrirPainel('roadAlertPanel')">⚠️ Alertas de rodovia</button>
+    <button id="adminMenuButton" onclick="abrirPainel('adminPanel')" hidden>🛠️ Administração</button>
+    <button id="installAppButton" onclick="instalarAplicativo()">📲 Instalar aplicativo</button>
+    <button onclick="compartilharRota()">↗ Compartilhar rota</button>
   </nav>
 
   <section class="route-box">
@@ -585,7 +673,10 @@
       + Adicionar parada
     </button>
 
-    <input id="destinationInput" placeholder="Destino: cidade ou endereço" />
+    <div class="destination-search">
+      <input id="destinationInput" placeholder="Para onde vamos? Digite um destino" autocomplete="off" aria-label="Pesquisar destino" aria-autocomplete="list" aria-controls="destinationSuggestions" />
+      <div class="suggestion-list" id="destinationSuggestions" role="listbox" aria-label="Sugestões de destino"></div>
+    </div>
 
     <div class="route-actions">
       <button id="locateButton" type="button" class="btn secondary" onclick="usarLocalizacaoAtual()">
@@ -606,14 +697,14 @@
   </section>
 
   <div class="home-shortcuts" aria-label="Atalhos do caminhoneiro">
+    <button id="homeShortcut" class="home-shortcut" type="button" onclick="routeToSavedPlace('home')" hidden>
+      <span class="material-symbol" aria-hidden="true">home</span><span>Casa</span>
+    </button>
+    <button id="workShortcut" class="home-shortcut" type="button" onclick="routeToSavedPlace('work')" hidden>
+      <span class="material-symbol" aria-hidden="true">work</span><span>Trabalho</span>
+    </button>
     <button class="home-shortcut" type="button" onclick="abrirPainel('truckPanel')">
       <span class="material-symbol" aria-hidden="true">local_shipping</span><span>Meu caminhão</span>
-    </button>
-    <button class="home-shortcut" type="button" onclick="abrirPainel('roadAlertPanel')">
-      <span class="material-symbol" aria-hidden="true">warning</span><span>Alertas da rota</span>
-    </button>
-    <button class="home-shortcut" type="button" onclick="abrirPainel('sourcesPanel')">
-      <span class="material-symbol" aria-hidden="true">height</span><span>Alturas e restrições</span>
     </button>
   </div>
 
@@ -624,11 +715,15 @@
   </button>
 
   <nav class="bottom-nav" aria-label="Navegação principal">
-    <button class="active" type="button" onclick="irParaMapa(this)"><span class="material-symbol" aria-hidden="true">map</span><span>Mapa</span></button>
-    <button type="button" onclick="abrirPainel('historyPanel', this)"><span class="material-symbol" aria-hidden="true">route</span><span>Viagens</span></button>
-    <button type="button" onclick="abrirPainel('roadAlertPanel', this)"><span class="material-symbol" aria-hidden="true">warning</span><span>Alertas</span></button>
+    <button class="active" type="button" onclick="irParaMapa(this)"><span class="material-symbol" aria-hidden="true">explore</span><span>Explorar</span></button>
+    <button type="button" onclick="abrirPainel('savedPanel', this)"><span class="material-symbol" aria-hidden="true">bookmark</span><span>Salvos</span></button>
+    <button type="button" onclick="abrirPainel('roadAlertPanel', this)"><span class="material-symbol" aria-hidden="true">add_circle</span><span>Contribuir</span></button>
     <button type="button" onclick="abrirPainel('truckPanel', this)"><span class="material-symbol" aria-hidden="true">local_shipping</span><span>Caminhão</span></button>
   </nav>
+
+  <button id="shareRouteButton" class="map-fab" type="button" onclick="compartilharRota()" aria-label="Compartilhar rota">
+    <span class="material-symbol" aria-hidden="true">share</span>
+  </button>
 
   <div id="map"></div>
   <div id="notice" class="notice"></div>
@@ -748,6 +843,97 @@
         <p class="small">Faltam dados do caminhão ou da altura do viaduto.</p>
       </div>
     </section>
+
+    <section class="panel" id="savedPanel" style="display:none">
+      <div class="panel-header">
+        <h2>Lugares salvos</h2>
+        <button class="btn close-btn" onclick="fecharPaineis()">✕</button>
+      </div>
+      <p class="small">Guarde endereços frequentes para iniciar uma rota rapidamente. Eles ficam salvos neste aparelho.</p>
+      <div class="card">
+        <label for="savedHomeInput">Casa</label>
+        <input id="savedHomeInput" placeholder="Endereço ou cidade" />
+        <button class="btn full" onclick="salvarLugar('home')">Salvar Casa</button>
+      </div>
+      <div class="card">
+        <label for="savedWorkInput">Trabalho</label>
+        <input id="savedWorkInput" placeholder="Endereço ou cidade" />
+        <button class="btn full" onclick="salvarLugar('work')">Salvar Trabalho</button>
+      </div>
+      <div id="savedPlacesList"></div>
+      <button class="btn secondary full" onclick="abrirPainel('historyPanel')">Ver viagens recentes</button>
+    </section>
+
+    <section class="panel" id="adminPanel" style="display:none">
+      <div class="panel-header">
+        <h2>Painel administrativo</h2>
+        <button class="btn close-btn" onclick="fecharPaineis()">✕</button>
+      </div>
+      <p id="adminAccessStatus" class="small">Verificando acesso administrativo…</p>
+      <div id="adminWorkspace" hidden>
+        <p class="admin-note">Cadastre dados com fonte confiável e confira as medidas antes de salvar. O sistema mostra avisos de segurança; a rota ainda precisa ser conferida com a sinalização local.</p>
+        <form id="adminRoadForm" class="admin-form">
+          <label for="adminRecordType">Tipo de registro</label>
+          <select id="adminRecordType" required>
+            <option value="viaduto">Viaduto: altura e largura</option>
+            <option value="restriction">Restrição: veículo e horário</option>
+            <option value="dirt">Trecho sem pavimento</option>
+          </select>
+          <label for="adminName">Nome ou descrição</label>
+          <input id="adminName" maxlength="120" placeholder="Ex.: Viaduto sobre a BR-163" required />
+          <div class="field-grid">
+            <div><label for="adminRoadName">Rodovia</label><input id="adminRoadName" maxlength="60" placeholder="BR-163" /></div>
+            <div><label for="adminKm">KM</label><input id="adminKm" maxlength="24" placeholder="KM 742" /></div>
+            <div><label for="adminCity">Cidade</label><input id="adminCity" maxlength="80" /></div>
+            <div><label for="adminState">UF</label><input id="adminState" maxlength="2" placeholder="MT" /></div>
+          </div>
+          <div>
+            <label>Localização no mapa</label>
+            <div class="admin-coordinates"><input id="adminLat" type="number" step="any" placeholder="Latitude" aria-label="Latitude inicial" required /><input id="adminLng" type="number" step="any" placeholder="Longitude" aria-label="Longitude inicial" required /></div>
+            <button class="btn secondary full" id="adminPickPoint" type="button" onclick="marcarPontoAdmin('single')">Marcar ponto no mapa</button>
+          </div>
+          <div id="adminEndPointGroup" hidden>
+            <label>Fim do trecho sem pavimento</label>
+            <div class="admin-coordinates"><input id="adminEndLat" type="number" step="any" placeholder="Latitude final" aria-label="Latitude final" /><input id="adminEndLng" type="number" step="any" placeholder="Longitude final" aria-label="Longitude final" /></div>
+            <button class="btn secondary full" id="adminPickEndPoint" type="button" onclick="marcarPontoAdmin('end')">Marcar fim no mapa</button>
+          </div>
+          <div id="adminViaductFields" class="field-grid">
+            <div><label for="adminHeight">Altura livre (m)</label><input id="adminHeight" type="number" min="0.1" step="0.01" placeholder="4.40" /></div>
+            <div><label for="adminWidth">Largura livre (m)</label><input id="adminWidth" type="number" min="0.1" step="0.01" placeholder="5.00" /></div>
+          </div>
+          <div id="adminRestrictionFields" hidden>
+            <div class="field-grid">
+              <div><label for="adminMaxHeight">Altura máxima (m)</label><input id="adminMaxHeight" type="number" min="0" step="0.01" placeholder="Opcional" /></div>
+              <div><label for="adminMaxWidth">Largura máxima (m)</label><input id="adminMaxWidth" type="number" min="0" step="0.01" placeholder="Opcional" /></div>
+              <div><label for="adminMaxLength">Comprimento máximo (m)</label><input id="adminMaxLength" type="number" min="0" step="0.01" placeholder="Opcional" /></div>
+              <div><label for="adminSurface">Superfície</label><select id="adminSurface"><option value="">Não se aplica</option><option value="unpaved">Sem pavimento</option><option value="paved">Pavimentada</option></select></div>
+            </div>
+            <div class="field-grid">
+              <div><label for="adminBlockedStart">Início do horário</label><input id="adminBlockedStart" type="time" /></div>
+              <div><label for="adminBlockedEnd">Fim do horário</label><input id="adminBlockedEnd" type="time" /></div>
+              <div><label for="adminValidFrom">Válido a partir de</label><input id="adminValidFrom" type="datetime-local" /></div>
+              <div><label for="adminValidUntil">Válido até</label><input id="adminValidUntil" type="datetime-local" /></div>
+            </div>
+          </div>
+          <label for="adminDescription">Observações e condição do trecho</label>
+          <textarea id="adminDescription" rows="3" maxlength="500" placeholder="Descreva a restrição, superfície ou referência local."></textarea>
+          <label for="adminSource">Link da fonte ou documento</label>
+          <input id="adminSource" type="url" maxlength="500" placeholder="https://…" />
+          <button class="btn full" type="submit">Salvar registro verificado</button>
+          <p class="small" id="adminFormStatus" aria-live="polite"></p>
+        </form>
+        <hr />
+        <h3>Administradores</h3>
+        <div id="adminUsersArea" hidden>
+          <p class="small">Informe o UID Firebase da pessoa. Não use e-mail ou senha.</p>
+          <div class="field-grid"><input id="newAdminUid" maxlength="128" placeholder="UID do usuário" aria-label="UID do novo administrador" /><button class="btn" type="button" onclick="adicionarAdministrador()">Adicionar</button></div>
+          <div id="adminUsersList"></div>
+        </div>
+        <p id="adminUsersNote" class="small" hidden>Apenas o administrador principal pode gerenciar outros administradores.</p>
+        <h3>Registros recentes</h3>
+        <div id="adminRecordsList"></div>
+      </div>
+    </section>
   </div>
 
   <div id="navigationHud" class="navigation-hud" style="display:none">
@@ -771,7 +957,7 @@
     </div>
   </div>
 
-  <button id="recenterButton" class="btn secondary" type="button" onclick="recentralizarMapa()">◎ Recentralizar</button>
+  <button id="recenterButton" class="btn secondary" type="button" onclick="recentralizarMapa()"><span class="material-symbol" aria-hidden="true">my_location</span> Recentralizar</button>
 
   <script>
     const firebaseConfig = {
@@ -784,6 +970,9 @@
     let map;
     let routeLayer = null;
     let clearanceLayer = null;
+    let policeLayer = null;
+    let dirtRoadLayer = null;
+    let restrictionLayer = null;
     let stopsLayer = null;
     let currentRoute = null;
     let routeAlternatives = [];
@@ -792,6 +981,17 @@
     let navigationWatchId = null;
     let navigationMarker = null;
     let ultimaPosicaoGps = null;
+    let deferredInstallPrompt = null;
+    let suggestionTimer = null;
+    let suggestionController = null;
+    let mapOverlayController = null;
+    let mapOverlayTimer = null;
+    let mapOverlayLastQuery = 0;
+    let currentAdminRole = null;
+    let adminPinTarget = null;
+    let restrictionRows = [];
+    let roadSegmentRows = [];
+    let currentAdminUid = null;
     const opcoesGps = {enableHighAccuracy:true, maximumAge:0, timeout:15000};
 
     function rumoDaRota(coords) {
@@ -1154,6 +1354,7 @@
     const details = document.getElementById("routeDetails");
     routeDetailsLayer.clearLayers();
     details.textContent = "Buscando bases e superfície ao longo do trajeto…";
+    verificarRestricoesDaRota(route);
     quantidadeBases = 0;
     resumoBases = "Buscando bases policiais próximas ao percurso…";
     avisoBasesFalado = false;
@@ -1233,6 +1434,7 @@
       " via(s) sem pavimento identificada(s) na rota. A cobertura do mapa pode ser incompleta." +
       (failures ? "  Parte da consulta está indisponível." : "") +
       (!routeEdges.size ? " O serviço de rota não forneceu dados para comparar o pavimento." : "");
+    verificarRestricoesDaRota(route);
   }
 
   let officialRoadRows = [];
@@ -1303,6 +1505,154 @@
     if (!list.childNodes.length) list.textContent = "Nenhum comunicado verificado com link está disponível nos dados carregados.";
   }
 
+  function restrictionCoordinates(row) {
+    const point = row.location || row.coordinates || {};
+    const latitude = Number(point.latitude ?? point.lat ?? row.latitude ?? row.lat);
+    const longitude = Number(point.longitude ?? point.lng ?? row.longitude ?? row.lng);
+    return Number.isFinite(latitude) && Number.isFinite(longitude) ? [latitude, longitude] : null;
+  }
+
+  function horarioDentroDaRestricao(row, route) {
+    if (!row.blocked_hours_start || !row.blocked_hours_end || !route?.geometry?.coordinates?.length) return false;
+    const toMinutes = value => {
+      const [hours, minutes] = String(value).split(':').map(Number);
+      return Number.isFinite(hours) && Number.isFinite(minutes) ? hours * 60 + minutes : null;
+    };
+    const inicioBloqueio = toMinutes(row.blocked_hours_start);
+    const fimBloqueio = toMinutes(row.blocked_hours_end);
+    if (inicioBloqueio == null || fimBloqueio == null) return false;
+    const point = restrictionCoordinates(row);
+    const geometry = row.geometry || row.path;
+    const candidates = point ? [point] : Array.isArray(geometry)
+      ? geometry.map(value => [Number(value.latitude ?? value.lat), Number(value.longitude ?? value.lng)])
+      : [];
+    const routePoints = route.geometry.coordinates;
+    let nearestIndex = -1;
+    let nearestDistance = Infinity;
+    for (let i = 0; i < routePoints.length; i++) {
+      for (const candidate of candidates) {
+        if (!candidate.every(Number.isFinite)) continue;
+        const distance = map.distance([routePoints[i][1], routePoints[i][0]], candidate);
+        if (distance < nearestDistance) { nearestDistance = distance; nearestIndex = i; }
+      }
+    }
+    if (nearestIndex < 0 || nearestDistance > 350) return false;
+    let metersFromStart = 0;
+    for (let i = 1; i <= nearestIndex; i++) {
+      metersFromStart += map.distance([routePoints[i - 1][1], routePoints[i - 1][0]], [routePoints[i][1], routePoints[i][0]]);
+    }
+    const routeMinutes = Math.max(1, Math.round((route.duration || 0) / 60));
+    const totalMeters = Math.max(1, Number(route.distance) || metersFromStart);
+    const estimatedArrival = new Date(Date.now() + routeMinutes * 60000 * (metersFromStart / totalMeters));
+    const arrivalMinutes = estimatedArrival.getHours() * 60 + estimatedArrival.getMinutes();
+    const matchesWindow = inicioBloqueio <= fimBloqueio
+      ? arrivalMinutes >= inicioBloqueio && arrivalMinutes <= fimBloqueio
+      : arrivalMinutes >= inicioBloqueio || arrivalMinutes <= fimBloqueio;
+    const validFrom = row.valid_from instanceof Date ? row.valid_from.getTime() : Date.parse(row.valid_from || '');
+    const validUntil = row.valid_until instanceof Date ? row.valid_until.getTime() : Date.parse(row.valid_until || '');
+    const validDate = (!Number.isFinite(validFrom) || estimatedArrival.getTime() >= validFrom) &&
+      (!Number.isFinite(validUntil) || estimatedArrival.getTime() <= validUntil);
+    return matchesWindow && validDate;
+  }
+
+  function verificarRestricoesDaRota(route) {
+    const truck = obterPerfilCaminhao();
+    const neededHeight = Number(truck.height_m || 0) + Number(truck.margin_m || 0.15);
+    const truckWidth = Number(truck.width_m || 0);
+    const truckLength = Number(truck.length_m || 0);
+    const routePoints = route?.geometry?.coordinates || [];
+    const nearestRouteDistance = row => {
+      const point = restrictionCoordinates(row);
+      const geometry = row.geometry || row.path;
+      const locations = point ? [point] : Array.isArray(geometry)
+        ? geometry.map(value => [Number(value.latitude ?? value.lat), Number(value.longitude ?? value.lng)])
+        : [];
+      let min = Infinity;
+      for (const location of locations) {
+        if (!location.every(Number.isFinite)) continue;
+        for (let i = 0; i < routePoints.length; i += Math.max(1, Math.floor(routePoints.length / 160))) {
+          min = Math.min(min, map.distance([routePoints[i][1], routePoints[i][0]], location));
+        }
+      }
+      return min;
+    };
+    const alerts = [];
+    for (const row of restrictionRows) {
+      if (!['official', 'verified', 'admin_verified'].includes(String(row.verification_status || '').toLowerCase())) continue;
+      if (nearestRouteDistance(row) > 350) continue;
+      const mismatches = [];
+      if (row.max_height_m != null && neededHeight > Number(row.max_height_m)) mismatches.push(`altura ${neededHeight.toFixed(2)} m > limite ${Number(row.max_height_m).toFixed(2)} m`);
+      if (row.max_width_m != null && truckWidth && truckWidth > Number(row.max_width_m)) mismatches.push(`largura ${truckWidth.toFixed(2)} m > limite ${Number(row.max_width_m).toFixed(2)} m`);
+      if (row.max_length_m != null && truckLength && truckLength > Number(row.max_length_m)) mismatches.push(`comprimento ${truckLength.toFixed(2)} m > limite ${Number(row.max_length_m).toFixed(2)} m`);
+      if (mismatches.length) alerts.push(`Restrição próxima (${row.road_name || row.name || 'trecho'}): ${mismatches.join(', ')}.`);
+      if (horarioDentroDaRestricao(row, route)) alerts.push(`Horário restrito previsto para ${row.road_name || row.name || 'este trecho'}: ${row.blocked_hours_start}–${row.blocked_hours_end}.`);
+      const surface = String(row.surface || '').toLowerCase();
+      if (['unpaved', 'dirt', 'terra', 'ground'].includes(surface)) alerts.push(`Trecho sem pavimento cadastrado próximo de ${row.road_name || row.name || 'sua rota'}. Consulte a rota alternativa antes de seguir.`);
+    }
+    const details = document.getElementById('routeDetails');
+    const existing = details.textContent.split('\n').filter(line => !line.startsWith('⚠️') && !line.startsWith('ℹ️'));
+    if (alerts.length) details.textContent = [...existing, ...alerts.map(alert => '⚠️ ' + alert)].join('\n');
+    else details.textContent = [...existing, restrictionRows.length
+      ? 'ℹ️ Nenhuma restrição cadastrada foi detectada perto desta opção. A base de dados pode estar incompleta.'
+      : 'ℹ️ Não há restrições verificadas carregadas para comparar esta rota.',
+      'Rota calculada por serviço rodoviário genérico; confirme medidas e sinalização local antes de seguir.'].join('\n');
+  }
+
+  function montarPopupRestricao(row) {
+    const content = document.createElement('article');
+    const title = document.createElement('strong');
+    title.textContent = [row.road_name, row.km && `Km ${row.km}`, row.city, row.state_code].filter(Boolean).join(' · ') || row.name || 'Restrição de rodovia';
+    content.append(title);
+    const detail = document.createElement('p');
+    detail.textContent = row.description || row.name || 'Restrição cadastrada para este trecho.';
+    content.append(detail);
+    const limits = [];
+    if (row.max_height_m != null) limits.push(`Altura máxima: ${row.max_height_m} m`);
+    if (row.max_width_m != null) limits.push(`Largura máxima: ${row.max_width_m} m`);
+    if (row.max_length_m != null) limits.push(`Comprimento máximo: ${row.max_length_m} m`);
+    if (limits.length) {
+      const limitsLine = document.createElement('p');
+      limitsLine.textContent = limits.join(' · ');
+      content.append(limitsLine);
+    }
+    if (row.blocked_hours_start || row.blocked_hours_end) {
+      const hours = document.createElement('p');
+      hours.textContent = `Restrição de horário: ${row.blocked_hours_start || '—'}–${row.blocked_hours_end || '—'}`;
+      content.append(hours);
+    }
+    const validity = document.createElement('p');
+    const from = row.valid_from instanceof Date ? row.valid_from.toLocaleString('pt-BR') : (row.valid_from || 'início não informado');
+    const until = row.valid_until instanceof Date ? row.valid_until.toLocaleString('pt-BR') : (row.valid_until || 'término não informado');
+    validity.textContent = `Vigência: ${from} → ${until}`;
+    content.append(validity);
+    return content;
+  }
+
+  function renderRestrictionMarkers() {
+    if (!restrictionLayer) return;
+    restrictionLayer.clearLayers();
+    for (const row of restrictionRows) {
+      if (!['official', 'verified', 'admin_verified'].includes(String(row.verification_status || '').toLowerCase())) continue;
+      if (row.is_road_segment) continue;
+      const point = restrictionCoordinates(row);
+      if (point) {
+        L.marker(point, {
+          icon: L.divIcon({className: 'restriction-marker', html: '<span>!</span>', iconSize: [34,34], iconAnchor: [17,17]}),
+          title: row.description || row.road_name || 'Restrição de rodovia'
+        }).bindPopup(montarPopupRestricao(row)).addTo(restrictionLayer);
+      }
+      const line = row.geometry || row.path;
+      if (Array.isArray(line) && line.length > 1) {
+        const coordinates = line.map(value => [Number(value.latitude ?? value.lat), Number(value.longitude ?? value.lng)])
+          .filter(value => value.every(Number.isFinite));
+        if (coordinates.length > 1) {
+          L.polyline(coordinates, {color: '#ba3b35', weight: 7, dashArray: '5 7'})
+            .bindPopup(montarPopupRestricao(row)).addTo(restrictionLayer);
+        }
+      }
+    }
+  }
+
 
   async function loadOfficialAlerts() {
     try {
@@ -1310,13 +1660,372 @@
       officialRoadRows = snapshot.docs.map(doc => {
         const row = doc.data();
         return {...row, source: row.source_url,
-          valid_from: row.valid_from?.toDate(), valid_until: row.valid_until?.toDate()};
+          valid_from: row.valid_from?.toDate?.() ?? row.valid_from,
+          valid_until: row.valid_until?.toDate?.() ?? row.valid_until};
       });
+      restrictionRows = [...officialRoadRows, ...roadSegmentRows.map(row => ({...row, surface: row.surface || 'unpaved', is_road_segment: true}))];
       officialRoadError = false;
     } catch {
       officialRoadError = true;
     }
+    renderRestrictionMarkers();
     renderOfficialRoadAlerts();
+  }
+
+  async function carregarAcessoAdmin(user) {
+    currentAdminUid = user?.uid || null;
+    currentAdminRole = null;
+    const menuButton = document.getElementById('adminMenuButton');
+    const status = document.getElementById('adminAccessStatus');
+    const workspace = document.getElementById('adminWorkspace');
+    if (!user) {
+      menuButton.hidden = true;
+      if (status) status.textContent = 'Entre com sua conta para verificar o acesso administrativo.';
+      if (workspace) workspace.hidden = true;
+      return;
+    }
+    try {
+      const snapshot = await db.collection('admin_users').doc(user.uid).get();
+      if (currentUser?.uid !== user.uid) return;
+      const role = snapshot.exists ? snapshot.data().role : null;
+      if (!['master', 'admin'].includes(role)) {
+        menuButton.hidden = true;
+        if (status) status.textContent = 'Esta conta não tem acesso ao painel administrativo.';
+        if (workspace) workspace.hidden = true;
+        currentAdminRole = null;
+        return;
+      }
+      currentAdminRole = role;
+      menuButton.hidden = false;
+      if (status) status.textContent = role === 'master' ? 'Acesso: administrador principal.' : 'Acesso: administrador.';
+      if (workspace) workspace.hidden = false;
+      const userArea = document.getElementById('adminUsersArea');
+      const userNote = document.getElementById('adminUsersNote');
+      userArea.hidden = role !== 'master';
+      userNote.hidden = role === 'master';
+      await Promise.all([carregarRegistrosAdmin(), role === 'master' ? carregarListaAdministradores() : Promise.resolve()]);
+    } catch (error) {
+      menuButton.hidden = true;
+      if (status) status.textContent = 'Não foi possível validar o acesso. Confira as regras do Firestore.';
+      console.warn('Acesso administrativo indisponível:', error.code || error.message);
+    }
+  }
+
+  async function carregarSegmentosAdministrativos() {
+    if (!db) return;
+    try {
+      const snapshot = await db.collection('road_segments').where('verification_status', 'in', ['official', 'verified']).limit(500).get();
+      roadSegmentRows = snapshot.docs.map(doc => ({id: doc.id, is_road_segment: true, ...doc.data()}))
+        .filter(row => ['official', 'verified', 'admin_verified'].includes(String(row.verification_status || '').toLowerCase()));
+      restrictionRows = [...officialRoadRows, ...roadSegmentRows.map(row => ({...row, surface: row.surface || 'unpaved', is_road_segment: true}))];
+      renderRestrictionMarkers();
+      agendarCarregamentoCamadasMapa();
+    } catch (error) {
+      console.warn('Trechos cadastrados indisponíveis:', error.code || error.message);
+    }
+  }
+
+  async function carregarRegistrosAdmin() {
+    if (!currentAdminRole || !db) return;
+    const host = document.getElementById('adminRecordsList');
+    host.replaceChildren();
+    const collections = [
+      ['road_clearances', 'Viaduto'],
+      ['road_restrictions', 'Restrição'],
+      ['road_segments', 'Trecho sem pavimento']
+    ];
+    const records = [];
+    for (const [collection, label] of collections) {
+      try {
+        const ref = db.collection(collection);
+        const snapshot = collection === 'road_restrictions'
+          ? await ref.limit(80).get()
+          : await ref.where('verification_status', 'in', ['official', 'verified']).limit(80).get();
+        snapshot.docs.forEach(doc => records.push({id: doc.id, collection, label, ...doc.data()}));
+      } catch (error) {
+        console.warn('Lista administrativa indisponível:', collection, error.code);
+      }
+    }
+    records.sort((a, b) => (b.updated_at?.toMillis?.() || b.created_at?.toMillis?.() || 0) - (a.updated_at?.toMillis?.() || a.created_at?.toMillis?.() || 0));
+    if (!records.length) { host.textContent = 'Nenhum registro disponível.'; return; }
+    for (const row of records.slice(0, 60)) {
+      const item = document.createElement('div');
+      item.className = 'card admin-record';
+      const copy = document.createElement('div');
+      const title = document.createElement('strong');
+      title.textContent = `${row.label}: ${row.name || row.road_name || row.description || 'Registro sem nome'}`;
+      const detail = document.createElement('p');
+      detail.className = 'small';
+      detail.textContent = [row.road_name, row.km && 'KM ' + row.km, row.verification_status].filter(Boolean).join(' · ');
+      copy.append(title, detail);
+      const remove = document.createElement('button');
+      remove.className = 'btn danger';
+      remove.type = 'button';
+      remove.textContent = 'Excluir';
+      remove.addEventListener('click', () => excluirRegistroAdmin(row.collection, row.id, title.textContent));
+      item.append(copy, remove);
+      host.append(item);
+    }
+  }
+
+  async function excluirRegistroAdmin(collection, id, label) {
+    if (!['master', 'admin'].includes(currentAdminRole)) return;
+    if (!confirm(`Excluir ${label}? Essa ação remove o registro do mapa.`)) return;
+    try {
+      await db.collection(collection).doc(id).delete();
+      aviso('Registro removido.', 'ok');
+      if (collection === 'road_segments') await carregarSegmentosAdministrativos();
+      if (collection === 'road_restrictions') await loadOfficialAlerts();
+      if (collection === 'road_clearances') await carregarViadutosOficiais();
+      await carregarRegistrosAdmin();
+    } catch (error) {
+      aviso('Não foi possível excluir. Verifique seu acesso administrativo.', 'error');
+      console.warn('Exclusão administrativa recusada:', error.code);
+    }
+  }
+
+  async function carregarListaAdministradores() {
+    const host = document.getElementById('adminUsersList');
+    host.replaceChildren();
+    if (currentAdminRole !== 'master') return;
+    try {
+      const snapshot = await db.collection('admin_users').get();
+      for (const doc of snapshot.docs) {
+        const row = doc.data();
+        const item = document.createElement('div');
+        item.className = 'card admin-record';
+        const text = document.createElement('span');
+        text.textContent = `${doc.id} · ${row.role || 'sem função'}`;
+        item.append(text);
+        if (doc.id !== currentAdminUid && row.role !== 'master') {
+          const remove = document.createElement('button');
+          remove.className = 'btn danger';
+          remove.type = 'button';
+          remove.textContent = 'Remover';
+          remove.addEventListener('click', () => removerAdministrador(doc.id));
+          item.append(remove);
+        }
+        host.append(item);
+      }
+      if (!snapshot.size) host.textContent = 'Nenhum administrador cadastrado.';
+    } catch (error) {
+      host.textContent = 'A lista de administradores só fica disponível para o administrador principal.';
+      console.warn('Lista de administradores indisponível:', error.code);
+    }
+  }
+
+  async function adicionarAdministrador() {
+    if (currentAdminRole !== 'master') return;
+    const uidInput = document.getElementById('newAdminUid');
+    const uid = uidInput.value.trim();
+    if (!uid || uid.length > 128 || /\s/.test(uid)) { aviso('Informe um UID Firebase válido.', 'warn'); return; }
+    try {
+      await db.collection('admin_users').doc(uid).set({role: 'admin', created_by: currentAdminUid, created_at: firebase.firestore.FieldValue.serverTimestamp()});
+      uidInput.value = '';
+      aviso('Administrador adicionado.', 'ok');
+      await carregarListaAdministradores();
+    } catch (error) {
+      aviso('Não foi possível adicionar. Confirme se as regras administrativas já estão ativas.', 'error');
+      console.warn('Cadastro de administrador recusado:', error.code);
+    }
+  }
+
+  async function removerAdministrador(uid) {
+    if (currentAdminRole !== 'master' || uid === currentAdminUid) return;
+    if (!confirm('Remover este administrador? Ele perderá acesso ao painel.')) return;
+    try {
+      await db.collection('admin_users').doc(uid).delete();
+      await carregarListaAdministradores();
+      aviso('Acesso administrativo removido.', 'ok');
+    } catch (error) {
+      aviso('Não foi possível remover esse acesso.', 'error');
+      console.warn('Remoção de administrador recusada:', error.code);
+    }
+  }
+
+  function marcarPontoAdmin(target) {
+    if (!['master', 'admin'].includes(currentAdminRole)) return;
+    adminPinTarget = target;
+    fecharPaineis();
+    aviso(target === 'end' ? 'Toque no mapa para marcar o fim do trecho.' : 'Toque no mapa para marcar o ponto.');
+  }
+
+  function atualizarCamposAdmin() {
+    const type = document.getElementById('adminRecordType').value;
+    document.getElementById('adminViaductFields').hidden = type !== 'viaduto';
+    document.getElementById('adminRestrictionFields').hidden = type === 'viaduto';
+    document.getElementById('adminEndPointGroup').hidden = type !== 'dirt';
+    document.getElementById('adminMaxHeight').required = false;
+    document.getElementById('adminMaxWidth').required = false;
+    document.getElementById('adminMaxLength').required = false;
+    document.getElementById('adminHeight').required = type === 'viaduto';
+    document.getElementById('adminWidth').required = type === 'viaduto';
+    document.getElementById('adminEndLat').required = type === 'dirt';
+    document.getElementById('adminEndLng').required = type === 'dirt';
+  }
+
+  document.getElementById('adminRecordType').addEventListener('change', atualizarCamposAdmin);
+  atualizarCamposAdmin();
+  document.getElementById('adminRoadForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!['master', 'admin'].includes(currentAdminRole) || !currentUser) { aviso('Acesso administrativo necessário.', 'error'); return; }
+    const type = document.getElementById('adminRecordType').value;
+    const lat = Number(document.getElementById('adminLat').value);
+    const lng = Number(document.getElementById('adminLng').value);
+    const status = document.getElementById('adminFormStatus');
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) { status.textContent = 'Marque uma localização válida no mapa.'; return; }
+    const name = document.getElementById('adminName').value.trim();
+    const common = {
+      name,
+      road_name: document.getElementById('adminRoadName').value.trim(),
+      km: document.getElementById('adminKm').value.trim(),
+      city: document.getElementById('adminCity').value.trim(),
+      state_code: document.getElementById('adminState').value.trim().toUpperCase(),
+      description: document.getElementById('adminDescription').value.trim(),
+      source_url: document.getElementById('adminSource').value.trim(),
+      verification_status: 'verified',
+      created_by: currentUser.uid,
+      created_at: firebase.firestore.FieldValue.serverTimestamp(),
+      updated_at: firebase.firestore.FieldValue.serverTimestamp()
+    };
+    const optionalNumber = id => document.getElementById(id).value === '' ? null : Number(document.getElementById(id).value);
+    let collection;
+    let record = {...common};
+    if (type === 'viaduto') {
+      const height = optionalNumber('adminHeight');
+      const width = optionalNumber('adminWidth');
+      if (!height || !width) { status.textContent = 'Informe altura e largura livres do viaduto.'; return; }
+      collection = 'road_clearances';
+      record = {...record, location: new firebase.firestore.GeoPoint(lat, lng), clearance_height_m: height, clearance_width_m: width};
+    } else if (type === 'restriction') {
+      collection = 'road_restrictions';
+      record = {...record, location: new firebase.firestore.GeoPoint(lat, lng)};
+      for (const [field, id] of [['max_height_m','adminMaxHeight'], ['max_width_m','adminMaxWidth'], ['max_length_m','adminMaxLength']]) {
+        const value = optionalNumber(id); if (value != null) record[field] = value;
+      }
+      const surface = document.getElementById('adminSurface').value;
+      if (surface) record.surface = surface;
+      const start = document.getElementById('adminBlockedStart').value;
+      const end = document.getElementById('adminBlockedEnd').value;
+      if (!!start !== !!end) { status.textContent = 'Preencha os dois horários ou deixe ambos vazios.'; return; }
+      if (start) { record.blocked_hours_start = start; record.blocked_hours_end = end; }
+      for (const [field, id] of [['valid_from','adminValidFrom'], ['valid_until','adminValidUntil']]) {
+        const value = document.getElementById(id).value;
+        if (value) record[field] = firebase.firestore.Timestamp.fromDate(new Date(value));
+      }
+    } else {
+      const endLat = Number(document.getElementById('adminEndLat').value);
+      const endLng = Number(document.getElementById('adminEndLng').value);
+      if (!Number.isFinite(endLat) || !Number.isFinite(endLng) || Math.abs(endLat) > 90 || Math.abs(endLng) > 180) { status.textContent = 'Marque o ponto final do trecho.'; return; }
+      collection = 'road_segments';
+      record = {...record, surface: 'unpaved', start_location: new firebase.firestore.GeoPoint(lat, lng), end_location: new firebase.firestore.GeoPoint(endLat, endLng), geometry: [new firebase.firestore.GeoPoint(lat, lng), new firebase.firestore.GeoPoint(endLat, endLng)]};
+    }
+    status.textContent = 'Salvando registro…';
+    try {
+      await db.collection(collection).add(record);
+      status.textContent = 'Registro salvo e marcado como verificado por administrador.';
+      event.target.reset();
+      document.getElementById('adminMaxHeight').value = '';
+      document.getElementById('adminMaxWidth').value = '';
+      document.getElementById('adminMaxLength').value = '';
+      atualizarCamposAdmin();
+      if (collection === 'road_clearances') await carregarViadutosOficiais();
+      if (collection === 'road_restrictions') await loadOfficialAlerts();
+      if (collection === 'road_segments') await carregarSegmentosAdministrativos();
+      await carregarRegistrosAdmin();
+    } catch (error) {
+      status.textContent = 'Falha ao salvar. Confirme se as regras do Firestore estão atualizadas.';
+      console.warn('Registro administrativo recusado:', error.code);
+    }
+  });
+
+  function agendarCarregamentoCamadasMapa() {
+    clearTimeout(mapOverlayTimer);
+    mapOverlayTimer = setTimeout(() => { void carregarCamadasMapa(); }, 1100);
+  }
+
+  async function carregarCamadasMapa() {
+    if (!map || !policeLayer || !dirtRoadLayer) return;
+    if (map.getZoom() < 10) {
+      policeLayer.clearLayers();
+      dirtRoadLayer.clearLayers();
+      return;
+    }
+    const now = Date.now();
+    if (now - mapOverlayLastQuery < 10000) return;
+    mapOverlayLastQuery = now;
+    mapOverlayController?.abort();
+    const controller = new AbortController();
+    mapOverlayController = controller;
+    const bounds = map.getBounds();
+    const bbox = [bounds.getSouth(), bounds.getWest(), bounds.getNorth(), bounds.getEast()]
+      .map(value => value.toFixed(4)).join(',');
+    const surface = 'unpaved|dirt|earth|ground|gravel|fine_gravel|compacted|sand|mud|laterite';
+    const query = `[out:json][timeout:20];(nwr(${bbox})["amenity"="police"];way(${bbox})["highway"]["surface"~"^(${surface})$",i];);out center geom 1000;`;
+    try {
+      const response = await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(query), {
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(25000)])
+      });
+      if (!response.ok) throw new Error('Consulta de mapa indisponível');
+      const data = await response.json();
+      if (controller.signal.aborted || mapOverlayController !== controller) return;
+      const bases = L.layerGroup();
+      const terra = L.layerGroup();
+      for (const item of data.elements || []) {
+        const tags = item.tags || {};
+        if (tags.amenity === 'police') {
+          const point = item.lat != null ? item : item.center;
+          if (!point || !Number.isFinite(Number(point.lat)) || !Number.isFinite(Number(point.lon))) continue;
+          const popup = document.createElement('div');
+          const title = document.createElement('strong');
+          title.textContent = tags.name || 'Base policial mapeada';
+          popup.append(title);
+          const subtype = tags.police || tags.amenity;
+          if (subtype) {
+            const description = document.createElement('p');
+            description.textContent = `Tipo: ${subtype}`;
+            popup.append(description);
+          }
+          L.marker([Number(point.lat), Number(point.lon)], {
+            icon: L.divIcon({className: 'police-base-icon', html: '<span class="material-symbol" aria-hidden="true">local_police</span>', iconSize: [34,34], iconAnchor: [17,17]}),
+            title: tags.name || 'Base policial mapeada'
+          }).bindPopup(popup).addTo(bases);
+          continue;
+        }
+        if (item.type !== 'way' || !Array.isArray(item.geometry) || item.geometry.length < 2) continue;
+        const points = item.geometry.map(point => [Number(point.lat), Number(point.lon)])
+          .filter(point => point.every(Number.isFinite));
+        if (points.length < 2) continue;
+        const popup = document.createElement('div');
+        const title = document.createElement('strong');
+        title.textContent = tags.name || 'Estrada sem pavimento mapeada';
+        const description = document.createElement('p');
+        description.textContent = `Piso: ${tags.surface || 'não pavimentado'}${tags.highway ? ' · Via: ' + tags.highway : ''}`;
+        popup.append(title, description);
+        L.polyline(points, {color: '#d97706', weight: 5, opacity: .95, dashArray: '8 7'})
+          .bindPopup(popup).addTo(terra);
+      }
+      policeLayer.clearLayers();
+      dirtRoadLayer.clearLayers();
+      bases.eachLayer(layer => policeLayer.addLayer(layer));
+      terra.eachLayer(layer => dirtRoadLayer.addLayer(layer));
+      const boundsNow = map.getBounds();
+      for (const row of roadSegmentRows) {
+        const line = (row.geometry || row.path || []).map(value => [Number(value.latitude ?? value.lat), Number(value.longitude ?? value.lng)])
+          .filter(value => value.every(Number.isFinite));
+        if (line.length < 2 || !line.some(([lat, lng]) => boundsNow.contains([lat, lng]))) continue;
+        const popup = document.createElement('div');
+        const title = document.createElement('strong');
+        title.textContent = row.name || row.road_name || 'Trecho sem pavimento cadastrado';
+        const detail = document.createElement('p');
+        detail.textContent = [row.description, row.road_name, row.km && 'KM ' + row.km].filter(Boolean).join(' · ');
+        popup.append(title, detail);
+        L.polyline(line, {color: '#d97706', weight: 7, opacity: .95, dashArray: '9 7'})
+          .bindPopup(popup).addTo(dirtRoadLayer);
+      }
+    } catch (error) {
+      if (error.name !== 'AbortError') console.warn('Camadas de bases e pavimento indisponíveis:', error.message);
+    }
   }
 
     function iniciarMapa() {
@@ -1328,13 +2037,35 @@
       }).addTo(map);
 
       routeDetailsLayer = L.layerGroup().addTo(map);
+      policeLayer = L.layerGroup().addTo(map);
+      dirtRoadLayer = L.layerGroup().addTo(map);
+      restrictionLayer = L.layerGroup().addTo(map);
+      clearanceLayer = L.layerGroup().addTo(map);
+      stopsLayer = L.layerGroup().addTo(map);
+      communityLayer = L.layerGroup().addTo(map);
+      L.control.layers(null, {
+        'Bases policiais': policeLayer,
+        'Estradas sem pavimento': dirtRoadLayer,
+        'Viadutos': clearanceLayer,
+        'Restrições': restrictionLayer
+      }, {collapsed: true, position: 'topright'}).addTo(map);
+      map.on('moveend', agendarCarregamentoCamadasMapa);
+      map.on('click', ({latlng}) => {
+        if (!adminPinTarget) return;
+        const target = adminPinTarget;
+        adminPinTarget = null;
+        const prefix = target === 'end' ? 'adminEnd' : 'admin';
+        document.getElementById(prefix + 'Lat').value = latlng.lat.toFixed(6);
+        document.getElementById(prefix + 'Lng').value = latlng.lng.toFixed(6);
+        abrirPainel('adminPanel');
+        document.getElementById('adminFormStatus').textContent = target === 'end' ? 'Ponto final marcado.' : 'Localização marcada.';
+      });
       map.on('dragstart', () => {
         if (document.body.classList.contains('navigation-mode')) acompanharPosicao = false;
       });
-      communityLayer = L.layerGroup().addTo(map);
-      map.on("click", reportMapClick);
-      clearanceLayer = L.layerGroup().addTo(map);
-      stopsLayer = L.layerGroup().addTo(map);
+      map.on("click", event => {
+        if (!adminPinTarget) reportMapClick(event);
+      });
     }
 
     function abrirPainel(id, navButton = null) {
@@ -1353,6 +2084,7 @@
       if (id === 'historyPanel') mostrarHistorico();
       if (id === 'accountPanel') atualizarConta();
       if (id === 'truckPanel') carregarPerfilCaminhao();
+      if (id === 'savedPanel') carregarLugaresSalvos();
     }
 
     function fecharPaineis() {
@@ -1368,6 +2100,171 @@
       document.querySelectorAll('.bottom-nav button').forEach(item => item.classList.remove('active'));
       if (botao) botao.classList.add('active');
       map?.invalidateSize();
+    }
+
+    function obterLugaresSalvos() {
+      try {
+        return JSON.parse(localStorage.getItem('gpsSavedPlaces') || '{}');
+      } catch {
+        return {};
+      }
+    }
+
+    function carregarLugaresSalvos() {
+      const lugares = obterLugaresSalvos();
+      document.getElementById('savedHomeInput').value = lugares.home || '';
+      document.getElementById('savedWorkInput').value = lugares.work || '';
+      document.getElementById('homeShortcut').hidden = !lugares.home;
+      document.getElementById('workShortcut').hidden = !lugares.work;
+      renderizarLugaresSalvos();
+    }
+
+    function renderizarLugaresSalvos() {
+      const lugares = obterLugaresSalvos();
+      const lista = document.getElementById('savedPlacesList');
+      lista.replaceChildren();
+      for (const [tipo, nome] of [['home', 'Casa'], ['work', 'Trabalho']]) {
+        if (!lugares[tipo]) continue;
+        const card = document.createElement('article');
+        card.className = 'card';
+        const titulo = document.createElement('strong');
+        titulo.textContent = nome;
+        const endereco = document.createElement('p');
+        endereco.className = 'small';
+        endereco.textContent = lugares[tipo];
+        const acoes = document.createElement('div');
+        acoes.className = 'saved-place-actions';
+        const usar = document.createElement('button');
+        usar.className = 'btn';
+        usar.type = 'button';
+        usar.textContent = 'Traçar rota';
+        usar.addEventListener('click', () => routeToSavedPlace(tipo));
+        const remover = document.createElement('button');
+        remover.className = 'btn secondary';
+        remover.type = 'button';
+        remover.textContent = 'Remover';
+        remover.addEventListener('click', () => removerLugar(tipo));
+        acoes.append(usar, remover);
+        card.append(titulo, endereco, acoes);
+        lista.append(card);
+      }
+      if (!lista.childElementCount) {
+        const vazio = document.createElement('p');
+        vazio.className = 'small';
+        vazio.textContent = 'Você ainda não salvou Casa ou Trabalho.';
+        lista.append(vazio);
+      }
+    }
+
+    function salvarLugar(tipo) {
+      const campo = document.getElementById(tipo === 'home' ? 'savedHomeInput' : 'savedWorkInput');
+      const endereco = campo.value.trim();
+      if (!endereco) return aviso('Informe um endereço ou cidade para salvar.', 'warn');
+      const lugares = obterLugaresSalvos();
+      lugares[tipo] = endereco;
+      localStorage.setItem('gpsSavedPlaces', JSON.stringify(lugares));
+      carregarLugaresSalvos();
+      aviso((tipo === 'home' ? 'Casa' : 'Trabalho') + ' salvo neste aparelho.');
+    }
+
+    function removerLugar(tipo) {
+      const lugares = obterLugaresSalvos();
+      delete lugares[tipo];
+      localStorage.setItem('gpsSavedPlaces', JSON.stringify(lugares));
+      carregarLugaresSalvos();
+      aviso('Lugar removido.');
+    }
+
+    function routeToSavedPlace(tipo) {
+      const endereco = obterLugaresSalvos()[tipo];
+      if (!endereco) return aviso('Salve esse endereço primeiro.', 'warn');
+      document.getElementById('destinationInput').value = endereco;
+      document.getElementById('destinationSuggestions').classList.remove('open');
+      irParaMapa(document.querySelector('.bottom-nav button'));
+      if (!document.getElementById('originInput').value.trim()) usarLocalizacaoAtual();
+      aviso('Destino definido. Confira a origem e toque em Traçar rotas.');
+    }
+
+    function compartilharRota() {
+      const origem = document.getElementById('originInput').value.trim();
+      const destino = document.getElementById('destinationInput').value.trim();
+      if (!origem && !destino) return aviso('Informe um destino antes de compartilhar.', 'warn');
+      const parametros = new URLSearchParams();
+      if (origem) parametros.set('origem', origem);
+      if (destino) parametros.set('destino', destino);
+      const url = `${location.origin}${location.pathname}?${parametros.toString()}`;
+      const texto = `${origem || 'Minha localização'} → ${destino || 'rota do GPS Caminhoneiro Seguro'}`;
+      if (navigator.share) {
+        navigator.share({title: 'Rota do GPS Caminhoneiro Seguro', text: texto, url})
+          .catch(error => { if (error.name !== 'AbortError') aviso('Não foi possível compartilhar a rota.', 'error'); });
+        return;
+      }
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(url)
+          .then(() => aviso('Link da rota copiado para compartilhar.'))
+          .catch(() => aviso('Não foi possível copiar o link da rota.', 'error'));
+        return;
+      }
+      aviso('Este navegador não oferece compartilhamento ou cópia automática.', 'warn');
+    }
+
+    async function instalarAplicativo() {
+      if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
+        aviso('O aplicativo já está instalado neste aparelho.');
+        return;
+      }
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const escolha = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        if (escolha.outcome === 'accepted') aviso('Instalação iniciada.');
+        return;
+      }
+      const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      aviso(ios
+        ? 'No Safari, toque em Compartilhar e depois em Adicionar à Tela de Início.'
+        : 'Abra o menu do navegador e escolha Instalar aplicativo ou Adicionar à tela inicial.', 'ok');
+    }
+
+    function registrarPwa() {
+      if (!('serviceWorker' in navigator)) return;
+      navigator.serviceWorker.register('./service-worker.js')
+        .catch(error => console.warn('Não foi possível ativar o modo instalável:', error));
+    }
+
+    async function carregarSugestoesDestino(consulta) {
+      const lista = document.getElementById('destinationSuggestions');
+      if (suggestionController) suggestionController.abort();
+      suggestionController = new AbortController();
+      try {
+        const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=br&q=${encodeURIComponent(consulta)}`;
+        const resposta = await fetch(url, {headers: {'Accept-Language': 'pt-BR'}, signal: suggestionController.signal});
+        if (!resposta.ok) throw new Error('Busca indisponível');
+        const resultados = await resposta.json();
+        lista.replaceChildren();
+        for (const resultado of resultados) {
+          const opcao = document.createElement('button');
+          opcao.type = 'button';
+          opcao.className = 'suggestion-item';
+          opcao.setAttribute('role', 'option');
+          const icone = document.createElement('span');
+          icone.className = 'material-symbol';
+          icone.setAttribute('aria-hidden', 'true');
+          icone.textContent = 'location_on';
+          const nome = document.createElement('span');
+          nome.className = 'suggestion-label';
+          nome.textContent = resultado.display_name;
+          opcao.append(icone, nome);
+          opcao.addEventListener('click', () => {
+            document.getElementById('destinationInput').value = resultado.display_name;
+            lista.classList.remove('open');
+          });
+          lista.append(opcao);
+        }
+        lista.classList.toggle('open', resultados.length > 0);
+      } catch (error) {
+        if (error.name !== 'AbortError') lista.classList.remove('open');
+      }
     }
 
     function obterPerfilCaminhao() {
@@ -1514,18 +2411,24 @@
       data.forEach(viaduto => {
         const alturaLivre = Number(viaduto.clearance_height_m || 0);
 
+        const larguraLivre = Number(viaduto.clearance_width_m || 0);
+        const larguraCaminhao = Number(truck.width_m || 0);
         let classe = 'unknown';
-        let situacao = 'Altura do caminhão não informada.';
-
+        const verificacoes = [];
+        let bloqueado = false;
         if (alturaNecessaria > 0 && alturaLivre > 0) {
-          if (alturaLivre >= alturaNecessaria) {
-            classe = 'safe';
-            situacao = 'Compatível com a altura do caminhão.';
-          } else {
-            classe = 'blocked';
-            situacao = 'ATENÇÃO: altura insuficiente para este caminhão.';
-          }
-        }
+          const alturaOk = alturaLivre >= alturaNecessaria;
+          verificacoes.push(alturaOk ? 'Altura compatível com margem.' : 'ATENÇÃO: altura insuficiente para este caminhão.');
+          bloqueado ||= !alturaOk;
+        } else verificacoes.push('Altura do caminhão ou do viaduto não informada.');
+        if (larguraCaminhao > 0 && larguraLivre > 0) {
+          const larguraOk = larguraLivre >= larguraCaminhao;
+          verificacoes.push(larguraOk ? 'Largura compatível.' : 'ATENÇÃO: largura insuficiente para este caminhão.');
+          bloqueado ||= !larguraOk;
+        } else if (larguraCaminhao > 0) verificacoes.push('Largura livre do viaduto não informada.');
+        if (bloqueado) classe = 'blocked';
+        else if (alturaNecessaria > 0 && alturaLivre > 0 && (!larguraCaminhao || larguraLivre > 0)) classe = 'safe';
+        const situacao = verificacoes.join(' ');
 
         const linkFonte = officialSource({source: viaduto.source_url, verification_status: viaduto.verification_status})
           ? `<p><a href="${textoSeguro(viaduto.source_url)}" target="_blank" rel="noopener">Abrir fonte oficial</a></p>`
@@ -1536,6 +2439,7 @@
           <p><b>Rodovia:</b> ${textoSeguro(viaduto.road_name || 'Não informada')}</p>
           <p><b>KM:</b> ${textoSeguro(viaduto.km || 'Não informado')}</p>
           <p><b>Altura:</b> ${alturaLivre ? alturaLivre.toFixed(2) + ' m' : 'Não informada'}</p>
+          <p><b>Largura:</b> ${larguraLivre ? larguraLivre.toFixed(2) + ' m' : 'Não informada'}</p>
           <p><b>Situação:</b> ${situacao}</p>
           <p><b>Fonte:</b> ${textoSeguro(viaduto.source_name || 'Não informada')}</p>
           ${linkFonte}
@@ -2031,6 +2935,35 @@
       document.getElementById('menu').classList.toggle('open');
     });
 
+    window.addEventListener('beforeinstallprompt', evento => {
+      evento.preventDefault();
+      deferredInstallPrompt = evento;
+    });
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      aviso('GPS Caminhoneiro Seguro instalado.');
+    });
+
+    document.getElementById('destinationInput').addEventListener('input', evento => {
+      const consulta = evento.target.value.trim();
+      clearTimeout(suggestionTimer);
+      if (consulta.length < 3) {
+        document.getElementById('destinationSuggestions').classList.remove('open');
+        return;
+      }
+      suggestionTimer = setTimeout(() => { void carregarSugestoesDestino(consulta); }, 1000);
+    });
+    document.getElementById('destinationInput').addEventListener('focus', evento => {
+      if (evento.target.value.trim().length >= 3) {
+        suggestionTimer = setTimeout(() => { void carregarSugestoesDestino(evento.target.value.trim()); }, 250);
+      }
+    });
+    document.addEventListener('click', evento => {
+      if (!evento.target.closest('.destination-search')) {
+        document.getElementById('destinationSuggestions').classList.remove('open');
+      }
+    });
+
     document.getElementById('panelBackdrop').addEventListener('click', evento => {
       if (evento.target.id === 'panelBackdrop') {
         fecharPaineis();
@@ -2040,6 +2973,12 @@
     document.addEventListener('DOMContentLoaded', async () => {
       iniciarMapa();
       carregarPerfilCaminhao();
+      carregarLugaresSalvos();
+      registrarPwa();
+      const parametros = new URLSearchParams(location.search);
+      if (parametros.has('origem')) document.getElementById('originInput').value = parametros.get('origem');
+      if (parametros.has('destino')) document.getElementById('destinationInput').value = parametros.get('destino');
+      if (parametros.get('action') === 'route') setTimeout(() => document.getElementById('destinationInput').focus(), 250);
       atualizarBotaoVoz();
 
       try {
@@ -2050,6 +2989,7 @@
           reportPin = false;
           communityLayer.clearLayers();
           atualizarConta();
+          void carregarAcessoAdmin(user);
           if (!user) return;
           void refreshReports();
           try {
@@ -2063,7 +3003,7 @@
             console.warn("Perfil indisponível:", error.code);
           }
         });
-        void Promise.all([carregarViadutosOficiais(), loadOfficialAlerts()]);
+        void Promise.all([carregarViadutosOficiais(), loadOfficialAlerts(), carregarSegmentosAdministrativos()]);
         setInterval(() => { void refreshReports(); }, 60000);
       } catch {
         aviso("Firebase indisponível. Confira a conexão.", "error");
@@ -2072,4 +3012,3 @@
   </script>
 </body>
 </html>
-
