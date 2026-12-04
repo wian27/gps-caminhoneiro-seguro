@@ -1,0 +1,123 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function dono(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function adminAtivo() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admin_users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admin_users/$(request.auth.uid)).data.role in ['master', 'admin'];
+    }
+
+    function masterAtivo() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admin_users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admin_users/$(request.auth.uid)).data.role == 'master';
+    }
+
+    function masterPrincipal() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admin_users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admin_users/$(request.auth.uid)).data.role == 'master'
+        && get(/databases/$(database)/documents/admin_users/$(request.auth.uid)).data.is_primary == true;
+    }
+
+    function registroVerificado() {
+      return request.resource.data.verification_status == 'verified'
+        && request.resource.data.created_by == request.auth.uid
+        && request.resource.data.created_at == request.time
+        && request.resource.data.updated_at == request.time;
+    }
+
+    match /admin_users/{uid} {
+      allow get: if request.auth != null && (request.auth.uid == uid || adminAtivo());
+      allow list: if adminAtivo();
+      allow create: if masterAtivo()
+        && request.resource.data.keys().hasOnly(['role', 'is_primary', 'created_by', 'created_at'])
+        && request.resource.data.role in ['admin', 'master']
+        && request.resource.data.is_primary == false
+        && request.resource.data.created_by == request.auth.uid
+        && request.resource.data.created_at == request.time
+        && (request.resource.data.role == 'admin' || masterPrincipal());
+      allow update: if false;
+      allow delete: if (masterPrincipal()
+          && resource.data.is_primary != true
+          && resource.data.role in ['admin', 'master'])
+        || (masterAtivo()
+          && resource.data.role == 'admin'
+          && resource.data.is_primary != true);
+    }
+
+    match /road_clearances/{id} {
+      allow read: if resource.data.verification_status in ['official', 'verified'];
+      allow create: if adminAtivo()
+        && request.resource.data.keys().hasAll(['location', 'clearance_height_m', 'clearance_width_m'])
+        && request.resource.data.location is latlng
+        && request.resource.data.clearance_height_m is number
+        && request.resource.data.clearance_height_m > 0
+        && request.resource.data.clearance_width_m is number
+        && request.resource.data.clearance_width_m > 0
+        && registroVerificado();
+      allow update: if adminAtivo()
+        && request.resource.data.location is latlng
+        && request.resource.data.clearance_height_m is number
+        && request.resource.data.clearance_width_m is number
+        && request.resource.data.verification_status == 'verified'
+        && request.resource.data.updated_at == request.time;
+      allow delete: if adminAtivo();
+    }
+
+    match /road_restrictions/{id} {
+      allow read: if true;
+      allow create: if adminAtivo()
+        && request.resource.data.location is latlng
+        && registroVerificado();
+      allow update: if adminAtivo()
+        && request.resource.data.location is latlng
+        && request.resource.data.verification_status == 'verified'
+        && request.resource.data.updated_at == request.time;
+      allow delete: if adminAtivo();
+    }
+
+    match /road_segments/{id} {
+      allow read: if resource.data.verification_status in ['official', 'verified'];
+      allow create: if adminAtivo()
+        && request.resource.data.surface == 'unpaved'
+        && request.resource.data.start_location is latlng
+        && request.resource.data.end_location is latlng
+        && request.resource.data.geometry is list
+        && request.resource.data.geometry.size() >= 2
+        && registroVerificado();
+      allow update: if adminAtivo()
+        && request.resource.data.surface == 'unpaved'
+        && request.resource.data.start_location is latlng
+        && request.resource.data.end_location is latlng
+        && request.resource.data.geometry is list
+        && request.resource.data.geometry.size() >= 2
+        && request.resource.data.verification_status == 'verified'
+        && request.resource.data.updated_at == request.time;
+      allow delete: if adminAtivo();
+    }
+
+    match /vehicle_profiles/{uid} {
+      allow read, write: if dono(uid);
+      match /trip_history/{id} {
+        allow read, write: if dono(uid);
+      }
+    }
+
+    match /gps_road_reports/{id} {
+      allow list: if request.auth != null
+        && request.query.limit <= 250;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasAll(['user_id', 'kind', 'location', 'created_at'])
+        && request.resource.data.keys().hasOnly(['user_id', 'kind', 'location', 'created_at'])
+        && request.resource.data.user_id == request.auth.uid
+        && request.resource.data.kind in ['policia', 'acidente', 'objeto', 'interdicao']
+        && request.resource.data.location is latlng
+        && request.resource.data.created_at == request.time;
+    }
+  }
+}
