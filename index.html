@@ -1057,6 +1057,7 @@
     let roadSegmentRows = [];
     let currentAdminUid = null;
     const opcoesGps = {enableHighAccuracy:true, maximumAge:0, timeout:15000};
+    const UID_MASTER_PRINCIPAL = 'r6RsZGKRB0gEbX3loOEyTaxgpZZ2';
 
     function rumoDaRota(coords) {
       const linha = currentRoute?.geometry?.coordinates;
@@ -1776,7 +1777,18 @@
       return;
     }
     try {
-      const snapshot = await db.collection('admin_users').doc(user.uid).get();
+      const adminRef = db.collection('admin_users').doc(user.uid);
+      let snapshot = await adminRef.get();
+      if (currentUser?.uid !== user.uid) return;
+      if (!snapshot.exists && user.uid === UID_MASTER_PRINCIPAL) {
+        await adminRef.set({
+          role: 'master',
+          is_primary: true,
+          created_by: user.uid,
+          created_at: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        snapshot = await adminRef.get();
+      }
       if (currentUser?.uid !== user.uid) return;
       const adminData = snapshot.exists ? snapshot.data() : null;
       const role = adminData?.role || null;
