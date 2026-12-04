@@ -1302,6 +1302,7 @@
       return ponto;
     }
     let acompanharPosicao = true;
+    let centralizacaoProgramatica = false;
 
     function mostrarPercurso() {
       if (!routeLayer) return;
@@ -1355,7 +1356,12 @@
       const zoom = 16;
       const hudBottom = document.getElementById('navigationHud').getBoundingClientRect().bottom;
       const centro = map.project(posicao, zoom).subtract([0, hudBottom / 2]);
-      map.setView(map.unproject(centro, zoom), zoom, {animate:false});
+      centralizacaoProgramatica = true;
+      try {
+        map.setView(map.unproject(centro, zoom), zoom, {animate:false});
+      } finally {
+        centralizacaoProgramatica = false;
+      }
     }
 
     let quantidadeParadas = 0;
@@ -2586,6 +2592,14 @@
       });
       map.on('dragstart', () => {
         if (document.body.classList.contains('navigation-mode')) acompanharPosicao = false;
+      });
+      map.on('zoomstart', () => {
+        if (document.body.classList.contains('navigation-mode')
+          && acompanharPosicao
+          && !centralizacaoProgramatica) {
+          acompanharPosicao = false;
+          aviso('Acompanhamento pausado. Toque em Recentralizar para voltar à sua posição.', 'ok');
+        }
       });
       map.on("click", event => {
         if (!adminPinTarget) reportMapClick(event);
