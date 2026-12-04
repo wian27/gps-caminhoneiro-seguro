@@ -785,6 +785,7 @@
     .route-preview-heading strong { display:block; font-size:15px; }
     .route-preview-heading span { display:block; margin-top:3px; color:#65766d; font-size:12px; }
     .route-preview-dock .small { margin:6px 0; }
+    #routePreviewDetails { max-height:70px; overflow:auto; }
     .route-preview-options { display:flex; gap:8px; overflow-x:auto; padding:2px 1px 5px; }
     .route-preview-option {
       flex:1 0 150px; max-width:210px; min-height:58px; padding:8px 10px;
@@ -878,6 +879,7 @@
       <button type="button" class="route-preview-edit" onclick="editarRota()">Editar rota</button>
     </div>
     <p class="small">Toque em cada opção para ver o traçado e comparar antes de iniciar.</p>
+    <p id="routePreviewDetails" class="small" aria-live="polite"></p>
     <div id="routePreviewOptions" class="route-preview-options"></div>
     <div class="route-preview-actions">
       <button id="routePreviewStartButton" class="btn full" type="button" onclick="iniciarViagem()">▶ Iniciar viagem</button>
@@ -3225,7 +3227,7 @@
       }
 
       const rotasHtml = routeAlternatives.map((rota, indice) => {
-        const titulo = indice === 0 ? 'Rota principal' : `Alternativa ${indice}`;
+        const titulo = indice === 0 ? 'Rota 1 · Principal' : `Rota ${indice + 1} · Alternativa`;
         const selecionada = indice === selectedRouteIndex ? 'selected' : '';
         return `
           <button class="route-option ${selecionada}" onclick="selecionarRota(${indice})">
@@ -3237,7 +3239,7 @@
 
       const opcoesPrevia = document.getElementById('routePreviewOptions');
       opcoesPrevia.innerHTML = routeAlternatives.map((rota, indice) => {
-        const titulo = indice === 0 ? 'Rota principal' : `Alternativa ${indice}`;
+        const titulo = indice === 0 ? 'Rota 1 · Principal' : `Rota ${indice + 1} · Alternativa`;
         const selecionada = indice === selectedRouteIndex ? 'selected' : '';
         return `
           <button class="route-preview-option ${selecionada}" aria-pressed="${indice === selectedRouteIndex}" onclick="selecionarRota(${indice})">
@@ -3534,7 +3536,20 @@
       aviso('GPS Caminhoneiro Seguro instalado.');
     });
 
+    function sincronizarDetalhesPrevia() {
+      const origem = document.getElementById('routeDetails');
+      const destino = document.getElementById('routePreviewDetails');
+      if (!origem || !destino) return;
+      destino.textContent = origem.innerText.trim();
+    }
+
+    const routeDetailsObserver = new MutationObserver(sincronizarDetalhesPrevia);
+    routeDetailsObserver.observe(document.getElementById('routeDetails'), {
+      childList:true, subtree:true, characterData:true
+    });
+
     function abrirPreviaDeRotas() {
+      sincronizarDetalhesPrevia();
       document.body.classList.add('route-preview-mode');
       document.body.classList.remove('mobile-route-expanded');
       document.querySelector('.route-box').classList.remove('mobile-expanded');
