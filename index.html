@@ -212,6 +212,8 @@
       position: fixed;
       inset: 0;
       z-index: 3000;
+      overflow: hidden;
+      overscroll-behavior: contain;
       background: rgba(0,0,0,.38);
     }
 
@@ -224,12 +226,25 @@
       top: 0;
       right: 0;
       width: min(430px, 100%);
-      min-height: 100%;
-      padding: 18px;
+      height: 100%;
+      max-height: 100%;
+      min-height: 0;
+      padding: 18px 18px calc(30px + env(safe-area-inset-bottom));
+      overflow-x: hidden;
       overflow-y: auto;
+      overscroll-behavior-y: contain;
+      -webkit-overflow-scrolling: touch;
       background: #fff;
       box-shadow: -8px 0 28px rgba(0,0,0,.22);
     }
+
+    .login-actions {
+      display: grid;
+      gap: 10px;
+      margin-top: 9px;
+    }
+
+    .login-actions button { margin: 0; }
 
     .panel-header {
       display: flex;
@@ -909,10 +924,12 @@
         <label for="passwordInput">Senha</label>
         <input id="passwordInput" type="password" autocomplete="current-password" placeholder="Sua senha" />
 
-        <button class="btn full" type="button" onclick="entrar()">Entrar com e-mail</button>
-        <button class="btn secondary full" type="button" onclick="entrarComGoogle()">Continuar com Google</button>
-        <button class="btn secondary full" type="button" onclick="recuperarSenha()">Esqueci minha senha</button>
-        <button class="btn secondary full" type="button" onclick="entrar(true)">Criar conta</button>
+        <div class="login-actions">
+          <button class="btn full" type="button" onclick="entrar()">Entrar com e-mail</button>
+          <button class="btn secondary full" type="button" onclick="entrarComGoogle()">Continuar com Google</button>
+          <button class="btn secondary full" type="button" onclick="recuperarSenha()">Esqueci minha senha</button>
+          <button class="btn secondary full" type="button" onclick="entrar(true)">Criar conta</button>
+        </div>
       </div>
     </section>
 
