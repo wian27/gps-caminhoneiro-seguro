@@ -767,6 +767,49 @@
       background:rgba(24,35,29,.82) !important; color:#d0d9d3 !important;
     }
 
+  
+    .route-preview-dock[hidden] { display:none !important; }
+    body.route-preview-mode .route-box { max-height:none; overflow:visible; padding:6px; }
+    body.route-preview-mode .route-box > :not(.destination-search) { display:none !important; }
+    body.route-preview-mode .route-box .destination-search { margin:0; }
+    body.route-preview-mode .route-box #destinationInput { margin:0; }
+    body.route-preview-mode .home-shortcuts,
+    body.route-preview-mode .vehicle-peek { display:none !important; }
+    .route-preview-dock {
+      position:fixed; z-index:1700; left:16px; bottom:16px;
+      width:min(460px, calc(100vw - 32px)); padding:12px;
+      border:1px solid #dce5df; border-radius:18px; background:rgba(255,255,255,.98);
+      color:#20372e; box-shadow:0 5px 22px rgba(0,0,0,.22);
+    }
+    .route-preview-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .route-preview-heading strong { display:block; font-size:15px; }
+    .route-preview-heading span { display:block; margin-top:3px; color:#65766d; font-size:12px; }
+    .route-preview-dock .small { margin:6px 0; }
+    .route-preview-options { display:flex; gap:8px; overflow-x:auto; padding:2px 1px 5px; }
+    .route-preview-option {
+      flex:1 0 150px; max-width:210px; min-height:58px; padding:8px 10px;
+      border:2px solid #d8e3dc; border-radius:12px; background:#fff; color:#20372e;
+      text-align:left; cursor:pointer;
+    }
+    .route-preview-option strong { display:block; margin-bottom:3px; font-size:13px; }
+    .route-preview-option span { font-size:12px; }
+    .route-preview-option.selected { border-color:#1967d2; background:#e8f0fe; }
+    .route-preview-actions { display:flex; gap:8px; margin-top:5px; }
+    .route-preview-actions > * { flex:1; }
+    .route-preview-edit { border:0; border-radius:10px; padding:8px 11px; background:#e8f0fe; color:#174ea6; font-weight:700; }
+    body.navigation-mode #routePreviewDock { display:none !important; }
+    html[data-theme="dark"] .route-preview-dock { background:#18231d; color:#e8f0eb; border-color:#405047; }
+    html[data-theme="dark"] .route-preview-heading span { color:#b9c6be; }
+    html[data-theme="dark"] .route-preview-option { background:#202d25; color:#e8f0eb; border-color:#405047; }
+    html[data-theme="dark"] .route-preview-option.selected { background:#173e31; border-color:#36a77b; }
+    html[data-theme="dark"] .route-preview-edit { background:#26372e; color:#e8f0eb; }
+    @media (max-width:600px) {
+      body.route-preview-mode .route-box { top:calc(64px + env(safe-area-inset-top)); }
+      .route-preview-dock { left:10px; right:10px; bottom:calc(78px + env(safe-area-inset-bottom)); width:auto; padding:10px; }
+      .route-preview-options { gap:7px; }
+      .route-preview-option { flex:0 0 148px; min-height:56px; }
+    }
+
   </style>
 </head>
 
@@ -827,6 +870,18 @@
       ↻ Usar rota salva neste aparelho
     </button>
     <p id="offlineRouteNote" class="small" aria-live="polite"></p>
+  </section>
+
+  <section id="routePreviewDock" class="route-preview-dock" aria-label="Visualização das opções de rota" hidden>
+    <div class="route-preview-heading">
+      <div><strong>Visualize as rotas no mapa</strong><span id="routePreviewSummary">Rota selecionada</span></div>
+      <button type="button" class="route-preview-edit" onclick="editarRota()">Editar rota</button>
+    </div>
+    <p class="small">Toque em cada opção para ver o traçado e comparar antes de iniciar.</p>
+    <div id="routePreviewOptions" class="route-preview-options"></div>
+    <div class="route-preview-actions">
+      <button id="routePreviewStartButton" class="btn full" type="button" onclick="iniciarViagem()">▶ Iniciar viagem</button>
+    </div>
   </section>
   <div id="connectionBadge" class="connection-badge" role="status" hidden></div>
 
@@ -3163,22 +3218,38 @@
 
       if (!routeAlternatives.length) {
         container.innerHTML = '';
+        document.getElementById('routePreviewOptions').innerHTML = '';
+        document.getElementById('routePreviewDock').hidden = true;
+        document.body.classList.remove('route-preview-mode');
         return;
       }
 
-      container.innerHTML = routeAlternatives.map((rota, indice) => {
+      const rotasHtml = routeAlternatives.map((rota, indice) => {
         const titulo = indice === 0 ? 'Rota principal' : `Alternativa ${indice}`;
-
+        const selecionada = indice === selectedRouteIndex ? 'selected' : '';
         return `
-          <button
-            class="route-option ${indice === selectedRouteIndex ? 'selected' : ''}"
-            onclick="selecionarRota(${indice})"
-          >
+          <button class="route-option ${selecionada}" onclick="selecionarRota(${indice})">
             <strong>${titulo}</strong>
             <span>${formatarDistancia(rota.distance)} · ${formatarDuracao(rota.duration)}</span>
-          </button>
-        `;
+          </button>`;
       }).join('');
+      container.innerHTML = rotasHtml;
+
+      const opcoesPrevia = document.getElementById('routePreviewOptions');
+      opcoesPrevia.innerHTML = routeAlternatives.map((rota, indice) => {
+        const titulo = indice === 0 ? 'Rota principal' : `Alternativa ${indice}`;
+        const selecionada = indice === selectedRouteIndex ? 'selected' : '';
+        return `
+          <button class="route-preview-option ${selecionada}" aria-pressed="${indice === selectedRouteIndex}" onclick="selecionarRota(${indice})">
+            <strong>${titulo}</strong>
+            <span>${formatarDistancia(rota.distance)} · ${formatarDuracao(rota.duration)}</span>
+          </button>`;
+      }).join('');
+      const rotaEscolhida = routeAlternatives[selectedRouteIndex];
+      document.getElementById('routePreviewSummary').textContent = rotaEscolhida
+        ? `Exibindo ${selectedRouteIndex === 0 ? 'rota principal' : `alternativa ${selectedRouteIndex}`} · ${formatarDistancia(rotaEscolhida.distance)}`
+        : 'Toque em uma opção para ver no mapa';
+      document.getElementById('routePreviewDock').hidden = false;
     }
 
     function selecionarRota(indice, preservarViagem = false) {
@@ -3205,8 +3276,10 @@
         }
       }).addTo(map);
 
+      const celular = window.matchMedia('(max-width: 600px)').matches;
       map.fitBounds(routeLayer.getBounds(), {
-        padding: [35, 35]
+        paddingTopLeft: [35, 35],
+        paddingBottomRight: [35, Math.min(260, window.innerHeight * (celular ? 0.34 : 0.28))]
       });
 
       document.getElementById('saveOfflineRouteButton').hidden = false;
@@ -3216,6 +3289,7 @@
         ? 'Rota escolhida pronta para salvar neste aparelho. O fundo de ruas exige um provedor de mapas offline.'
         : 'Salve a rota enquanto estiver conectado. O traçado e as instruções ficam disponíveis sem internet.';
       exibirAlternativasDeRota();
+      if (!preservarViagem) abrirPreviaDeRotas();
       if (navigator.onLine) void loadRouteDetails(currentRoute);
       else {
         document.getElementById('routeDetails').textContent = 'Rota offline: o traçado salvo está disponível. Alertas e bases podem estar desatualizados.';
@@ -3460,7 +3534,25 @@
       aviso('GPS Caminhoneiro Seguro instalado.');
     });
 
+    function abrirPreviaDeRotas() {
+      document.body.classList.add('route-preview-mode');
+      document.body.classList.remove('mobile-route-expanded');
+      document.querySelector('.route-box').classList.remove('mobile-expanded');
+      document.getElementById('routePreviewDock').hidden = false;
+      map.invalidateSize({pan:false});
+    }
+
+    function editarRota() {
+      document.body.classList.remove('route-preview-mode');
+      document.getElementById('routePreviewDock').hidden = true;
+      if (!window.matchMedia('(max-width: 600px)').matches) return;
+      document.querySelector('.route-box').classList.add('mobile-expanded');
+      document.body.classList.add('mobile-route-expanded');
+    }
+
     function expandirBuscaDeRota() {
+      document.body.classList.remove('route-preview-mode');
+      document.getElementById('routePreviewDock').hidden = true;
       if (!window.matchMedia('(max-width: 600px)').matches) return;
       const caixa = document.querySelector('.route-box');
       caixa.classList.add('mobile-expanded');
