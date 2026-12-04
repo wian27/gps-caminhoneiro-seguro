@@ -550,6 +550,26 @@
         font-size: 15px;
       }
       .route-box input::placeholder { color: #6b7c73; opacity: 1; }
+      .route-box:not(.mobile-expanded) {
+        padding: 6px;
+        overflow: visible;
+        border-color: rgba(255,255,255,.9);
+        border-radius: 20px;
+        background: rgba(255,255,255,.98);
+        box-shadow: 0 4px 16px rgba(18,44,35,.18);
+      }
+      .route-box:not(.mobile-expanded) > :not(.destination-search) { display: none !important; }
+      .route-box:not(.mobile-expanded) .destination-search { margin: 0; }
+      .route-box:not(.mobile-expanded) #destinationInput {
+        margin: 0;
+        min-height: 48px;
+        border: 0;
+        border-radius: 16px;
+        background: transparent;
+      }
+      .route-box.mobile-expanded { max-height: calc(100dvh - 250px - env(safe-area-inset-bottom)); }
+      body.mobile-route-expanded .leaflet-top { top: calc(350px + env(safe-area-inset-top)); }
+      body.mobile-route-expanded .home-shortcuts { top: calc(300px + env(safe-area-inset-top)); }
       .route-box > .btn.secondary.full { margin: 2px 0 5px !important; min-height: 38px; }
       .route-actions { flex-direction: row; gap: 7px; }
       .route-actions button { min-height: 42px; padding: 9px 10px; font-size: 13px; }
@@ -650,7 +670,7 @@
         background: #e8f4ee;
         color: #126044;
       }
-      .leaflet-top { top: calc(350px + env(safe-area-inset-top)); }
+      .leaflet-top { top: calc(138px + env(safe-area-inset-top)); }
       .leaflet-right { right: 8px; }
       #recenterButton { bottom: calc(162px + env(safe-area-inset-bottom)); }
       #shareRouteButton { right: 14px; bottom: calc(222px + env(safe-area-inset-bottom)); }
@@ -694,7 +714,7 @@
     </button>
 
     <div class="destination-search">
-      <input id="destinationInput" placeholder="Para onde vamos? Digite um destino" autocomplete="off" aria-label="Pesquisar destino" aria-autocomplete="list" aria-controls="destinationSuggestions" />
+      <input id="destinationInput" placeholder="Pesquisar destino" autocomplete="off" aria-label="Pesquisar destino" aria-autocomplete="list" aria-controls="destinationSuggestions" />
       <div class="suggestion-list" id="destinationSuggestions" role="listbox" aria-label="Sugestões de destino"></div>
     </div>
 
@@ -2263,6 +2283,7 @@
     function routeToSavedPlace(tipo) {
       const endereco = obterLugaresSalvos()[tipo];
       if (!endereco) return aviso('Salve esse endereço primeiro.', 'warn');
+      expandirBuscaDeRota();
       document.getElementById('destinationInput').value = endereco;
       document.getElementById('destinationSuggestions').classList.remove('open');
       irParaMapa(document.querySelector('.bottom-nav button'));
@@ -2696,6 +2717,8 @@
       const destinoTexto = document.getElementById('destinationInput').value.trim();
 
       if (!origemTexto || !destinoTexto) {
+        expandirBuscaDeRota();
+        if (!origemTexto && destinoTexto) document.getElementById('originInput').focus();
         aviso('Informe origem e destino.', 'warn');
         return;
       }
@@ -3029,6 +3052,15 @@
       aviso('GPS Caminhoneiro Seguro instalado.');
     });
 
+    function expandirBuscaDeRota() {
+      if (!window.matchMedia('(max-width: 600px)').matches) return;
+      const caixa = document.querySelector('.route-box');
+      caixa.classList.add('mobile-expanded');
+      document.body.classList.add('mobile-route-expanded');
+    }
+
+    document.getElementById('destinationInput').addEventListener('click', expandirBuscaDeRota);
+    document.getElementById('destinationInput').addEventListener('focus', expandirBuscaDeRota);
     document.getElementById('destinationInput').addEventListener('input', evento => {
       const consulta = evento.target.value.trim();
       clearTimeout(suggestionTimer);
