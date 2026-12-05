@@ -1514,14 +1514,14 @@
     let ultimaMensagemVoz = '';
     let ultimoAvisoVozEm = 0;
 
-    function aviso(texto, tipo = 'ok') {
+    function aviso(texto, tipo = 'ok', duracaoMs = 5000) {
       const box = document.getElementById('notice');
       box.textContent = texto;
       box.className = `notice show ${tipo}`;
 
       setTimeout(() => {
         box.classList.remove('show');
-      }, 5000);
+      }, duracaoMs);
     }
 
     function avisoLocalizacaoComAcao(erro) {
@@ -1531,7 +1531,7 @@
         : 'Ative a localização/GPS do aparelho para encontrar sua posição.';
       const metodo = semPermissao ? 'openAppLocationSettings' : 'openLocationSettings';
       const rotulo = semPermissao ? 'Abrir permissões do app' : 'Ativar GPS do aparelho';
-      aviso(mensagem, 'error');
+      aviso(mensagem, 'error', 15000);
       const bridge = window.AndroidNavigation;
       if (!bridge || typeof bridge[metodo] !== 'function') return;
       const button = document.createElement('button');
