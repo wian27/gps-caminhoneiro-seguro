@@ -1147,6 +1147,8 @@
             <option value="viaduto">Viaduto: altura e largura</option>
             <option value="restriction">Restrição: veículo e horário</option>
             <option value="dirt">Trecho sem pavimento</option>
+            <option value="radar">Radar fixo</option>
+            <option value="speed_bump">Lombada ou quebra-molas</option>
           </select>
           <label for="adminName">Nome ou descrição</label>
           <input id="adminName" maxlength="120" placeholder="Ex.: Viaduto sobre a BR-163" required />
@@ -1169,6 +1171,11 @@
           <div id="adminViaductFields" class="field-grid">
             <div><label for="adminHeight">Altura livre (m)</label><input id="adminHeight" type="number" min="0.1" step="0.01" placeholder="4.40" /></div>
             <div><label for="adminWidth">Largura livre (m)</label><input id="adminWidth" type="number" min="0.1" step="0.01" placeholder="5.00" /></div>
+          </div>
+          <div id="adminAlertSpeedFields" hidden>
+            <label for="adminAlertSpeedLimit">Limite para caminhões ou velocidade recomendada (km/h)</label>
+            <input id="adminAlertSpeedLimit" type="number" min="1" max="200" step="1" placeholder="Obrigatório para radar; opcional para lombada" />
+            <p class="small">Para radar, informe o limite aplicável a caminhões. Para lombadas, informe a velocidade recomendada apenas se houver fonte confiável.</p>
           </div>
           <div id="adminRestrictionFields" hidden>
             <div class="field-grid">
@@ -1252,6 +1259,7 @@
     let policeLayer = null;
     let dirtRoadLayer = null;
     let restrictionLayer = null;
+    let roadAlertLayer = null;
     let stopsLayer = null;
     let currentRoute = null;
     let routeAlternatives = [];
@@ -1271,6 +1279,7 @@
     let adminPinTarget = null;
     let restrictionRows = [];
     let roadSegmentRows = [];
+    let fixedRoadAlertRows = [];
     let currentAdminUid = null;
     const opcoesGps = {enableHighAccuracy:true, maximumAge:0, timeout:15000};
     const UID_MASTER_PRINCIPAL = 'r6RsZGKRB0gEbX3loOEyTaxgpZZ2';
@@ -1649,7 +1658,7 @@
     }
 
     function verificarAlertasRadar(posicao) {
-      if (!document.body.classList.contains('navigation-mode') || !communityRadarReports.length) return;
+      if (!document.body.classList.contains('navigation-mode')) return;
       const coords = posicao.coords;
       const latitude = Number(coords.latitude);
       const longitude = Number(coords.longitude);
@@ -1660,13 +1669,34 @@
       const distAviso = Number(perfil.radar_warning_distance_m) || 1000;
       const velocidadeKmh = Number.isFinite(coords.speed) ? coords.speed * 3.6 : null;
       const agora = Date.now();
+      const candidatos = [
+        ...fixedRoadAlertRows.map(row => ({...row, alert_origin: 'admin'})),
+        ...communityRadarReports.map(row => ({...row, alert_origin: 'community'}))
+      ];
+      const alertasPorPonto = new Map();
 
-      for (const radar of communityRadarReports) {
-        const radarLat = Number(radar.location?.latitude ?? radar.location?._lat);
-        const radarLng = Number(radar.location?.longitude ?? radar.location?._long);
-        if (!Number.isFinite(radarLat) || !Number.isFinite(radarLng)) continue;
-        const id = 'radar:' + Math.round(radarLat * 10000) + ':' + Math.round(radarLng * 10000);
-        const distancia = distanciaEntrePontos(latitude, longitude, radarLat, radarLng);
+      for (const item of candidatos) {
+        const tipo = tipoAlertaFixo(item);
+        if (!tipo) continue;
+        if (item.alert_origin === 'admin') {
+          if (!['official', 'verified', 'admin_verified'].includes(String(item.verification_status || '').toLowerCase())) continue;
+          if (item.valid_from && Date.parse(item.valid_from) > agora) continue;
+          if (item.valid_until && Date.parse(item.valid_until) <= agora) continue;
+        }
+        const ponto = restrictionCoordinates(item);
+        if (!ponto) continue;
+        const chave = tipo + ':' + Math.round(ponto[0] * 10000) + ':' + Math.round(ponto[1] * 10000);
+        const anterior = alertasPorPonto.get(chave);
+        if (!anterior || item.alert_origin === 'admin') alertasPorPonto.set(chave, {...item, _alertType: tipo, _alertKey: chave});
+      }
+
+      for (const alerta of alertasPorPonto.values()) {
+        const tipo = alerta._alertType;
+        const ponto = restrictionCoordinates(alerta);
+        const alertaLat = ponto[0];
+        const alertaLng = ponto[1];
+        const id = alerta._alertKey;
+        const distancia = distanciaEntrePontos(latitude, longitude, alertaLat, alertaLng);
 
         if (distancia > distAviso + 250 || distancia < 15) {
           if (distancia > distAviso + 250) radarAlertStates.delete(id);
@@ -1674,8 +1704,8 @@
         }
 
         if (Number.isFinite(coords.heading) && (velocidadeKmh || 0) > 8) {
-          const rumoRadar = rumoEntrePontos(latitude, longitude, radarLat, radarLng);
-          const diferencaRumo = Math.abs(((rumoRadar - coords.heading + 540) % 360) - 180);
+          const rumoAlerta = rumoEntrePontos(latitude, longitude, alertaLat, alertaLng);
+          const diferencaRumo = Math.abs(((rumoAlerta - coords.heading + 540) % 360) - 180);
           if (diferencaRumo > 85) {
             radarAlertStates.delete(id);
             continue;
@@ -1689,7 +1719,7 @@
           radarAlertStates.set(id, estado);
         }
 
-        const limitePonto = Number(radar.speed_limit_kmh) || null;
+        const limitePonto = Number(alerta.speed_limit_kmh) || null;
         const limiteAlerta = limiteCaminhao && limitePonto
           ? Math.min(limiteCaminhao, limitePonto)
           : (limiteCaminhao || limitePonto);
@@ -1697,22 +1727,33 @@
           ? ''
           : limiteCaminhao && limiteAlerta === limiteCaminhao
             ? 'configurada no perfil do caminhão'
-            : 'informada para este radar';
+            : tipo === 'radar'
+              ? 'cadastrada para este radar'
+              : 'recomendada para esta lombada';
+        const nomeAlerta = tipo === 'radar'
+          ? (alerta.alert_origin === 'admin' ? 'Radar fixo' : 'Radar comunitário')
+          : 'Lombada ou quebra-molas';
 
         if (!estado.avisado) {
           estado.avisado = true;
           const distanciaRedonda = Math.max(50, Math.round(distancia / 50) * 50);
           const limiteTexto = limiteAlerta
             ? 'Referência de alerta: ' + limiteAlerta + ' quilômetros por hora, ' + origemLimite + '.'
-            : 'O limite de velocidade deste ponto não foi informado.';
-          falar('Radar comunitário a ' + distanciaRedonda + ' metros. ' + limiteTexto);
+            : tipo === 'speed_bump'
+              ? 'Reduza a velocidade ao se aproximar.'
+              : 'O limite de velocidade deste radar não foi informado.';
+          falar(nomeAlerta + ' a ' + distanciaRedonda + ' metros. ' + limiteTexto);
           document.getElementById('navigationInfo').textContent =
-            'Radar comunitário a ' + distanciaRedonda + ' m' + (limiteAlerta ? ' · limite de alerta ' + limiteAlerta + ' km/h' : '');
+            nomeAlerta + ' a ' + distanciaRedonda + ' m' + (limiteAlerta ? ' · referência ' + limiteAlerta + ' km/h' : '');
         }
 
         if (distancia <= 500) {
           const excesso = velocidadeKmh != null && limiteAlerta ? velocidadeKmh - limiteAlerta : 0;
-          const intervaloBip = excesso >= 20 ? 800 : excesso >= 10 ? 1300 : excesso > 0 ? 1800 : 2600;
+          const intervaloBase = tipo === 'speed_bump'
+            ? distancia <= 100 ? 800 : distancia <= 250 ? 1300 : 2200
+            : 2600;
+          const intervaloExcesso = excesso >= 20 ? 800 : excesso >= 10 ? 1300 : excesso > 0 ? 1800 : intervaloBase;
+          const intervaloBip = Math.min(intervaloBase, intervaloExcesso);
           if (agora - estado.ultimoBip >= intervaloBip) {
             tocarBipRadar();
             estado.ultimoBip = agora;
@@ -2318,12 +2359,19 @@
     return content;
   }
 
+  function tipoAlertaFixo(row) {
+    const valor = String(row.alert_type || row.hazard_type || row.record_type || row.kind || row.type || '').toLowerCase().replace(/[ -]/g, '_');
+    if (['radar', 'radar_fixo', 'speed_camera', 'fixed_speed_camera'].includes(valor)) return 'radar';
+    if (['speed_bump', 'speed_hump', 'lombada', 'quebra_molas'].includes(valor)) return 'speed_bump';
+    return null;
+  }
+
   function renderRestrictionMarkers() {
     if (!restrictionLayer) return;
     restrictionLayer.clearLayers();
     for (const row of restrictionRows) {
       if (!['official', 'verified', 'admin_verified'].includes(String(row.verification_status || '').toLowerCase())) continue;
-      if (row.is_road_segment) continue;
+      if (row.is_road_segment || tipoAlertaFixo(row)) continue;
       const point = restrictionCoordinates(row);
       if (point) {
         L.marker(point, {
@@ -2344,21 +2392,65 @@
   }
 
 
+  function renderFixedRoadAlerts() {
+    if (!roadAlertLayer) return;
+    roadAlertLayer.clearLayers();
+    const now = Date.now();
+    for (const row of fixedRoadAlertRows) {
+      if (!['official', 'verified', 'admin_verified'].includes(String(row.verification_status || '').toLowerCase())) continue;
+      if (row.valid_from && Date.parse(row.valid_from) > now) continue;
+      if (row.valid_until && Date.parse(row.valid_until) <= now) continue;
+      const type = tipoAlertaFixo(row);
+      const point = restrictionCoordinates(row);
+      if (!type || !point) continue;
+      const radar = type === 'radar';
+      const label = radar ? 'Radar fixo' : 'Lombada ou quebra-molas';
+      const iconName = radar ? 'speed_camera' : 'traffic_calming';
+      const popup = document.createElement('div');
+      const title = document.createElement('strong');
+      title.textContent = row.name || label;
+      const detail = document.createElement('p');
+      const limit = Number(row.speed_limit_kmh);
+      detail.textContent = [row.road_name, row.km && 'KM ' + row.km, row.city, row.state_code,
+        limit > 0 ? (radar ? 'Limite caminhão ' : 'Velocidade recomendada ') + limit + ' km/h' : 'Velocidade não informada'
+      ].filter(Boolean).join(' · ');
+      popup.append(title, detail);
+      if (row.source_url) {
+        const source = document.createElement('a');
+        source.href = row.source_url;
+        source.target = '_blank';
+        source.rel = 'noopener noreferrer';
+        source.textContent = 'Fonte do cadastro';
+        popup.append(source);
+      }
+      const color = radar ? '#b3261e' : '#8a5a00';
+      const marker = L.marker(point, {
+        icon: L.divIcon({className: 'restriction-marker', html: '<span class="material-symbol" aria-hidden="true">' + iconName + '</span>', iconSize: [36,36], iconAnchor: [18,18]}),
+        title: row.name || label
+      }).bindPopup(popup);
+      marker.on('add', event => { const element = event.target.getElement(); if (element) element.style.backgroundColor = color; });
+      marker.addTo(roadAlertLayer);
+    }
+  }
+
   async function loadOfficialAlerts() {
     try {
       const snapshot = await db.collection("road_restrictions").limit(500).get();
-      officialRoadRows = snapshot.docs.map(doc => {
+      const roadRows = snapshot.docs.map(doc => {
         const row = doc.data();
-        return {...row, source: row.source_url,
+        return {...row, id: doc.id, source: row.source_url,
           valid_from: row.valid_from?.toDate?.() ?? row.valid_from,
           valid_until: row.valid_until?.toDate?.() ?? row.valid_until};
       });
+      fixedRoadAlertRows = roadRows.filter(row => tipoAlertaFixo(row));
+      officialRoadRows = roadRows.filter(row => !tipoAlertaFixo(row));
       restrictionRows = [...officialRoadRows, ...roadSegmentRows.map(row => ({...row, surface: row.surface || 'unpaved', is_road_segment: true}))];
       officialRoadError = false;
     } catch {
       officialRoadError = true;
     }
     renderRestrictionMarkers();
+    renderFixedRoadAlerts();
     renderOfficialRoadAlerts();
   }
 
@@ -2465,10 +2557,12 @@
       item.className = 'card admin-record';
       const copy = document.createElement('div');
       const title = document.createElement('strong');
-      title.textContent = `${row.label}: ${row.name || row.road_name || row.description || 'Registro sem nome'}`;
+      const adminAlertType = tipoAlertaFixo(row);
+      const adminLabel = adminAlertType === 'radar' ? 'Radar fixo' : adminAlertType === 'speed_bump' ? 'Lombada ou quebra-molas' : row.label;
+      title.textContent = `${adminLabel}: ${row.name || row.road_name || row.description || 'Registro sem nome'}`;
       const detail = document.createElement('p');
       detail.className = 'small';
-      detail.textContent = [row.road_name, row.km && 'KM ' + row.km, row.verification_status].filter(Boolean).join(' · ');
+      detail.textContent = [row.road_name, row.km && 'KM ' + row.km, Number(row.speed_limit_kmh) > 0 && Number(row.speed_limit_kmh) + ' km/h', row.verification_status].filter(Boolean).join(' · ');
       copy.append(title, detail);
       const remove = document.createElement('button');
       remove.className = 'btn danger';
@@ -2574,8 +2668,14 @@
   function atualizarCamposAdmin() {
     const type = document.getElementById('adminRecordType').value;
     document.getElementById('adminViaductFields').hidden = type !== 'viaduto';
-    document.getElementById('adminRestrictionFields').hidden = type === 'viaduto';
+    document.getElementById('adminRestrictionFields').hidden = type !== 'restriction';
+    document.getElementById('adminAlertSpeedFields').hidden = !['radar', 'speed_bump'].includes(type);
     document.getElementById('adminEndPointGroup').hidden = type !== 'dirt';
+    const limitLabel = document.querySelector('label[for="adminAlertSpeedLimit"]');
+    if (limitLabel) limitLabel.textContent = type === 'radar'
+      ? 'Limite de velocidade para caminhões neste radar (km/h)'
+      : 'Velocidade recomendada para passar pela lombada (km/h)';
+    document.getElementById('adminAlertSpeedLimit').required = type === 'radar';
     document.getElementById('adminMaxHeight').required = false;
     document.getElementById('adminMaxWidth').required = false;
     document.getElementById('adminMaxLength').required = false;
@@ -2634,6 +2734,23 @@
         const value = document.getElementById(id).value;
         if (value) record[field] = firebase.firestore.Timestamp.fromDate(new Date(value));
       }
+    } else if (type === 'radar' || type === 'speed_bump') {
+      const speedLimit = optionalNumber('adminAlertSpeedLimit');
+      if (type === 'radar' && (!speedLimit || speedLimit < 1 || speedLimit > 200)) {
+        status.textContent = 'Informe um limite para caminhões entre 1 e 200 km/h.';
+        return;
+      }
+      if (speedLimit != null && (speedLimit < 1 || speedLimit > 200)) {
+        status.textContent = 'A velocidade precisa ficar entre 1 e 200 km/h.';
+        return;
+      }
+      collection = 'road_restrictions';
+      record = {
+        ...record,
+        alert_type: type,
+        location: new firebase.firestore.GeoPoint(lat, lng),
+        ...(speedLimit != null ? {speed_limit_kmh: speedLimit} : {})
+      };
     } else {
       const endLat = Number(document.getElementById('adminEndLat').value);
       const endLng = Number(document.getElementById('adminEndLng').value);
@@ -2649,6 +2766,7 @@
       document.getElementById('adminMaxHeight').value = '';
       document.getElementById('adminMaxWidth').value = '';
       document.getElementById('adminMaxLength').value = '';
+      document.getElementById('adminAlertSpeedLimit').value = '';
       atualizarCamposAdmin();
       if (collection === 'road_clearances') await carregarViadutosOficiais();
       if (collection === 'road_restrictions') await loadOfficialAlerts();
@@ -2762,6 +2880,7 @@
       dirtRoadLayer = L.layerGroup().addTo(map);
       restrictionLayer = L.layerGroup().addTo(map);
       clearanceLayer = L.layerGroup().addTo(map);
+      roadAlertLayer = L.layerGroup().addTo(map);
       stopsLayer = L.layerGroup().addTo(map);
       communityLayer = L.layerGroup().addTo(map);
       pendingReportsLayer = L.layerGroup().addTo(map);
@@ -2769,7 +2888,8 @@
         'Bases policiais': policeLayer,
         'Estradas sem pavimento': dirtRoadLayer,
         'Viadutos': clearanceLayer,
-        'Restrições': restrictionLayer
+        'Restrições': restrictionLayer,
+        'Radares e lombadas': roadAlertLayer
       }, {collapsed: true, position: 'topright'}).addTo(map);
       map.on('moveend', agendarCarregamentoCamadasMapa);
       map.on('click', ({latlng}) => {
