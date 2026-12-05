@@ -2518,15 +2518,12 @@
       if (['unpaved', 'dirt', 'terra', 'ground'].includes(surface)) alerts.push(`Trecho sem pavimento cadastrado próximo de ${row.road_name || row.name || 'sua rota'}. Consulte a rota alternativa antes de seguir.`);
     }
     const details = document.getElementById('routeDetails');
-    const existing = details.textContent.split('
-').filter(line => !line.startsWith('⚠️') && !line.startsWith('ℹ️'));
-    if (alerts.length) details.textContent = [...existing, ...alerts.map(alert => '⚠️ ' + alert)].join('
-');
+    const existing = details.textContent.split('\n').filter(line => !line.startsWith('⚠️') && !line.startsWith('ℹ️'));
+    if (alerts.length) details.textContent = [...existing, ...alerts.map(alert => '⚠️ ' + alert)].join('\n');
     else details.textContent = [...existing, restrictionRows.length
       ? 'ℹ️ Nenhuma restrição cadastrada foi detectada perto desta opção. A base de dados pode estar incompleta.'
       : 'ℹ️ Não há restrições verificadas carregadas para comparar esta rota.',
-      'Rota calculada por serviço rodoviário genérico; confirme medidas e sinalização local antes de seguir.'].join('
-');
+      'Rota calculada por serviço rodoviário genérico; confirme medidas e sinalização local antes de seguir.'].join('\n');
   }
 
   function montarPopupRestricao(row) {
