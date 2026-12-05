@@ -953,7 +953,7 @@
   <button id="reportAlertButton" class="alert-fab" type="button" onclick="abrirAlertasRapidos()" aria-label="Relatar alerta na rodovia" title="Relatar alerta na rodovia">
     <span class="material-symbol" aria-hidden="true">warning</span>
   </button>
-  <button id="myLocationButton" class="location-fab" type="button" onclick="localizarMinhaPosicao()" aria-label="Carregar minha localização" title="Carregar minha localização">
+  <button id="myLocationButton" class="location-fab" type="button" onclick="localizarMinhaPosicao()" aria-label="Centralizar na minha localização" title="Centralizar na minha localização">
     <span class="material-symbol" aria-hidden="true">my_location</span>
   </button>
 
@@ -3729,6 +3729,7 @@
     document.addEventListener('DOMContentLoaded', async () => {
       aplicarTema();
       iniciarMapa();
+      localizarMinhaPosicao();
       atualizarIndicadorConexao();
       let savedOfflinePack = null;
       try { savedOfflinePack = JSON.parse(localStorage.getItem('gpsOfflineRoute') || 'null'); } catch {}
