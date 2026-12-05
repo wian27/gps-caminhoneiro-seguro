@@ -1,0 +1,224 @@
+package com.gpscaminhoneiroseguro
+
+import android.Manifest
+import android.app.Activity
+import android.app.PictureInPictureParams
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.util.Rational
+import android.view.ViewGroup
+import android.webkit.GeolocationPermissions
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.widget.Toast
+
+class MainActivity : Activity() {
+    private lateinit var webView: WebView
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var navigationActive = false
+    private var pendingNavigationPayload: String? = null
+    private var permissionRequestInProgress = false
+    private var pendingGeolocationCallback: GeolocationPermissions.Callback? = null
+    private var pendingGeolocationOrigin: String? = null
+    private var stopNavigationAfterLoad = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        stopNavigationAfterLoad = intent?.action == NavigationLocationService.ACTION_STOP
+        window.statusBarColor = android.graphics.Color.rgb(18, 63, 50)
+        window.navigationBarColor = android.graphics.Color.rgb(18, 63, 50)
+
+        webView = WebView(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.databaseEnabled = true
+            settings.geolocationEnabled = true
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+            settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            addJavascriptInterface(NavigationBridge(), "AndroidNavigation")
+            webChromeClient = object : WebChromeClient() {
+                override fun onGeolocationPermissionsShowPrompt(
+                    origin: String,
+                    callback: GeolocationPermissions.Callback
+                ) {
+                    val originUri = Uri.parse(origin)
+                    if (originUri.scheme != "https" || originUri.host != APP_HOST) {
+                        callback.invoke(origin, false, false)
+                        return
+                    }
+                    if (hasLocationPermission()) {
+                        callback.invoke(origin, true, false)
+                    } else {
+                        pendingGeolocationCallback = callback
+                        pendingGeolocationOrigin = origin
+                        requestNavigationPermissions()
+                    }
+                }
+            }
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    val uri = request.url
+                    if (uri.scheme == "https" && uri.host == APP_HOST) return false
+                    if (uri.scheme == "http" || uri.scheme == "https") {
+                        startActivity(Intent(Intent.ACTION_VIEW, uri))
+                    }
+                    return true
+                }
+
+                override fun onPageFinished(view: WebView, url: String) {
+                    super.onPageFinished(view, url)
+                    if (stopNavigationAfterLoad) stopNavigationFromNotification()
+                }
+            }
+        }
+        setContentView(FrameLayout(this).apply { addView(webView) })
+        webView.loadUrl(APP_URL)
+        updatePictureInPictureParams()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.action == NavigationLocationService.ACTION_STOP) stopNavigationFromNotification()
+    }
+
+    private fun stopNavigationFromNotification() {
+        if (!::webView.isInitialized || webView.progress < 100) {
+            stopNavigationAfterLoad = true
+            return
+        }
+        stopNavigationAfterLoad = false
+        navigationActive = false
+        updatePictureInPictureParams()
+        webView.evaluateJavascript(
+            "if (document.body.classList.contains('navigation-mode')) { encerrarViagem(true); } else { AndroidNavigation.stopNavigation(); }",
+            null
+        )
+    }
+
+    private inner class NavigationBridge {
+        @JavascriptInterface
+        fun startNavigation(payload: String) {
+            mainHandler.post {
+                navigationActive = true
+                pendingNavigationPayload = payload
+                updatePictureInPictureParams()
+                if (hasLocationPermission()) {
+                    startNavigationService(payload)
+                } else {
+                    requestNavigationPermissions()
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun stopNavigation() {
+            mainHandler.post {
+                navigationActive = false
+                pendingNavigationPayload = null
+                updatePictureInPictureParams()
+                stopService(Intent(this@MainActivity, NavigationLocationService::class.java))
+            }
+        }
+    }
+
+    private fun hasLocationPermission(): Boolean =
+        checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    private fun requestNavigationPermissions() {
+        if (permissionRequestInProgress) return
+        permissionRequestInProgress = true
+        val permissions = mutableListOf(
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        )
+        if (Build.VERSION.SDK_INT >= 33) permissions += Manifest.permission.POST_NOTIFICATIONS
+        requestPermissions(permissions.toTypedArray(), REQUEST_NAVIGATION_PERMISSIONS)
+    }
+
+    @Deprecated("Deprecated in Android 13; retained for compatibility with the target versions")
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != REQUEST_NAVIGATION_PERMISSIONS) return
+        permissionRequestInProgress = false
+        val granted = hasLocationPermission()
+        pendingGeolocationCallback?.let { callback ->
+            callback.invoke(pendingGeolocationOrigin ?: "https://$APP_HOST", granted, false)
+            pendingGeolocationCallback = null
+            pendingGeolocationOrigin = null
+        }
+        if (granted) {
+            pendingNavigationPayload?.let(::startNavigationService)
+        } else {
+            navigationActive = false
+            updatePictureInPictureParams()
+            Toast.makeText(this, "A localização é necessária para acompanhar a viagem.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun startNavigationService(payload: String) {
+        if (!hasLocationPermission()) return
+        val intent = Intent(this, NavigationLocationService::class.java)
+            .setAction(NavigationLocationService.ACTION_START)
+            .putExtra(NavigationLocationService.EXTRA_PAYLOAD, payload)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent)
+            else startService(intent)
+        } catch (error: Exception) {
+            navigationActive = false
+            updatePictureInPictureParams()
+            Toast.makeText(this, "Não foi possível manter o GPS ativo: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun updatePictureInPictureParams() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val params = PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            params.setAutoEnterEnabled(navigationActive)
+        }
+        setPictureInPictureParams(params.build())
+    }
+
+    @Deprecated("Use the Android 12 auto-enter transition when available")
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (navigationActive && Build.VERSION.SDK_INT in Build.VERSION_CODES.O until Build.VERSION_CODES.S) {
+            enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build())
+        }
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        webView.evaluateJavascript(
+            "document.body.classList.toggle('native-pip-mode', $isInPictureInPictureMode)",
+            null
+        )
+    }
+
+    @Deprecated("Use the platform back-invoked callback on Android 13+")
+    override fun onBackPressed() {
+        if (::webView.isInitialized && webView.canGoBack()) webView.goBack() else super.onBackPressed()
+    }
+
+    companion object {
+        private const val REQUEST_NAVIGATION_PERMISSIONS = 5201
+        private const val APP_URL = "https://wian27.github.io/gps-caminhoneiro-seguro/"
+        private const val APP_HOST = "wian27.github.io"
+    }
+}
