@@ -974,6 +974,7 @@
       <label for="reportType">Relatar ocorrência na rodovia</label>
       <select id="reportType">
         <option value="policia">Polícia ou fiscalização na rodovia</option>
+        <option value="radar">Radar de velocidade</option>
         <option value="acidente">Acidente ou veículo envolvido</option>
         <option value="interdicao">Faixa bloqueada ou pista interditada</option>
         <option value="buraco">Buraco ou pavimento danificado</option>
@@ -989,6 +990,11 @@
         <option value="vento_forte">Vento forte ou risco para veículos altos</option>
         <option value="outro">Outro risco ou obstáculo no trânsito</option>
       </select>
+      <div id="radarSpeedLimitField" hidden>
+        <label for="reportRadarSpeedLimit">Limite considerado para caminhões neste radar (km/h)</label>
+        <input id="reportRadarSpeedLimit" type="number" min="1" max="200" step="1" placeholder="Ex.: 90" />
+        <p class="small">Informe o limite aplicável a caminhões, se confirmado. Registre somente com o veículo parado.</p>
+      </div>
       <div class="map-actions">
         <button class="btn" type="submit">Usar minha localização</button>
         <button id="pickReport" type="button" class="btn secondary">Marcar no mapa</button>
@@ -1053,6 +1059,21 @@
 
       <label>Margem de segurança em metros</label>
       <input id="truckMargin" type="number" min="0" step="0.01" value="0.15" />
+
+      <label for="truckSpeedLimit">Limite de velocidade a considerar para meu caminhão (km/h)</label>
+      <input id="truckSpeedLimit" type="number" min="1" max="200" step="1" placeholder="Ex.: 90" />
+      <p class="small">É um valor configurado por você para os alertas. Ele não substitui a sinalização ou a regra aplicável ao trecho.</p>
+
+      <label for="radarWarningDistance">Avisar sobre radar com antecedência</label>
+      <select id="radarWarningDistance">
+        <option value="250">250 metros</option>
+        <option value="500">500 metros</option>
+        <option value="750">750 metros</option>
+        <option value="1000" selected>1.000 metros</option>
+        <option value="1500">1.500 metros</option>
+      </select>
+      <label for="radarSoundEnabled">Bipes sonoros ao se aproximar de radar</label>
+      <input id="radarSoundEnabled" type="checkbox" checked />
 
       <button class="btn full" onclick="salvarCaminhao()">Salvar caminhão</button>
     </section>
@@ -1585,6 +1606,121 @@
       return raioTerra * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
     }
 
+    function prepararAudioRadar() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      try {
+        if (!radarAudioContext) radarAudioContext = new AudioContextClass();
+        if (radarAudioContext.state === 'suspended') void radarAudioContext.resume();
+      } catch (error) {
+        console.warn('Áudio de alerta de radar indisponível:', error);
+      }
+    }
+
+    function tocarBipRadar() {
+      if (obterPerfilCaminhao().radar_audio_enabled === false) return;
+      try {
+        navigator.vibrate?.(100);
+        if (!radarAudioContext || radarAudioContext.state !== 'running') return;
+        const oscillator = radarAudioContext.createOscillator();
+        const gain = radarAudioContext.createGain();
+        oscillator.type = 'sine';
+        oscillator.frequency.value = 880;
+        gain.gain.setValueAtTime(0.0001, radarAudioContext.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.16, radarAudioContext.currentTime + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, radarAudioContext.currentTime + 0.2);
+        oscillator.connect(gain);
+        gain.connect(radarAudioContext.destination);
+        oscillator.start();
+        oscillator.stop(radarAudioContext.currentTime + 0.21);
+      } catch (error) {
+        console.warn('Não foi possível reproduzir o bip de radar:', error);
+      }
+    }
+
+    function rumoEntrePontos(lat1, lon1, lat2, lon2) {
+      const lat1Rad = lat1 * Math.PI / 180;
+      const lat2Rad = lat2 * Math.PI / 180;
+      const deltaLon = (lon2 - lon1) * Math.PI / 180;
+      const y = Math.sin(deltaLon) * Math.cos(lat2Rad);
+      const x = Math.cos(lat1Rad) * Math.sin(lat2Rad) -
+        Math.sin(lat1Rad) * Math.cos(lat2Rad) * Math.cos(deltaLon);
+      return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+    }
+
+    function verificarAlertasRadar(posicao) {
+      if (!document.body.classList.contains('navigation-mode') || !communityRadarReports.length) return;
+      const coords = posicao.coords;
+      const latitude = Number(coords.latitude);
+      const longitude = Number(coords.longitude);
+      if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Number(coords.accuracy) > 200) return;
+
+      const perfil = obterPerfilCaminhao();
+      const limiteCaminhao = Number(perfil.speed_limit_kmh) || null;
+      const distAviso = Number(perfil.radar_warning_distance_m) || 1000;
+      const velocidadeKmh = Number.isFinite(coords.speed) ? coords.speed * 3.6 : null;
+      const agora = Date.now();
+
+      for (const radar of communityRadarReports) {
+        const radarLat = Number(radar.location?.latitude ?? radar.location?._lat);
+        const radarLng = Number(radar.location?.longitude ?? radar.location?._long);
+        if (!Number.isFinite(radarLat) || !Number.isFinite(radarLng)) continue;
+        const id = 'radar:' + Math.round(radarLat * 10000) + ':' + Math.round(radarLng * 10000);
+        const distancia = distanciaEntrePontos(latitude, longitude, radarLat, radarLng);
+
+        if (distancia > distAviso + 250 || distancia < 15) {
+          if (distancia > distAviso + 250) radarAlertStates.delete(id);
+          continue;
+        }
+
+        if (Number.isFinite(coords.heading) && (velocidadeKmh || 0) > 8) {
+          const rumoRadar = rumoEntrePontos(latitude, longitude, radarLat, radarLng);
+          const diferencaRumo = Math.abs(((rumoRadar - coords.heading + 540) % 360) - 180);
+          if (diferencaRumo > 85) {
+            radarAlertStates.delete(id);
+            continue;
+          }
+        }
+        if (distancia > distAviso) continue;
+
+        let estado = radarAlertStates.get(id);
+        if (!estado) {
+          estado = {avisado: false, ultimoBip: 0};
+          radarAlertStates.set(id, estado);
+        }
+
+        const limitePonto = Number(radar.speed_limit_kmh) || null;
+        const limiteAlerta = limiteCaminhao && limitePonto
+          ? Math.min(limiteCaminhao, limitePonto)
+          : (limiteCaminhao || limitePonto);
+        const origemLimite = limiteAlerta == null
+          ? ''
+          : limiteCaminhao && limiteAlerta === limiteCaminhao
+            ? 'configurada no perfil do caminhão'
+            : 'informada para este radar';
+
+        if (!estado.avisado) {
+          estado.avisado = true;
+          const distanciaRedonda = Math.max(50, Math.round(distancia / 50) * 50);
+          const limiteTexto = limiteAlerta
+            ? 'Referência de alerta: ' + limiteAlerta + ' quilômetros por hora, ' + origemLimite + '.'
+            : 'O limite de velocidade deste ponto não foi informado.';
+          falar('Radar comunitário a ' + distanciaRedonda + ' metros. ' + limiteTexto);
+          document.getElementById('navigationInfo').textContent =
+            'Radar comunitário a ' + distanciaRedonda + ' m' + (limiteAlerta ? ' · limite de alerta ' + limiteAlerta + ' km/h' : '');
+        }
+
+        if (distancia <= 500) {
+          const excesso = velocidadeKmh != null && limiteAlerta ? velocidadeKmh - limiteAlerta : 0;
+          const intervaloBip = excesso >= 20 ? 800 : excesso >= 10 ? 1300 : excesso > 0 ? 1800 : 2600;
+          if (agora - estado.ultimoBip >= intervaloBip) {
+            tocarBipRadar();
+            estado.ultimoBip = agora;
+          }
+        }
+      }
+    }
+
     function criarTextoDaManobra(etapa) {
       const manobra = etapa.maneuver || {};
       const tipo = manobra.type || '';
@@ -1644,14 +1780,14 @@
   let communityLayer;
   let pendingReportsLayer;
   const reportLabels = {
-    policia:"Polícia ou fiscalização", acidente:"Acidente", interdicao:"Faixa bloqueada ou pista interditada",
+    radar:"Radar de velocidade", policia:"Polícia ou fiscalização", acidente:"Acidente", interdicao:"Faixa bloqueada ou pista interditada",
     buraco:"Buraco ou pavimento danificado", objeto:"Objeto ou carga caída na pista", obra:"Obra ou manutenção",
     congestionamento:"Congestionamento ou lentidão", veiculo_parado:"Veículo parado ou pane", alagamento:"Alagamento",
     deslizamento:"Deslizamento ou queda de barreira", pista_escorregadia:"Pista escorregadia ou óleo",
     neblina:"Neblina ou baixa visibilidade", animal:"Animal na pista", vento_forte:"Vento forte", outro:"Outro risco na rodovia"
   };
   const reportMarkerStyles = {
-    policia:["local_police","#1967d2"], acidente:["car_crash","#d93025"], interdicao:["block","#b3261e"],
+    radar:["speed_camera","#b3261e"], policia:["local_police","#1967d2"], acidente:["car_crash","#d93025"], interdicao:["block","#b3261e"],
     buraco:["warning","#a15c00"], objeto:["deployed_code","#b06000"], obra:["construction","#8a5a00"],
     congestionamento:["traffic","#d97706"], veiculo_parado:["minor_crash","#a15c00"], alagamento:["flood","#1769aa"],
     deslizamento:["landslide","#795548"], pista_escorregadia:["oil_barrel","#6b5b00"], neblina:["foggy","#5f6368"],
@@ -1667,6 +1803,9 @@
   let reportPending = false;
   const PENDING_REPORTS_PREFIX = "gpsPendingRoadReports:";
   const PENDING_REPORT_MAX_AGE = 6 * 60 * 60 * 1000;
+  let communityRadarReports = [];
+  const radarAlertStates = new Map();
+  let radarAudioContext = null;
 
   function pendingReportsKey() {
     return currentUser ? PENDING_REPORTS_PREFIX + currentUser.uid : null;
@@ -1697,8 +1836,11 @@
         html: '<span class="material-symbol" aria-hidden="true">' + style[0] + '</span>',
         iconSize: [36, 36], iconAnchor: [18, 18]
       });
+      const limiteRadar = row.kind === "radar" && Number(row.speed_limit_kmh) > 0
+        ? " · limite informado: " + Number(row.speed_limit_kmh) + " km/h"
+        : "";
       L.marker([row.lat, row.lng], {icon: marker, title: reportLabels[row.kind] || "Alerta pendente"})
-        .bindPopup(textoSeguro(reportLabels[row.kind] || "Alerta na rodovia") + " · salvo neste aparelho; aguardando conexão")
+        .bindPopup(textoSeguro(reportLabels[row.kind] || "Alerta na rodovia") + limiteRadar + " · salvo neste aparelho; aguardando conexão")
         .on("add", event => { const element = event.target.getElement(); if (element) element.style.backgroundColor = style[1]; })
         .addTo(pendingReportsLayer);
     }
@@ -1724,12 +1866,16 @@
     for (const row of ativos) {
       if (currentUser?.uid !== userId || !navigator.onLine) break;
       try {
-        await db.collection("gps_road_reports").add({
+        const report = {
           user_id: userId,
           kind: row.kind,
           location: new firebase.firestore.GeoPoint(row.lat, row.lng),
           created_at: firebase.firestore.FieldValue.serverTimestamp()
-        });
+        };
+        if (row.kind === "radar" && Number.isFinite(Number(row.speed_limit_kmh))) {
+          report.speed_limit_kmh = Number(row.speed_limit_kmh);
+        }
+        await db.collection("gps_road_reports").add(report);
         salvarAlertasPendentes(lerAlertasPendentes().filter(item => item.id !== row.id));
         publicados++;
       } catch (error) {
@@ -1746,12 +1892,19 @@
   }
 
   async function registrarAlertaLocal(kind, lat, lng) {
+    const speedLimitKmh = kind === "radar"
+      ? Number(document.getElementById("reportRadarSpeedLimit").value)
+      : null;
+    if (kind === "radar" && (!Number.isFinite(speedLimitKmh) || speedLimitKmh < 1 || speedLimitKmh > 200)) {
+      reportStatus.textContent = "Informe o limite indicado no radar, entre 1 e 200 km/h.";
+      return;
+    }
     if (!currentUser) {
       reportStatus.textContent = "Entre na conta antes de registrar alertas offline.";
       return;
     }
     const rows = lerAlertasPendentes();
-    rows.push({id: criarIdLocal(), kind, lat, lng, createdAt: Date.now()});
+    rows.push({id: criarIdLocal(), kind, lat, lng, createdAt: Date.now(), ...(kind === "radar" ? {speed_limit_kmh: speedLimitKmh} : {})});
     salvarAlertasPendentes(rows);
     reportStatus.textContent = navigator.onLine
       ? "Enviando alerta para os demais usuários…"
@@ -1779,7 +1932,7 @@
       const snapshot = await db.collection("gps_road_reports")
         .where("created_at", ">=", new Date(Date.now() - 21600000))
         .orderBy("created_at", "desc").limit(250).get();
-      data = snapshot.docs.map(doc => doc.data());
+      data = snapshot.docs.map(doc => ({id: doc.id, ...doc.data()}));
       localStorage.setItem("gpsCommunityReportsCache", JSON.stringify({savedAt:Date.now(), rows:data}));
     } catch {
       let cache = null;
@@ -1790,12 +1943,14 @@
       } else {
         if (currentUser?.uid === userId) {
           communityLayer.clearLayers();
+          communityRadarReports = [];
           reportStatus.textContent = "Relatos compartilhados indisponíveis.";
         }
         return;
       }
     }
     if (currentUser?.uid !== userId) return;
+    communityRadarReports = data.filter(row => row.kind === "radar");
     communityLayer.clearLayers();
     for (const row of data) {
       const [icon, color] = reportMarkerStyles[row.kind] || reportMarkerStyles.outro;
@@ -1804,8 +1959,11 @@
         html: `<span class="material-symbol" aria-hidden="true">${icon}</span>`,
         iconSize: [36, 36], iconAnchor: [18, 18]
       });
+      const limiteRadar = row.kind === "radar" && Number(row.speed_limit_kmh) > 0
+        ? " · limite informado: " + Number(row.speed_limit_kmh) + " km/h"
+        : "";
       L.marker([row.location.latitude, row.location.longitude], {icon: marker, title: reportLabels[row.kind] || "Alerta na rodovia"})
-        .bindPopup(textoSeguro(reportLabels[row.kind] || "Alerta na rodovia") + " · relato comunitário · confirme as condições no local")
+        .bindPopup(textoSeguro(reportLabels[row.kind] || "Alerta na rodovia") + limiteRadar + " · relato comunitário; confirme no local")
         .on("add", event => { const element = event.target.getElement(); if (element) element.style.backgroundColor = color; })
         .addTo(communityLayer);
     }
@@ -1824,6 +1982,14 @@
       reportPending = false;
     }
   }
+
+  function atualizarCampoLimiteRadar() {
+    const isRadar = document.getElementById("reportType").value === "radar";
+    document.getElementById("radarSpeedLimitField").hidden = !isRadar;
+    document.getElementById("reportRadarSpeedLimit").required = isRadar;
+  }
+  document.getElementById("reportType").addEventListener("change", atualizarCampoLimiteRadar);
+  atualizarCampoLimiteRadar();
 
   document.getElementById("reportForm").addEventListener("submit", event => {
     event.preventDefault();
@@ -2847,6 +3013,9 @@
       document.getElementById('truckWidth').value = perfil.width_m || '';
       document.getElementById('truckLength').value = perfil.length_m || '';
       document.getElementById('truckMargin').value = perfil.margin_m ?? 0.15;
+      document.getElementById('truckSpeedLimit').value = perfil.speed_limit_kmh ?? '';
+      document.getElementById('radarWarningDistance').value = String(perfil.radar_warning_distance_m || 1000);
+      document.getElementById('radarSoundEnabled').checked = perfil.radar_audio_enabled !== false;
       const titulo = document.getElementById('vehicleSummaryTitle');
       const detalhe = document.getElementById('vehicleSummaryDetail');
       if (titulo && detalhe) {
@@ -2865,7 +3034,10 @@
         height_m: Number(document.getElementById('truckHeight').value),
         width_m: Number(document.getElementById('truckWidth').value),
         length_m: Number(document.getElementById('truckLength').value) || null,
-        margin_m: Number(document.getElementById('truckMargin').value || 0.15)
+        margin_m: Number(document.getElementById('truckMargin').value || 0.15),
+        speed_limit_kmh: Number(document.getElementById('truckSpeedLimit').value) || null,
+        radar_warning_distance_m: Number(document.getElementById('radarWarningDistance').value) || 1000,
+        radar_audio_enabled: document.getElementById('radarSoundEnabled').checked
       };
 
       if (!perfil.height_m || perfil.height_m <= 0) {
@@ -2873,6 +3045,11 @@
         return;
       }
 
+      const limiteConfigurado = document.getElementById('truckSpeedLimit').value.trim();
+      if (limiteConfigurado && (!perfil.speed_limit_kmh || perfil.speed_limit_kmh < 1 || perfil.speed_limit_kmh > 200)) {
+        aviso('Informe um limite entre 1 e 200 km/h ou deixe o campo vazio.', 'warn');
+        return;
+      }
       localStorage.setItem('truckProfile', JSON.stringify(perfil));
       carregarPerfilCaminhao();
 
@@ -2881,6 +3058,9 @@
           await db.collection("vehicle_profiles").doc(currentUser.uid).set({
             name: perfil.name, height_m: perfil.height_m, width_m: perfil.width_m,
             length_m: perfil.length_m, safety_margin_m: perfil.margin_m,
+            speed_limit_kmh: perfil.speed_limit_kmh,
+            radar_warning_distance_m: perfil.radar_warning_distance_m,
+            radar_audio_enabled: perfil.radar_audio_enabled,
             updated_at: firebase.firestore.FieldValue.serverTimestamp()
           });
         } catch {
@@ -3486,6 +3666,8 @@
       document.getElementById('navigationInfo').textContent =
         `Rota selecionada: ${formatarDistancia(currentRoute.distance)} · ${formatarDuracao(currentRoute.duration)}`;
 
+      prepararAudioRadar();
+      radarAlertStates.clear();
       atualizarBotaoVoz();
       etapasFaladas = new Set();
       acompanharPosicao = true;
@@ -3536,6 +3718,7 @@
           document.getElementById('navigationInfo').textContent =
             'Localização atualizada';
 
+          verificarAlertasRadar(posicao);
           verificarInstrucoesVoz(
             posicao.coords.latitude,
             posicao.coords.longitude
@@ -3768,6 +3951,8 @@
         db = firebase.firestore();
         firebase.auth().onAuthStateChanged(async user => {
           currentUser = user;
+          communityRadarReports = [];
+          radarAlertStates.clear();
           reportPin = false;
           communityLayer.clearLayers();
           atualizarConta();
@@ -3780,7 +3965,15 @@
             const snapshot = await db.collection("vehicle_profiles").doc(user.uid).get();
             if (currentUser?.uid !== user.uid || !snapshot.exists) return;
             const profile = snapshot.data();
-            localStorage.setItem("truckProfile", JSON.stringify({...profile, margin_m: profile.safety_margin_m}));
+            const localProfile = obterPerfilCaminhao();
+            localStorage.setItem("truckProfile", JSON.stringify({
+              ...localProfile,
+              ...profile,
+              margin_m: profile.safety_margin_m ?? localProfile.margin_m,
+              speed_limit_kmh: profile.speed_limit_kmh !== undefined ? profile.speed_limit_kmh : localProfile.speed_limit_kmh,
+              radar_warning_distance_m: profile.radar_warning_distance_m !== undefined ? profile.radar_warning_distance_m : localProfile.radar_warning_distance_m,
+              radar_audio_enabled: profile.radar_audio_enabled !== undefined ? profile.radar_audio_enabled : localProfile.radar_audio_enabled
+            }));
             carregarPerfilCaminhao();
             void carregarViadutosOficiais();
           } catch (error) {
