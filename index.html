@@ -19,6 +19,7 @@
   <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore-compat.js"></script>
+  <script src="./geoapify-config.js"></script>
 
   <style>
     * { box-sizing: border-box; }
@@ -1346,6 +1347,7 @@
   <button id="recenterButton" class="btn secondary" type="button" onclick="recentralizarMapa()"><span class="material-symbol" aria-hidden="true">my_location</span> Recentralizar</button>
 
   <script>
+    const GEOAPIFY_API_KEY = String(window.GEOAPIFY_API_KEY || '').trim();
     const firebaseConfig = {
       apiKey: "AIzaSyAg93-CpIcuQ3KdEg4tweJIlf3mH8eyne0",
       authDomain: "gps-caminhoneiro-seguro.firebaseapp.com",
@@ -3670,13 +3672,29 @@
       const lista = document.getElementById('destinationSuggestions');
       if (suggestionController) suggestionController.abort();
       suggestionController = new AbortController();
+      if (!GEOAPIFY_API_KEY) {
+        lista.classList.remove('open');
+        return;
+      }
       try {
-        const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=br&q=${encodeURIComponent(consulta)}`;
-        const resposta = await fetch(url, {headers: {'Accept-Language': 'pt-BR'}, signal: suggestionController.signal});
+        const parametros = new URLSearchParams({
+          text: consulta,
+          filter: 'countrycode:br',
+          format: 'json',
+          lang: 'pt',
+          limit: '5',
+          apiKey: GEOAPIFY_API_KEY
+        });
+        const resposta = await fetch(
+          `https://api.geoapify.com/v1/geocode/autocomplete?${parametros}`,
+          {signal: suggestionController.signal}
+        );
         if (!resposta.ok) throw new Error('Busca indisponível');
-        const resultados = await resposta.json();
+        const dados = await resposta.json();
+        const resultados = Array.isArray(dados.results) ? dados.results : [];
         lista.replaceChildren();
         for (const resultado of resultados) {
+          if (!Number.isFinite(Number(resultado.lat)) || !Number.isFinite(Number(resultado.lon))) continue;
           const opcao = document.createElement('button');
           opcao.type = 'button';
           opcao.className = 'suggestion-item';
@@ -3687,15 +3705,18 @@
           icone.textContent = 'location_on';
           const nome = document.createElement('span');
           nome.className = 'suggestion-label';
-          nome.textContent = resultado.display_name;
+          nome.textContent = resultado.formatted || resultado.address_line1 || consulta;
           opcao.append(icone, nome);
           opcao.addEventListener('click', () => {
-            document.getElementById('destinationInput').value = resultado.display_name;
+            const campo = document.getElementById('destinationInput');
+            campo.value = resultado.formatted || resultado.address_line1 || consulta;
+            campo.dataset.latitude = String(resultado.lat);
+            campo.dataset.longitude = String(resultado.lon);
             lista.classList.remove('open');
           });
           lista.append(opcao);
         }
-        lista.classList.toggle('open', resultados.length > 0);
+        lista.classList.toggle('open', lista.childElementCount > 0);
       } catch (error) {
         if (error.name !== 'AbortError') lista.classList.remove('open');
       }
@@ -4028,23 +4049,39 @@
     }
 
     async function buscarEndereco(texto) {
+      if (!GEOAPIFY_API_KEY) {
+        throw new Error('A busca de endereços precisa da chave Geoapify configurada no app.');
+      }
+      const parametros = new URLSearchParams({
+        text: texto,
+        filter: 'countrycode:br',
+        format: 'json',
+        lang: 'pt',
+        limit: '1',
+        apiKey: GEOAPIFY_API_KEY
+      });
       const resposta = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(texto)}`,
-        {
-          headers: { 'Accept-Language': 'pt-BR' }
-        }
+        `https://api.geoapify.com/v1/geocode/search?${parametros}`
       );
-
-      const resultados = await resposta.json();
-
-      if (!resultados.length) {
+      if (!resposta.ok) {
+        throw new Error(resposta.status === 401 || resposta.status === 403
+          ? 'A busca de endereços foi recusada. Confira as restrições da chave Geoapify.'
+          : 'Não foi possível consultar o endereço no Geoapify.');
+      }
+      const dados = await resposta.json();
+      const resultado = dados.results?.[0];
+      if (!resultado || !Number.isFinite(Number(resultado.lat)) || !Number.isFinite(Number(resultado.lon))) {
         throw new Error(`Local não encontrado: ${texto}`);
       }
+      return [Number(resultado.lat), Number(resultado.lon)];
+    }
 
-      return [
-        Number(resultados[0].lat),
-        Number(resultados[0].lon)
-      ];
+    function obterCoordenadasSelecionadas(campo) {
+      const latitude = campo.dataset.latitude;
+      const longitude = campo.dataset.longitude;
+      if (latitude === undefined || longitude === undefined) return null;
+      const coordenadas = [Number(latitude), Number(longitude)];
+      return coordenadas.every(Number.isFinite) ? coordenadas : null;
     }
 
     function lerCoordenadas(texto) {
@@ -4109,8 +4146,10 @@
           lerCoordenadas(origemTexto) ||
           await buscarEndereco(origemTexto);
 
+        const destinoCampo = document.getElementById('destinationInput');
         const destino =
           lerCoordenadas(destinoTexto) ||
+          obterCoordenadasSelecionadas(destinoCampo) ||
           await buscarEndereco(destinoTexto);
 
         const paradasCoordenadas = [];
@@ -4598,6 +4637,8 @@
     document.getElementById('destinationInput').addEventListener('click', expandirBuscaDeRota);
     document.getElementById('destinationInput').addEventListener('focus', expandirBuscaDeRota);
     document.getElementById('destinationInput').addEventListener('input', evento => {
+      delete evento.target.dataset.latitude;
+      delete evento.target.dataset.longitude;
       const consulta = evento.target.value.trim();
       clearTimeout(suggestionTimer);
       if (consulta.length < 3) {
