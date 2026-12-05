@@ -1288,6 +1288,9 @@
       <button id="voiceButton" class="btn secondary" type="button" onclick="alternarVoz()">
         🔊 Voz ativa
       </button>
+      <button id="navigationNotificationsButton" class="btn secondary" type="button" onclick="ativarNotificacoesNavegacao()">
+        🔔 Ativar avisos
+      </button>
 
       <button class="btn danger" type="button" onclick="encerrarViagem()">
         Encerrar
@@ -1655,6 +1658,73 @@
       ultimoAvisoVozEm = agora;
     }
 
+    function atualizarBotaoNotificacoesNavegacao() {
+      const botao = document.getElementById('navigationNotificationsButton');
+      if (!botao) return;
+      if (!('Notification' in window)) {
+        botao.textContent = 'Avisos indisponíveis';
+        botao.disabled = true;
+        botao.title = 'Este navegador não oferece notificações do sistema.';
+        return;
+      }
+      botao.disabled = false;
+      botao.textContent = Notification.permission === 'granted'
+        ? '🔔 Avisos ativos'
+        : Notification.permission === 'denied'
+          ? '🔕 Permissão bloqueada'
+          : '🔔 Ativar avisos';
+    }
+
+    async function ativarNotificacoesNavegacao() {
+      if (!('Notification' in window)) {
+        aviso('Este navegador não oferece notificações do sistema.', 'warn');
+        atualizarBotaoNotificacoesNavegacao();
+        return;
+      }
+      if (Notification.permission === 'denied') {
+        aviso('As notificações estão bloqueadas nas configurações do aparelho.', 'warn');
+        atualizarBotaoNotificacoesNavegacao();
+        return;
+      }
+      try {
+        const permissao = Notification.permission === 'granted'
+          ? 'granted'
+          : await Notification.requestPermission();
+        atualizarBotaoNotificacoesNavegacao();
+        if (permissao === 'granted') {
+          aviso('Avisos de radar e lombada ativados neste aparelho.', 'ok');
+          notificarAlertaNavegacao('Avisos de navegação ativados', 'Você receberá avisos de radares e lombadas durante a navegação.');
+        } else {
+          aviso('Permissão de notificações não concedida. A voz e os bipes continuam disponíveis com o app aberto.', 'warn');
+        }
+      } catch (error) {
+        console.warn('Não foi possível ativar as notificações:', error);
+        aviso('Não foi possível ativar as notificações neste aparelho.', 'error');
+      }
+    }
+
+    async function notificarAlertaNavegacao(titulo, corpo, tag = 'gps-navigation-alert') {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      const opcoes = {
+        body: corpo,
+        icon: './icons/icon-192.png',
+        badge: './icons/icon-192.png',
+        tag,
+        renotify: false,
+        data: {url: './'}
+      };
+      try {
+        if ('serviceWorker' in navigator) {
+          const registration = await navigator.serviceWorker.ready;
+          await registration.showNotification(titulo, opcoes);
+        } else {
+          new Notification(titulo, opcoes);
+        }
+      } catch (error) {
+        console.warn('Não foi possível mostrar a notificação:', error);
+      }
+    }
+
     function distanciaEntrePontos(lat1, lon1, lat2, lon2) {
       const raioTerra = 6371000;
       const lat1Rad = lat1 * Math.PI / 180;
@@ -1800,6 +1870,11 @@
               ? 'Reduza a velocidade ao se aproximar.'
               : 'O limite de velocidade deste radar não foi informado.';
           falar(nomeAlerta + ' a ' + distanciaRedonda + ' metros. ' + limiteTexto);
+          notificarAlertaNavegacao(
+            nomeAlerta + ' à frente',
+            distanciaRedonda + ' m' + (limiteAlerta ? ' · referência ' + limiteAlerta + ' km/h' : ' · reduza a velocidade'),
+            'gps-road-alert-' + id
+          );
           document.getElementById('navigationInfo').textContent =
             nomeAlerta + ' a ' + distanciaRedonda + ' m' + (limiteAlerta ? ' · referência ' + limiteAlerta + ' km/h' : '');
         }
@@ -4374,6 +4449,7 @@
       carregarPerfilCaminhao();
       carregarLugaresSalvos();
       registrarPwa();
+      atualizarBotaoNotificacoesNavegacao();
       const parametros = new URLSearchParams(location.search);
       if (parametros.has('origem')) document.getElementById('originInput').value = parametros.get('origem');
       if (parametros.has('destino')) document.getElementById('destinationInput').value = parametros.get('destino');
