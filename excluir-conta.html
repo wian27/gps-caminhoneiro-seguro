@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123f32">
+  <title>Excluir conta — GPS Caminhoneiro Seguro</title>
+  <style>
+    :root { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color:#20372e; background:#f3f5f4; }
+    body { margin:0; line-height:1.5; }
+    header { padding:20px; text-align:center; color:#fff; background:#123f32; }
+    main { width:min(620px, calc(100% - 28px)); margin:28px auto; padding:24px; background:#fff; border-radius:16px; box-shadow:0 4px 18px #16251d12; }
+    h1 { margin-top:0; font-size:1.5rem; }
+    label { display:block; margin:12px 0 4px; font-weight:650; }
+    input { width:100%; padding:12px; border:1px solid #b9c8bf; border-radius:9px; font:inherit; }
+    button,.button { display:inline-block; width:100%; margin-top:12px; padding:12px 14px; border:0; border-radius:9px; color:#fff; background:#146c43; font:inherit; font-weight:700; text-align:center; text-decoration:none; cursor:pointer; }
+    button.secondary,.button.secondary { color:#173b27; background:#e8eeea; }
+    button.danger { background:#b42318; }
+    button:disabled { opacity:.6; }
+    #accountArea[hidden],#loginArea[hidden] { display:none; }
+    #status { min-height:1.5em; margin-top:14px; font-weight:600; }
+    .small { color:#5b6b62; font-size:.92rem; }
+    .error { color:#a3221a; } .success { color:#126044; }
+    a { color:#126044; }
+    footer { margin:0 auto 28px; text-align:center; }
+  </style>
+</head>
+<body>
+  <header><strong>GPS Caminhoneiro Seguro</strong></header>
+  <main>
+    <h1>Excluir conta e dados</h1>
+    <p>Use esta página para excluir a conta do GPS Caminhoneiro Seguro e os dados associados. A mesma opção também está disponível na área de conta dentro do app.</p>
+
+    <section id="loginArea">
+      <p class="small">Entre com a conta que deseja excluir. A exclusão exige uma confirmação recente da sua identidade.</p>
+      <label for="email">E-mail</label>
+      <input id="email" type="email" autocomplete="username" placeholder="seuemail@exemplo.com">
+      <label for="password">Senha</label>
+      <input id="password" type="password" autocomplete="current-password" placeholder="Sua senha">
+      <button id="emailLogin" type="button">Entrar com e-mail</button>
+      <button id="googleLogin" type="button" class="secondary">Continuar com Google</button>
+    </section>
+
+    <section id="accountArea" hidden>
+      <p>Conta conectada: <strong id="accountEmail"></strong></p>
+      <p class="small">A ação remove a conta de autenticação, o perfil do caminhão, o histórico de viagens e os relatos comunitários associados. Dados de segurança viária cadastrados por administradores podem permanecer no mapa sem o identificador do criador.</p>
+      <button id="deleteButton" type="button" class="danger">Excluir permanentemente minha conta</button>
+      <button id="signOutButton" type="button" class="secondary">Trocar de conta</button>
+    </section>
+
+    <p id="status" role="status" aria-live="polite"></p>
+    <p class="small">Se você não consegue entrar, ou se a conta é a master principal do painel administrativo, solicite ajuda pelo e-mail <a href="mailto:wsdevtech@gmail.com?subject=Exclus%C3%A3o%20de%20conta%20-%20GPS%20Caminhoneiro%20Seguro">wsdevtech@gmail.com</a> e informe o e-mail da conta.</p>
+    <p><a href="./politica-privacidade.html">Ler a Política de Privacidade</a> · <a href="./index.html">Voltar ao app</a></p>
+  </main>
+  <footer class="small">Wian Silva / WS Dev Tech</footer>
+
+  <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore-compat.js"></script>
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyAg93-CpIcuQ3KdEg4tweJIlf3mH8eyne0",
+      authDomain: "gps-caminhoneiro-seguro.firebaseapp.com",
+      projectId: "gps-caminhoneiro-seguro",
+      appId: "1:425939961210:web:4e1d308fe3e7b0990e82c3"
+    };
+    firebase.initializeApp(firebaseConfig);
+    firebase.auth().useDeviceLanguage();
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+    const statusNode = document.getElementById('status');
+    const loginArea = document.getElementById('loginArea');
+    const accountArea = document.getElementById('accountArea');
+
+    function showStatus(message, kind) {
+      statusNode.textContent = message;
+      statusNode.className = kind || '';
+    }
+
+    auth.onAuthStateChanged(function(user) {
+      loginArea.hidden = Boolean(user);
+      accountArea.hidden = !user;
+      document.getElementById('accountEmail').textContent = user ? (user.email || 'Conta autenticada') : '';
+    });
+
+    document.getElementById('emailLogin').addEventListener('click', async function() {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      if (!email || !password) return showStatus('Informe seu e-mail e senha.', 'error');
+      try {
+        await auth.signInWithEmailAndPassword(email, password);
+        showStatus('Conta conectada. Confirme a exclusão quando estiver pronto.', 'success');
+      } catch (error) {
+        showStatus('Não foi possível entrar. Confira os dados e tente novamente.', 'error');
+      }
+    });
+
+    document.getElementById('googleLogin').addEventListener('click', async function() {
+      try {
+        await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+        showStatus('Conta Google conectada. Confirme a exclusão quando estiver pronto.', 'success');
+      } catch (error) {
+        showStatus('O login Google não foi concluído neste navegador. Tente com e-mail ou contate o suporte.', 'error');
+      }
+    });
+
+    async function confirmRecentSignIn(user) {
+      const providerIds = (user.providerData || []).map(function(provider) { return provider.providerId; });
+      if (providerIds.includes('password')) {
+        const password = window.prompt('Digite novamente a senha da conta para confirmar a exclusão:');
+        if (!password) throw new Error('A confirmação da senha foi cancelada.');
+        const credential = firebase.auth.EmailAuthProvider.credential(user.email, password);
+        await user.reauthenticateWithCredential(credential);
+        return;
+      }
+      if (providerIds.includes('google.com')) {
+        await user.reauthenticateWithPopup(new firebase.auth.GoogleAuthProvider());
+        return;
+      }
+      throw new Error('Este método de login precisa de confirmação pelo suporte.');
+    }
+
+    async function deleteQueryInBatches(query, limit) {
+      let deleted = 0;
+      while (true) {
+        const snapshot = await query.limit(limit).get();
+        if (snapshot.empty) return deleted;
+        const batch = db.batch();
+        snapshot.docs.forEach(function(doc) { batch.delete(doc.ref); });
+        await batch.commit();
+        deleted += snapshot.size;
+      }
+    }
+
+    async function anonymizeCreatedRoadData(uid) {
+      const sources = [
+        {name:'road_restrictions', query:db.collection('road_restrictions').limit(500)},
+        {name:'road_clearances', query:db.collection('road_clearances').where('verification_status','in',['official','verified']).limit(500)},
+        {name:'road_segments', query:db.collection('road_segments').where('verification_status','in',['official','verified']).limit(500)}
+      ];
+      for (const source of sources) {
+        const snapshot = await source.query.get();
+        const owned = snapshot.docs.filter(function(doc) { return doc.data().created_by === uid; });
+        for (let offset = 0; offset < owned.length; offset += 400) {
+          const batch = db.batch();
+          owned.slice(offset, offset + 400).forEach(function(doc) {
+            batch.update(doc.ref, {
+              created_by: 'account-deleted',
+              updated_at: firebase.firestore.FieldValue.serverTimestamp()
+            });
+          });
+          await batch.commit();
+        }
+      }
+    }
+
+    function clearLocalAppData(uid) {
+      [
+        'truckProfile', 'gpsSavedPlaces', 'gpsOfflineRoute', 'tripHistory',
+        'gpsCommunityReportsCache', 'gpsThemePreference', 'voiceEnabled',
+        'gpsPendingRoadReports:' + uid
+      ].forEach(function(key) { localStorage.removeItem(key); });
+    }
+
+    document.getElementById('deleteButton').addEventListener('click', async function() {
+      const user = auth.currentUser;
+      if (!user) return showStatus('Entre primeiro na conta que deseja excluir.', 'error');
+      if (!window.confirm('Excluir permanentemente sua conta e os dados associados? Esta ação não pode ser desfeita.')) return;
+      const button = document.getElementById('deleteButton');
+      button.disabled = true;
+      showStatus('Confirmando identidade e removendo os dados…');
+      try {
+        const adminRef = db.collection('admin_users').doc(user.uid);
+        const adminSnapshot = await adminRef.get();
+        if (adminSnapshot.exists && adminSnapshot.data().is_primary === true) {
+          throw new Error('A conta master principal precisa transferir o acesso administrativo antes da exclusão. Use o contato de suporte exibido nesta página.');
+        }
+        await confirmRecentSignIn(user);
+        await deleteQueryInBatches(db.collection('gps_road_reports').where('user_id','==',user.uid), 250);
+        await deleteQueryInBatches(db.collection('vehicle_profiles').doc(user.uid).collection('trip_history'), 250);
+        await db.collection('vehicle_profiles').doc(user.uid).delete();
+        if (adminSnapshot.exists) {
+          await anonymizeCreatedRoadData(user.uid);
+          await adminRef.delete();
+        }
+        clearLocalAppData(user.uid);
+        await user.delete();
+        await auth.signOut();
+        accountArea.hidden = true;
+        loginArea.hidden = false;
+        document.getElementById('email').value = '';
+        document.getElementById('password').value = '';
+        showStatus('Sua conta e os dados associados foram excluídos.', 'success');
+      } catch (error) {
+        console.error('Account deletion failed:', error);
+        const message = error.code === 'auth/requires-recent-login'
+          ? 'Por segurança, confirme sua senha ou sua conta Google e tente novamente.'
+          : (error.message || 'Não foi possível concluir a exclusão. Fale com o suporte.');
+        showStatus(message, 'error');
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    document.getElementById('signOutButton').addEventListener('click', async function() {
+      await auth.signOut();
+      showStatus('Sessão encerrada.', 'success');
+    });
+  </script>
+</body>
+</html>
