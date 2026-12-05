@@ -1670,7 +1670,7 @@
       if (!botao) return;
       botao.classList.toggle('listening', Boolean(ouvindo));
       botao.setAttribute('aria-pressed', ouvindo ? 'true' : 'false');
-      botao.title = ouvindo ? 'Ouvindo destino' : 'Pesquisar destino por voz';
+      botao.title = ouvindo ? 'Parar pesquisa por voz' : 'Pesquisar destino por voz';
       botao.setAttribute('aria-label', botao.title);
       const icone = botao.querySelector('.material-symbol');
       if (icone) icone.textContent = ouvindo ? 'graphic_eq' : 'mic';
@@ -1687,8 +1687,9 @@
         return;
       }
       if (reconhecimentoPesquisaVoz) {
-        try { reconhecimentoPesquisaVoz.abort(); } catch {}
-        reconhecimentoPesquisaVoz = null;
+        try { reconhecimentoPesquisaVoz.stop(); }
+        catch { reconhecimentoPesquisaVoz = null; atualizarBotaoPesquisaVoz(false); }
+        return;
       }
 
       const reconhecimento = new SpeechRecognition();
