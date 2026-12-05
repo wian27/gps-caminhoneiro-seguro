@@ -1344,6 +1344,7 @@
     let currentAdminRole = null;
     let currentAdminIsPrimary = false;
     let adminPinTarget = null;
+    let suppressMapReportClick = false;
     let restrictionRows = [];
     let roadSegmentRows = [];
     let fixedRoadAlertRows = [];
@@ -3005,6 +3006,7 @@
       map.on('moveend', agendarCarregamentoCamadasMapa);
       map.on('click', ({latlng}) => {
         if (!adminPinTarget) return;
+        suppressMapReportClick = true;
         const target = adminPinTarget;
         adminPinTarget = null;
         if (target === 'fuel') {
@@ -3032,6 +3034,10 @@
         }
       });
       map.on("click", event => {
+        if (suppressMapReportClick) {
+          suppressMapReportClick = false;
+          return;
+        }
         if (!adminPinTarget) reportMapClick(event);
       });
     }
@@ -3260,6 +3266,7 @@
       if (id === 'savedPanel') carregarLugaresSalvos();
       if (id === 'fuelPanel') {
         document.getElementById('fuelStationDetail').hidden = true;
+        document.getElementById('fuelStationList').hidden = false;
         if (currentUser) void carregarPostosCombustivel();
         else document.getElementById('fuelStationStatus').textContent = 'Entre na sua conta para consultar e avaliar os postos.';
       }
