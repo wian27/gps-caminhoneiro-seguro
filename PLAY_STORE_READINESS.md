@@ -6,9 +6,10 @@
 ## O que já está na versão web
 
 - O app está configurado como PWA, com manifesto, ícones de 192×192 e 512×512 e service worker.
+- A nova área “Postos” lista postos verificados e permite avaliações de 1 a 5 estrelas por usuário autenticado; cadastro inicial é feito pela administração.
 - A conta agora tem links dentro do app para a [Política de Privacidade](./politica-privacidade.html) e a [página de exclusão de conta](./excluir-conta.html).
 - A página externa de exclusão autentica o usuário, apaga perfil, histórico de viagens e relatos comunitários, remove os dados locais deste app e exclui a conta Firebase. Registros de segurança viária cadastrados por administrador podem permanecer sem o identificador do criador.
-- As regras do Firestore no repositório foram atualizadas para permitir a exclusão dos próprios relatos, excluir o registro de perfil administrativo não principal pelo próprio usuário e validar relatos de radar. **Essas regras ainda precisam ser publicadas no projeto Firebase.**
+- As regras do Firestore no repositório foram atualizadas para permitir a exclusão dos próprios relatos, excluir o registro de perfil administrativo não principal pelo próprio usuário e validar relatos de radar, postos verificados e avaliações vinculadas ao usuário. **Essas regras ainda precisam ser publicadas no projeto Firebase.**
 - As páginas de privacidade e exclusão estão incluídas no cache do PWA. A política usa o contato informado: wsdevtech@gmail.com.
 
 ## Bloqueio técnico para enviar à Play Store
@@ -58,20 +59,26 @@ Também falta obter a impressão digital SHA-256 do certificado de assinatura do
 
 ### 4. Teste e lançamento
 
-- [ ] Fazer teste funcional em Android real: permissão de localização aceita/negada, localização inicial, rota, alertas de radar e lombada, áudio, modo offline, login e exclusão.
+- [ ] Fazer teste funcional em Android real: permissão de localização aceita/negada, localização inicial, rota, alertas de radar e lombada, áudio, modo offline, login, avaliação de postos e exclusão da conta e das avaliações.
 - [ ] Testar a TWA em versões Android compatíveis e resolver problemas do Play Pre-launch Report.
-- [ ] Se a conta pessoal do Play Console foi criada depois de 13/11/2023, cumprir o teste fechado com pelo menos 12 testadores inscritos continuamente por 14 dias e depois solicitar acesso à produção.
+- [ ] Como a conta pessoal é recente, planejar teste fechado deste app com pelo menos 12 testadores inscritos continuamente por 14 dias e depois solicitar acesso à produção. O teste de outro app não substitui o teste deste app.
 - [ ] Fazer o envio pelo Play Console e concluir as declarações da página “Conteúdo do app”.
 
 ## Rascunho para a seção “Segurança dos dados”
 
 Conferir e adaptar no Play Console depois do teste do AAB:
 
-- **Dados tratados:** e-mail/identificador de conta; localização precisa durante o uso; perfil do caminhão; histórico de viagens; conteúdo de relatos comunitários e localização do alerta.
+- **Dados tratados:** e-mail/identificador de conta; localização precisa durante o uso; perfil do caminhão; histórico de viagens; conteúdo de relatos comunitários e localização do alerta; notas e comentários de avaliações de postos.
 - **Finalidade:** autenticação, navegação, alertas próximos, sincronização de perfil/histórico e contribuição para alertas comunitários.
-- **Compartilhamento:** coordenadas de busca/rota com serviços cartográficos; relatos comunitários ficam visíveis para outros usuários autenticados.
-- **Exclusão:** opção dentro do app e página web; perfil, viagens, relatos e dados locais são removidos. Dados verificados de segurança viária podem permanecer sem o identificador do criador.
+- **Compartilhamento:** coordenadas de busca/rota com serviços cartográficos; relatos comunitários e avaliações de postos ficam visíveis para outros usuários autenticados; avaliações não exibem e-mail.
+- **Exclusão:** opção dentro do app e página web; perfil, viagens, avaliações, relatos e dados locais são removidos. Dados verificados de segurança viária podem permanecer sem o identificador do criador.
 - **Anúncios e analytics:** não encontrei SDK de anúncios ou analytics no código web revisado; conferir novamente no AAB e em qualquer SDK adicionado antes do envio.
+
+## Monetização futura (não ativa)
+
+- Nesta versão, todos os recursos continuam gratuitos; não há cobrança, perfil empresarial ou publicação de promoções ativados.
+- A área de postos mostra aos usuários que avaliações são grátis e que perfis empresariais/promoções estão planejados.
+- Antes de cobrar por funcionalidades digitais na versão distribuída pela Play, revisar a política atual de pagamentos e a integração exigida. Assinaturas devem informar preço, renovação e cancelamento com clareza.
 
 ## Referências oficiais
 
@@ -80,3 +87,5 @@ Conferir e adaptar no Play Console depois do teste do AAB:
 - [Política de dados do usuário, privacidade e exclusão](https://support.google.com/googleplay/android-developer/answer/10144311)
 - [Atividades confiáveis na Web (TWA)](https://developer.chrome.com/docs/android/trusted-web-activity/quick-start/)
 - [Associação Digital Asset Links](https://developer.chrome.com/docs/android/trusted-web-activity/android-for-web-devs/)
+- [Política de pagamentos do Google Play](https://support.google.com/googleplay/android-developer/answer/10281818)
+- [Política de assinaturas](https://support.google.com/googleplay/android-developer/answer/9900533)
