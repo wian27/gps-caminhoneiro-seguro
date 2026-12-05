@@ -1165,8 +1165,7 @@
         <span class="plan-label">GRÁTIS</span>
         <p class="small">Consulte postos cadastrados, veja avaliações e deixe uma nota. É necessário entrar na conta para consultar e avaliar.</p>
       </div>
-      <label for="fuelSearchInput">Buscar por posto, rodovia ou cidade</label>
-      <input id="fuelSearchInput" type="search" maxlength="100" placeholder="Ex.: BR-163, Sorriso ou nome do posto" oninput="renderFuelStationList()" />
+      <p class="small">A lista mostra primeiro os postos mais próximos do centro do mapa. Até o responsável preencher o perfil, os usuários verão somente o marcador e a informação de que há um posto no local.</p>
       <button class="btn secondary full" type="button" onclick="carregarPostosCombustivel()">Atualizar postos</button>
       <p class="small" id="fuelStationStatus" aria-live="polite"></p>
       <div id="fuelStationList"></div>
@@ -1243,23 +1242,13 @@
           <p class="small" id="adminFormStatus" aria-live="polite"></p>
         </form>
         <hr />
-        <h3>Cadastro de posto de combustível</h3>
-        <p class="small">Cadastre postos verificados para consulta e avaliação dos motoristas. Registre somente informações conferidas.</p>
+        <h3>Marcar posto no mapa</h3>
+        <p class="small">A administração registra somente que há um posto naquele ponto. O dono do estabelecimento poderá reivindicar o local e preencher o perfil empresarial depois.</p>
         <form id="adminFuelStationForm" class="admin-form">
-          <label for="adminFuelName">Nome do posto</label>
-          <input id="adminFuelName" maxlength="120" required placeholder="Ex.: Posto Caminhoneiro" />
-          <label for="adminFuelBrand">Bandeira ou nome comercial</label>
-          <input id="adminFuelBrand" maxlength="80" placeholder="Ex.: bandeira ou independente" />
-          <div class="field-grid">
-            <div><label for="adminFuelRoad">Rodovia</label><input id="adminFuelRoad" maxlength="60" placeholder="BR-163" /></div>
-            <div><label for="adminFuelKm">KM</label><input id="adminFuelKm" maxlength="24" placeholder="KM 742" /></div>
-            <div><label for="adminFuelCity">Cidade</label><input id="adminFuelCity" maxlength="80" /></div>
-            <div><label for="adminFuelState">UF</label><input id="adminFuelState" maxlength="2" placeholder="MT" /></div>
-          </div>
-          <label>Localização</label>
+          <label>Localização do posto</label>
           <div class="admin-coordinates"><input id="adminFuelLat" type="number" step="any" placeholder="Latitude" aria-label="Latitude do posto" required /><input id="adminFuelLng" type="number" step="any" placeholder="Longitude" aria-label="Longitude do posto" required /></div>
-          <button class="btn secondary full" type="button" onclick="marcarPontoPostoAdmin()">Marcar posto no mapa</button>
-          <button class="btn full" type="submit">Salvar posto verificado</button>
+          <button class="btn secondary full" type="button" onclick="marcarPontoPostoAdmin()">Marcar ponto no mapa</button>
+          <button class="btn full" type="submit">Confirmar posto neste local</button>
           <p id="adminFuelStatus" class="small" aria-live="polite"></p>
         </form>
         <hr />
@@ -2765,18 +2754,11 @@
     }
     const lat = Number(document.getElementById('adminFuelLat').value);
     const lng = Number(document.getElementById('adminFuelLng').value);
-    const name = document.getElementById('adminFuelName').value.trim();
-    if (!name || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
-      status.textContent = 'Informe o nome e marque uma localização válida no mapa.';
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+      status.textContent = 'Marque uma localização válida no mapa.';
       return;
     }
     const record = {
-      name,
-      brand: document.getElementById('adminFuelBrand').value.trim(),
-      road_name: document.getElementById('adminFuelRoad').value.trim(),
-      km: document.getElementById('adminFuelKm').value.trim(),
-      city: document.getElementById('adminFuelCity').value.trim(),
-      state_code: document.getElementById('adminFuelState').value.trim().toUpperCase(),
       location: new firebase.firestore.GeoPoint(lat, lng),
       verification_status: 'verified',
       created_by: currentUser.uid,
@@ -2786,7 +2768,7 @@
     status.textContent = 'Salvando posto…';
     try {
       await db.collection('fuel_stations').add(record);
-      status.textContent = 'Posto cadastrado e disponível para avaliação.';
+      status.textContent = 'Local do posto cadastrado; os motoristas já podem avaliar.';
       event.target.reset();
       await carregarPostosCombustivel();
     } catch (error) {
@@ -3076,8 +3058,8 @@
             html: '<span class="material-symbol" aria-hidden="true">local_gas_station</span>',
             iconSize: [36, 36], iconAnchor: [18, 18]
           });
-          const marker = L.marker(point, {icon, title: station.name || 'Posto de combustível'});
-          marker.bindPopup(textoSeguro([station.name, station.brand].filter(Boolean).join(' · ')));
+          const marker = L.marker(point, {icon, title: 'Posto de combustível'});
+          marker.bindPopup('Posto de combustível');
           marker.on('click', () => {
             abrirPainel('fuelPanel');
             void abrirDetalhesPosto(station.id);
@@ -3105,20 +3087,16 @@
         list.append(note);
         return;
       }
-      const query = (document.getElementById('fuelSearchInput')?.value || '').trim().toLocaleLowerCase('pt-BR');
       const center = map?.getCenter();
-      const rows = fuelStations.filter(row => {
-        const searchable = [row.name, row.brand, row.road_name, row.km, row.city, row.state_code].join(' ').toLocaleLowerCase('pt-BR');
-        return !query || searchable.includes(query);
-      }).sort((a, b) => {
-        if (!center) return String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR');
+      const rows = [...fuelStations].sort((a, b) => {
+        if (!center) return 0;
         return map.distance(center, L.latLng(a.location.latitude, a.location.longitude))
           - map.distance(center, L.latLng(b.location.latitude, b.location.longitude));
       });
       if (!rows.length) {
         const note = document.createElement('p');
         note.className = 'small';
-        note.textContent = query ? 'Nenhum posto encontrado para essa busca.' : 'Nenhum posto cadastrado ainda.';
+        note.textContent = 'Nenhum posto cadastrado ainda.';
         list.append(note);
         return;
       }
@@ -3126,11 +3104,13 @@
         const card = document.createElement('article');
         card.className = 'card';
         const title = document.createElement('strong');
-        title.textContent = station.name || 'Posto de combustível';
+        title.textContent = 'Posto de combustível';
         const detail = document.createElement('p');
         detail.className = 'small';
-        detail.textContent = [station.brand, station.road_name, station.km, station.city, station.state_code]
-          .filter(Boolean).join(' · ') || 'Localização cadastrada';
+        const distanceKm = center ? map.distance(center, L.latLng(station.location.latitude, station.location.longitude)) / 1000 : null;
+        detail.textContent = distanceKm == null
+          ? 'Localização marcada pela administração.'
+          : 'Localização marcada pela administração · a cerca de ' + distanceKm.toFixed(1).replace('.', ',') + ' km do centro do mapa.';
         const button = document.createElement('button');
         button.className = 'btn secondary full';
         button.type = 'button';
@@ -3156,8 +3136,7 @@
       const detail = document.getElementById('fuelStationDetail');
       detail.hidden = false;
       detail.innerHTML = '<div class="card"><strong>' + textoSeguro(station.name || 'Posto de combustível') +
-        '</strong><p class="small">' + textoSeguro([station.brand, station.road_name, station.km, station.city, station.state_code].filter(Boolean).join(' · ')) +
-        '</p><p id="fuelRatingSummary" class="fuel-rating">Carregando avaliações…</p><button class="btn secondary full" type="button" onclick="voltarListaPostos()">Voltar à lista</button></div>' +
+        '</strong><p class="small">Local marcado pela administração. O perfil empresarial ainda não foi preenchido.</p><p id="fuelRatingSummary" class="fuel-rating">Carregando avaliações…</p><button class="btn secondary full" type="button" onclick="voltarListaPostos()">Voltar à lista</button></div>' +
         '<div id="fuelReviewsList"></div>' +
         '<form id="fuelReviewForm" class="card">' +
         '<h3>Avaliar este posto</h3><label for="fuelReviewRating">Sua nota</label>' +
