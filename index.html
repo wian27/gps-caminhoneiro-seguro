@@ -340,6 +340,29 @@
       margin-top: 5px;
       font-size: 13px;
     }
+    .navigation-main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 8px 12px;
+      flex: 1;
+      min-width: 0;
+    }
+    .navigation-status { min-width: 0; }
+    .speed-indicator {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      padding: 7px 11px;
+      border-radius: 13px;
+      background: #e8f4ee;
+      color: #126044;
+      white-space: nowrap;
+    }
+    .speed-indicator strong { font-size: 23px; line-height: 1; }
+    .speed-indicator span { font-size: 11px; font-weight: 700; }
+    #navigationRouteAlert { grid-column: 1 / -1; }
+
 
     #voiceButton {
       white-space: nowrap;
@@ -909,9 +932,6 @@
     <button id="workShortcut" class="home-shortcut" type="button" onclick="routeToSavedPlace('work')" hidden>
       <span class="material-symbol" aria-hidden="true">work</span><span>Trabalho</span>
     </button>
-    <button class="home-shortcut" type="button" onclick="abrirPainel('truckPanel')">
-      <span class="material-symbol" aria-hidden="true">local_shipping</span><span>Meu caminhão</span>
-    </button>
   </div>
 
   <button class="vehicle-peek" type="button" onclick="abrirPainel('truckPanel')" aria-label="Abrir perfil do caminhão">
@@ -1169,10 +1189,15 @@
   </div>
 
   <div id="navigationHud" class="navigation-hud" style="display:none">
-    <div>
-      <strong id="navigationTitle">Viagem em andamento</strong>
-      <div id="navigationInfo" class="navigation-info">
-        Aguardando localização...
+    <div class="navigation-main">
+      <div class="navigation-status">
+        <strong id="navigationTitle">Viagem em andamento</strong>
+        <div id="navigationInfo" class="navigation-info">
+          Aguardando localização...
+        </div>
+      </div>
+      <div class="speed-indicator" role="status" aria-live="polite" aria-label="Velocidade atual">
+        <strong id="currentSpeed">--</strong><span>km/h</span>
       </div>
       <p id="navigationRouteAlert" role="status"></p>
     </div>
@@ -3502,12 +3527,14 @@
 
           if (acompanharPosicao) centralizarPosicao(ponto);
 
-          const velocidadeKmH = posicao.coords.speed
-            ? Math.round(posicao.coords.speed * 3.6)
-            : 0;
+          const velocidadeMs = posicao.coords.speed;
+          document.getElementById('currentSpeed').textContent =
+            Number.isFinite(velocidadeMs)
+              ? Math.round(velocidadeMs * 3.6)
+              : '--';
 
           document.getElementById('navigationInfo').textContent =
-            `Localização atualizada · Velocidade: ${velocidadeKmH} km/h`;
+            'Localização atualizada';
 
           verificarInstrucoesVoz(
             posicao.coords.latitude,
