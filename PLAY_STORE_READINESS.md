@@ -6,10 +6,11 @@
 ## O que já está na versão web
 
 - O app está configurado como PWA, com manifesto, ícones de 192×192 e 512×512 e service worker.
+- A tela de navegação mostra a velocidade recebida pelo GPS, oferece avisos de radares/lombadas por voz e bip e agora permite ativar notificações do sistema durante a navegação. As notificações web dependem da página continuar executando; elas não garantem rastreamento com o app minimizado ou encerrado.
 - A área “Postos” mostra marcadores verificados e permite avaliações de 1 a 5 estrelas por usuário autenticado. A administração cadastra somente a existência e a localização do posto; dados empresariais e promoções serão cadastrados pelo próprio responsável em etapa futura.
 - A conta agora tem links dentro do app para a [Política de Privacidade](./politica-privacidade.html) e a [página de exclusão de conta](./excluir-conta.html).
 - A página externa de exclusão autentica o usuário, apaga perfil, histórico de viagens, avaliações de postos e relatos comunitários, remove os dados locais deste app e exclui a conta Firebase. Registros de segurança viária cadastrados por administrador podem permanecer sem o identificador do criador.
-- As regras do Firestore no repositório foram atualizadas para permitir a exclusão dos próprios relatos, excluir o registro de perfil administrativo não principal pelo próprio usuário e validar relatos de radar, postos verificados e avaliações vinculadas ao usuário. **Essas regras ainda precisam ser publicadas no projeto Firebase.**
+- As regras do Firestore foram publicadas no projeto em 5 de dezembro de 2026. Elas permitem exclusão do próprio perfil administrativo não principal, validam relatos de radar com limite informado e limitam cadastro de postos à localização; avaliações ficam vinculadas ao usuário autenticado.
 - As páginas de privacidade e exclusão estão incluídas no cache do PWA. A política usa o contato informado: wsdevtech@gmail.com.
 
 ## Bloqueio técnico para enviar à Play Store
@@ -40,10 +41,15 @@ Também falta obter a impressão digital SHA-256 do certificado de assinatura do
 
 - [x] Disponibilizar política de privacidade com contato e link dentro do app.
 - [x] Disponibilizar opção de exclusão dentro do app e por URL pública.
-- [ ] Publicar as novas regras do Firestore e confirmar que a exclusão remove os dados de uma conta de teste.
+- [x] Publicar as regras atualizadas do Firestore.
+- [ ] Confirmar que a exclusão remove os dados de uma conta de teste.
 - [ ] Confirmar que a URL do Play Console para exclusão aponta para `excluir-conta.html`.
 - [ ] Preencher a seção Segurança dos dados de acordo com o comportamento final de todos os SDKs.
 - [ ] Declarar localização precisa em primeiro plano, necessária para mapa, navegação e avisos; o código web atual não solicita permissão Android de localização em segundo plano.
+- [ ] Implementar a versão Android nativa com serviço de localização em primeiro plano iniciado pelo usuário ao iniciar a viagem, notificação persistente de navegação e controles de pausa/encerramento. Fazer a localização continuar após minimizar a tela exige revisão de permissões e divulgação: o Google Play pode tratar esse uso como localização em segundo plano e pedir formulário de declaração, justificativa e vídeo demonstrativo.
+- [ ] Implementar o modo de janela pequena usando Picture-in-Picture para navegação, caso aprovado nos testes de UX. Evitar pedir `SYSTEM_ALERT_WINDOW` como solução padrão: é uma permissão especial e exige justificativa forte; manter uma alternativa se o usuário não conceder.
+- [ ] Ligar o serviço Android nativo ao app web para enviar posição, velocidade e alertas para a interface reduzida e a notificação persistente. A PWA atual sozinha não mantém o GPS ativo quando o navegador a suspende.
+- [ ] Rever a política de privacidade, o aviso destacado dentro do app e a ficha Play Store para explicar localização durante navegação minimizada antes de solicitar essa permissão.
 - [ ] Informar o uso de Firebase e de serviços OpenStreetMap/Nominatim, OSRM e Overpass para autenticação, mapas, busca e cálculo de rotas.
 - [ ] Confirmar com a equipe jurídica/privacidade se a retenção e o compartilhamento descritos na política correspondem à operação pretendida.
 
