@@ -144,21 +144,16 @@ service cloud.firestore {
 
     match /fuel_stations/{stationId} {
       allow read: if request.auth != null;
+      // A administração publica somente o ponto de existência do posto.
+      // Dados comerciais do estabelecimento ficam em perfil empresarial separado.
       allow create: if adminAtivo()
-        && request.resource.data.keys().hasAll(['name', 'brand', 'road_name', 'km', 'city', 'state_code', 'location', 'verification_status', 'created_by', 'created_at', 'updated_at'])
-        && request.resource.data.keys().hasOnly(['name', 'brand', 'road_name', 'km', 'city', 'state_code', 'location', 'verification_status', 'created_by', 'created_at', 'updated_at'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() <= 120
-        && request.resource.data.brand is string
-        && request.resource.data.road_name is string
-        && request.resource.data.km is string
-        && request.resource.data.city is string
-        && request.resource.data.state_code is string
-        && request.resource.data.state_code.size() <= 2
+        && request.resource.data.keys().hasAll(['location', 'verification_status', 'created_by', 'created_at', 'updated_at'])
+        && request.resource.data.keys().hasOnly(['location', 'verification_status', 'created_by', 'created_at', 'updated_at'])
         && request.resource.data.location is latlng
+        && request.resource.data.verification_status == 'verified'
         && registroVerificado();
       allow update: if adminAtivo()
+        && request.resource.data.keys().hasOnly(['location', 'verification_status', 'created_by', 'created_at', 'updated_at'])
         && request.resource.data.location is latlng
         && request.resource.data.verification_status == 'verified'
         && request.resource.data.updated_at == request.time;
