@@ -28,13 +28,14 @@
       <li><strong>Conta:</strong> se você entrar ou criar uma conta, o Firebase Authentication trata o identificador da conta e, conforme o método escolhido, seu e-mail e dados de autenticação do Google. O app usa a conta para sincronizar recursos e publicar relatos.</li>
       <li><strong>Perfil do caminhão:</strong> nome informado, dimensões, margem de segurança, limite de velocidade configurado e preferências de alertas, se preenchidos. O perfil pode ser sincronizado na nuvem.</li>
       <li><strong>Histórico de viagens:</strong> origem, destino, distância, duração e data de viagens salvas na conta.</li>
+      <li><strong>Localização dos postos:</strong> coordenadas de postos incluídos pela administração para indicar que há um estabelecimento naquele ponto. Nesta versão, dados comerciais do posto e promoções ainda não são cadastrados por empresários.</li>
       <li><strong>Avaliações de postos:</strong> nota de 1 a 5 e comentário opcional sobre postos cadastrados. As avaliações ficam vinculadas ao identificador da conta para permitir edição e são exibidas a outros usuários autenticados sem mostrar seu e-mail.</li>
       <li><strong>Relatos de estrada:</strong> tipo do alerta, localização, horário e, em relatos de radar, o limite informado. Relatos comunitários podem ser vistos por usuários autenticados do app; sua localização é necessária para posicionar o alerta no mapa.</li>
       <li><strong>Dados guardados no aparelho:</strong> lugares salvos, rota offline, histórico local, tema e preferência de voz são armazenados no navegador do dispositivo.</li>
     </ul>
 
     <h2>Como usamos os dados</h2>
-    <p>Usamos esses dados para autenticar a conta, mostrar mapas e rotas, calcular alertas próximos, manter o perfil do caminhão, sincronizar o histórico, exibir relatos comunitários e mostrar avaliações de postos. Não usamos a localização para publicidade no código atual do app.</p>
+    <p>Usamos esses dados para autenticar a conta, mostrar mapas e rotas, calcular alertas próximos, manter o perfil do caminhão, sincronizar o histórico, exibir relatos comunitários e consultar postos e mostrar suas avaliações. Não usamos a localização para publicidade no código atual do app.</p>
 
     <h2>Serviços externos</h2>
     <p>O app usa Firebase Authentication e Cloud Firestore, fornecidos pelo Google, para autenticação e sincronização. Ao pesquisar um endereço, pedir uma rota ou carregar dados cartográficos, informações da consulta e/ou coordenadas necessárias podem ser enviadas aos serviços OpenStreetMap Nominatim, OSRM, Overpass e aos servidores de mapas do OpenStreetMap. Esses serviços também podem receber dados técnicos de conexão, como endereço IP, conforme suas próprias políticas.</p>
