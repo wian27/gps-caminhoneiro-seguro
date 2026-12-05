@@ -6,9 +6,9 @@
 ## O que já está na versão web
 
 - O app está configurado como PWA, com manifesto, ícones de 192×192 e 512×512 e service worker.
-- A nova área “Postos” lista postos verificados e permite avaliações de 1 a 5 estrelas por usuário autenticado; cadastro inicial é feito pela administração.
+- A área “Postos” mostra marcadores verificados e permite avaliações de 1 a 5 estrelas por usuário autenticado. A administração cadastra somente a existência e a localização do posto; dados empresariais e promoções serão cadastrados pelo próprio responsável em etapa futura.
 - A conta agora tem links dentro do app para a [Política de Privacidade](./politica-privacidade.html) e a [página de exclusão de conta](./excluir-conta.html).
-- A página externa de exclusão autentica o usuário, apaga perfil, histórico de viagens e relatos comunitários, remove os dados locais deste app e exclui a conta Firebase. Registros de segurança viária cadastrados por administrador podem permanecer sem o identificador do criador.
+- A página externa de exclusão autentica o usuário, apaga perfil, histórico de viagens, avaliações de postos e relatos comunitários, remove os dados locais deste app e exclui a conta Firebase. Registros de segurança viária cadastrados por administrador podem permanecer sem o identificador do criador.
 - As regras do Firestore no repositório foram atualizadas para permitir a exclusão dos próprios relatos, excluir o registro de perfil administrativo não principal pelo próprio usuário e validar relatos de radar, postos verificados e avaliações vinculadas ao usuário. **Essas regras ainda precisam ser publicadas no projeto Firebase.**
 - As páginas de privacidade e exclusão estão incluídas no cache do PWA. A política usa o contato informado: wsdevtech@gmail.com.
 
