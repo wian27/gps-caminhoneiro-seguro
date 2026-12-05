@@ -21,6 +21,12 @@ Projeto nativo inicial que abre a aplicação web e adiciona o serviço de local
 
 O app pede localização precisa e notificações quando o motorista inicia a navegação. Não declara `ACCESS_BACKGROUND_LOCATION` nem permissão de sobreposição `SYSTEM_ALERT_WINDOW`; o serviço de localização é iniciado pelo usuário enquanto o app está visível. O uso ainda precisa passar pela análise de políticas do Google Play.
 
+## Login no Android
+
+O botão de login Google dentro do APK não abre mais o redirecionamento web, que falha no WebView. Até cadastrar a integração nativa do Android no Firebase e configurar o Credential Manager com o OAuth Web Client ID do mesmo projeto, entre usando o e-mail e a senha da conta. O login Google no navegador/PWA continua usando o fluxo web.
+
+Para habilitar o login Google nativo, o projeto Firebase precisa ter um app Android registrado com o ID `com.gpscaminhoneiroseguro`, a impressão digital do certificado de teste autorizada e o arquivo `google-services.json` correspondente. Não use nem envie uma chave de conta de serviço do Firebase.
+
 ## Abrir e compilar
 
 Abra a pasta `android/` no Android Studio com JDK 17 e SDK Android 36 instalados. O projeto está configurado para Gradle 8.14 e Android Gradle Plugin 8.13.0. Compile e instale primeiro em aparelho de teste; valide permissões, GPS, notificação persistente, alarmes, botão Encerrar, voltar à navegação e Picture-in-Picture. Como este repositório ainda não contém os scripts/binário do Gradle Wrapper, gere-os no Android Studio/Gradle antes da primeira compilação.
