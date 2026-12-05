@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.util.Rational
 import android.view.ViewGroup
 import android.webkit.GeolocationPermissions
@@ -111,6 +112,29 @@ class MainActivity : Activity() {
     }
 
     private inner class NavigationBridge {
+        @JavascriptInterface
+        fun isNativeAndroidApp(): Boolean = true
+
+        @JavascriptInterface
+        fun openLocationSettings() {
+            mainHandler.post {
+                runCatching { startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
+                    .onFailure { Toast.makeText(this@MainActivity, "Não foi possível abrir as configurações de localização.", Toast.LENGTH_LONG).show() }
+            }
+        }
+
+        @JavascriptInterface
+        fun openAppLocationSettings() {
+            mainHandler.post {
+                val intent = Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", packageName, null)
+                )
+                runCatching { startActivity(intent) }
+                    .onFailure { Toast.makeText(this@MainActivity, "Não foi possível abrir as permissões do aplicativo.", Toast.LENGTH_LONG).show() }
+            }
+        }
+
         @JavascriptInterface
         fun startNavigation(payload: String) {
             mainHandler.post {
