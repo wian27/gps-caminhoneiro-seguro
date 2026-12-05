@@ -1,0 +1,28 @@
+# App Android — GPS Caminhoneiro Seguro
+
+Projeto nativo inicial que abre a aplicação web e adiciona o serviço de localização para navegação minimizada.
+
+## Identidade do app
+
+- ID permanente: `com.gpscaminhoneiroseguro`
+- `compileSdk` e `targetSdk`: 36
+- Mínimo: Android 8.0 (API 26), que oferece Picture-in-Picture.
+- JDK: 17
+
+## O que está preparado
+
+- WebView aponta para a versão oficial do GPS Caminhoneiro Seguro.
+- A ponte `AndroidNavigation` inicia e encerra um serviço Android junto com a viagem.
+- O serviço em primeiro plano usa GPS e exibe uma notificação contínua com velocidade/risco próximo e ação para encerrar a viagem.
+- O serviço recebe a lista de radares e lombadas carregada pelo app e pode continuar verificando proximidade com a tela minimizada.
+- Ao ir para a tela inicial durante uma viagem ativa, o Android pode manter a atividade em Picture-in-Picture.
+- A tela web compacta a velocidade, o próximo alerta e o mapa no modo PiP.
+- O aviso antes de iniciar informa que o GPS continua ativo enquanto a navegação é minimizada.
+
+O app pede localização precisa e notificações quando o motorista inicia a navegação. Não declara `ACCESS_BACKGROUND_LOCATION` nem permissão de sobreposição `SYSTEM_ALERT_WINDOW`; o serviço de localização é iniciado pelo usuário enquanto o app está visível. O uso ainda precisa passar pela análise de políticas do Google Play.
+
+## Abrir e compilar
+
+Abra a pasta `android/` no Android Studio com JDK 17 e SDK Android 36 instalados. O Android Studio poderá baixar o Gradle 8.13 e o Android Gradle Plugin configurado no projeto. Compile e instale primeiro em aparelho de teste; valide permissões, GPS, notificação persistente, alarmes, botão Encerrar, voltar à navegação e Picture-in-Picture.
+
+Ainda não foi produzido AAB nem chave de upload. Guarde a keystore fora do repositório. Antes do envio, complete as declarações de localização do Play Console e grave um vídeo que demonstre o uso minimizado durante uma viagem iniciada pelo motorista.
