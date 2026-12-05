@@ -23,6 +23,6 @@ O app pede localização precisa e notificações quando o motorista inicia a na
 
 ## Abrir e compilar
 
-Abra a pasta `android/` no Android Studio com JDK 17 e SDK Android 36 instalados. O Android Studio poderá baixar o Gradle 8.13 e o Android Gradle Plugin configurado no projeto. Compile e instale primeiro em aparelho de teste; valide permissões, GPS, notificação persistente, alarmes, botão Encerrar, voltar à navegação e Picture-in-Picture.
+Abra a pasta `android/` no Android Studio com JDK 17 e SDK Android 36 instalados. O projeto está configurado para Gradle 8.14 e Android Gradle Plugin 8.13.0. Compile e instale primeiro em aparelho de teste; valide permissões, GPS, notificação persistente, alarmes, botão Encerrar, voltar à navegação e Picture-in-Picture. Como este repositório ainda não contém os scripts/binário do Gradle Wrapper, gere-os no Android Studio/Gradle antes da primeira compilação.
 
 Ainda não foi produzido AAB nem chave de upload. Guarde a keystore fora do repositório. Antes do envio, complete as declarações de localização do Play Console e grave um vídeo que demonstre o uso minimizado durante uma viagem iniciada pelo motorista.
