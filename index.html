@@ -540,6 +540,10 @@
     .admin-form .field-grid > div { min-width: 0; }
     .admin-form input, .admin-form select, .admin-form textarea { width: 100%; }
     .admin-coordinates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .fuel-marker { display:grid; place-items:center; width:36px; height:36px; border:2px solid #fff; border-radius:50%; color:#fff; background:#14764f; box-shadow:0 2px 8px #0005; }
+    .fuel-marker .material-symbol { font-size:21px; }
+    .plan-label { display:inline-flex; align-items:center; padding:4px 8px; border-radius:999px; background:#e7f4ed; color:#176b4b; font-size:11px; font-weight:800; }
+    .fuel-rating { color:#a15c00; font-weight:700; }
     .admin-note { padding: 10px; border-left: 4px solid #e6a700; background: #fff8db; border-radius: 8px; font-size: 14px; line-height: 1.45; }
     .admin-record { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
     .admin-record button { flex: 0 0 auto; }
@@ -706,7 +710,7 @@
         left: 0;
         z-index: 2000;
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(5, minmax(0, 1fr));
         padding: 7px 8px calc(7px + env(safe-area-inset-bottom));
         border-top: 1px solid #e5eae7;
         background: rgba(255,255,255,.98);
@@ -950,6 +954,7 @@
   <nav class="bottom-nav" aria-label="Navegação principal">
     <button class="active" type="button" onclick="irParaMapa(this)"><span class="material-symbol" aria-hidden="true">explore</span><span>Explorar</span></button>
     <button type="button" onclick="abrirPainel('savedPanel', this)"><span class="material-symbol" aria-hidden="true">bookmark</span><span>Salvos</span></button>
+    <button type="button" onclick="abrirPainel('fuelPanel', this)"><span class="material-symbol" aria-hidden="true">local_gas_station</span><span>Postos</span></button>
     <button type="button" onclick="abrirPainel('roadAlertPanel', this)"><span class="material-symbol" aria-hidden="true">add_circle</span><span>Contribuir</span></button>
     <button type="button" onclick="abrirPainel('truckPanel', this)"><span class="material-symbol" aria-hidden="true">local_shipping</span><span>Caminhão</span></button>
   </nav>
@@ -1016,6 +1021,13 @@
         <button class="btn close-btn" onclick="fecharPaineis()">✕</button>
       </div>
 
+      <div class="card">
+        <strong>Plano atual: gratuito</strong>
+        <p class="small">Durante esta fase, todos os recursos estão liberados sem cobrança. Recursos que poderão ser Premium no futuro serão identificados como planejados, sem bloqueio antecipado.</p>
+        <details class="small"><summary>Recursos em avaliação para Premium</summary>
+          <p>Possíveis itens: mapas offline ampliados, histórico de viagens estendido e exportável, personalização avançada de alertas e gestão de vários caminhões ou frotas. Os alertas essenciais de segurança e as avaliações básicas dos postos permanecem gratuitos.</p>
+        </details>
+      </div>
       <div id="loggedArea" style="display:none">
         <div class="card">
           <strong id="loggedEmail"></strong>
@@ -1144,6 +1156,27 @@
       <button class="btn secondary full" onclick="abrirPainel('historyPanel')">Ver viagens recentes</button>
     </section>
 
+    <section class="panel" id="fuelPanel" style="display:none">
+      <div class="panel-header">
+        <h2>Postos de combustível</h2>
+        <button class="btn close-btn" onclick="fecharPaineis()">✕</button>
+      </div>
+      <div class="card">
+        <span class="plan-label">GRÁTIS</span>
+        <p class="small">Consulte postos cadastrados, veja avaliações e deixe uma nota. É necessário entrar na conta para consultar e avaliar.</p>
+      </div>
+      <label for="fuelSearchInput">Buscar por posto, rodovia ou cidade</label>
+      <input id="fuelSearchInput" type="search" maxlength="100" placeholder="Ex.: BR-163, Sorriso ou nome do posto" oninput="renderFuelStationList()" />
+      <button class="btn secondary full" type="button" onclick="carregarPostosCombustivel()">Atualizar postos</button>
+      <p class="small" id="fuelStationStatus" aria-live="polite"></p>
+      <div id="fuelStationList"></div>
+      <div id="fuelStationDetail" hidden></div>
+      <div class="card">
+        <strong>Perfis empresariais e promoções</strong>
+        <p class="small">Estamos planejando perfis verificados para donos de postos e publicação de promoções. Essa parte ainda não está ativa nem tem cobrança; as avaliações dos motoristas continuam gratuitas.</p>
+      </div>
+    </section>
+
     <section class="panel" id="adminPanel" style="display:none">
       <div class="panel-header">
         <h2>Painel administrativo</h2>
@@ -1210,6 +1243,26 @@
           <p class="small" id="adminFormStatus" aria-live="polite"></p>
         </form>
         <hr />
+        <h3>Cadastro de posto de combustível</h3>
+        <p class="small">Cadastre postos verificados para consulta e avaliação dos motoristas. Registre somente informações conferidas.</p>
+        <form id="adminFuelStationForm" class="admin-form">
+          <label for="adminFuelName">Nome do posto</label>
+          <input id="adminFuelName" maxlength="120" required placeholder="Ex.: Posto Caminhoneiro" />
+          <label for="adminFuelBrand">Bandeira ou nome comercial</label>
+          <input id="adminFuelBrand" maxlength="80" placeholder="Ex.: bandeira ou independente" />
+          <div class="field-grid">
+            <div><label for="adminFuelRoad">Rodovia</label><input id="adminFuelRoad" maxlength="60" placeholder="BR-163" /></div>
+            <div><label for="adminFuelKm">KM</label><input id="adminFuelKm" maxlength="24" placeholder="KM 742" /></div>
+            <div><label for="adminFuelCity">Cidade</label><input id="adminFuelCity" maxlength="80" /></div>
+            <div><label for="adminFuelState">UF</label><input id="adminFuelState" maxlength="2" placeholder="MT" /></div>
+          </div>
+          <label>Localização</label>
+          <div class="admin-coordinates"><input id="adminFuelLat" type="number" step="any" placeholder="Latitude" aria-label="Latitude do posto" required /><input id="adminFuelLng" type="number" step="any" placeholder="Longitude" aria-label="Longitude do posto" required /></div>
+          <button class="btn secondary full" type="button" onclick="marcarPontoPostoAdmin()">Marcar posto no mapa</button>
+          <button class="btn full" type="submit">Salvar posto verificado</button>
+          <p id="adminFuelStatus" class="small" aria-live="polite"></p>
+        </form>
+        <hr />
         <h3>Administradores</h3>
         <div id="adminUsersArea" hidden>
           <p id="adminUsersPolicy" class="small">Informe o UID Firebase da pessoa. Não use e-mail ou senha.</p>
@@ -1272,6 +1325,9 @@
     let restrictionLayer = null;
     let roadAlertLayer = null;
     let stopsLayer = null;
+    let fuelStationLayer = null;
+    let fuelStations = [];
+    let selectedFuelStationId = null;
     let currentRoute = null;
     let routeAlternatives = [];
     let selectedRouteIndex = 0;
@@ -2332,12 +2388,15 @@
       if (['unpaved', 'dirt', 'terra', 'ground'].includes(surface)) alerts.push(`Trecho sem pavimento cadastrado próximo de ${row.road_name || row.name || 'sua rota'}. Consulte a rota alternativa antes de seguir.`);
     }
     const details = document.getElementById('routeDetails');
-    const existing = details.textContent.split('\n').filter(line => !line.startsWith('⚠️') && !line.startsWith('ℹ️'));
-    if (alerts.length) details.textContent = [...existing, ...alerts.map(alert => '⚠️ ' + alert)].join('\n');
+    const existing = details.textContent.split('
+').filter(line => !line.startsWith('⚠️') && !line.startsWith('ℹ️'));
+    if (alerts.length) details.textContent = [...existing, ...alerts.map(alert => '⚠️ ' + alert)].join('
+');
     else details.textContent = [...existing, restrictionRows.length
       ? 'ℹ️ Nenhuma restrição cadastrada foi detectada perto desta opção. A base de dados pode estar incompleta.'
       : 'ℹ️ Não há restrições verificadas carregadas para comparar esta rota.',
-      'Rota calculada por serviço rodoviário genérico; confirme medidas e sinalização local antes de seguir.'].join('\n');
+      'Rota calculada por serviço rodoviário genérico; confirme medidas e sinalização local antes de seguir.'].join('
+');
   }
 
   function montarPopupRestricao(row) {
@@ -2696,6 +2755,45 @@
     document.getElementById('adminEndLng').required = type === 'dirt';
   }
 
+  document.getElementById('adminFuelStationForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const status = document.getElementById('adminFuelStatus');
+    if (!['master', 'admin'].includes(currentAdminRole) || !currentUser) {
+      status.textContent = 'Acesso administrativo necessário.';
+      return;
+    }
+    const lat = Number(document.getElementById('adminFuelLat').value);
+    const lng = Number(document.getElementById('adminFuelLng').value);
+    const name = document.getElementById('adminFuelName').value.trim();
+    if (!name || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+      status.textContent = 'Informe o nome e marque uma localização válida no mapa.';
+      return;
+    }
+    const record = {
+      name,
+      brand: document.getElementById('adminFuelBrand').value.trim(),
+      road_name: document.getElementById('adminFuelRoad').value.trim(),
+      km: document.getElementById('adminFuelKm').value.trim(),
+      city: document.getElementById('adminFuelCity').value.trim(),
+      state_code: document.getElementById('adminFuelState').value.trim().toUpperCase(),
+      location: new firebase.firestore.GeoPoint(lat, lng),
+      verification_status: 'verified',
+      created_by: currentUser.uid,
+      created_at: firebase.firestore.FieldValue.serverTimestamp(),
+      updated_at: firebase.firestore.FieldValue.serverTimestamp()
+    };
+    status.textContent = 'Salvando posto…';
+    try {
+      await db.collection('fuel_stations').add(record);
+      status.textContent = 'Posto cadastrado e disponível para avaliação.';
+      event.target.reset();
+      await carregarPostosCombustivel();
+    } catch (error) {
+      status.textContent = 'Falha ao salvar. Confira as regras do Firestore.';
+      console.warn('Falha no cadastro do posto:', error.code || error.message);
+    }
+  });
+
   document.getElementById('adminRecordType').addEventListener('change', atualizarCamposAdmin);
   atualizarCamposAdmin();
   document.getElementById('adminRoadForm').addEventListener('submit', async event => {
@@ -2887,6 +2985,7 @@
       }).addTo(map);
 
       routeDetailsLayer = L.layerGroup().addTo(map);
+      fuelStationLayer = L.layerGroup().addTo(map);
       policeLayer = L.layerGroup().addTo(map);
       dirtRoadLayer = L.layerGroup().addTo(map);
       restrictionLayer = L.layerGroup().addTo(map);
@@ -2900,6 +2999,7 @@
         'Estradas sem pavimento': dirtRoadLayer,
         'Viadutos': clearanceLayer,
         'Restrições': restrictionLayer,
+        'Postos de combustível': fuelStationLayer,
         'Radares e lombadas': roadAlertLayer
       }, {collapsed: true, position: 'topright'}).addTo(map);
       map.on('moveend', agendarCarregamentoCamadasMapa);
@@ -2907,6 +3007,13 @@
         if (!adminPinTarget) return;
         const target = adminPinTarget;
         adminPinTarget = null;
+        if (target === 'fuel') {
+          document.getElementById('adminFuelLat').value = latlng.lat.toFixed(6);
+          document.getElementById('adminFuelLng').value = latlng.lng.toFixed(6);
+          abrirPainel('adminPanel');
+          document.getElementById('adminFuelStatus').textContent = 'Localização do posto marcada.';
+          return;
+        }
         const prefix = target === 'end' ? 'adminEnd' : 'admin';
         document.getElementById(prefix + 'Lat').value = latlng.lat.toFixed(6);
         document.getElementById(prefix + 'Lng').value = latlng.lng.toFixed(6);
@@ -2929,6 +3036,211 @@
       });
     }
 
+    function marcarPontoPostoAdmin() {
+      if (!['master', 'admin'].includes(currentAdminRole)) {
+        aviso('Acesso administrativo necessário.', 'error');
+        return;
+      }
+      adminPinTarget = 'fuel';
+      fecharPaineis();
+      aviso('Toque no mapa no local do posto para marcar as coordenadas.', 'ok');
+    }
+
+    async function carregarPostosCombustivel() {
+      const status = document.getElementById('fuelStationStatus');
+      if (!currentUser || !db) {
+        status.textContent = 'Entre na sua conta para consultar e avaliar os postos.';
+        fuelStations = [];
+        fuelStationLayer?.clearLayers();
+        renderFuelStationList();
+        return;
+      }
+      status.textContent = 'Carregando postos…';
+      try {
+        const snapshot = await db.collection('fuel_stations')
+          .where('verification_status', '==', 'verified').limit(300).get();
+        fuelStations = snapshot.docs.map(doc => ({id: doc.id, ...doc.data()}))
+          .filter(row => Number.isFinite(row.location?.latitude) && Number.isFinite(row.location?.longitude));
+        if (!currentUser) return;
+        fuelStationLayer.clearLayers();
+        for (const station of fuelStations) {
+          const point = [station.location.latitude, station.location.longitude];
+          const icon = L.divIcon({
+            className: 'fuel-marker',
+            html: '<span class="material-symbol" aria-hidden="true">local_gas_station</span>',
+            iconSize: [36, 36], iconAnchor: [18, 18]
+          });
+          const marker = L.marker(point, {icon, title: station.name || 'Posto de combustível'});
+          marker.bindPopup(textoSeguro([station.name, station.brand].filter(Boolean).join(' · ')));
+          marker.on('click', () => {
+            abrirPainel('fuelPanel');
+            void abrirDetalhesPosto(station.id);
+          });
+          marker.addTo(fuelStationLayer);
+        }
+        status.textContent = fuelStations.length
+          ? fuelStations.length + ' posto(s) verificado(s) no mapa.'
+          : 'Ainda não há postos cadastrados nesta base.';
+        renderFuelStationList();
+      } catch (error) {
+        status.textContent = 'Não foi possível carregar os postos. Confira as regras do Firestore.';
+        console.warn('Postos indisponíveis:', error.code || error.message);
+      }
+    }
+
+    function renderFuelStationList() {
+      const list = document.getElementById('fuelStationList');
+      if (!list) return;
+      list.replaceChildren();
+      if (!currentUser) {
+        const note = document.createElement('p');
+        note.className = 'small';
+        note.textContent = 'Entre na conta para carregar a lista de postos e as avaliações.';
+        list.append(note);
+        return;
+      }
+      const query = (document.getElementById('fuelSearchInput')?.value || '').trim().toLocaleLowerCase('pt-BR');
+      const center = map?.getCenter();
+      const rows = fuelStations.filter(row => {
+        const searchable = [row.name, row.brand, row.road_name, row.km, row.city, row.state_code].join(' ').toLocaleLowerCase('pt-BR');
+        return !query || searchable.includes(query);
+      }).sort((a, b) => {
+        if (!center) return String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR');
+        return map.distance(center, L.latLng(a.location.latitude, a.location.longitude))
+          - map.distance(center, L.latLng(b.location.latitude, b.location.longitude));
+      });
+      if (!rows.length) {
+        const note = document.createElement('p');
+        note.className = 'small';
+        note.textContent = query ? 'Nenhum posto encontrado para essa busca.' : 'Nenhum posto cadastrado ainda.';
+        list.append(note);
+        return;
+      }
+      for (const station of rows) {
+        const card = document.createElement('article');
+        card.className = 'card';
+        const title = document.createElement('strong');
+        title.textContent = station.name || 'Posto de combustível';
+        const detail = document.createElement('p');
+        detail.className = 'small';
+        detail.textContent = [station.brand, station.road_name, station.km, station.city, station.state_code]
+          .filter(Boolean).join(' · ') || 'Localização cadastrada';
+        const button = document.createElement('button');
+        button.className = 'btn secondary full';
+        button.type = 'button';
+        button.textContent = 'Ver avaliações e avaliar';
+        button.addEventListener('click', () => void abrirDetalhesPosto(station.id));
+        card.append(title, detail, button);
+        list.append(card);
+      }
+    }
+
+    async function abrirDetalhesPosto(stationId) {
+      if (!currentUser) {
+        aviso('Entre na conta para avaliar os postos.', 'warn');
+        abrirPainel('accountPanel');
+        return;
+      }
+      const station = fuelStations.find(row => row.id === stationId);
+      if (!station) {
+        aviso('Este posto não está disponível na lista atual.', 'warn');
+        return;
+      }
+      selectedFuelStationId = station.id;
+      const detail = document.getElementById('fuelStationDetail');
+      detail.hidden = false;
+      detail.innerHTML = '<div class="card"><strong>' + textoSeguro(station.name || 'Posto de combustível') +
+        '</strong><p class="small">' + textoSeguro([station.brand, station.road_name, station.km, station.city, station.state_code].filter(Boolean).join(' · ')) +
+        '</p><p id="fuelRatingSummary" class="fuel-rating">Carregando avaliações…</p><button class="btn secondary full" type="button" onclick="voltarListaPostos()">Voltar à lista</button></div>' +
+        '<div id="fuelReviewsList"></div>' +
+        '<form id="fuelReviewForm" class="card">' +
+        '<h3>Avaliar este posto</h3><label for="fuelReviewRating">Sua nota</label>' +
+        '<select id="fuelReviewRating" required><option value="5">★★★★★ — Muito bom</option><option value="4">★★★★ — Bom</option><option value="3">★★★ — Regular</option><option value="2">★★ — Ruim</option><option value="1">★ — Muito ruim</option></select>' +
+        '<label for="fuelReviewComment">Comentário (opcional)</label><textarea id="fuelReviewComment" maxlength="300" rows="3" placeholder="Compartilhe sua experiência com respeito."></textarea>' +
+        '<p class="small">Uma avaliação por conta. Você pode editar sua nota depois.</p><button class="btn full" type="submit">Salvar avaliação</button><p id="fuelReviewStatus" class="small" aria-live="polite"></p></form>';
+      document.getElementById('fuelStationList').hidden = true;
+      try {
+        const snapshot = await db.collection('fuel_station_reviews')
+          .where('station_id', '==', station.id).limit(100).get();
+        if (selectedFuelStationId !== station.id) return;
+        const reviews = snapshot.docs.map(doc => doc.data());
+        const average = reviews.length ? reviews.reduce((sum, row) => sum + Number(row.rating || 0), 0) / reviews.length : 0;
+        document.getElementById('fuelRatingSummary').textContent = reviews.length
+          ? '★ ' + average.toFixed(1).replace('.', ',') + ' de 5 · ' + reviews.length + (reviews.length === 1 ? ' avaliação' : ' avaliações')
+          : 'Ainda sem avaliações';
+        const reviewList = document.getElementById('fuelReviewsList');
+        reviewList.replaceChildren();
+        reviews.sort((a, b) => (b.updated_at?.toMillis?.() || 0) - (a.updated_at?.toMillis?.() || 0));
+        for (const review of reviews) {
+          const card = document.createElement('article');
+          card.className = 'card';
+          const score = document.createElement('strong');
+          score.className = 'fuel-rating';
+          score.textContent = '★'.repeat(Math.max(1, Math.min(5, Number(review.rating) || 1))) + ' · ' + Number(review.rating || 0) + '/5';
+          card.append(score);
+          if (review.comment) {
+            const comment = document.createElement('p');
+            comment.className = 'small';
+            comment.textContent = review.comment;
+            card.append(comment);
+          }
+          reviewList.append(card);
+        }
+        const ownRef = db.collection('fuel_station_reviews').doc(station.id + '_' + currentUser.uid);
+        const own = await ownRef.get();
+        if (own.exists && selectedFuelStationId === station.id) {
+          document.getElementById('fuelReviewRating').value = String(own.data().rating || 5);
+          document.getElementById('fuelReviewComment').value = own.data().comment || '';
+        }
+        document.getElementById('fuelReviewForm').addEventListener('submit', salvarAvaliacaoPosto);
+      } catch (error) {
+        document.getElementById('fuelRatingSummary').textContent = 'Avaliações indisponíveis no momento.';
+        console.warn('Avaliações de postos indisponíveis:', error.code || error.message);
+      }
+    }
+
+    async function salvarAvaliacaoPosto(event) {
+      event.preventDefault();
+      const user = currentUser;
+      const stationId = selectedFuelStationId;
+      if (!user || !stationId) {
+        aviso('Entre na conta para salvar uma avaliação.', 'warn');
+        return;
+      }
+      const status = document.getElementById('fuelReviewStatus');
+      const rating = Number(document.getElementById('fuelReviewRating').value);
+      const comment = document.getElementById('fuelReviewComment').value.trim();
+      if (!Number.isInteger(rating) || rating < 1 || rating > 5 || comment.length > 300) {
+        status.textContent = 'Confira a nota e o limite de 300 caracteres.';
+        return;
+      }
+      status.textContent = 'Salvando sua avaliação…';
+      const ref = db.collection('fuel_station_reviews').doc(stationId + '_' + user.uid);
+      try {
+        const old = await ref.get();
+        const record = {
+          station_id: stationId,
+          user_id: user.uid,
+          rating,
+          comment,
+          updated_at: firebase.firestore.FieldValue.serverTimestamp()
+        };
+        if (!old.exists) record.created_at = firebase.firestore.FieldValue.serverTimestamp();
+        await ref.set(record, {merge: true});
+        status.textContent = 'Avaliação salva. Obrigado por ajudar outros motoristas.';
+        await abrirDetalhesPosto(stationId);
+      } catch (error) {
+        status.textContent = 'Não foi possível salvar. Confira a conexão e as regras do Firestore.';
+        console.warn('Falha ao salvar avaliação:', error.code || error.message);
+      }
+    }
+
+    function voltarListaPostos() {
+      document.getElementById('fuelStationDetail').hidden = true;
+      document.getElementById('fuelStationList').hidden = false;
+      selectedFuelStationId = null;
+    }
+
     function abrirPainel(id, navButton = null) {
       document.querySelectorAll('.bottom-nav button').forEach(botao => botao.classList.remove('active'));
       if (navButton) navButton.classList.add('active');
@@ -2946,6 +3258,11 @@
       if (id === 'accountPanel') atualizarConta();
       if (id === 'truckPanel') carregarPerfilCaminhao();
       if (id === 'savedPanel') carregarLugaresSalvos();
+      if (id === 'fuelPanel') {
+        document.getElementById('fuelStationDetail').hidden = true;
+        if (currentUser) void carregarPostosCombustivel();
+        else document.getElementById('fuelStationStatus').textContent = 'Entre na sua conta para consultar e avaliar os postos.';
+      }
     }
 
     function fecharPaineis() {
@@ -4053,6 +4370,7 @@
         if (currentUser) {
           void sincronizarAlertasPendentes();
           void refreshReports();
+          void carregarPostosCombustivel();
         }
       });
       window.addEventListener('offline', atualizarIndicadorConexao);
@@ -4089,7 +4407,12 @@
           atualizarConta();
           void carregarAcessoAdmin(user);
           renderizarAlertasPendentes();
-          if (!user) return;
+          if (!user) {
+            fuelStations = [];
+            fuelStationLayer?.clearLayers();
+            return;
+          }
+          void carregarPostosCombustivel();
           void refreshReports();
           void sincronizarAlertasPendentes();
           try {
