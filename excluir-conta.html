@@ -43,7 +43,7 @@
 
     <section id="accountArea" hidden>
       <p>Conta conectada: <strong id="accountEmail"></strong></p>
-      <p class="small">A ação remove a conta de autenticação, o perfil do caminhão, o histórico de viagens e os relatos comunitários associados. Dados de segurança viária cadastrados por administradores podem permanecer no mapa sem o identificador do criador.</p>
+      <p class="small">A ação remove a conta de autenticação, o perfil do caminhão, o histórico de viagens, as avaliações de postos e os relatos comunitários associados. Dados de segurança viária cadastrados por administradores podem permanecer no mapa sem o identificador do criador.</p>
       <button id="deleteButton" type="button" class="danger">Excluir permanentemente minha conta</button>
       <button id="signOutButton" type="button" class="secondary">Trocar de conta</button>
     </section>
@@ -136,7 +136,8 @@
       const sources = [
         {name:'road_restrictions', query:db.collection('road_restrictions').limit(500)},
         {name:'road_clearances', query:db.collection('road_clearances').where('verification_status','in',['official','verified']).limit(500)},
-        {name:'road_segments', query:db.collection('road_segments').where('verification_status','in',['official','verified']).limit(500)}
+        {name:'road_segments', query:db.collection('road_segments').where('verification_status','in',['official','verified']).limit(500)},
+        {name:'fuel_stations', query:db.collection('fuel_stations').where('verification_status','==','verified').limit(500)}
       ];
       for (const source of sources) {
         const snapshot = await source.query.get();
@@ -177,6 +178,7 @@
         }
         await confirmRecentSignIn(user);
         await deleteQueryInBatches(db.collection('gps_road_reports').where('user_id','==',user.uid), 250);
+        await deleteQueryInBatches(db.collection('fuel_station_reviews').where('user_id','==',user.uid), 250);
         await deleteQueryInBatches(db.collection('vehicle_profiles').doc(user.uid).collection('trip_history'), 250);
         await db.collection('vehicle_profiles').doc(user.uid).delete();
         if (adminSnapshot.exists) {
