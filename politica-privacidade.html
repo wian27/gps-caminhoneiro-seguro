@@ -24,7 +24,7 @@
 
     <h2>Dados tratados</h2>
     <ul>
-      <li><strong>Localização precisa:</strong> quando você autoriza o GPS, o app usa sua posição para mostrar sua localização no mapa, acompanhar uma viagem ativa e calcular a proximidade de alertas. A navegação usa a localização enquanto o app está em uso; o código atual não solicita acesso à localização em segundo plano.</li>
+      <li><strong>Localização precisa:</strong> quando você autoriza o GPS, o app usa sua posição para mostrar sua localização no mapa, acompanhar uma viagem ativa e calcular a proximidade de alertas. No app Android, ao iniciar uma viagem, um serviço em primeiro plano pode continuar usando o GPS enquanto a tela estiver minimizada; uma notificação persistente informa que a navegação está ativa. O acompanhamento é encerrado quando você encerra a viagem.</li>
       <li><strong>Conta:</strong> se você entrar ou criar uma conta, o Firebase Authentication trata o identificador da conta e, conforme o método escolhido, seu e-mail e dados de autenticação do Google. O app usa a conta para sincronizar recursos e publicar relatos.</li>
       <li><strong>Perfil do caminhão:</strong> nome informado, dimensões, margem de segurança, limite de velocidade configurado e preferências de alertas, se preenchidos. O perfil pode ser sincronizado na nuvem.</li>
       <li><strong>Histórico de viagens:</strong> origem, destino, distância, duração e data de viagens salvas na conta.</li>
@@ -35,7 +35,7 @@
     </ul>
 
     <h2>Como usamos os dados</h2>
-    <p>Usamos esses dados para autenticar a conta, mostrar mapas e rotas, calcular alertas próximos, manter o perfil do caminhão, sincronizar o histórico, exibir relatos comunitários e consultar postos e mostrar suas avaliações. Não usamos a localização para publicidade no código atual do app.</p>
+    <p>Usamos esses dados para autenticar a conta, mostrar mapas e rotas, calcular alertas próximos, manter o perfil do caminhão, sincronizar o histórico, exibir relatos comunitários e consultar postos e mostrar suas avaliações. Durante uma viagem, a posição é usada localmente para atualizar a navegação minimizada e avisar sobre riscos próximos. Não usamos a localização para publicidade no código atual do app.</p>
 
     <h2>Serviços externos</h2>
     <p>O app usa Firebase Authentication e Cloud Firestore, fornecidos pelo Google, para autenticação e sincronização. Ao pesquisar um endereço, pedir uma rota ou carregar dados cartográficos, informações da consulta e/ou coordenadas necessárias podem ser enviadas aos serviços OpenStreetMap Nominatim, OSRM, Overpass e aos servidores de mapas do OpenStreetMap. Esses serviços também podem receber dados técnicos de conexão, como endereço IP, conforme suas próprias políticas.</p>
