@@ -463,6 +463,16 @@
     .bottom-nav { display: none; }
 
     .destination-search { position: relative; }
+    .destination-search-row { display:flex; align-items:center; gap:8px; }
+    .destination-search-row input { flex:1; min-width:0; }
+    .voice-search-button {
+      display:grid; flex:0 0 46px; width:46px; height:46px; place-items:center;
+      padding:0; border:1px solid #dce5df; border-radius:14px;
+      background:#e8f0fe; color:#174ea6; cursor:pointer;
+    }
+    .voice-search-button .material-symbol { font-size:24px; }
+    .voice-search-button.listening { background:#d93025; border-color:#d93025; color:#fff; }
+    .voice-search-button:disabled { opacity:.65; cursor:wait; }
     .suggestion-list {
       display: none;
       position: absolute;
@@ -800,6 +810,8 @@
     }
     html[data-theme="dark"] input::placeholder,
     html[data-theme="dark"] textarea::placeholder { color:#a8b6ad !important; }
+    html[data-theme="dark"] .voice-search-button { background:#26372e; color:#8ab4f8; border-color:#46574c; }
+    html[data-theme="dark"] .voice-search-button.listening { background:#d93025; color:#fff; border-color:#d93025; }
     html[data-theme="dark"] .menu button,
     html[data-theme="dark"] .suggestion-item {
       background:#18231d !important; color:#e8f0eb !important; border-color:#35463c !important;
@@ -920,7 +932,12 @@
     </button>
 
     <div class="destination-search">
-      <input id="destinationInput" placeholder="Pesquisar destino" autocomplete="off" aria-label="Pesquisar destino" aria-autocomplete="list" aria-controls="destinationSuggestions" />
+      <div class="destination-search-row">
+        <input id="destinationInput" placeholder="Pesquisar destino" autocomplete="off" aria-label="Pesquisar destino" aria-autocomplete="list" aria-controls="destinationSuggestions" />
+        <button id="voiceSearchButton" class="voice-search-button" type="button" onclick="pesquisarDestinoPorVoz()" aria-label="Pesquisar destino por voz" title="Pesquisar destino por voz">
+          <span class="material-symbol" aria-hidden="true">mic</span>
+        </button>
+      </div>
       <div class="suggestion-list" id="destinationSuggestions" role="listbox" aria-label="Sugestões de destino"></div>
     </div>
 
@@ -1357,6 +1374,7 @@
     let deferredInstallPrompt = null;
     let suggestionTimer = null;
     let suggestionController = null;
+    let reconhecimentoPesquisaVoz = null;
     let mapOverlayController = null;
     let mapOverlayTimer = null;
     let mapOverlayLastQuery = 0;
@@ -1646,6 +1664,77 @@
     systemDarkQuery.addEventListener?.('change', () => {
       if (themePreference === 'auto') aplicarTema();
     });
+
+    function atualizarBotaoPesquisaVoz(ouvindo) {
+      const botao = document.getElementById('voiceSearchButton');
+      if (!botao) return;
+      botao.classList.toggle('listening', Boolean(ouvindo));
+      botao.setAttribute('aria-pressed', ouvindo ? 'true' : 'false');
+      botao.title = ouvindo ? 'Ouvindo destino' : 'Pesquisar destino por voz';
+      botao.setAttribute('aria-label', botao.title);
+      const icone = botao.querySelector('.material-symbol');
+      if (icone) icone.textContent = ouvindo ? 'graphic_eq' : 'mic';
+    }
+
+    function pesquisarDestinoPorVoz() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        aviso('A pesquisa por voz não está disponível neste navegador. Digite o destino na busca.', 'warn');
+        return;
+      }
+      if (!window.isSecureContext) {
+        aviso('A pesquisa por voz precisa de uma conexão segura. Abra o aplicativo pelo endereço oficial.', 'warn');
+        return;
+      }
+      if (reconhecimentoPesquisaVoz) {
+        try { reconhecimentoPesquisaVoz.abort(); } catch {}
+        reconhecimentoPesquisaVoz = null;
+      }
+
+      const reconhecimento = new SpeechRecognition();
+      reconhecimento.lang = 'pt-BR';
+      reconhecimento.interimResults = false;
+      reconhecimento.maxAlternatives = 1;
+      reconhecimento.onstart = () => {
+        atualizarBotaoPesquisaVoz(true);
+        expandirBuscaDeRota();
+        document.getElementById('destinationInput').focus();
+        aviso('Fale o nome da cidade ou o endereço de destino.', 'ok', 4000);
+      };
+      reconhecimento.onresult = evento => {
+        const destino = evento.results?.[0]?.[0]?.transcript?.trim();
+        if (!destino) {
+          aviso('Não consegui entender o destino. Toque no microfone e tente novamente.', 'warn');
+          return;
+        }
+        const campo = document.getElementById('destinationInput');
+        campo.value = destino;
+        campo.dispatchEvent(new Event('input', {bubbles:true}));
+        campo.focus();
+        aviso('Destino reconhecido. Escolha uma sugestão ou trace a rota.', 'ok');
+      };
+      reconhecimento.onerror = evento => {
+        if (evento.error === 'no-speech') {
+          aviso('Não ouvi o destino. Toque no microfone e tente novamente.', 'warn');
+        } else if (evento.error === 'not-allowed' || evento.error === 'service-not-allowed') {
+          aviso('Permita o acesso ao microfone nas configurações do navegador para pesquisar por voz.', 'error');
+        } else if (evento.error !== 'aborted') {
+          aviso('Não foi possível fazer a pesquisa por voz. Você pode digitar o destino.', 'error');
+        }
+      };
+      reconhecimento.onend = () => {
+        atualizarBotaoPesquisaVoz(false);
+        if (reconhecimentoPesquisaVoz === reconhecimento) reconhecimentoPesquisaVoz = null;
+      };
+      reconhecimentoPesquisaVoz = reconhecimento;
+      try {
+        reconhecimento.start();
+      } catch {
+        reconhecimentoPesquisaVoz = null;
+        atualizarBotaoPesquisaVoz(false);
+        aviso('Não foi possível iniciar o microfone. Tente novamente.', 'error');
+      }
+    }
 
     function atualizarBotaoVoz() {
       const botao = document.getElementById('voiceButton');
