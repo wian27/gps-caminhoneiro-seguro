@@ -25,4 +25,6 @@ O app pede localização precisa e notificações quando o motorista inicia a na
 
 Abra a pasta `android/` no Android Studio com JDK 17 e SDK Android 36 instalados. O projeto está configurado para Gradle 8.14 e Android Gradle Plugin 8.13.0. Compile e instale primeiro em aparelho de teste; valide permissões, GPS, notificação persistente, alarmes, botão Encerrar, voltar à navegação e Picture-in-Picture. Como este repositório ainda não contém os scripts/binário do Gradle Wrapper, gere-os no Android Studio/Gradle antes da primeira compilação.
 
+Também existe o workflow [Android test APK](https://github.com/wian27/gps-caminhoneiro-seguro/actions/workflows/android-test.yml). Ele compila automaticamente um APK debug a cada alteração Android na `main` e guarda o artefato por 14 dias; permite iniciar uma compilação manual pela aba Actions. O APK debug serve para teste e não pode ser enviado à Play Store.
+
 Ainda não foi produzido AAB nem chave de upload. Guarde a keystore fora do repositório. Antes do envio, complete as declarações de localização do Play Console e grave um vídeo que demonstre o uso minimizado durante uma viagem iniciada pelo motorista.
