@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123f32">
+  <title>Política de Privacidade — GPS Caminhoneiro Seguro</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #20372e; background: #f3f5f4; }
+    body { margin: 0; line-height: 1.6; }
+    header { padding: 22px max(18px,calc((100% - 860px)/2)); color: #fff; background: #123f32; }
+    main { max-width: 860px; margin: 24px auto; padding: 26px; background: #fff; border-radius: 16px; box-shadow: 0 4px 18px #16251d12; }
+    h1,h2 { line-height: 1.25; } h2 { margin-top: 28px; color:#146c43; font-size:1.2rem; }
+    a { color:#126044; } .date, .small { color:#5b6b62; font-size:.92rem; }
+    footer { max-width:860px; margin:0 auto 32px; padding:0 18px; }
+  </style>
+</head>
+<body>
+  <header><strong>GPS Caminhoneiro Seguro</strong></header>
+  <main>
+    <h1>Política de Privacidade</h1>
+    <p class="date">Última atualização: 5 de dezembro de 2026</p>
+    <p>Esta política explica como o GPS Caminhoneiro Seguro, desenvolvido por Wian Silva / WS Dev Tech, trata dados pessoais e informações do dispositivo. O app foi criado para auxiliar o motorista com mapas, rotas, alertas de estrada e configurações do caminhão.</p>
+
+    <h2>Dados tratados</h2>
+    <ul>
+      <li><strong>Localização precisa:</strong> quando você autoriza o GPS, o app usa sua posição para mostrar sua localização no mapa, acompanhar uma viagem ativa e calcular a proximidade de alertas. A navegação usa a localização enquanto o app está em uso; o código atual não solicita acesso à localização em segundo plano.</li>
+      <li><strong>Conta:</strong> se você entrar ou criar uma conta, o Firebase Authentication trata o identificador da conta e, conforme o método escolhido, seu e-mail e dados de autenticação do Google. O app usa a conta para sincronizar recursos e publicar relatos.</li>
+      <li><strong>Perfil do caminhão:</strong> nome informado, dimensões, margem de segurança, limite de velocidade configurado e preferências de alertas, se preenchidos. O perfil pode ser sincronizado na nuvem.</li>
+      <li><strong>Histórico de viagens:</strong> origem, destino, distância, duração e data de viagens salvas na conta.</li>
+      <li><strong>Relatos de estrada:</strong> tipo do alerta, localização, horário e, em relatos de radar, o limite informado. Relatos comunitários podem ser vistos por usuários autenticados do app; sua localização é necessária para posicionar o alerta no mapa.</li>
+      <li><strong>Dados guardados no aparelho:</strong> lugares salvos, rota offline, histórico local, tema e preferência de voz são armazenados no navegador do dispositivo.</li>
+    </ul>
+
+    <h2>Como usamos os dados</h2>
+    <p>Usamos esses dados para autenticar a conta, mostrar mapas e rotas, calcular alertas próximos, manter o perfil do caminhão, sincronizar o histórico e exibir relatos comunitários. Não usamos a localização para publicidade no código atual do app.</p>
+
+    <h2>Serviços externos</h2>
+    <p>O app usa Firebase Authentication e Cloud Firestore, fornecidos pelo Google, para autenticação e sincronização. Ao pesquisar um endereço, pedir uma rota ou carregar dados cartográficos, informações da consulta e/ou coordenadas necessárias podem ser enviadas aos serviços OpenStreetMap Nominatim, OSRM, Overpass e aos servidores de mapas do OpenStreetMap. Esses serviços também podem receber dados técnicos de conexão, como endereço IP, conforme suas próprias políticas.</p>
+    <ul>
+      <li><a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener noreferrer">Privacidade e segurança do Firebase</a></li>
+      <li><a href="https://operations.osmfoundation.org/policies/nominatim/" target="_blank" rel="noopener noreferrer">Política do Nominatim</a></li>
+      <li><a href="https://operations.osmfoundation.org/policies/tiles/" target="_blank" rel="noopener noreferrer">Política dos mapas OpenStreetMap</a></li>
+      <li><a href="https://project-osrm.org/" target="_blank" rel="noopener noreferrer">Projeto OSRM</a></li>
+    </ul>
+    <p>O app não vende dados pessoais. Relatos comunitários são compartilhados para exibir avisos a outros usuários. Os serviços externos tratam os dados conforme suas próprias políticas.</p>
+
+    <h2>Armazenamento e retenção</h2>
+    <p>Dados de perfil, histórico e relatos vinculados à conta ficam no Firebase enquanto forem necessários para os recursos do app e até que a conta seja excluída. Relatos comunitários deixam de ser mostrados como recentes após seis horas, mas podem continuar armazenados até a exclusão da conta. Dados locais permanecem no aparelho até você apagá-los ou desinstalar/limpar os dados do app.</p>
+    <p>Registros verificados de segurança viária cadastrados por administradores podem ser mantidos no mapa após a exclusão da conta, por sua utilidade pública. Quando possível, o identificador do administrador que os criou é removido.</p>
+
+    <h2>Segurança</h2>
+    <p>As conexões com Firebase e os serviços de mapas usam HTTPS. Nenhum método de armazenamento ou transmissão é totalmente isento de risco; mantenha seu dispositivo protegido e não compartilhe sua senha.</p>
+
+    <h2>Seus direitos e exclusão de conta</h2>
+    <p>Você pode solicitar a exclusão da conta e dos dados associados a qualquer momento pela opção “Excluir minha conta e dados” dentro do app ou pela <a href="./excluir-conta.html">página externa de exclusão</a>. A exclusão remove a conta de autenticação, perfil, histórico de viagens, relatos comunitários e dados locais deste app no aparelho utilizado. Registros públicos de segurança viária podem ser mantidos sem o identificador do criador, conforme descrito acima.</p>
+
+    <h2>Crianças</h2>
+    <p>O app é uma ferramenta de navegação para motoristas e não é direcionado a crianças.</p>
+
+    <h2>Contato</h2>
+    <p>Para dúvidas, solicitações de privacidade ou ajuda com exclusão de conta, escreva para <a href="mailto:wsdevtech@gmail.com">wsdevtech@gmail.com</a>.</p>
+  </main>
+  <footer class="small">GPS Caminhoneiro Seguro · Wian Silva / WS Dev Tech · <a href="./excluir-conta.html">Excluir conta</a></footer>
+</body>
+</html>
