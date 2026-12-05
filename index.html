@@ -782,8 +782,7 @@
       body.navigation-mode .topbar,
       body.navigation-mode .route-box,
       body.navigation-mode .home-shortcuts,
-      body.navigation-mode .vehicle-peek,
-      body.navigation-mode .bottom-nav { display: none; }
+      body.navigation-mode .vehicle-peek { display: none; }
       body.navigation-mode .leaflet-top { top: var(--navigation-hud-bottom, 180px); }
     }
     html[data-theme="light"] { color-scheme: light; }
@@ -900,6 +899,19 @@
       .location-fab { right:14px; bottom:calc(162px + env(safe-area-inset-bottom)); }
     }
 
+
+    /* Keep navigation actions reachable above the bottom app menu and Android controls. */
+    body.navigation-mode .bottom-nav { display: grid; }
+    body.navigation-mode #recenterButton {
+      bottom: calc(94px + env(safe-area-inset-bottom));
+      z-index: 4500;
+    }
+    body.navigation-mode #reportAlertButton {
+      display: grid;
+      right: 14px;
+      bottom: calc(164px + env(safe-area-inset-bottom));
+      z-index: 4500;
+    }
   </style>
 </head>
 
@@ -989,12 +1001,6 @@
       <span class="material-symbol" aria-hidden="true">work</span><span>Trabalho</span>
     </button>
   </div>
-
-  <button class="vehicle-peek" type="button" onclick="abrirPainel('truckPanel')" aria-label="Abrir perfil do caminhão">
-    <span class="vehicle-peek-icon material-symbol" aria-hidden="true">local_shipping</span>
-    <span class="vehicle-peek-copy"><strong id="vehicleSummaryTitle">Configure seu caminhão</strong><span id="vehicleSummaryDetail">Altura, largura e comprimento para planejar com mais segurança</span></span>
-    <span class="material-symbol" aria-hidden="true">chevron_right</span>
-  </button>
 
   <nav class="bottom-nav" aria-label="Navegação principal">
     <button class="active" type="button" onclick="irParaMapa(this)"><span class="material-symbol" aria-hidden="true">explore</span><span>Explorar</span></button>
