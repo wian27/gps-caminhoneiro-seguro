@@ -1,7 +1,9 @@
-const CACHE_NAME = 'gps-caminhoneiro-shell-v4';
+const CACHE_NAME = 'gps-caminhoneiro-shell-v5';
 const VENDOR_CACHE = 'gps-caminhoneiro-vendor-v1';
 const APP_SHELL = [
   './index.html',
+  './politica-privacidade.html',
+  './excluir-conta.html',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png'
@@ -86,7 +88,7 @@ self.addEventListener('fetch', event => {
           }
           return response;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(async () => (await caches.match(request)) || caches.match('./index.html'))
     );
     return;
   }
