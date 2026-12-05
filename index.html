@@ -302,6 +302,18 @@
     .notice.ok { background: #146c43; }
     .notice.warn { background: #a15c00; }
     .notice.error { background: #b42318; }
+    .notice-action {
+      display: inline-block;
+      margin: 8px 0 0;
+      padding: 8px 11px;
+      border: 1px solid rgba(255,255,255,.7);
+      border-radius: 8px;
+      background: rgba(255,255,255,.16);
+      color: #fff;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
 
     .marker-viaduto {
       display: grid;
@@ -1467,9 +1479,7 @@
         erro => {
           botao.disabled = false;
           botao.removeAttribute('aria-busy');
-          aviso(erro.code === 1
-            ? 'Permita o acesso à localização nas configurações do GPS.'
-            : 'O GPS não encontrou sua posição. Confira se a localização está ligada e tente de novo.', 'error');
+          avisoLocalizacaoComAcao(erro);
         },
         opcoesGps
       );
@@ -1512,6 +1522,32 @@
       setTimeout(() => {
         box.classList.remove('show');
       }, 5000);
+    }
+
+    function avisoLocalizacaoComAcao(erro) {
+      const semPermissao = erro?.code === 1;
+      const mensagem = semPermissao
+        ? 'O aplicativo precisa de permissão para acessar sua localização.'
+        : 'Ative a localização/GPS do aparelho para encontrar sua posição.';
+      const metodo = semPermissao ? 'openAppLocationSettings' : 'openLocationSettings';
+      const rotulo = semPermissao ? 'Abrir permissões do app' : 'Ativar GPS do aparelho';
+      aviso(mensagem, 'error');
+      const bridge = window.AndroidNavigation;
+      if (!bridge || typeof bridge[metodo] !== 'function') return;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'notice-action';
+      button.textContent = rotulo;
+      button.addEventListener('click', () => {
+        try { bridge[metodo](); }
+        catch (error) { console.warn('Não foi possível abrir as configurações de localização:', error); }
+      }, {once:true});
+      document.getElementById('notice').appendChild(button);
+    }
+
+    function isNativeAndroidApp() {
+      try { return window.AndroidNavigation?.isNativeAndroidApp?.() === true; }
+      catch { return false; }
     }
 
     function idiomaDoTelefone() {
@@ -3675,6 +3711,11 @@
     }
 
     async function entrarComGoogle() {
+      if (isNativeAndroidApp()) {
+        aviso('O login Google nativo ainda precisa ser configurado para este app Android. Por enquanto, entre com o mesmo e-mail e senha da conta.', 'warn');
+        document.getElementById('emailInput').focus();
+        return;
+      }
       try {
         const auth = firebase.auth();
         auth.useDeviceLanguage();
@@ -3944,9 +3985,7 @@
         },
         erro => {
           botao.disabled = false;
-          aviso(erro.code === 1
-            ? 'Permita o acesso à localização nas configurações do GPS.'
-            : 'O GPS não encontrou sua posição. Confira se a localização está ligada e tente de novo.', 'error');
+          avisoLocalizacaoComAcao(erro);
         },
         opcoesGps
       );
@@ -4306,11 +4345,7 @@
         },
         erro => {
           console.error(erro);
-
-          aviso(
-            'Não foi possível acompanhar sua localização. Verifique a permissão do GPS.',
-            'error'
-          );
+          avisoLocalizacaoComAcao(erro);
         },
         {
           enableHighAccuracy: true,
