@@ -465,6 +465,8 @@
     .bottom-nav { display: none; }
 
     .destination-search { position: relative; }
+    .geocoding-attribution { margin:2px 0 0; text-align:right; font-size:11px; }
+    .geocoding-attribution a { color:#174ea6; }
     .destination-search-row { display:flex; align-items:center; gap:8px; }
     .destination-search-row input { flex:1; min-width:0; }
     .voice-search-button {
@@ -954,6 +956,7 @@
     </div>
 
     <p class="small" id="routeDetails" aria-live="polite"></p>
+    <p class="small geocoding-attribution" id="geoapifyAttribution"></p>
     <div id="routeAlternatives" class="route-alternatives"></div>
 
     <button id="startTripButton" class="btn full start-trip-button" onclick="iniciarViagem()">
@@ -3668,6 +3671,27 @@
         .catch(error => console.warn('Não foi possível ativar o modo instalável:', error));
     }
 
+    function atualizarAtribuicaoGeoapify(resultados = []) {
+      const container = document.getElementById('geoapifyAttribution');
+      if (!container) return;
+      const fontes = [...new Set(resultados
+        .map(resultado => resultado.datasource?.attribution)
+        .filter(Boolean))];
+      container.replaceChildren();
+      container.append('Busca de endereços por ');
+      const link = document.createElement('a');
+      link.href = 'https://www.geoapify.com/';
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'Geoapify';
+      container.append(link);
+      if (fontes.length) {
+        const atribuicaoFontes = document.createElement('span');
+        atribuicaoFontes.textContent = ' · ' + fontes.join(' · ');
+        container.append(atribuicaoFontes);
+      }
+    }
+
     async function carregarSugestoesDestino(consulta) {
       const lista = document.getElementById('destinationSuggestions');
       if (suggestionController) suggestionController.abort();
@@ -3692,6 +3716,7 @@
         if (!resposta.ok) throw new Error('Busca indisponível');
         const dados = await resposta.json();
         const resultados = Array.isArray(dados.results) ? dados.results : [];
+        atualizarAtribuicaoGeoapify(resultados);
         lista.replaceChildren();
         for (const resultado of resultados) {
           if (!Number.isFinite(Number(resultado.lat)) || !Number.isFinite(Number(resultado.lon))) continue;
@@ -4070,6 +4095,7 @@
       }
       const dados = await resposta.json();
       const resultado = dados.results?.[0];
+      if (resultado) atualizarAtribuicaoGeoapify([resultado]);
       if (!resultado || !Number.isFinite(Number(resultado.lat)) || !Number.isFinite(Number(resultado.lon))) {
         throw new Error(`Local não encontrado: ${texto}`);
       }
