@@ -1,13 +1,13 @@
 # Preparação para publicação — GPS Caminhoneiro Seguro
 
 **Revisão:** 5 de dezembro de 2026  
-**Estado:** preparação em andamento; o projeto Android nativo começou, mas ainda não há pacote AAB pronto para enviar.
+**Estado:** o APK de depuração foi compilado com sucesso no GitHub Actions em 5 de dezembro de 2026 e já está disponível para teste. Ainda não há AAB de lançamento para enviar à Play Store.
 
 ## O que já está na versão web
 
 - O app está configurado como PWA, com manifesto, ícones de 192×192 e 512×512 e service worker.
 - A tela de navegação mostra a velocidade recebida pelo GPS, oferece avisos de radares/lombadas por voz e bip e agora permite ativar notificações do sistema durante a navegação. As notificações web dependem da página continuar executando; elas não garantem rastreamento com o app minimizado ou encerrado.
-- O repositório agora inclui um primeiro projeto Android nativo que hospeda o app web, solicita localização e notificações durante o início da viagem, mantém um serviço de localização em primeiro plano com aviso persistente, e prepara Picture-in-Picture ao minimizar durante a navegação. O código ainda precisa ser compilado e validado em aparelhos Android reais.
+- O repositório agora inclui um projeto Android nativo que hospeda o app web, solicita localização e notificações durante o início da viagem, mantém um serviço de localização em primeiro plano com aviso persistente e prepara Picture-in-Picture ao minimizar durante a navegação. O APK debug compila no CI; ainda falta instalar e validar em aparelho Android real.
 - A área “Postos” mostra marcadores verificados e permite avaliações de 1 a 5 estrelas por usuário autenticado. A administração cadastra somente a existência e a localização do posto; dados empresariais e promoções serão cadastrados pelo próprio responsável em etapa futura.
 - A conta agora tem links dentro do app para a [Política de Privacidade](./politica-privacidade.html) e a [página de exclusão de conta](./excluir-conta.html).
 - A página externa de exclusão autentica o usuário, apaga perfil, histórico de viagens, avaliações de postos e relatos comunitários, remove os dados locais deste app e exclui a conta Firebase. Registros de segurança viária cadastrados por administrador podem permanecer sem o identificador do criador.
@@ -21,7 +21,7 @@ O app Android está em `android/`. A implementação usa uma atividade nativa co
 **ID permanente confirmado pelo responsável:** `com.gpscaminhoneiroseguro`
 Este identificador já está definido no Gradle e deve permanecer igual antes e depois do primeiro envio à Play Store.
 
-O projeto ainda não foi compilado neste ambiente: Android SDK, Gradle e keystore de publicação não estão disponíveis aqui. O AAB, assinatura e teste de instalação continuam pendentes. A estrutura atual é uma primeira implementação para revisão e teste em Android Studio.
+O APK de teste é gerado pelo workflow [Android test APK no GitHub Actions](https://github.com/wian27/gps-caminhoneiro-seguro/actions/workflows/android-test.yml) e fica disponível por 14 dias em cada execução. O arquivo APK de depuração foi assinado automaticamente com a chave debug; serve para instalar e avaliar, não para publicar. O AAB de lançamento, a chave de upload e o teste de instalação em aparelho real continuam pendentes.
 
 ## Itens obrigatórios antes de solicitar publicação
 
@@ -31,7 +31,8 @@ O projeto ainda não foi compilado neste ambiente: Android SDK, Gradle e keystor
 - [ ] Definir versão inicial e código de versão.
 - [ ] Gerar e guardar a chave de upload em local seguro, fora do GitHub.
 - [ ] Configurar Play App Signing e gerar o AAB de release.
-- [ ] Compilar e validar o WebView nativo, os links externos e o modo Picture-in-Picture.
+- [x] Compilar o APK debug no GitHub Actions.
+- [ ] Instalar e validar o WebView nativo, os links externos e o modo Picture-in-Picture em aparelho real.
 - [ ] Para novos apps enviados após 31 de agosto de 2026, configurar target API 36 ou superior.
 
 ### 2. Dados, privacidade e localização
@@ -43,7 +44,8 @@ O projeto ainda não foi compilado neste ambiente: Android SDK, Gradle e keystor
 - [ ] Confirmar que a URL do Play Console para exclusão aponta para `excluir-conta.html`.
 - [ ] Preencher a seção Segurança dos dados de acordo com o comportamento final de todos os SDKs.
 - [x] Iniciar a estrutura de localização em primeiro plano, notificação persistente e Picture-in-Picture.
-- [ ] Compilar o app Android, instalar em aparelhos reais e validar início/fim do serviço, permissão de localização e notificação persistente.
+- [x] Compilar o APK debug para testes.
+- [ ] Instalar em aparelhos reais e validar início/fim do serviço, permissão de localização e notificação persistente.
 - [ ] Validar Picture-in-Picture ao usar o botão/gesto de início do Android, incluindo legibilidade do mapa, velocidade e instrução de rota em mais de um tamanho de tela.
 - [ ] Confirmar que os avisos de radar e lombada do serviço Android correspondem aos dados ativos do app e respeitam distância, limite do caminhão e configuração de áudio.
 - [ ] Declarar a localização e o serviço em primeiro plano no Play Console. A navegação é a função principal, mas o Google Play pode tratar o acesso contínuo com a tela minimizada como equivalente à localização em segundo plano e exigir formulário de declaração, justificativa, divulgação em destaque e vídeo demonstrativo.
