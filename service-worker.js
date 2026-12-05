@@ -1,7 +1,8 @@
-const CACHE_NAME = 'gps-caminhoneiro-shell-v9';
+const CACHE_NAME = 'gps-caminhoneiro-shell-v10';
 const VENDOR_CACHE = 'gps-caminhoneiro-vendor-v1';
 const APP_SHELL = [
   './index.html',
+  './geoapify-config.js',
   './politica-privacidade.html',
   './excluir-conta.html',
   './manifest.webmanifest',
