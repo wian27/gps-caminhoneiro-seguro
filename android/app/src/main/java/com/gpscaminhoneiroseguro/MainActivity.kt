@@ -15,6 +15,7 @@ import android.util.Rational
 import android.view.ViewGroup
 import android.webkit.GeolocationPermissions
 import android.webkit.JavascriptInterface
+import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -28,6 +29,8 @@ class MainActivity : Activity() {
     private var navigationActive = false
     private var pendingNavigationPayload: String? = null
     private var permissionRequestInProgress = false
+    private var microphonePermissionRequestInProgress = false
+    private var pendingMicrophonePermissionRequest: PermissionRequest? = null
     private var pendingGeolocationCallback: GeolocationPermissions.Callback? = null
     private var pendingGeolocationOrigin: String? = null
     private var stopNavigationAfterLoad = false
@@ -52,6 +55,42 @@ class MainActivity : Activity() {
             settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
             addJavascriptInterface(NavigationBridge(), "AndroidNavigation")
             webChromeClient = object : WebChromeClient() {
+                override fun onPermissionRequest(request: PermissionRequest) {
+                    mainHandler.post {
+                        val currentUri = runCatching { Uri.parse(webView.url.orEmpty()) }.getOrNull()
+                        val requestOrigin = request.origin
+                        val isAppPage = currentUri?.let(::isTrustedAppUri) == true
+                        val requestsAudio = PermissionRequest.RESOURCE_AUDIO_CAPTURE in request.resources
+                        if (
+                            requestOrigin.scheme != "https" ||
+                            requestOrigin.host != APP_HOST ||
+                            !isAppPage ||
+                            !requestsAudio
+                        ) {
+                            request.deny()
+                            return@post
+                        }
+                        if (hasMicrophonePermission()) {
+                            request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                            return@post
+                        }
+                        pendingMicrophonePermissionRequest = request
+                        if (!microphonePermissionRequestInProgress) {
+                            microphonePermissionRequestInProgress = true
+                            requestPermissions(
+                                arrayOf(Manifest.permission.RECORD_AUDIO),
+                                REQUEST_MICROPHONE_PERMISSION
+                            )
+                        }
+                    }
+                }
+
+                override fun onPermissionRequestCanceled(request: PermissionRequest) {
+                    if (pendingMicrophonePermissionRequest === request) {
+                        pendingMicrophonePermissionRequest = null
+                    }
+                }
+
                 override fun onGeolocationPermissionsShowPrompt(
                     origin: String,
                     callback: GeolocationPermissions.Callback
@@ -160,6 +199,9 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun hasMicrophonePermission(): Boolean =
+        checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
     private fun hasLocationPermission(): Boolean =
         checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
             checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -184,6 +226,19 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Android 13; retained for compatibility with the target versions")
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_MICROPHONE_PERMISSION) {
+            microphonePermissionRequestInProgress = false
+            val request = pendingMicrophonePermissionRequest
+            pendingMicrophonePermissionRequest = null
+            if (request != null) {
+                if (hasMicrophonePermission()) {
+                    request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                } else {
+                    request.deny()
+                }
+            }
+            return
+        }
         if (requestCode != REQUEST_NAVIGATION_PERMISSIONS) return
         permissionRequestInProgress = false
         val granted = hasLocationPermission()
@@ -248,6 +303,7 @@ class MainActivity : Activity() {
 
     companion object {
         private const val REQUEST_NAVIGATION_PERMISSIONS = 5201
+        private const val REQUEST_MICROPHONE_PERMISSION = 5202
         private const val APP_URL = "https://wian27.github.io/gps-caminhoneiro-seguro/"
         private const val APP_HOST = "wian27.github.io"
         private const val APP_PATH = "/gps-caminhoneiro-seguro"
