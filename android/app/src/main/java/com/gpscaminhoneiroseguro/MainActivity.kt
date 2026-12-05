@@ -56,7 +56,7 @@ class MainActivity : Activity() {
                     callback: GeolocationPermissions.Callback
                 ) {
                     val originUri = Uri.parse(origin)
-                    if (originUri.scheme != "https" || originUri.host != APP_HOST) {
+                    if (!isTrustedAppUri(originUri)) {
                         callback.invoke(origin, false, false)
                         return
                     }
@@ -72,7 +72,7 @@ class MainActivity : Activity() {
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                     val uri = request.url
-                    if (uri.scheme == "https" && uri.host == APP_HOST) return false
+                    if (isTrustedAppUri(uri)) return false
                     if (uri.scheme == "http" || uri.scheme == "https") {
                         startActivity(Intent(Intent.ACTION_VIEW, uri))
                     }
@@ -139,6 +139,12 @@ class MainActivity : Activity() {
     private fun hasLocationPermission(): Boolean =
         checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
             checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    private fun isTrustedAppUri(uri: Uri): Boolean {
+        if (uri.scheme != "https" || uri.host != APP_HOST) return false
+        val path = uri.path?.trimEnd('/') ?: "/"
+        return path == APP_PATH || path.startsWith("$APP_PATH/")
+    }
 
     private fun requestNavigationPermissions() {
         if (permissionRequestInProgress) return
@@ -220,5 +226,6 @@ class MainActivity : Activity() {
         private const val REQUEST_NAVIGATION_PERMISSIONS = 5201
         private const val APP_URL = "https://wian27.github.io/gps-caminhoneiro-seguro/"
         private const val APP_HOST = "wian27.github.io"
+        private const val APP_PATH = "/gps-caminhoneiro-seguro"
     }
 }
