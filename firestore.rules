@@ -129,7 +129,11 @@ service cloud.firestore {
         && request.resource.data.target_collection in ['road_clearances', 'road_restrictions', 'road_segments']
         && request.resource.data.target_id is string
         && request.resource.data.proposed_data is map
-        && request.resource.data.proposed_data.location is latlng
+        && ((request.resource.data.target_collection == 'road_segments'
+          && request.resource.data.proposed_data.start_location is latlng
+          && request.resource.data.proposed_data.end_location is latlng)
+          || (request.resource.data.target_collection in ['road_clearances', 'road_restrictions']
+          && request.resource.data.proposed_data.location is latlng))
         && request.resource.data.record_type is string
         && request.resource.data.record_name is string
         && request.resource.data.created_by == request.auth.uid
