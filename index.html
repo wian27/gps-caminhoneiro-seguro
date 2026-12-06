@@ -4822,7 +4822,7 @@
           <p><b>Altura:</b> ${alturaLivre ? alturaLivre.toFixed(2) + ' m' : 'Não informada'}</p>
           <p><b>Largura:</b> ${larguraLivre ? larguraLivre.toFixed(2) + ' m' : 'Não informada'}</p>
           <p><b>Situação:</b> ${situacao}</p>
-          <p><b>Fonte:</b> ${textoSeguro(viaduto.source_name || 'Não informada')}</p>
+          <p><b>Fonte:</b> ${textoSeguro(viaduto.source_name || (viaduto.source_url ? 'Fonte externa' : 'WS Controle Financeiro'))}</p>
           ${linkFonte}
         `;
 
