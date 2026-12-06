@@ -3546,10 +3546,11 @@
       };
     }
 
-    async function buscarPostoOSMProximo(lat, lng) {
+    async function buscarPostosOSMProximos(lat, lng, raioMetros = 120) {
       const latTexto = Number(lat).toFixed(6);
       const lngTexto = Number(lng).toFixed(6);
-      const query = '[out:json][timeout:15];(node(around:120,' + latTexto + ',' + lngTexto + ')["amenity"="fuel"];way(around:120,' + latTexto + ',' + lngTexto + ')["amenity"="fuel"];relation(around:120,' + latTexto + ',' + lngTexto + ')["amenity"="fuel"];);out center tags;';
+      const raio = Math.max(1, Math.min(500, Math.round(Number(raioMetros) || 120)));
+      const query = '[out:json][timeout:15];(node(around:' + raio + ',' + latTexto + ',' + lngTexto + ')["amenity"="fuel"];way(around:' + raio + ',' + latTexto + ',' + lngTexto + ')["amenity"="fuel"];relation(around:' + raio + ',' + latTexto + ',' + lngTexto + ')["amenity"="fuel"];);out center tags;';
       const response = await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(query), {
         signal: AbortSignal.timeout(18000)
       });
@@ -3565,8 +3566,13 @@
           lng: Number(ponto.lon),
           distance: distanciaMetrosPostos(lat, lng, Number(ponto.lat), Number(ponto.lon))
         };
-      }).filter(item => item && item.distance <= 120)
-        .sort((a, b) => a.distance - b.distance)[0] || null;
+      }).filter(item => item && item.distance <= raio)
+        .sort((a, b) => a.distance - b.distance)
+        .slice(0, 12);
+    }
+
+    async function buscarPostoOSMProximo(lat, lng) {
+      return (await buscarPostosOSMProximos(lat, lng, 120))[0] || null;
     }
 
     async function persistirPostoCombustivel(ref, lat, lng, name, osmData) {
@@ -3726,6 +3732,14 @@
         '<textarea id="fuelReviewComment" maxlength="300" rows="3" placeholder="Compartilhe sua experiência com respeito."></textarea></div>' +
         '<p class="small fuel-review-hint">Uma avaliação por conta. Você pode editar sua nota depois.</p>' +
         '<button class="btn full" type="submit">Salvar avaliação</button><p id="fuelReviewStatus" class="small" aria-live="polite"></p></form>';
+      if (['master', 'admin'].includes(currentAdminRole)) {
+        const editButton = document.createElement('button');
+        editButton.className = 'btn secondary full';
+        editButton.type = 'button';
+        editButton.textContent = 'Editar e associar posto real';
+        editButton.addEventListener('click', () => void editarAssociacaoPosto(station.id));
+        detail.querySelector('.card')?.append(editButton);
+      }
       document.getElementById('fuelStationList').hidden = true;
       try {
         const snapshot = await db.collection('fuel_station_reviews')
@@ -3807,6 +3821,162 @@
       document.getElementById('fuelStationDetail').hidden = true;
       document.getElementById('fuelStationList').hidden = false;
       selectedFuelStationId = null;
+    }
+
+    async function editarAssociacaoPosto(stationId) {
+      if (!['master', 'admin'].includes(currentAdminRole) || !currentUser) {
+        aviso('Acesso administrativo necessário.', 'error');
+        return;
+      }
+      const station = fuelStations.find(row => row.id === stationId);
+      if (!station) {
+        aviso('Este posto não está disponível na lista atual.', 'warn');
+        return;
+      }
+
+      selectedFuelStationId = station.id;
+      const list = document.getElementById('fuelStationList');
+      const detail = document.getElementById('fuelStationDetail');
+      list.hidden = true;
+      detail.hidden = false;
+      detail.replaceChildren();
+
+      const form = document.createElement('form');
+      form.className = 'card admin-form';
+      const heading = document.createElement('h3');
+      heading.textContent = 'Editar e associar posto';
+      const explanation = document.createElement('p');
+      explanation.className = 'small';
+      explanation.textContent = 'Escolha o posto correto mapeado ao redor. Ao associar, o cadastro atual será atualizado no mesmo ID, preservando as avaliações e substituindo o marcador genérico.';
+      const nameLabel = document.createElement('label');
+      nameLabel.htmlFor = 'fuelAdminEditName';
+      nameLabel.textContent = 'Nome que aparecerá no app';
+      const nameInput = document.createElement('input');
+      nameInput.id = 'fuelAdminEditName';
+      nameInput.maxLength = 120;
+      nameInput.required = true;
+      nameInput.value = station.name || '';
+      const osmLabel = document.createElement('label');
+      osmLabel.htmlFor = 'fuelAdminEditOsm';
+      osmLabel.textContent = 'Correspondência no mapa';
+      const select = document.createElement('select');
+      select.id = 'fuelAdminEditOsm';
+      const keepOption = document.createElement('option');
+      keepOption.value = '';
+      keepOption.textContent = 'Manter localização atual e editar somente o nome';
+      select.append(keepOption);
+      const preview = document.createElement('p');
+      preview.className = 'small';
+      preview.setAttribute('aria-live', 'polite');
+      preview.textContent = 'Buscando postos mapeados em até 350 m…';
+      const status = document.createElement('p');
+      status.className = 'small';
+      status.setAttribute('aria-live', 'polite');
+      const actions = document.createElement('div');
+      actions.className = 'field-grid';
+      const save = document.createElement('button');
+      save.className = 'btn full';
+      save.type = 'submit';
+      save.textContent = 'Salvar associação';
+      const cancel = document.createElement('button');
+      cancel.className = 'btn secondary full';
+      cancel.type = 'button';
+      cancel.textContent = 'Cancelar';
+      cancel.addEventListener('click', () => void abrirDetalhesPosto(station.id));
+      actions.append(save, cancel);
+      form.append(heading, explanation, nameLabel, nameInput, osmLabel, select, preview, status, actions);
+      detail.append(form);
+
+      let candidates = [];
+      try {
+        candidates = await buscarPostosOSMProximos(
+          station.location.latitude,
+          station.location.longitude,
+          350
+        );
+        if (selectedFuelStationId !== station.id) return;
+        for (const candidate of candidates) {
+          const info = metadadosPostoOSM(candidate.item);
+          const option = document.createElement('option');
+          option.value = String(candidate.item.type) + '_' + String(candidate.item.id);
+          const label = info.name || info.data.osm_brand || info.data.osm_operator || 'Posto mapeado';
+          option.textContent = label + ' · ' + Math.round(candidate.distance) + ' m · ' +
+            String(candidate.item.type) + '/' + String(candidate.item.id);
+          select.append(option);
+        }
+        preview.textContent = candidates.length
+          ? 'Confira nome e distância antes de escolher. Há ' + candidates.length + ' correspondência(s) próxima(s).'
+          : 'Nenhum posto mapeado foi encontrado em até 350 m. Você ainda pode corrigir o nome manualmente.';
+      } catch (error) {
+        preview.textContent = 'Não consegui consultar o mapa agora. Você ainda pode corrigir o nome manualmente.';
+        console.warn('Consulta de postos para edição indisponível:', error.code || error.message);
+      }
+
+      select.addEventListener('change', () => {
+        const candidate = candidates.find(row =>
+          String(row.item.type) + '_' + String(row.item.id) === select.value
+        );
+        if (!candidate) {
+          preview.textContent = 'A localização atual será mantida; somente o nome será alterado.';
+          return;
+        }
+        const info = metadadosPostoOSM(candidate.item);
+        if (info.name) nameInput.value = info.name;
+        preview.textContent = [
+          'Correspondência selecionada: ' + (info.name || 'Posto mapeado'),
+          'Distância: ' + Math.round(candidate.distance) + ' m',
+          info.data.osm_brand && 'Marca: ' + info.data.osm_brand,
+          info.data.osm_address && 'Endereço: ' + info.data.osm_address,
+          info.data.osm_fuel_types && 'Combustíveis: ' + info.data.osm_fuel_types,
+          info.data.osm_services && 'Serviços: ' + info.data.osm_services
+        ].filter(Boolean).join(' · ');
+      });
+
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (!['master', 'admin'].includes(currentAdminRole) || !currentUser) {
+          status.textContent = 'Acesso administrativo necessário.';
+          return;
+        }
+        const name = nameInput.value.trim().slice(0, 120);
+        if (!name) {
+          status.textContent = 'Informe o nome que deve aparecer no app.';
+          return;
+        }
+        const candidate = candidates.find(row =>
+          String(row.item.type) + '_' + String(row.item.id) === select.value
+        );
+        const osm = candidate ? metadadosPostoOSM(candidate.item) : null;
+        if (candidate && !window.confirm(
+          'Associar “' + name + '” ao posto do mapa a ' + Math.round(candidate.distance) +
+          ' m? Isso moverá o marcador para o posto escolhido e manterá as avaliações do cadastro atual.'
+        )) return;
+
+        save.disabled = true;
+        status.textContent = 'Salvando alterações…';
+        try {
+          const update = {
+            name,
+            verification_status: 'verified',
+            updated_at: firebase.firestore.FieldValue.serverTimestamp()
+          };
+          if (candidate) {
+            update.location = new firebase.firestore.GeoPoint(candidate.lat, candidate.lng);
+            Object.assign(update, osm.data);
+          }
+          await db.collection('fuel_stations').doc(station.id).set(update, {merge: true});
+          status.textContent = candidate
+            ? 'Posto associado e atualizado. O cadastro e as avaliações foram preservados.'
+            : 'Nome do posto atualizado; a localização foi mantida.';
+          await carregarPostosCombustivel();
+          await abrirDetalhesPosto(station.id);
+        } catch (error) {
+          status.textContent = 'Não foi possível salvar. Confira a conexão e as regras do Firestore.';
+          console.warn('Falha ao editar posto:', error.code || error.message);
+        } finally {
+          save.disabled = false;
+        }
+      });
     }
 
     function abrirPainel(id, navButton = null) {
