@@ -3470,7 +3470,10 @@
           const preview = document.getElementById('fuelAdminEditPreview');
           const candidateSelect = document.getElementById('fuelAdminEditOsm');
           if (mode) mode.value = 'merge';
-          if (candidateSelect) candidateSelect.value = '';
+          if (candidateSelect) {
+            candidateSelect.value = '';
+            candidateSelect.disabled = candidateSelect.options.length <= 1;
+          }
           if (preview) preview.textContent = 'Ponto real marcado no mapa. Ao salvar, o marcador atual será movido para esta posição.';
           return;
         }
