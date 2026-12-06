@@ -595,6 +595,20 @@
       background: rgba(69, 105, 165, .10);
     }
     .btn.admin-action-voice { background: #3159a3; color: #fff; border: 1px solid #6e91d0; }
+    .admin-user-picker { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(130px, 1fr); gap: 10px; }
+    .admin-manual-uid { display: grid; gap: 8px; }
+    .admin-manual-uid summary { color: #a9b8af; cursor: pointer; }
+    .admin-audit-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
+    .admin-audit-toolbar select { width: auto; min-width: 74px; }
+    .admin-audit-toolbar .small { margin: 0 auto; }
+    .admin-audit-record { display: grid; gap: 5px; margin: 8px 0; padding: 12px; border: 1px solid rgba(130, 155, 142, .28); border-radius: 12px; background: rgba(255,255,255,.035); }
+    .admin-audit-record p { margin: 0; overflow-wrap: anywhere; }
+    .admin-audit-record .small { color: #b4c1b9; }
+    @media (max-width: 420px) {
+      .admin-user-picker { grid-template-columns: 1fr; }
+      .admin-audit-toolbar { gap: 7px; }
+      .admin-audit-toolbar .small { order: 5; flex: 1 0 100%; text-align: center; }
+    }
     .admin-transcript { min-height: 72px; }
     .fuel-marker { display:grid; place-items:center; width:36px; height:36px; border:2px solid #fff; border-radius:50%; color:#fff; background:#14764f; box-shadow:0 2px 8px #0005; }
     .fuel-marker .material-symbol { font-size:21px; }
@@ -1346,9 +1360,11 @@
           <input id="adminFuelName" maxlength="120" placeholder="Ex.: Posto Estradão" />
           <label>Localização do posto</label>
           <div class="admin-coordinates"><input id="adminFuelLat" type="number" step="any" placeholder="Latitude (preenchida automaticamente)" aria-label="Latitude do posto" /><input id="adminFuelLng" type="number" step="any" placeholder="Longitude (preenchida automaticamente)" aria-label="Longitude do posto" /></div>
-          <button class="btn secondary full" type="button" onclick="usarLocalExatoAdmin('fuel')">📍 Usar minha localização atual</button>
-          <button class="btn secondary full" type="button" onclick="marcarPontoPostoAdmin()">Marcar ponto no mapa</button>
-          <button id="adminFuelVoiceButton" class="btn secondary full" type="button" onclick="iniciarPreenchimentoVozAdmin('fuel')">🎙️ Dizer nome e localização do posto</button>
+          <div class="admin-location-tools">
+            <button class="btn full admin-action-button admin-action-location" type="button" onclick="usarLocalExatoAdmin('fuel')">📍 Usar minha localização atual</button>
+            <button class="btn full admin-action-button admin-action-map" type="button" onclick="marcarPontoPostoAdmin()">🗺️ Marcar ponto no mapa</button>
+            <button id="adminFuelVoiceButton" class="btn full admin-action-button admin-action-voice" type="button" onclick="iniciarPreenchimentoVozAdmin('fuel')">🎙️ Dizer nome e localização do posto</button>
+          </div>
           <p id="adminFuelVoiceStatus" class="small" aria-live="polite"></p>
           <button class="btn full" type="submit">Confirmar posto neste local</button>
           <p id="adminFuelStatus" class="small" aria-live="polite"></p>
@@ -1356,15 +1372,30 @@
         <hr />
         <h3>Administradores</h3>
         <div id="adminUsersArea" hidden>
-          <p id="adminUsersPolicy" class="small">Informe o UID Firebase da pessoa. Não use e-mail ou senha.</p>
-          <div class="field-grid">
-            <input id="newAdminUid" maxlength="128" placeholder="UID do usuário" aria-label="UID do novo administrador" />
+          <p id="adminUsersPolicy" class="small">Selecione uma conta cadastrada para conceder acesso administrativo.</p>
+          <div class="admin-user-picker">
+            <select id="newAdminUser" aria-label="Selecionar usuário cadastrado"><option value="">Carregando usuários…</option></select>
             <select id="newAdminRole" aria-label="Função do novo usuário"><option value="admin">Administrador</option><option value="master">Master</option></select>
           </div>
+          <details class="admin-manual-uid">
+            <summary>Usuário não aparece na lista? Informar UID manualmente</summary>
+            <input id="newAdminUid" maxlength="128" placeholder="UID do usuário" aria-label="UID manual do novo administrador" />
+            <p class="small">A lista é preenchida quando cada conta entra no aplicativo após esta atualização.</p>
+          </details>
           <button class="btn full" type="button" onclick="adicionarAdministrador()">Adicionar conta</button>
           <div id="adminUsersList"></div>
         </div>
         <p id="adminUsersNote" class="small" hidden>A gestão de contas está disponível para usuários com função master.</p>
+        <h3>Auditoria do mapa</h3>
+        <p class="small">Histórico de inclusões, alterações e exclusões administrativas, com responsável, local e horário.</p>
+        <div class="admin-audit-toolbar">
+          <label for="auditPageSize">Registros por página</label>
+          <select id="auditPageSize" onchange="reiniciarAuditoriaAdmin()"><option value="50">50</option><option value="100">100</option></select>
+          <button id="auditPrevious" class="btn secondary" type="button" onclick="mudarPaginaAuditoria(-1)" disabled>Anterior</button>
+          <span id="auditPageLabel" class="small" aria-live="polite">Página 1</span>
+          <button id="auditNext" class="btn secondary" type="button" onclick="mudarPaginaAuditoria(1)" disabled>Próxima</button>
+        </div>
+        <div id="adminAuditList" aria-live="polite"></div>
         <h3>Registros recentes</h3>
         <div id="adminRecordsList"></div>
       </div>
@@ -1445,6 +1476,9 @@
     let roadSegmentRows = [];
     let fixedRoadAlertRows = [];
     let currentAdminUid = null;
+    let auditPageIndex = 0;
+    let auditPageCursors = [null];
+    let auditHasNextPage = false;
     const opcoesGps = {enableHighAccuracy:true, maximumAge:0, timeout:15000};
     const UID_MASTER_PRINCIPAL = 'r6RsZGKRB0gEbX3loOEyTaxgpZZ2';
 
@@ -2776,6 +2810,26 @@
     renderOfficialRoadAlerts();
   }
 
+  async function registrarUsuarioNoDiretorio(user) {
+    if (!db || !user || !user.uid) return;
+    try {
+      const ref = db.collection('registered_users').doc(user.uid);
+      const existing = await ref.get();
+      const now = firebase.firestore.FieldValue.serverTimestamp();
+      const profile = {
+        uid: user.uid,
+        email: String(user.email || '').slice(0, 254),
+        display_name: String(user.displayName || '').slice(0, 120),
+        updated_at: now,
+        last_seen_at: now
+      };
+      if (!existing.exists) profile.created_at = now;
+      await ref.set(profile, {merge: true});
+    } catch (error) {
+      console.warn('Não foi possível atualizar o diretório de usuários:', error.code || error.message);
+    }
+  }
+
   async function carregarAcessoAdmin(user) {
     currentAdminUid = user?.uid || null;
     currentAdminRole = null;
@@ -2829,7 +2883,11 @@
       if (userPolicy) userPolicy.textContent = currentAdminIsPrimary
         ? 'Você pode cadastrar administradores e masters. Somente esta conta principal pode remover contas master.'
         : 'Você pode cadastrar e remover administradores comuns. Contas master não podem remover umas às outras.';
-      await Promise.all([carregarRegistrosAdmin(), role === 'master' ? carregarListaAdministradores() : Promise.resolve()]);
+      await Promise.all([
+        carregarRegistrosAdmin(),
+        carregarAuditoriaAdmin(),
+        role === 'master' ? Promise.all([carregarListaAdministradores(), carregarListaUsuariosCadastrados()]) : Promise.resolve()
+      ]);
     } catch (error) {
       menuButton.hidden = true;
       if (status) status.textContent = 'Não foi possível validar o acesso. Confira as regras do Firestore.';
@@ -2900,8 +2958,15 @@
     if (!['master', 'admin'].includes(currentAdminRole)) return;
     if (!confirm(`Excluir ${label}? Essa ação remove o registro do mapa.`)) return;
     try {
-      await db.collection(collection).doc(id).delete();
-      aviso('Registro removido.', 'ok');
+      const ref = db.collection(collection).doc(id);
+      await db.runTransaction(async transaction => {
+        const snapshot = await transaction.get(ref);
+        if (!snapshot.exists) throw new Error('Registro não encontrado.');
+        const auditRef = db.collection('admin_audit_logs').doc();
+        transaction.delete(ref);
+        transaction.set(auditRef, criarRegistroAuditoria('delete', collection, id, snapshot.data()));
+      });
+      aviso('Registro removido e ação incluída na auditoria.', 'ok');
       if (collection === 'road_segments') await carregarSegmentosAdministrativos();
       if (collection === 'road_restrictions') await loadOfficialAlerts();
       if (collection === 'road_clearances') await carregarViadutosOficiais();
@@ -2909,6 +2974,121 @@
     } catch (error) {
       aviso('Não foi possível excluir. Verifique seu acesso administrativo.', 'error');
       console.warn('Exclusão administrativa recusada:', error.code);
+    }
+  }
+
+  function criarRegistroAuditoria(action, entityCollection, recordId, record, typeOverride) {
+    const point = record.location || record.start_location;
+    if (!point || !Number.isFinite(Number(point.latitude)) || !Number.isFinite(Number(point.longitude))) {
+      throw new Error('O registro de auditoria precisa conter uma localização válida.');
+    }
+    return {
+      actor_uid: currentUser.uid,
+      actor_name: String(currentUser.displayName || '').slice(0, 120),
+      actor_email: String(currentUser.email || '').slice(0, 254),
+      action: action,
+      entity_collection: entityCollection,
+      record_id: String(recordId).slice(0, 128),
+      record_type: String(typeOverride || record.alert_type || (record.surface === 'unpaved' ? 'trecho sem pavimento' : entityCollection)).slice(0, 80),
+      record_name: String(record.name || record.road_name || record.description || 'Registro do mapa').slice(0, 160),
+      location: point,
+      ...(record.end_location ? {end_location: record.end_location} : {}),
+      ...(record.road_name ? {road_name: String(record.road_name).slice(0, 60)} : {}),
+      ...(record.km ? {km: String(record.km).slice(0, 24)} : {}),
+      ...(record.city ? {city: String(record.city).slice(0, 80)} : {}),
+      ...(record.state_code ? {state_code: String(record.state_code).slice(0, 2)} : {}),
+      created_at: firebase.firestore.FieldValue.serverTimestamp()
+    };
+  }
+
+  async function carregarAuditoriaAdmin() {
+    if (!db || !['master', 'admin'].includes(currentAdminRole)) return;
+    const host = document.getElementById('adminAuditList');
+    const previous = document.getElementById('auditPrevious');
+    const next = document.getElementById('auditNext');
+    const label = document.getElementById('auditPageLabel');
+    const pageSize = Math.max(1, Math.min(100, Number(document.getElementById('auditPageSize').value) || 50));
+    host.textContent = 'Carregando auditoria…';
+    previous.disabled = true;
+    next.disabled = true;
+    try {
+      let query = db.collection('admin_audit_logs').orderBy('created_at', 'desc').limit(pageSize);
+      const cursor = auditPageCursors[auditPageIndex];
+      if (cursor) query = query.startAfter(cursor);
+      const snapshot = await query.get();
+      host.replaceChildren();
+      auditHasNextPage = snapshot.size === pageSize;
+      snapshot.docs.forEach(doc => {
+        const row = doc.data();
+        const item = document.createElement('article');
+        item.className = 'admin-audit-record';
+        const heading = document.createElement('strong');
+        const actionLabel = {insert: 'Incluído', update: 'Alterado', delete: 'Excluído'}[row.action] || 'Ação';
+        heading.textContent = actionLabel + ': ' + (row.record_name || row.record_type || 'Registro do mapa');
+        const actor = document.createElement('p');
+        actor.textContent = 'Responsável: ' + (row.actor_name || 'Nome não informado') + (row.actor_email ? ' · ' + row.actor_email : '');
+        const record = document.createElement('p');
+        record.textContent = 'Tipo: ' + (row.record_type || row.entity_collection || '—') + ' · UID: ' + (row.actor_uid || '—');
+        const lat = Number(row.location && row.location.latitude);
+        const lng = Number(row.location && row.location.longitude);
+        const location = document.createElement('p');
+        const coordinates = Number.isFinite(lat) && Number.isFinite(lng) ? lat.toFixed(6) + ', ' + lng.toFixed(6) : 'coordenadas indisponíveis';
+        const endLat = Number(row.end_location && row.end_location.latitude);
+        const endLng = Number(row.end_location && row.end_location.longitude);
+        const end = Number.isFinite(endLat) && Number.isFinite(endLng) ? ' · fim ' + endLat.toFixed(6) + ', ' + endLng.toFixed(6) : '';
+        location.textContent = 'Local: ' + [row.road_name, row.km && 'KM ' + row.km, row.city, row.state_code, coordinates + end].filter(Boolean).join(' · ');
+        location.className = 'small';
+        const time = document.createElement('p');
+        const date = row.created_at && row.created_at.toDate ? row.created_at.toDate() : null;
+        time.textContent = 'Horário: ' + (date ? date.toLocaleString('pt-BR') : 'aguardando sincronização');
+        time.className = 'small';
+        item.append(heading, actor, record, location, time);
+        host.append(item);
+      });
+      if (!snapshot.size && auditPageIndex === 0) host.textContent = 'Nenhuma ação registrada ainda.';
+      if (!snapshot.size && auditPageIndex > 0) host.textContent = 'Não há mais registros nesta página.';
+      previous.disabled = auditPageIndex === 0;
+      next.disabled = !auditHasNextPage;
+      label.textContent = 'Página ' + (auditPageIndex + 1) + ' · ' + snapshot.size + ' registro(s)';
+      if (auditHasNextPage) auditPageCursors[auditPageIndex + 1] = snapshot.docs[snapshot.docs.length - 1];
+    } catch (error) {
+      host.textContent = 'Não foi possível carregar a auditoria. Confira se as regras do Firestore foram atualizadas.';
+      console.warn('Auditoria administrativa indisponível:', error.code || error.message);
+    }
+  }
+
+  function mudarPaginaAuditoria(delta) {
+    const nextIndex = auditPageIndex + delta;
+    if (nextIndex < 0 || (delta > 0 && (!auditHasNextPage || !auditPageCursors[auditPageIndex + 1]))) return;
+    auditPageIndex = nextIndex;
+    void carregarAuditoriaAdmin();
+  }
+
+  function reiniciarAuditoriaAdmin() {
+    auditPageIndex = 0;
+    auditPageCursors = [null];
+    auditHasNextPage = false;
+    void carregarAuditoriaAdmin();
+  }
+
+  async function carregarListaUsuariosCadastrados() {
+    const select = document.getElementById('newAdminUser');
+    if (!select || currentAdminRole !== 'master') return;
+    select.replaceChildren(new Option('Carregando usuários…', ''));
+    try {
+      const snapshot = await db.collection('registered_users').limit(500).get();
+      const users = snapshot.docs.map(doc => ({uid: doc.id, ...doc.data()}))
+        .sort((a, b) => String(a.display_name || a.email || a.uid).localeCompare(String(b.display_name || b.email || b.uid), 'pt-BR'));
+      select.replaceChildren(new Option(users.length ? 'Selecione um usuário cadastrado' : 'Nenhum usuário listado ainda', ''));
+      for (const user of users) {
+        const option = document.createElement('option');
+        option.value = user.uid;
+        option.textContent = [user.display_name, user.email, 'UID: ' + user.uid].filter(Boolean).join(' · ');
+        select.append(option);
+      }
+    } catch (error) {
+      select.replaceChildren(new Option('Não foi possível carregar a lista', ''));
+      console.warn('Diretório de usuários indisponível:', error.code || error.message);
     }
   }
 
@@ -2948,7 +3128,8 @@
   async function adicionarAdministrador() {
     if (currentAdminRole !== 'master') return;
     const uidInput = document.getElementById('newAdminUid');
-    const uid = uidInput.value.trim();
+    const userSelect = document.getElementById('newAdminUser');
+    const uid = (userSelect && userSelect.value ? userSelect.value : uidInput.value).trim();
     const role = document.getElementById('newAdminRole').value;
     if (!uid || uid.length > 128 || /\s/.test(uid)) { aviso('Informe um UID Firebase válido.', 'warn'); return; }
     if (role === 'master' && !currentAdminIsPrimary) { aviso('Somente a conta master principal pode criar outras contas master.', 'error'); return; }
@@ -2957,6 +3138,7 @@
       if ((await target.get()).exists) { aviso('Esse UID já tem uma função administrativa.', 'warn'); return; }
       await target.set({role, is_primary: false, created_by: currentAdminUid, created_at: firebase.firestore.FieldValue.serverTimestamp()});
       uidInput.value = '';
+      if (userSelect) userSelect.value = '';
       aviso(role === 'master' ? 'Conta master adicionada.' : 'Administrador adicionado.', 'ok');
       await carregarListaAdministradores();
     } catch (error) {
@@ -3361,8 +3543,13 @@
     }
     status.textContent = 'Salvando registro…';
     try {
-      await db.collection(collection).add(record);
-      status.textContent = 'Registro salvo e marcado como verificado por administrador.';
+      const recordRef = db.collection(collection).doc();
+      const auditRef = db.collection('admin_audit_logs').doc();
+      const batch = db.batch();
+      batch.set(recordRef, record);
+      batch.set(auditRef, criarRegistroAuditoria('insert', collection, recordRef.id, record, type));
+      await batch.commit();
+      status.textContent = 'Registro salvo e a inclusão foi registrada na auditoria.';
       event.target.reset();
       document.getElementById('adminMaxHeight').value = '';
       document.getElementById('adminMaxWidth').value = '';
@@ -3663,10 +3850,9 @@
 
     async function persistirPostoCombustivel(ref, lat, lng, name, osmData) {
       const anterior = await ref.get();
+      const anteriorData = anterior.exists ? anterior.data() : {};
       const registro = {
-        location: anterior.exists && anterior.data().location
-          ? anterior.data().location
-          : new firebase.firestore.GeoPoint(lat, lng),
+        location: anteriorData.location || new firebase.firestore.GeoPoint(lat, lng),
         verification_status: 'verified',
         updated_at: firebase.firestore.FieldValue.serverTimestamp()
       };
@@ -3674,13 +3860,21 @@
         registro.created_by = currentUser.uid;
         registro.created_at = firebase.firestore.FieldValue.serverTimestamp();
       }
-      const nomeFinal = String(name || (anterior.exists && anterior.data().name) || '').trim().slice(0, 120);
+      const nomeFinal = String(name || anteriorData.name || '').trim().slice(0, 120);
       if (nomeFinal) registro.name = nomeFinal;
       if (osmData) Object.assign(registro, osmData);
-      await ref.set(registro, {merge: true});
+      const auditRef = db.collection('admin_audit_logs').doc();
+      const batch = db.batch();
+      batch.set(ref, registro, {merge: true});
+      batch.set(auditRef, criarRegistroAuditoria(anterior.exists ? 'update' : 'insert', 'fuel_stations', ref.id, {
+        ...anteriorData,
+        ...registro,
+        name: nomeFinal || registro.name || anteriorData.name || 'Posto sem nome',
+        location: registro.location
+      }, 'posto de combustível'));
+      await batch.commit();
       return anterior.exists;
     }
-
     async function carregarPostosCombustivel() {
       const status = document.getElementById('fuelStationStatus');
       if (!currentUser || !db) {
@@ -5342,6 +5536,7 @@
         db = firebase.firestore();
         firebase.auth().onAuthStateChanged(async user => {
           currentUser = user;
+          if (user) void registrarUsuarioNoDiretorio(user);
           communityRadarReports = [];
           radarAlertStates.clear();
           reportPin = false;
