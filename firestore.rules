@@ -65,6 +65,62 @@ service cloud.firestore {
           && resource.data.is_primary != true);
     }
 
+    match /registered_users/{uid} {
+      allow get: if dono(uid) || adminAtivo();
+      allow list: if adminAtivo();
+      allow create: if dono(uid)
+        && request.resource.data.keys().hasAll(['uid', 'email', 'display_name', 'created_at', 'updated_at', 'last_seen_at'])
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'display_name', 'created_at', 'updated_at', 'last_seen_at'])
+        && request.resource.data.uid == uid
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
+        && request.resource.data.display_name is string
+        && request.resource.data.display_name.size() <= 120
+        && request.resource.data.created_at == request.time
+        && request.resource.data.updated_at == request.time
+        && request.resource.data.last_seen_at == request.time;
+      allow update: if dono(uid)
+        && request.resource.data.keys().hasAll(['uid', 'email', 'display_name', 'created_at', 'updated_at', 'last_seen_at'])
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'display_name', 'created_at', 'updated_at', 'last_seen_at'])
+        && request.resource.data.uid == uid
+        && request.resource.data.created_at == resource.data.created_at
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
+        && request.resource.data.display_name is string
+        && request.resource.data.display_name.size() <= 120
+        && request.resource.data.updated_at == request.time
+        && request.resource.data.last_seen_at == request.time;
+      allow delete: if dono(uid);
+    }
+
+    match /admin_audit_logs/{logId} {
+      allow get, list: if adminAtivo();
+      allow create: if adminAtivo()
+        && request.resource.data.keys().hasAll(['actor_uid', 'actor_name', 'actor_email', 'action', 'entity_collection', 'record_id', 'record_type', 'record_name', 'location', 'created_at'])
+        && request.resource.data.keys().hasOnly(['actor_uid', 'actor_name', 'actor_email', 'action', 'entity_collection', 'record_id', 'record_type', 'record_name', 'location', 'end_location', 'road_name', 'km', 'city', 'state_code', 'created_at'])
+        && request.resource.data.actor_uid == request.auth.uid
+        && request.resource.data.actor_name is string
+        && request.resource.data.actor_name.size() <= 120
+        && request.resource.data.actor_email is string
+        && request.resource.data.actor_email.size() <= 254
+        && request.resource.data.action in ['insert', 'update', 'delete']
+        && request.resource.data.entity_collection in ['road_clearances', 'road_restrictions', 'road_segments', 'fuel_stations']
+        && request.resource.data.record_id is string
+        && request.resource.data.record_id.size() <= 128
+        && request.resource.data.record_type is string
+        && request.resource.data.record_type.size() <= 80
+        && request.resource.data.record_name is string
+        && request.resource.data.record_name.size() <= 160
+        && request.resource.data.location is latlng
+        && (!('end_location' in request.resource.data) || request.resource.data.end_location is latlng)
+        && (!('road_name' in request.resource.data) || (request.resource.data.road_name is string && request.resource.data.road_name.size() <= 60))
+        && (!('km' in request.resource.data) || (request.resource.data.km is string && request.resource.data.km.size() <= 24))
+        && (!('city' in request.resource.data) || (request.resource.data.city is string && request.resource.data.city.size() <= 80))
+        && (!('state_code' in request.resource.data) || (request.resource.data.state_code is string && request.resource.data.state_code.size() <= 2))
+        && request.resource.data.created_at == request.time;
+      allow update, delete: if false;
+    }
+
     match /road_clearances/{id} {
       allow read: if resource.data.verification_status in ['official', 'verified'];
       allow create: if adminAtivo()
