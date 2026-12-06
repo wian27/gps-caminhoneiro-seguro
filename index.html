@@ -3378,7 +3378,7 @@
     }
     const name = document.getElementById('adminFuelName').value.trim().slice(0, 120);
     submitButton.disabled = true;
-    status.textContent = 'Conferindo o cadastro interno e os postos mapeados neste local…';
+    setAdminFormStatus(status, 'Conferindo o cadastro interno e os postos mapeados neste local…');
     try {
       const [savedSnapshot, osmResult] = await Promise.all([
         db.collection('fuel_stations').where('verification_status', '==', 'verified').limit(1000).get(),
@@ -3411,7 +3411,7 @@
           infoOSM + '\n\nOK: atualizar e aproveitar esse cadastro, sem criar outro.\nCancelar: informar que é outro posto.'
         );
         if (reutilizar) {
-          status.textContent = 'Atualizando o cadastro existente…';
+          setAdminFormStatus(status, 'Atualizando o cadastro existente…');
           const info = postoOSM ? metadadosPostoOSM(postoOSM.item) : null;
           const nomeAtualizado = name || info?.name || cadastroProximo.name;
           await persistirPostoCombustivel(
@@ -3430,7 +3430,7 @@
           'Confirma que este é realmente outro posto, diferente de “' + nomeExistente + '”, e deseja cadastrar um novo ponto?'
         );
         if (!confirmarSeparado) {
-          status.textContent = 'Cadastro cancelado; nenhum posto foi alterado.';
+          setAdminFormStatus(status, 'Cadastro cancelado; nenhum posto foi alterado.');
           return;
         }
       }
@@ -3443,7 +3443,7 @@
           Math.round(postoOSM.distance) + ' m.\n\nOK: importar as informações e guardar este posto no banco do GPS.\nCancelar: informar que é outro posto.'
         );
         if (importar) {
-          status.textContent = 'Salvando as informações encontradas no banco do GPS…';
+          setAdminFormStatus(status, 'Salvando as informações encontradas no banco do GPS…');
           const id = 'osm_' + idOSM;
           const ref = db.collection('fuel_stations').doc(id);
           await persistirPostoCombustivel(ref, postoOSM.lat, postoOSM.lng, nomeEncontrado, info.data);
@@ -3464,7 +3464,7 @@
           'Não consegui consultar o OpenStreetMap agora. A busca no banco próprio não encontrou um posto próximo. Deseja continuar com o cadastro manual?'
         );
         if (!continuar) {
-          status.textContent = 'Cadastro cancelado; a verificação externa não foi concluída.';
+          setAdminFormStatus(status, 'Cadastro cancelado; a verificação externa não foi concluída.');
           return;
         }
       } else if (!postoOSM && !cadastroProximo) {
@@ -3472,12 +3472,12 @@
           'Não encontrei um posto cadastrado ou mapeado até 120 m deste ponto. Deseja confirmar o cadastro de um novo posto?'
         );
         if (!continuar) {
-          status.textContent = 'Cadastro cancelado.';
+          setAdminFormStatus(status, 'Cadastro cancelado.');
           return;
         }
       }
 
-      status.textContent = 'Salvando novo posto…';
+      setAdminFormStatus(status, 'Salvando novo posto…');
       const ref = db.collection('fuel_stations').doc();
       await persistirPostoCombustivel(ref, lat, lng, name || '', null);
       setAdminFormStatus(status, name
@@ -3570,7 +3570,7 @@
       collection = 'road_segments';
       record = {...record, surface: 'unpaved', start_location: new firebase.firestore.GeoPoint(lat, lng), end_location: new firebase.firestore.GeoPoint(endLat, endLng), geometry: [new firebase.firestore.GeoPoint(lat, lng), new firebase.firestore.GeoPoint(endLat, endLng)]};
     }
-    status.textContent = 'Salvando registro…';
+    setAdminFormStatus(status, 'Salvando registro…');
     try {
       const recordRef = db.collection(collection).doc();
       const auditRef = db.collection('admin_audit_logs').doc();
