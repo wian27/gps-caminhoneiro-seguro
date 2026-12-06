@@ -3040,7 +3040,8 @@
     const submit = document.querySelector('#adminRoadForm button[type="submit"]');
     submit.textContent = currentAdminRole === 'master' ? 'Salvar alterações' : 'Enviar para aprovação do master';
     setAdminFormStatus(document.getElementById('adminFormStatus'),
-      currentAdminRole === 'master' ? 'Editando registro. Sua alteração será aplicada imediatamente.' : 'Editando registro. A alteração só será aplicada após aprovação de um master.');
+      currentAdminRole === 'master' ? 'Registro carregado para edição. Ao salvar, a alteração será aplicada imediatamente.' : 'Registro carregado para edição. Ao enviar, um master precisará aprovar a alteração.',
+      'success');
     abrirPainel('adminPanel');
     document.getElementById('adminRoadForm').scrollIntoView({behavior: 'smooth', block: 'start'});
   }
