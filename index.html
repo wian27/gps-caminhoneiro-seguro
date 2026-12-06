@@ -2957,7 +2957,11 @@
       }
     }
     records.sort((a, b) => (b.updated_at?.toMillis?.() || b.created_at?.toMillis?.() || 0) - (a.updated_at?.toMillis?.() || a.created_at?.toMillis?.() || 0));
-    if (!records.length) { host.textContent = 'Nenhum registro disponível.'; return; }
+    if (!records.length) {
+      host.textContent = 'Nenhum registro disponível.';
+      void carregarSolicitacoesEdicaoAdmin();
+      return;
+    }
     for (const row of records.slice(0, 60)) {
       const item = document.createElement('div');
       item.className = 'card admin-record';
