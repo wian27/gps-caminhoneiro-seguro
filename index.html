@@ -3012,13 +3012,14 @@
     previous.disabled = true;
     next.disabled = true;
     try {
-      let query = db.collection('admin_audit_logs').orderBy('created_at', 'desc').limit(pageSize);
+      let query = db.collection('admin_audit_logs').orderBy('created_at', 'desc').limit(pageSize + 1);
       const cursor = auditPageCursors[auditPageIndex];
       if (cursor) query = query.startAfter(cursor);
       const snapshot = await query.get();
       host.replaceChildren();
-      auditHasNextPage = snapshot.size === pageSize;
-      snapshot.docs.forEach(doc => {
+      auditHasNextPage = snapshot.size > pageSize;
+      const pageDocs = snapshot.docs.slice(0, pageSize);
+      pageDocs.forEach(doc => {
         const row = doc.data();
         const item = document.createElement('article');
         item.className = 'admin-audit-record';
@@ -3049,8 +3050,8 @@
       if (!snapshot.size && auditPageIndex > 0) host.textContent = 'Não há mais registros nesta página.';
       previous.disabled = auditPageIndex === 0;
       next.disabled = !auditHasNextPage;
-      label.textContent = 'Página ' + (auditPageIndex + 1) + ' · ' + snapshot.size + ' registro(s)';
-      if (auditHasNextPage) auditPageCursors[auditPageIndex + 1] = snapshot.docs[snapshot.docs.length - 1];
+      label.textContent = 'Página ' + (auditPageIndex + 1) + ' · ' + pageDocs.length + ' registro(s)';
+      if (auditHasNextPage) auditPageCursors[auditPageIndex + 1] = pageDocs[pageDocs.length - 1];
     } catch (error) {
       host.textContent = 'Não foi possível carregar a auditoria. Confira se as regras do Firestore foram atualizadas.';
       console.warn('Auditoria administrativa indisponível:', error.code || error.message);
