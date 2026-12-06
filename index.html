@@ -3206,7 +3206,7 @@
       const subdivision = address['ISO3166-2-lvl4'] || address['ISO3166-2-lvl6'] || '';
       let stateCode = subdivision.match(/BR-([A-Z]{2})$/i)?.[1]?.toUpperCase() || '';
       if (!stateCode && address.state) {
-        const stateName = address.state.normalize('NFD').replace(/\\p{Diacritic}/gu, '').toLowerCase();
+        const stateName = address.state.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
         const stateCodes = {
           'acre':'AC','alagoas':'AL','amapa':'AP','amazonas':'AM','bahia':'BA','ceara':'CE',
           'distrito federal':'DF','espirito santo':'ES','goias':'GO','maranhao':'MA',
