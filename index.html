@@ -3099,7 +3099,9 @@
 
   document.getElementById('adminFuelStationForm').addEventListener('submit', async event => {
     event.preventDefault();
+    const form = event.currentTarget;
     const status = document.getElementById('adminFuelStatus');
+    const submitButton = form.querySelector('button[type="submit"]');
     if (!['master', 'admin'].includes(currentAdminRole) || !currentUser) {
       status.textContent = 'Acesso administrativo necessário.';
       return;
@@ -3112,24 +3114,120 @@
       status.textContent = 'Toque em “Usar minha localização atual” ou marque o posto no mapa antes de salvar.';
       return;
     }
-    const record = {
-      location: new firebase.firestore.GeoPoint(lat, lng),
-      verification_status: 'verified',
-      created_by: currentUser.uid,
-      created_at: firebase.firestore.FieldValue.serverTimestamp(),
-      updated_at: firebase.firestore.FieldValue.serverTimestamp()
-    };
-    const name = document.getElementById('adminFuelName').value.trim();
-    if (name) record.name = name.slice(0, 120);
-    status.textContent = 'Salvando posto…';
+    const name = document.getElementById('adminFuelName').value.trim().slice(0, 120);
+    submitButton.disabled = true;
+    status.textContent = 'Conferindo o cadastro interno e os postos mapeados neste local…';
     try {
-      await db.collection('fuel_stations').add(record);
-      status.textContent = name ? `Posto “${name}” cadastrado; os motoristas já podem avaliar.` : 'Local do posto cadastrado; os motoristas já podem avaliar.';
-      event.target.reset();
+      const [savedSnapshot, osmResult] = await Promise.all([
+        db.collection('fuel_stations').where('verification_status', '==', 'verified').limit(1000).get(),
+        buscarPostoOSMProximo(lat, lng).then(value => ({value})).catch(error => ({error}))
+      ]);
+      const postosSalvos = savedSnapshot.docs.map(doc => ({id: doc.id, ...doc.data()}))
+        .filter(row => Number.isFinite(row.location?.latitude) && Number.isFinite(row.location?.longitude));
+      const postoOSM = osmResult.value || null;
+      const erroOSM = Boolean(osmResult.error);
+      const idOSM = postoOSM ? String(postoOSM.item.type) + '_' + String(postoOSM.item.id) : '';
+      const cadastroOSM = postoOSM
+        ? postosSalvos.find(row => row.osm_type === String(postoOSM.item.type) && row.osm_id === String(postoOSM.item.id))
+        : null;
+      const cadastroProximo = cadastroOSM || postosSalvos
+        .map(row => ({
+          row,
+          distance: distanciaMetrosPostos(lat, lng, row.location.latitude, row.location.longitude)
+        }))
+        .filter(candidate => candidate.distance <= 80)
+        .sort((a, b) => a.distance - b.distance)[0]?.row || null;
+
+      if (cadastroProximo) {
+        const distancia = distanciaMetrosPostos(lat, lng, cadastroProximo.location.latitude, cadastroProximo.location.longitude);
+        const nomeExistente = cadastroProximo.name || 'Posto cadastrado';
+        const infoOSM = postoOSM
+          ? ' Encontrei também os dados do OpenStreetMap' + (postoOSM.distance <= 120 ? ' a ' + Math.round(postoOSM.distance) + ' m.' : '.') + ' Se confirmar, vou anexá-los ao mesmo cadastro.'
+          : '';
+        const reutilizar = window.confirm(
+          'Já existe “' + nomeExistente + '” na base própria, a aproximadamente ' + Math.round(distancia) + ' m deste ponto.' +
+          infoOSM + '\n\nOK: atualizar e aproveitar esse cadastro, sem criar outro.\nCancelar: informar que é outro posto.'
+        );
+        if (reutilizar) {
+          status.textContent = 'Atualizando o cadastro existente…';
+          const info = postoOSM ? metadadosPostoOSM(postoOSM.item) : null;
+          const nomeAtualizado = name || info?.name || cadastroProximo.name;
+          await persistirPostoCombustivel(
+            db.collection('fuel_stations').doc(cadastroProximo.id),
+            cadastroProximo.location.latitude,
+            cadastroProximo.location.longitude,
+            nomeAtualizado,
+            info?.data || null
+          );
+          status.textContent = 'Cadastro existente atualizado. Nenhum posto duplicado foi criado.';
+          form.reset();
+          await carregarPostosCombustivel();
+          return;
+        }
+        const confirmarSeparado = window.confirm(
+          'Confirma que este é realmente outro posto, diferente de “' + nomeExistente + '”, e deseja cadastrar um novo ponto?'
+        );
+        if (!confirmarSeparado) {
+          status.textContent = 'Cadastro cancelado; nenhum posto foi alterado.';
+          return;
+        }
+      }
+
+      if (postoOSM && !cadastroProximo) {
+        const info = metadadosPostoOSM(postoOSM.item);
+        const nomeEncontrado = name || info.name || 'Posto mapeado';
+        const importar = window.confirm(
+          'Encontrei “' + nomeEncontrado + '” no OpenStreetMap, a aproximadamente ' +
+          Math.round(postoOSM.distance) + ' m.\n\nOK: importar as informações e guardar este posto no banco do GPS.\nCancelar: informar que é outro posto.'
+        );
+        if (importar) {
+          status.textContent = 'Salvando as informações encontradas no banco do GPS…';
+          const id = 'osm_' + idOSM;
+          const ref = db.collection('fuel_stations').doc(id);
+          await persistirPostoCombustivel(ref, postoOSM.lat, postoOSM.lng, nomeEncontrado, info.data);
+          status.textContent = 'Posto encontrado e salvo no banco do GPS. Não foi criado um ponto duplicado.';
+          form.reset();
+          await carregarPostosCombustivel();
+          return;
+        }
+        const confirmarSeparado = window.confirm(
+          'Confirma que o posto mapeado é outro estabelecimento e deseja salvar o ponto informado manualmente?'
+        );
+        if (!confirmarSeparado) {
+          status.textContent = 'Cadastro cancelado; nenhum posto foi alterado.';
+          return;
+        }
+      } else if (!postoOSM && erroOSM && !cadastroProximo) {
+        const continuar = window.confirm(
+          'Não consegui consultar o OpenStreetMap agora. A busca no banco próprio não encontrou um posto próximo. Deseja continuar com o cadastro manual?'
+        );
+        if (!continuar) {
+          status.textContent = 'Cadastro cancelado; a verificação externa não foi concluída.';
+          return;
+        }
+      } else if (!postoOSM && !cadastroProximo) {
+        const continuar = window.confirm(
+          'Não encontrei um posto cadastrado ou mapeado até 120 m deste ponto. Deseja confirmar o cadastro de um novo posto?'
+        );
+        if (!continuar) {
+          status.textContent = 'Cadastro cancelado.';
+          return;
+        }
+      }
+
+      status.textContent = 'Salvando novo posto…';
+      const ref = db.collection('fuel_stations').doc();
+      await persistirPostoCombustivel(ref, lat, lng, name || '', null);
+      status.textContent = name
+        ? 'Posto “' + name + '” cadastrado no banco do GPS.'
+        : 'Local do posto cadastrado no banco do GPS.';
+      form.reset();
       await carregarPostosCombustivel();
     } catch (error) {
-      status.textContent = 'Falha ao salvar. Confira as regras do Firestore.';
-      console.warn('Falha no cadastro do posto:', error.code || error.message);
+      status.textContent = 'Não foi possível salvar o posto. Confira a conexão e as regras do Firestore.';
+      console.warn('Falha na verificação ou cadastro do posto:', error.code || error.message);
+    } finally {
+      submitButton.disabled = false;
     }
   });
 
@@ -3394,6 +3492,103 @@
       aviso('Toque no mapa no local do posto para marcar as coordenadas.', 'ok');
     }
 
+    function distanciaMetrosPostos(latA, lngA, latB, lngB) {
+      return L.latLng(latA, lngA).distanceTo(L.latLng(latB, lngB));
+    }
+
+    function metadadosPostoOSM(item) {
+      const tags = item.tags || {};
+      const endereco = [
+        tags['addr:street'],
+        tags['addr:housenumber'],
+        tags['addr:suburb'],
+        tags['addr:city'],
+        tags['addr:state'],
+        tags['addr:postcode']
+      ].filter(Boolean).join(', ').slice(0, 240);
+      const combustiveis = Object.keys(tags)
+        .filter(key => key.startsWith('fuel:') && tags[key] === 'yes')
+        .map(key => key.slice(5).replaceAll('_', ' '))
+        .join(', ').slice(0, 160);
+      const nomesServicos = {
+        toilets: 'banheiro',
+        shower: 'chuveiro',
+        restaurant: 'restaurante',
+        shop: 'loja',
+        car_wash: 'lavagem',
+        compressed_air: 'ar para pneus',
+        atm: 'caixa eletrônico'
+      };
+      const servicos = Object.keys(nomesServicos)
+        .filter(key => tags[key] === 'yes')
+        .map(key => nomesServicos[key])
+        .join(', ').slice(0, 200);
+      const dados = {
+        source: 'openstreetmap',
+        osm_type: String(item.type || ''),
+        osm_id: String(item.id || '')
+      };
+      const opcionais = {
+        osm_brand: String(tags.brand || '').slice(0, 120),
+        osm_operator: String(tags.operator || '').slice(0, 120),
+        osm_address: endereco,
+        osm_phone: String(tags.phone || tags['contact:phone'] || '').slice(0, 60),
+        osm_opening_hours: String(tags.opening_hours || '').slice(0, 120),
+        osm_fuel_types: combustiveis,
+        osm_services: servicos
+      };
+      for (const [key, value] of Object.entries(opcionais)) {
+        if (value) dados[key] = value;
+      }
+      return {
+        name: String(tags.name || tags.brand || tags.operator || '').trim().slice(0, 120),
+        data: dados
+      };
+    }
+
+    async function buscarPostoOSMProximo(lat, lng) {
+      const latTexto = Number(lat).toFixed(6);
+      const lngTexto = Number(lng).toFixed(6);
+      const query = '[out:json][timeout:15];(node(around:120,' + latTexto + ',' + lngTexto + ')["amenity"="fuel"];way(around:120,' + latTexto + ',' + lngTexto + ')["amenity"="fuel"];relation(around:120,' + latTexto + ',' + lngTexto + ')["amenity"="fuel"];);out center tags;';
+      const response = await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(query), {
+        signal: AbortSignal.timeout(18000)
+      });
+      if (!response.ok) throw new Error('Consulta OpenStreetMap indisponível.');
+      const resultado = await response.json();
+      if (!Array.isArray(resultado.elements)) throw new Error('Resposta inválida do OpenStreetMap.');
+      return resultado.elements.map(item => {
+        const ponto = item.center || item;
+        if (!Number.isFinite(Number(ponto.lat)) || !Number.isFinite(Number(ponto.lon))) return null;
+        return {
+          item,
+          lat: Number(ponto.lat),
+          lng: Number(ponto.lon),
+          distance: distanciaMetrosPostos(lat, lng, Number(ponto.lat), Number(ponto.lon))
+        };
+      }).filter(item => item && item.distance <= 120)
+        .sort((a, b) => a.distance - b.distance)[0] || null;
+    }
+
+    async function persistirPostoCombustivel(ref, lat, lng, name, osmData) {
+      const anterior = await ref.get();
+      const registro = {
+        location: anterior.exists && anterior.data().location
+          ? anterior.data().location
+          : new firebase.firestore.GeoPoint(lat, lng),
+        verification_status: 'verified',
+        updated_at: firebase.firestore.FieldValue.serverTimestamp()
+      };
+      if (!anterior.exists) {
+        registro.created_by = currentUser.uid;
+        registro.created_at = firebase.firestore.FieldValue.serverTimestamp();
+      }
+      const nomeFinal = String(name || (anterior.exists && anterior.data().name) || '').trim().slice(0, 120);
+      if (nomeFinal) registro.name = nomeFinal;
+      if (osmData) Object.assign(registro, osmData);
+      await ref.set(registro, {merge: true});
+      return anterior.exists;
+    }
+
     async function carregarPostosCombustivel() {
       const status = document.getElementById('fuelStationStatus');
       if (!currentUser || !db) {
@@ -3469,9 +3664,23 @@
         const detail = document.createElement('p');
         detail.className = 'small';
         const distanceKm = center ? map.distance(center, L.latLng(station.location.latitude, station.location.longitude)) / 1000 : null;
-        detail.textContent = distanceKm == null
-          ? 'Localização marcada pela administração.'
-          : 'Localização marcada pela administração · a cerca de ' + distanceKm.toFixed(1).replace('.', ',') + ' km do centro do mapa.';
+        const informacoesOSM = [
+          station.osm_brand && 'Marca: ' + station.osm_brand,
+          station.osm_operator && 'Operadora: ' + station.osm_operator,
+          station.osm_address && 'Endereço: ' + station.osm_address,
+          station.osm_phone && 'Telefone: ' + station.osm_phone,
+          station.osm_opening_hours && 'Horário: ' + station.osm_opening_hours,
+          station.osm_fuel_types && 'Combustíveis: ' + station.osm_fuel_types,
+          station.osm_services && 'Serviços: ' + station.osm_services
+        ].filter(Boolean);
+        const distanciaTexto = distanceKm == null
+          ? ''
+          : 'A cerca de ' + distanceKm.toFixed(1).replace('.', ',') + ' km do centro do mapa.';
+        detail.textContent = [
+          station.source === 'openstreetmap' ? 'Dados importados do OpenStreetMap.' : 'Localização marcada pela administração.',
+          ...informacoesOSM,
+          distanciaTexto
+        ].filter(Boolean).join(' · ');
         const button = document.createElement('button');
         button.className = 'btn secondary full';
         button.type = 'button';
@@ -3496,8 +3705,18 @@
       selectedFuelStationId = station.id;
       const detail = document.getElementById('fuelStationDetail');
       detail.hidden = false;
+      const resumoPosto = [
+        station.source === 'openstreetmap' ? 'Informações importadas do OpenStreetMap.' : 'Local marcado pela administração.',
+        station.osm_brand && 'Marca: ' + station.osm_brand,
+        station.osm_operator && 'Operadora: ' + station.osm_operator,
+        station.osm_address && 'Endereço: ' + station.osm_address,
+        station.osm_phone && 'Telefone: ' + station.osm_phone,
+        station.osm_opening_hours && 'Horário: ' + station.osm_opening_hours,
+        station.osm_fuel_types && 'Combustíveis: ' + station.osm_fuel_types,
+        station.osm_services && 'Serviços: ' + station.osm_services
+      ].filter(Boolean).join(' · ');
       detail.innerHTML = '<div class="card"><strong>' + textoSeguro(station.name || 'Posto de combustível') +
-        '</strong><p class="small">Local marcado pela administração. O perfil empresarial ainda não foi preenchido.</p><p id="fuelRatingSummary" class="fuel-rating">Carregando avaliações…</p><button class="btn secondary full" type="button" onclick="voltarListaPostos()">Voltar à lista</button></div>' +
+        '</strong><p class="small">' + textoSeguro(resumoPosto || 'O perfil empresarial ainda não foi preenchido.') + '</p><p id="fuelRatingSummary" class="fuel-rating">Carregando avaliações…</p><button class="btn secondary full" type="button" onclick="voltarListaPostos()">Voltar à lista</button></div>' +
         '<div id="fuelReviewsList"></div>' +
         '<form id="fuelReviewForm" class="card">' +
         '<h3>Avaliar este posto</h3>' +
