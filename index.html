@@ -3878,6 +3878,7 @@
       save.className = 'btn full';
       save.type = 'submit';
       save.textContent = 'Salvar associação';
+      save.disabled = true;
       const cancel = document.createElement('button');
       cancel.className = 'btn secondary full';
       cancel.type = 'button';
@@ -3911,6 +3912,7 @@
         preview.textContent = 'Não consegui consultar o mapa agora. Você ainda pode corrigir o nome manualmente.';
         console.warn('Consulta de postos para edição indisponível:', error.code || error.message);
       }
+      save.disabled = false;
 
       select.addEventListener('change', () => {
         const candidate = candidates.find(row =>
