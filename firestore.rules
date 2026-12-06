@@ -143,20 +143,43 @@ service cloud.firestore {
     }
 
     match /fuel_stations/{stationId} {
+      function textoOsmValido(campo, limite) {
+        return !(campo in request.resource.data)
+          || (request.resource.data[campo] is string
+            && request.resource.data[campo].size() <= limite);
+      }
+      function dadosOsmValidos() {
+        return (!('source' in request.resource.data)
+            || (request.resource.data.source == 'openstreetmap'
+              && 'osm_type' in request.resource.data
+              && 'osm_id' in request.resource.data))
+          && (!('osm_type' in request.resource.data)
+            || request.resource.data.osm_type in ['node', 'way', 'relation'])
+          && textoOsmValido('osm_id', 32)
+          && textoOsmValido('osm_brand', 120)
+          && textoOsmValido('osm_operator', 120)
+          && textoOsmValido('osm_address', 240)
+          && textoOsmValido('osm_phone', 60)
+          && textoOsmValido('osm_opening_hours', 120)
+          && textoOsmValido('osm_fuel_types', 160)
+          && textoOsmValido('osm_services', 200);
+      }
       allow read: if request.auth != null;
-      // A administração publica somente o ponto de existência do posto.
-      // Dados comerciais do estabelecimento ficam em perfil empresarial separado.
+      // A administração pode gravar dados essenciais vindos do OpenStreetMap.
+      // Perfis comerciais verificados continuam separados deste cadastro.
       allow create: if adminAtivo()
         && request.resource.data.keys().hasAll(['location', 'verification_status', 'created_by', 'created_at', 'updated_at'])
-        && request.resource.data.keys().hasOnly(['location', 'verification_status', 'created_by', 'created_at', 'updated_at', 'name'])
+        && request.resource.data.keys().hasOnly(['location', 'verification_status', 'created_by', 'created_at', 'updated_at', 'name', 'source', 'osm_type', 'osm_id', 'osm_brand', 'osm_operator', 'osm_address', 'osm_phone', 'osm_opening_hours', 'osm_fuel_types', 'osm_services'])
         && request.resource.data.location is latlng
         && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 120))
+        && dadosOsmValidos()
         && request.resource.data.verification_status == 'verified'
         && registroVerificado();
       allow update: if adminAtivo()
-        && request.resource.data.keys().hasOnly(['location', 'verification_status', 'created_by', 'created_at', 'updated_at', 'name'])
+        && request.resource.data.keys().hasOnly(['location', 'verification_status', 'created_by', 'created_at', 'updated_at', 'name', 'source', 'osm_type', 'osm_id', 'osm_brand', 'osm_operator', 'osm_address', 'osm_phone', 'osm_opening_hours', 'osm_fuel_types', 'osm_services'])
         && request.resource.data.location is latlng
         && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 120))
+        && dadosOsmValidos()
         && request.resource.data.verification_status == 'verified'
         && request.resource.data.updated_at == request.time;
       allow delete: if adminAtivo();
