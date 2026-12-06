@@ -148,13 +148,15 @@ service cloud.firestore {
       // Dados comerciais do estabelecimento ficam em perfil empresarial separado.
       allow create: if adminAtivo()
         && request.resource.data.keys().hasAll(['location', 'verification_status', 'created_by', 'created_at', 'updated_at'])
-        && request.resource.data.keys().hasOnly(['location', 'verification_status', 'created_by', 'created_at', 'updated_at'])
+        && request.resource.data.keys().hasOnly(['location', 'verification_status', 'created_by', 'created_at', 'updated_at', 'name'])
         && request.resource.data.location is latlng
+        && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 120))
         && request.resource.data.verification_status == 'verified'
         && registroVerificado();
       allow update: if adminAtivo()
-        && request.resource.data.keys().hasOnly(['location', 'verification_status', 'created_by', 'created_at', 'updated_at'])
+        && request.resource.data.keys().hasOnly(['location', 'verification_status', 'created_by', 'created_at', 'updated_at', 'name'])
         && request.resource.data.location is latlng
+        && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 120))
         && request.resource.data.verification_status == 'verified'
         && request.resource.data.updated_at == request.time;
       allow delete: if adminAtivo();

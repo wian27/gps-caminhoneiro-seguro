@@ -1280,12 +1280,16 @@
         </form>
         <hr />
         <h3>Marcar posto no mapa</h3>
-        <p class="small">A administração registra somente que há um posto naquele ponto. O dono do estabelecimento poderá reivindicar o local e preencher o perfil empresarial depois.</p>
+        <p class="small">Cadastre o ponto do posto e, se souber, informe o nome. Ao falar “posto com o nome…” e “aqui” ou “neste local”, o sistema prepara o nome e usa a localização capturada durante a gravação. Confira os dados antes de confirmar.</p>
         <form id="adminFuelStationForm" class="admin-form">
+          <label for="adminFuelName">Nome do posto (opcional)</label>
+          <input id="adminFuelName" maxlength="120" placeholder="Ex.: Posto Estradão" />
           <label>Localização do posto</label>
           <div class="admin-coordinates"><input id="adminFuelLat" type="number" step="any" placeholder="Latitude (preenchida automaticamente)" aria-label="Latitude do posto" /><input id="adminFuelLng" type="number" step="any" placeholder="Longitude (preenchida automaticamente)" aria-label="Longitude do posto" /></div>
           <button class="btn secondary full" type="button" onclick="usarLocalExatoAdmin('fuel')">📍 Usar minha localização atual</button>
           <button class="btn secondary full" type="button" onclick="marcarPontoPostoAdmin()">Marcar ponto no mapa</button>
+          <button id="adminFuelVoiceButton" class="btn secondary full" type="button" onclick="iniciarPreenchimentoVozAdmin('fuel')">🎙️ Dizer nome e localização do posto</button>
+          <p id="adminFuelVoiceStatus" class="small" aria-live="polite"></p>
           <button class="btn full" type="submit">Confirmar posto neste local</button>
           <p id="adminFuelStatus" class="small" aria-live="polite"></p>
         </form>
@@ -2938,33 +2942,53 @@
     }, {enableHighAccuracy: true, timeout: 15000, maximumAge: 0});
   }
 
-  function iniciarPreenchimentoVozAdmin() {
+  function iniciarPreenchimentoVozAdmin(target = 'road') {
     if (!['master', 'admin'].includes(currentAdminRole)) {
-      document.getElementById('adminVoiceStatus').textContent = 'Acesso administrativo necessário.';
+      const accessStatus = document.getElementById(target === 'fuel' ? 'adminFuelVoiceStatus' : 'adminVoiceStatus');
+      if (accessStatus) accessStatus.textContent = 'Acesso administrativo necessário.';
       return;
     }
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const status = document.getElementById('adminVoiceStatus');
+    const status = document.getElementById(target === 'fuel' ? 'adminFuelVoiceStatus' : 'adminVoiceStatus');
     if (!SpeechRecognition) {
       status.textContent = 'O reconhecimento de voz não está disponível neste navegador. Você ainda pode digitar nos campos manualmente.';
       return;
     }
-    const button = document.getElementById('adminVoiceButton');
+    const button = document.getElementById(target === 'fuel' ? 'adminFuelVoiceButton' : 'adminVoiceButton');
     const recognition = new SpeechRecognition();
     recognition.lang = 'pt-BR';
     recognition.continuous = false;
     recognition.interimResults = false;
     button.disabled = true;
-    status.textContent = 'Ouvindo… descreva o alerta ou condição da rodovia.';
-    recognition.onresult = event => {
+    status.textContent = 'Ouvindo e capturando sua localização… diga o que é e, se estiver no ponto, fale “aqui” ou “neste local”.';
+    const positionAtRecordingStart = new Promise(resolve => {
+      if (!navigator.geolocation) { resolve(null); return; }
+      navigator.geolocation.getCurrentPosition(position => resolve(position), () => resolve(null), {enableHighAccuracy: true, timeout: 20000, maximumAge: 0});
+    });
+    recognition.onresult = async event => {
       const transcript = String(event.results?.[0]?.[0]?.transcript || '').trim();
-      document.getElementById('adminVoiceTranscript').value = transcript;
+      if (target === 'road') document.getElementById('adminVoiceTranscript').value = transcript;
       if (!transcript) {
         status.textContent = 'Não consegui entender o áudio. Tente novamente ou preencha manualmente.';
         return;
       }
-      preencherFormularioAdminPorTexto(transcript);
-      status.textContent = 'Campos sugeridos a partir da fala. Confira tipo, localização e medidas; nada foi salvo ainda.';
+      const mentionsCurrentPlace = /\b(aqui(?: mesmo)?|neste local|nesse local|este local|esse local|neste ponto|nesse ponto|este ponto|esse ponto|nesta localiza[cç][aã]o|nessa localiza[cç][aã]o|na minha localiza[cç][aã]o(?: atual)?|minha posi[cç][aã]o|onde eu estou|[ée] (?:aqui|neste local|nesse local|neste ponto|nesse ponto))\b/i.test(transcript);
+      const parsed = preencherFormularioAdminPorTexto(transcript, target);
+      if (mentionsCurrentPlace) {
+        try {
+          const position = await positionAtRecordingStart;
+          if (!position) throw new Error('GPS não disponível.');
+          const prefix = target === 'fuel' ? 'adminFuel' : 'admin';
+          document.getElementById(prefix + 'Lat').value = position.coords.latitude.toFixed(6);
+          document.getElementById(prefix + 'Lng').value = position.coords.longitude.toFixed(6);
+          if (map) map.setView([position.coords.latitude, position.coords.longitude], Math.max(map.getZoom(), 16), {animate: true});
+          status.textContent = `${parsed} Localização capturada no início da gravação. Confira o ponto; nada foi salvo ainda.`;
+        } catch {
+          status.textContent = `${parsed} Não consegui obter o GPS. Use “Usar minha localização atual” ou marque o ponto no mapa; nada foi salvo.`;
+        }
+      } else {
+        status.textContent = `${parsed} Não ouvi “aqui/neste local”; escolha a localização pelo GPS ou pelo mapa antes de salvar.`;
+      }
     };
     recognition.onerror = event => {
       status.textContent = event.error === 'not-allowed'
@@ -2976,7 +3000,16 @@
     catch { button.disabled = false; status.textContent = 'Não foi possível iniciar o microfone. Tente novamente.'; }
   }
 
-  function preencherFormularioAdminPorTexto(transcript) {
+  function preencherFormularioAdminPorTexto(transcript, target = 'road') {
+    if (target === 'fuel') {
+      const name = transcript.match(/\bposto(?:\s+de\s+combust[ií]vel)?\s+(?:(?:com\s+)?(?:o\s+)?nome|chamado|chamada|denominado|denominada)\s+(.+?)(?=\s+(?:(?:e\s+)?[ée]\s+)?(?:aqui|neste local|nesse local|neste ponto|nesse ponto|nessa localiza[cç][aã]o|nesta localiza[cç][aã]o)\b|[,.;]|$)/i)?.[1]
+        || transcript.match(/\bposto(?:\s+de\s+combust[ií]vel)?\s+(.+?)(?=\s+(?:(?:e\s+)?[ée]\s+)?(?:aqui|neste local|nesse local|neste ponto|nesse ponto|nessa localiza[cç][aã]o|nesta localiza[cç][aã]o)\b|[,.;]|$)/i)?.[1];
+      if (name) {
+        const cleanedName = name.replace(/^(?:com\s+)?(?:o\s+)?nome\s+/i, '').replace(/^(?:chamado|chamada|denominado|denominada)\s+/i, '').trim();
+        document.getElementById('adminFuelName').value = cleanedName.slice(0, 120);
+      }
+      return name ? 'Nome do posto preenchido.' : 'Não identifiquei o nome do posto; confira ou digite no campo.';
+    }
     const normalized = transcript.toLocaleLowerCase('pt-BR');
     const typeRules = [
       [/\b(radar|radar fixo)\b/, 'radar'],
@@ -3018,6 +3051,7 @@
     if (maxLength) document.getElementById('adminMaxLength').value = maxLength.replace(',', '.');
     const surface = /\b(asfalto|pavimentad[oa])\b/i.test(transcript) ? 'paved' : /\b(terra|ch[aã]o|sem pavimento)\b/i.test(transcript) ? 'unpaved' : '';
     if (surface) document.getElementById('adminSurface').value = surface;
+    return 'Campos sugeridos a partir da fala. Confira tipo, medidas e descrição.';
   }
 
   function atualizarCamposAdmin() {
@@ -3062,10 +3096,12 @@
       created_at: firebase.firestore.FieldValue.serverTimestamp(),
       updated_at: firebase.firestore.FieldValue.serverTimestamp()
     };
+    const name = document.getElementById('adminFuelName').value.trim();
+    if (name) record.name = name.slice(0, 120);
     status.textContent = 'Salvando posto…';
     try {
       await db.collection('fuel_stations').add(record);
-      status.textContent = 'Local do posto cadastrado; os motoristas já podem avaliar.';
+      status.textContent = name ? `Posto “${name}” cadastrado; os motoristas já podem avaliar.` : 'Local do posto cadastrado; os motoristas já podem avaliar.';
       event.target.reset();
       await carregarPostosCombustivel();
     } catch (error) {
@@ -3359,8 +3395,9 @@
             html: '<span class="material-symbol" aria-hidden="true">local_gas_station</span>',
             iconSize: [36, 36], iconAnchor: [18, 18]
           });
-          const marker = L.marker(point, {icon, title: 'Posto de combustível'});
-          marker.bindPopup('Posto de combustível');
+          const stationName = station.name || 'Posto de combustível';
+          const marker = L.marker(point, {icon, title: stationName});
+          marker.bindPopup(textoSeguro(stationName));
           marker.on('click', () => {
             abrirPainel('fuelPanel');
             void abrirDetalhesPosto(station.id);
@@ -3405,7 +3442,7 @@
         const card = document.createElement('article');
         card.className = 'card';
         const title = document.createElement('strong');
-        title.textContent = 'Posto de combustível';
+        title.textContent = station.name || 'Posto de combustível';
         const detail = document.createElement('p');
         detail.className = 'small';
         const distanceKm = center ? map.distance(center, L.latLng(station.location.latitude, station.location.longitude)) / 1000 : null;
