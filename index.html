@@ -573,6 +573,29 @@
     .fuel-marker .material-symbol { font-size:21px; }
     .plan-label { display:inline-flex; align-items:center; padding:4px 8px; border-radius:999px; background:#e7f4ed; color:#176b4b; font-size:11px; font-weight:800; }
     .fuel-rating { color:#a15c00; font-weight:700; }
+    #fuelReviewForm { display:grid; gap:14px; padding:16px; }
+    #fuelReviewForm h3 { margin:0 0 2px; }
+    #fuelReviewForm .fuel-review-field { display:grid; gap:7px; min-width:0; }
+    #fuelReviewForm label { display:block; margin:0; font-size:14px; font-weight:700; line-height:1.35; }
+    #fuelReviewForm select,
+    #fuelReviewForm textarea {
+      display:block;
+      width:100%;
+      min-width:0;
+      margin:0;
+      padding:12px 14px;
+      border:1px solid #cbd7cf;
+      border-radius:10px;
+      background:#fff;
+      color:#20372e;
+      font:inherit;
+      font-size:16px;
+      line-height:1.4;
+    }
+    #fuelReviewForm select { min-height:48px; }
+    #fuelReviewForm textarea { min-height:104px; resize:vertical; }
+    #fuelReviewForm .fuel-review-hint { margin:0; }
+    #fuelReviewForm button { min-height:48px; margin:0; }
     .admin-note { padding: 10px; border-left: 4px solid #e6a700; background: #fff8db; border-radius: 8px; font-size: 14px; line-height: 1.45; }
     .admin-record { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
     .admin-record button { flex: 0 0 auto; }
@@ -3477,10 +3500,13 @@
         '</strong><p class="small">Local marcado pela administração. O perfil empresarial ainda não foi preenchido.</p><p id="fuelRatingSummary" class="fuel-rating">Carregando avaliações…</p><button class="btn secondary full" type="button" onclick="voltarListaPostos()">Voltar à lista</button></div>' +
         '<div id="fuelReviewsList"></div>' +
         '<form id="fuelReviewForm" class="card">' +
-        '<h3>Avaliar este posto</h3><label for="fuelReviewRating">Sua nota</label>' +
-        '<select id="fuelReviewRating" required><option value="5">★★★★★ — Muito bom</option><option value="4">★★★★ — Bom</option><option value="3">★★★ — Regular</option><option value="2">★★ — Ruim</option><option value="1">★ — Muito ruim</option></select>' +
-        '<label for="fuelReviewComment">Comentário (opcional)</label><textarea id="fuelReviewComment" maxlength="300" rows="3" placeholder="Compartilhe sua experiência com respeito."></textarea>' +
-        '<p class="small">Uma avaliação por conta. Você pode editar sua nota depois.</p><button class="btn full" type="submit">Salvar avaliação</button><p id="fuelReviewStatus" class="small" aria-live="polite"></p></form>';
+        '<h3>Avaliar este posto</h3>' +
+        '<div class="fuel-review-field"><label for="fuelReviewRating">Sua nota</label>' +
+        '<select id="fuelReviewRating" required><option value="5">★★★★★ — Muito bom</option><option value="4">★★★★ — Bom</option><option value="3">★★★ — Regular</option><option value="2">★★ — Ruim</option><option value="1">★ — Muito ruim</option></select></div>' +
+        '<div class="fuel-review-field"><label for="fuelReviewComment">Comentário (opcional)</label>' +
+        '<textarea id="fuelReviewComment" maxlength="300" rows="3" placeholder="Compartilhe sua experiência com respeito."></textarea></div>' +
+        '<p class="small fuel-review-hint">Uma avaliação por conta. Você pode editar sua nota depois.</p>' +
+        '<button class="btn full" type="submit">Salvar avaliação</button><p id="fuelReviewStatus" class="small" aria-live="polite"></p></form>';
       document.getElementById('fuelStationList').hidden = true;
       try {
         const snapshot = await db.collection('fuel_station_reviews')
