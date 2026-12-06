@@ -3656,6 +3656,7 @@
       if (!currentUser || !db) {
         status.textContent = 'Entre na sua conta para consultar e avaliar os postos.';
         fuelStations = [];
+        fuelNameMarkers = [];
         fuelStationLayer?.clearLayers();
         renderFuelStationList();
         return;
