@@ -3200,7 +3200,7 @@
       const response = await fetch(url, {headers: {'Accept-Language': 'pt-BR'}});
       if (!response.ok) return false;
       const result = await response.json();
-      if (requestId !== adminGeocodeSequence) return false;
+      if (requestId !== adminGeocodeSequence) return null;
       const address = result.address || {};
       const city = address.city || address.town || address.village || address.municipality || address.hamlet || '';
       const subdivision = address['ISO3166-2-lvl4'] || address['ISO3166-2-lvl6'] || '';
@@ -3248,6 +3248,7 @@
       if (target === 'road') {
         status.textContent = 'Localização atual preenchida. Identificando cidade e UF…';
         preencherCidadeUfPorCoordenadas(latitude, longitude).then(localEncontrado => {
+          if (localEncontrado === null) return;
           status.textContent = localEncontrado
             ? 'Localização atual, cidade e UF preenchidas. Confira antes de salvar.'
             : 'Localização preenchida; não foi possível identificar cidade e UF automaticamente. Confira o ponto e preencha os campos se necessário.';
@@ -3799,6 +3800,7 @@
         } else {
           status.textContent = 'Ponto marcado. Identificando cidade e UF…';
           preencherCidadeUfPorCoordenadas(latlng.lat, latlng.lng).then(localEncontrado => {
+            if (localEncontrado === null) return;
             status.textContent = localEncontrado
               ? 'Ponto marcado; cidade e UF preenchidas automaticamente.'
               : 'Ponto marcado; não foi possível identificar cidade e UF automaticamente. Confira os campos antes de salvar.';
