@@ -330,6 +330,7 @@
 
     .safe { background: #198754; }
     .blocked { background: #c92a2a; }
+    .marker-viaduto.blocked { background-color: #dc2626 !important; }
     .unknown { background: #e38b00; }
 
     .navigation-hud {
@@ -3190,6 +3191,41 @@
     aviso(target === 'end' ? 'Toque no mapa para marcar o fim do trecho.' : 'Toque no mapa para marcar o ponto.');
   }
 
+  let adminGeocodeSequence = 0;
+
+  async function preencherCidadeUfPorCoordenadas(latitude, longitude) {
+    const requestId = ++adminGeocodeSequence;
+    try {
+      const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=10&lat=${encodeURIComponent(latitude)}&lon=${encodeURIComponent(longitude)}`;
+      const response = await fetch(url, {headers: {'Accept-Language': 'pt-BR'}});
+      if (!response.ok) return false;
+      const result = await response.json();
+      if (requestId !== adminGeocodeSequence) return false;
+      const address = result.address || {};
+      const city = address.city || address.town || address.village || address.municipality || address.hamlet || '';
+      const subdivision = address['ISO3166-2-lvl4'] || address['ISO3166-2-lvl6'] || '';
+      let stateCode = subdivision.match(/BR-([A-Z]{2})$/i)?.[1]?.toUpperCase() || '';
+      if (!stateCode && address.state) {
+        const stateName = address.state.normalize('NFD').replace(/\\p{Diacritic}/gu, '').toLowerCase();
+        const stateCodes = {
+          'acre':'AC','alagoas':'AL','amapa':'AP','amazonas':'AM','bahia':'BA','ceara':'CE',
+          'distrito federal':'DF','espirito santo':'ES','goias':'GO','maranhao':'MA',
+          'mato grosso':'MT','mato grosso do sul':'MS','minas gerais':'MG','para':'PA',
+          'paraiba':'PB','parana':'PR','pernambuco':'PE','piaui':'PI','rio de janeiro':'RJ',
+          'rio grande do norte':'RN','rio grande do sul':'RS','rondonia':'RO','roraima':'RR',
+          'santa catarina':'SC','sao paulo':'SP','sergipe':'SE','tocantins':'TO'
+        };
+        stateCode = stateCodes[stateName] || '';
+      }
+      if (city) document.getElementById('adminCity').value = city;
+      if (stateCode) document.getElementById('adminState').value = stateCode;
+      return Boolean(city && stateCode);
+    } catch (error) {
+      console.warn('Não foi possível identificar cidade e UF pelo ponto:', error);
+      return false;
+    }
+  }
+
   function usarLocalExatoAdmin(target) {
     if (!['master', 'admin'].includes(currentAdminRole)) {
       aviso('Acesso administrativo necessário.', 'error');
@@ -3209,9 +3245,18 @@
       document.getElementById(prefix + 'Lat').value = latitude;
       document.getElementById(prefix + 'Lng').value = longitude;
       if (map) map.setView([Number(latitude), Number(longitude)], Math.max(map.getZoom(), 16), {animate: true});
-      status.textContent = target === 'end'
-        ? 'Localização atual definida como fim do trecho. Confira o ponto antes de salvar.'
-        : 'Localização atual preenchida. Confira o ponto antes de salvar.';
+      if (target === 'road') {
+        status.textContent = 'Localização atual preenchida. Identificando cidade e UF…';
+        preencherCidadeUfPorCoordenadas(latitude, longitude).then(localEncontrado => {
+          status.textContent = localEncontrado
+            ? 'Localização atual, cidade e UF preenchidas. Confira antes de salvar.'
+            : 'Localização preenchida; não foi possível identificar cidade e UF automaticamente. Confira o ponto e preencha os campos se necessário.';
+        });
+      } else {
+        status.textContent = target === 'end'
+          ? 'Localização atual definida como fim do trecho. Confira o ponto antes de salvar.'
+          : 'Localização atual preenchida. Confira o ponto antes de salvar.';
+      }
     }, error => {
       status.textContent = error.code === 1
         ? 'Permita o acesso à localização nas configurações do navegador/aplicativo ou marque o ponto no mapa.'
@@ -3748,7 +3793,17 @@
         document.getElementById(prefix + 'Lat').value = latlng.lat.toFixed(6);
         document.getElementById(prefix + 'Lng').value = latlng.lng.toFixed(6);
         abrirPainel('adminPanel');
-        document.getElementById('adminFormStatus').textContent = target === 'end' ? 'Ponto final marcado.' : 'Localização marcada.';
+        const status = document.getElementById('adminFormStatus');
+        if (target === 'end') {
+          status.textContent = 'Ponto final marcado.';
+        } else {
+          status.textContent = 'Ponto marcado. Identificando cidade e UF…';
+          preencherCidadeUfPorCoordenadas(latlng.lat, latlng.lng).then(localEncontrado => {
+            status.textContent = localEncontrado
+              ? 'Ponto marcado; cidade e UF preenchidas automaticamente.'
+              : 'Ponto marcado; não foi possível identificar cidade e UF automaticamente. Confira os campos antes de salvar.';
+          });
+        }
       });
       map.on('dragstart', () => {
         if (document.body.classList.contains('navigation-mode')) acompanharPosicao = false;
@@ -4799,8 +4854,13 @@
         let bloqueado = false;
         if (alturaNecessaria > 0 && alturaLivre > 0) {
           const alturaOk = alturaLivre >= alturaNecessaria;
-          verificacoes.push(alturaOk ? 'Altura compatível com margem.' : 'ATENÇÃO: altura insuficiente para este caminhão.');
-          bloqueado ||= !alturaOk;
+          const alturaAbaixoDoCaminhao = alturaLivre < Number(truck.height_m || 0);
+          verificacoes.push(alturaAbaixoDoCaminhao
+            ? 'ATENÇÃO: viaduto mais baixo que a altura configurada do caminhão.'
+            : alturaOk
+              ? 'Altura compatível com a margem de segurança.'
+              : 'ATENÇÃO: altura insuficiente para a margem de segurança deste caminhão.');
+          bloqueado ||= !alturaOk || alturaAbaixoDoCaminhao;
         } else verificacoes.push('Altura do caminhão ou do viaduto não informada.');
         if (larguraCaminhao > 0 && larguraLivre > 0) {
           const larguraOk = larguraLivre >= larguraCaminhao;
