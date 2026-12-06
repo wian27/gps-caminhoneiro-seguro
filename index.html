@@ -1497,7 +1497,6 @@
       return ponto;
     }
     let acompanharPosicao = true;
-    let centralizacaoProgramatica = false;
 
     function mostrarPercurso() {
       if (!routeLayer) return;
@@ -1546,15 +1545,11 @@
       }
     }
     function centralizarPosicao(posicao) {
-      const zoom = 16;
+      // Mantém o zoom escolhido pelo motorista enquanto o mapa acompanha o GPS.
+      const zoom = Math.max(3, Math.min(map.getZoom() || 16, 19));
       const hudBottom = document.getElementById('navigationHud').getBoundingClientRect().bottom;
       const centro = map.project(posicao, zoom).subtract([0, hudBottom / 2]);
-      centralizacaoProgramatica = true;
-      try {
-        map.setView(map.unproject(centro, zoom), zoom, {animate:false});
-      } finally {
-        centralizacaoProgramatica = false;
-      }
+      map.panTo(map.unproject(centro, zoom), {animate:true, duration:0.35});
     }
 
     let quantidadeParadas = 0;
@@ -3517,14 +3512,7 @@
       map.on('dragstart', () => {
         if (document.body.classList.contains('navigation-mode')) acompanharPosicao = false;
       });
-      map.on('zoomstart', () => {
-        if (document.body.classList.contains('navigation-mode')
-          && acompanharPosicao
-          && !centralizacaoProgramatica) {
-          acompanharPosicao = false;
-          aviso('Acompanhamento pausado. Toque em Recentralizar para voltar à sua posição.', 'ok');
-        }
-      });
+      // O zoom manual não interrompe o acompanhamento; o motorista ainda pode arrastar o mapa para pausá-lo.
       map.on("click", event => {
         if (suppressMapReportClick) {
           suppressMapReportClick = false;
@@ -5107,7 +5095,7 @@
         },
         {
           enableHighAccuracy: true,
-          maximumAge: 3000,
+          maximumAge: 0,
           timeout: 15000
         }
       );
