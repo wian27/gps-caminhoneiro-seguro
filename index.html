@@ -562,12 +562,39 @@
         linear-gradient(90deg, transparent 49%, rgba(70,92,80,.08) 50%, transparent 51%);
       background-size: 64px 64px;
     }
-    .admin-form { display: grid; gap: 10px; }
-    .admin-form .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .admin-form { display: grid; gap: 14px; }
+    .admin-form .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .admin-form .field-grid > div { min-width: 0; }
     .admin-form input, .admin-form select, .admin-form textarea { width: 100%; }
-    .admin-coordinates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .admin-voice-tools { display: grid; gap: 8px; }
+    .admin-coordinates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .admin-location-tools { display: grid; gap: 10px; margin-top: 10px; }
+    .admin-action-button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 50px;
+      padding: 12px 14px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      line-height: 1.3;
+      text-align: center;
+      white-space: normal;
+      transition: filter .15s ease, transform .15s ease;
+    }
+    .admin-action-button:hover { filter: brightness(1.08); }
+    .admin-action-button:active { transform: translateY(1px); }
+    .admin-action-button:focus-visible { outline: 3px solid #f1c75b; outline-offset: 2px; }
+    .btn.admin-action-location { background: #18764f; color: #fff; border-color: #3a9b70; }
+    .btn.admin-action-map { background: #925d12; color: #fff; border-color: #c99034; }
+    .admin-voice-tools {
+      display: grid;
+      gap: 10px;
+      padding: 12px;
+      border: 1px solid rgba(117, 156, 215, .45);
+      border-radius: 14px;
+      background: rgba(69, 105, 165, .10);
+    }
+    .btn.admin-action-voice { background: #3159a3; color: #fff; border: 1px solid #6e91d0; }
     .admin-transcript { min-height: 72px; }
     .fuel-marker { display:grid; place-items:center; width:36px; height:36px; border:2px solid #fff; border-radius:50%; color:#fff; background:#14764f; box-shadow:0 2px 8px #0005; }
     .fuel-marker .material-symbol { font-size:21px; }
@@ -1262,14 +1289,18 @@
           <div>
             <label>Localização no mapa</label>
             <div class="admin-coordinates"><input id="adminLat" type="number" step="any" placeholder="Latitude (preenchida automaticamente)" aria-label="Latitude inicial" /><input id="adminLng" type="number" step="any" placeholder="Longitude (preenchida automaticamente)" aria-label="Longitude inicial" /></div>
-            <button class="btn secondary full" type="button" onclick="usarLocalExatoAdmin('road')">📍 Usar minha localização atual</button>
-            <button class="btn secondary full" id="adminPickPoint" type="button" onclick="marcarPontoAdmin('single')">Marcar ponto no mapa</button>
+            <div class="admin-location-tools">
+              <button class="btn full admin-action-button admin-action-location" type="button" onclick="usarLocalExatoAdmin('road')">📍 Usar minha localização atual</button>
+              <button class="btn full admin-action-button admin-action-map" id="adminPickPoint" type="button" onclick="marcarPontoAdmin('single')">🗺️ Marcar ponto no mapa</button>
+            </div>
           </div>
           <div id="adminEndPointGroup" hidden>
             <label>Fim do trecho sem pavimento</label>
             <div class="admin-coordinates"><input id="adminEndLat" type="number" step="any" placeholder="Latitude final" aria-label="Latitude final" /><input id="adminEndLng" type="number" step="any" placeholder="Longitude final" aria-label="Longitude final" /></div>
-            <button class="btn secondary full" type="button" onclick="usarLocalExatoAdmin('end')">📍 Usar minha localização como fim</button>
-            <button class="btn secondary full" id="adminPickEndPoint" type="button" onclick="marcarPontoAdmin('end')">Marcar fim no mapa</button>
+            <div class="admin-location-tools">
+              <button class="btn full admin-action-button admin-action-location" type="button" onclick="usarLocalExatoAdmin('end')">📍 Usar minha localização como fim</button>
+              <button class="btn full admin-action-button admin-action-map" id="adminPickEndPoint" type="button" onclick="marcarPontoAdmin('end')">🗺️ Marcar fim no mapa</button>
+            </div>
           </div>
           <div id="adminViaductFields" class="field-grid">
             <div><label for="adminHeight">Altura livre (m)</label><input id="adminHeight" type="number" min="0.1" step="0.01" placeholder="4.40" /></div>
@@ -1299,7 +1330,7 @@
           <label for="adminSource">Link da fonte ou documento</label>
           <input id="adminSource" type="url" maxlength="500" placeholder="https://…" />
           <div class="admin-voice-tools">
-            <button id="adminVoiceButton" class="btn secondary full" type="button" onclick="iniciarPreenchimentoVozAdmin()">🎙️ Preencher este formulário por voz</button>
+            <button id="adminVoiceButton" class="btn full admin-action-button admin-action-voice" type="button" onclick="iniciarPreenchimentoVozAdmin()">🎙️ Preencher este formulário por voz</button>
             <label for="adminVoiceTranscript" class="small">Fale o que deseja cadastrar. A transcrição será organizada nos campos para você revisar antes de salvar.</label>
             <textarea id="adminVoiceTranscript" class="admin-transcript" rows="3" maxlength="1000" placeholder="A transcrição aparecerá aqui…" aria-label="Transcrição do relato de voz"></textarea>
             <p id="adminVoiceStatus" class="small" aria-live="polite"></p>
