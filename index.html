@@ -1314,7 +1314,7 @@
             <option value="speed_bump">Lombada ou quebra-molas</option>
           </select>
           <label for="adminName">Nome ou descrição</label>
-          <input id="adminName" maxlength="120" placeholder="Ex.: Viaduto sobre a BR-163" required />
+          <input id="adminName" maxlength="120" placeholder="Ex.: Viaduto sobre a BR-163" />
           <div class="field-grid">
             <div><label for="adminRoadName">Rodovia</label><input id="adminRoadName" maxlength="60" placeholder="BR-163" /></div>
             <div><label for="adminKm">KM</label><input id="adminKm" maxlength="24" placeholder="KM 742" /></div>
@@ -1418,6 +1418,9 @@
         </div>
         <div id="adminAuditList" aria-live="polite"></div>
         <h3>Registros recentes</h3>
+        <h3 id="adminChangesHeading" hidden>Alterações aguardando aprovação</h3>
+        <p id="adminChangesHelp" class="small" hidden>Somente masters podem aprovar alterações enviadas por administradores.</p>
+        <div id="adminChangeRequests"></div>
         <div id="adminRecordsList"></div>
       </div>
     </section>
@@ -1490,6 +1493,7 @@
     let mapOverlayTimer = null;
     let mapOverlayLastQuery = 0;
     let currentAdminRole = null;
+    let adminRecordEdit = null;
     let currentAdminIsPrimary = false;
     let adminPinTarget = null;
     let suppressMapReportClick = false;
@@ -2965,13 +2969,159 @@
       detail.className = 'small';
       detail.textContent = [row.road_name, row.km && 'KM ' + row.km, Number(row.speed_limit_kmh) > 0 && Number(row.speed_limit_kmh) + ' km/h', row.verification_status].filter(Boolean).join(' · ');
       copy.append(title, detail);
+      const actions = document.createElement('div');
+      actions.className = 'admin-record-actions';
+      const edit = document.createElement('button');
+      edit.className = 'btn secondary';
+      edit.type = 'button';
+      edit.textContent = 'Editar';
+      edit.addEventListener('click', () => iniciarEdicaoRegistroAdmin(row));
       const remove = document.createElement('button');
       remove.className = 'btn danger';
       remove.type = 'button';
       remove.textContent = 'Excluir';
       remove.addEventListener('click', () => excluirRegistroAdmin(row.collection, row.id, title.textContent));
-      item.append(copy, remove);
+      actions.append(edit, remove);
+      item.append(copy, actions);
       host.append(item);
+    }
+    void carregarSolicitacoesEdicaoAdmin();
+  }
+
+  function pontoParaCampoAdmin(point) {
+    return point ? {lat: Number(point.latitude ?? point.lat), lng: Number(point.longitude ?? point.lng)} : null;
+  }
+
+  function dataParaCampoAdmin(value) {
+    const date = value?.toDate ? value.toDate() : value ? new Date(value) : null;
+    if (!date || Number.isNaN(date.getTime())) return '';
+    const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+    return local.toISOString().slice(0, 16);
+  }
+
+  function iniciarEdicaoRegistroAdmin(row) {
+    if (!['master', 'admin'].includes(currentAdminRole)) return;
+    const type = row.collection === 'road_clearances' ? 'viaduto'
+      : row.collection === 'road_segments' ? 'dirt'
+      : row.alert_type === 'radar' || row.alert_type === 'speed_bump' ? row.alert_type : 'restriction';
+    adminRecordEdit = {collection: row.collection, id: row.id, original: row, type};
+    const set = (id, value) => { const el = document.getElementById(id); if (el) el.value = value == null ? '' : String(value); };
+    document.getElementById('adminRecordType').value = type;
+    atualizarCamposAdmin();
+    const point = pontoParaCampoAdmin(row.location || row.start_location);
+    set('adminName', row.name || '');
+    set('adminRoadName', row.road_name || '');
+    set('adminKm', row.km || '');
+    set('adminCity', row.city || '');
+    set('adminState', row.state_code || '');
+    set('adminLat', point?.lat);
+    set('adminLng', point?.lng);
+    const end = pontoParaCampoAdmin(row.end_location);
+    set('adminEndLat', end?.lat);
+    set('adminEndLng', end?.lng);
+    set('adminHeight', row.clearance_height_m);
+    set('adminWidth', row.clearance_width_m);
+    set('adminAlertSpeedLimit', row.speed_limit_kmh);
+    set('adminMaxHeight', row.max_height_m);
+    set('adminMaxWidth', row.max_width_m);
+    set('adminMaxLength', row.max_length_m);
+    set('adminSurface', row.surface === 'paved' || row.surface === 'unpaved' ? row.surface : '');
+    set('adminBlockedStart', row.blocked_hours_start);
+    set('adminBlockedEnd', row.blocked_hours_end);
+    set('adminValidFrom', dataParaCampoAdmin(row.valid_from));
+    set('adminValidUntil', dataParaCampoAdmin(row.valid_until));
+    set('adminDescription', row.description || '');
+    set('adminSource', row.source_url || '');
+    const submit = document.querySelector('#adminRoadForm button[type="submit"]');
+    submit.textContent = currentAdminRole === 'master' ? 'Salvar alterações' : 'Enviar para aprovação do master';
+    setAdminFormStatus(document.getElementById('adminFormStatus'),
+      currentAdminRole === 'master' ? 'Editando registro. Sua alteração será aplicada imediatamente.' : 'Editando registro. A alteração só será aplicada após aprovação de um master.');
+    abrirPainel('adminPanel');
+    document.getElementById('adminRoadForm').scrollIntoView({behavior: 'smooth', block: 'start'});
+  }
+
+  function encerrarEdicaoRegistroAdmin() {
+    adminRecordEdit = null;
+    const submit = document.querySelector('#adminRoadForm button[type="submit"]');
+    submit.textContent = 'Salvar registro verificado';
+  }
+
+  async function carregarSolicitacoesEdicaoAdmin() {
+    const heading = document.getElementById('adminChangesHeading');
+    const help = document.getElementById('adminChangesHelp');
+    const host = document.getElementById('adminChangeRequests');
+    if (!heading || !host) return;
+    const master = currentAdminRole === 'master';
+    heading.hidden = !master;
+    help.hidden = !master;
+    host.replaceChildren();
+    if (!master || !db) return;
+    try {
+      const snapshot = await db.collection('admin_update_requests').where('status', '==', 'pending').limit(50).get();
+      if (snapshot.empty) { host.textContent = 'Nenhuma alteração pendente.'; return; }
+      snapshot.docs.forEach(doc => {
+        const request = doc.data();
+        const card = document.createElement('article');
+        card.className = 'card admin-record';
+        const info = document.createElement('div');
+        const title = document.createElement('strong');
+        title.textContent = 'Alteração: ' + (request.record_name || request.target_collection);
+        const detail = document.createElement('p');
+        detail.className = 'small';
+        detail.textContent = 'Solicitada por ' + (request.submitter_name || request.created_by || 'administrador') + ' · ' + (request.target_collection || '') + ' · ' + (request.target_id || '');
+        info.append(title, detail);
+        const approve = document.createElement('button');
+        approve.className = 'btn';
+        approve.type = 'button';
+        approve.textContent = 'Aprovar';
+        approve.addEventListener('click', () => revisarSolicitacaoEdicaoAdmin(doc.id, true));
+        const reject = document.createElement('button');
+        reject.className = 'btn danger';
+        reject.type = 'button';
+        reject.textContent = 'Recusar';
+        reject.addEventListener('click', () => revisarSolicitacaoEdicaoAdmin(doc.id, false));
+        const actions = document.createElement('div');
+        actions.className = 'admin-record-actions';
+        actions.append(approve, reject);
+        card.append(info, actions);
+        host.append(card);
+      });
+    } catch (error) {
+      host.textContent = 'Não foi possível carregar as alterações pendentes.';
+      console.warn('Fila de aprovação indisponível:', error.code || error.message);
+    }
+  }
+
+  async function revisarSolicitacaoEdicaoAdmin(requestId, aprovar) {
+    if (currentAdminRole !== 'master' || !currentUser) { aviso('Somente masters podem revisar alterações.', 'error'); return; }
+    const requestRef = db.collection('admin_update_requests').doc(requestId);
+    try {
+      await db.runTransaction(async transaction => {
+        const requestSnapshot = await transaction.get(requestRef);
+        if (!requestSnapshot.exists || requestSnapshot.data().status !== 'pending') throw new Error('Solicitação já revisada.');
+        const request = requestSnapshot.data();
+        if (!['road_clearances', 'road_restrictions', 'road_segments'].includes(request.target_collection)) throw new Error('Tipo de registro inválido.');
+        const recordRef = db.collection(request.target_collection).doc(request.target_id);
+        const recordSnapshot = await transaction.get(recordRef);
+        if (!recordSnapshot.exists) throw new Error('O registro original não existe mais.');
+        if (aprovar) {
+          const updated = {...request.proposed_data, updated_at: firebase.firestore.FieldValue.serverTimestamp()};
+          transaction.set(recordRef, updated, {merge: true});
+          const auditRef = db.collection('admin_audit_logs').doc();
+          transaction.set(auditRef, criarRegistroAuditoria('update', request.target_collection, request.target_id, updated, request.record_type));
+        }
+        transaction.update(requestRef, {
+          status: aprovar ? 'approved' : 'rejected',
+          reviewed_by: currentUser.uid,
+          reviewed_at: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      });
+      aviso(aprovar ? 'Alteração aprovada e aplicada.' : 'Alteração recusada.', 'ok');
+      await carregarSolicitacoesEdicaoAdmin();
+      await Promise.all([carregarViadutosOficiais(), loadOfficialAlerts(), carregarSegmentosAdministrativos(), carregarRegistrosAdmin()]);
+    } catch (error) {
+      aviso('Não foi possível revisar esta alteração.', 'error');
+      console.warn('Falha ao revisar alteração administrativa:', error.code || error.message);
     }
   }
 
@@ -3552,6 +3702,7 @@
     const status = document.getElementById('adminFormStatus');
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) { setAdminFormStatus(status, 'Use sua localização atual ou marque o ponto no mapa antes de salvar.', 'error'); return; }
     const name = document.getElementById('adminName').value.trim();
+    const original = adminRecordEdit?.original || null;
     const common = {
       name,
       road_name: document.getElementById('adminRoadName').value.trim(),
@@ -3561,8 +3712,8 @@
       description: document.getElementById('adminDescription').value.trim(),
       source_url: document.getElementById('adminSource').value.trim(),
       verification_status: 'verified',
-      created_by: currentUser.uid,
-      created_at: firebase.firestore.FieldValue.serverTimestamp(),
+      created_by: original?.created_by || currentUser.uid,
+      created_at: original?.created_at || firebase.firestore.FieldValue.serverTimestamp(),
       updated_at: firebase.firestore.FieldValue.serverTimestamp()
     };
     const optionalNumber = id => document.getElementById(id).value === '' ? null : Number(document.getElementById(id).value);
@@ -3618,14 +3769,50 @@
     }
     setAdminFormStatus(status, 'Salvando registro…');
     try {
-      const recordRef = db.collection(collection).doc();
-      const auditRef = db.collection('admin_audit_logs').doc();
-      const batch = db.batch();
-      batch.set(recordRef, record);
-      batch.set(auditRef, criarRegistroAuditoria('insert', collection, recordRef.id, record, type));
-      await batch.commit();
-      setAdminFormStatus(status, 'Registro salvo e a inclusão foi registrada na auditoria.', 'success');
+      if (adminRecordEdit) {
+        if (collection !== adminRecordEdit.collection) throw new Error('O tipo do registro não pode ser alterado durante a edição.');
+        const editedRecord = {...record};
+        if (type === 'restriction') {
+          for (const field of ['max_height_m', 'max_width_m', 'max_length_m', 'surface', 'blocked_hours_start', 'blocked_hours_end', 'valid_from', 'valid_until']) {
+            if (!(field in editedRecord)) editedRecord[field] = null;
+          }
+        }
+        if (type === 'radar' || type === 'speed_bump') editedRecord.speed_limit_kmh = record.speed_limit_kmh ?? null;
+        if (currentAdminRole === 'admin') {
+          const requestRef = db.collection('admin_update_requests').doc();
+          await requestRef.set({
+            target_collection: collection,
+            target_id: adminRecordEdit.id,
+            proposed_data: editedRecord,
+            record_type: type,
+            record_name: name || adminRecordEdit.original.name || adminRecordEdit.original.road_name || 'Registro sem nome',
+            submitter_name: String(currentUser.displayName || currentUser.email || '').slice(0, 120),
+            created_by: currentUser.uid,
+            status: 'pending',
+            created_at: firebase.firestore.FieldValue.serverTimestamp()
+          });
+          setAdminFormStatus(status, 'Alteração enviada. Ela será aplicada após aprovação de um master.', 'success');
+        } else {
+          const ref = db.collection(collection).doc(adminRecordEdit.id);
+          const auditRef = db.collection('admin_audit_logs').doc();
+          const updated = {...editedRecord, updated_at: firebase.firestore.FieldValue.serverTimestamp()};
+          const batch = db.batch();
+          batch.set(ref, updated, {merge: true});
+          batch.set(auditRef, criarRegistroAuditoria('update', collection, adminRecordEdit.id, updated, type));
+          await batch.commit();
+          setAdminFormStatus(status, 'Alteração aplicada e registrada na auditoria.', 'success');
+        }
+      } else {
+        const recordRef = db.collection(collection).doc();
+        const auditRef = db.collection('admin_audit_logs').doc();
+        const batch = db.batch();
+        batch.set(recordRef, record);
+        batch.set(auditRef, criarRegistroAuditoria('insert', collection, recordRef.id, record, type));
+        await batch.commit();
+        setAdminFormStatus(status, 'Registro salvo e a inclusão foi registrada na auditoria.', 'success');
+      }
       event.target.reset();
+      encerrarEdicaoRegistroAdmin();
       document.getElementById('adminMaxHeight').value = '';
       document.getElementById('adminMaxWidth').value = '';
       document.getElementById('adminMaxLength').value = '';
