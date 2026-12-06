@@ -604,6 +604,26 @@
     .admin-audit-record { display: grid; gap: 5px; margin: 8px 0; padding: 12px; border: 1px solid rgba(130, 155, 142, .28); border-radius: 12px; background: rgba(255,255,255,.035); }
     .admin-audit-record p { margin: 0; overflow-wrap: anywhere; }
     .admin-audit-record .small { color: #b4c1b9; }
+    .admin-form-status {
+      display: block;
+      margin: 8px 0 0;
+      padding: 10px 12px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.45;
+    }
+    .admin-form-status--success {
+      border-color: #32a56d;
+      background: #123d2b;
+      color: #8ce0b3;
+    }
+    .admin-form-status--error {
+      border-color: #d85b58;
+      background: #4a201f;
+      color: #ffaaa6;
+    }
     @media (max-width: 420px) {
       .admin-user-picker { grid-template-columns: 1fr; }
       .admin-audit-toolbar { gap: 7px; }
@@ -3331,13 +3351,21 @@
     document.getElementById('adminEndLng').required = type === 'dirt';
   }
 
+  function setAdminFormStatus(element, message, type = 'info') {
+    element.textContent = message;
+    element.classList.remove('admin-form-status--success', 'admin-form-status--error');
+    if (type === 'success') element.classList.add('admin-form-status', 'admin-form-status--success');
+    else if (type === 'error') element.classList.add('admin-form-status', 'admin-form-status--error');
+    else element.classList.remove('admin-form-status');
+  }
+
   document.getElementById('adminFuelStationForm').addEventListener('submit', async event => {
     event.preventDefault();
     const form = event.currentTarget;
     const status = document.getElementById('adminFuelStatus');
     const submitButton = form.querySelector('button[type="submit"]');
     if (!['master', 'admin'].includes(currentAdminRole) || !currentUser) {
-      status.textContent = 'Acesso administrativo necessário.';
+      setAdminFormStatus(status, 'Acesso administrativo necessário.', 'error');
       return;
     }
     const latText = document.getElementById('adminFuelLat').value.trim();
@@ -3345,7 +3373,7 @@
     const lat = latText === '' ? NaN : Number(latText);
     const lng = lngText === '' ? NaN : Number(lngText);
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
-      status.textContent = 'Toque em “Usar minha localização atual” ou marque o posto no mapa antes de salvar.';
+      setAdminFormStatus(status, 'Toque em “Usar minha localização atual” ou marque o posto no mapa antes de salvar.', 'error');
       return;
     }
     const name = document.getElementById('adminFuelName').value.trim().slice(0, 120);
@@ -3393,7 +3421,7 @@
             nomeAtualizado,
             info?.data || null
           );
-          status.textContent = 'Cadastro existente atualizado. Nenhum posto duplicado foi criado.';
+          setAdminFormStatus(status, 'Cadastro existente atualizado. Nenhum posto duplicado foi criado.', 'success');
           form.reset();
           await carregarPostosCombustivel();
           return;
@@ -3419,7 +3447,7 @@
           const id = 'osm_' + idOSM;
           const ref = db.collection('fuel_stations').doc(id);
           await persistirPostoCombustivel(ref, postoOSM.lat, postoOSM.lng, nomeEncontrado, info.data);
-          status.textContent = 'Posto encontrado e salvo no banco do GPS. Não foi criado um ponto duplicado.';
+          setAdminFormStatus(status, 'Posto encontrado e salvo no banco do GPS. Não foi criado um ponto duplicado.', 'success');
           form.reset();
           await carregarPostosCombustivel();
           return;
@@ -3452,13 +3480,13 @@
       status.textContent = 'Salvando novo posto…';
       const ref = db.collection('fuel_stations').doc();
       await persistirPostoCombustivel(ref, lat, lng, name || '', null);
-      status.textContent = name
+      setAdminFormStatus(status, name
         ? 'Posto “' + name + '” cadastrado no banco do GPS.'
-        : 'Local do posto cadastrado no banco do GPS.';
+        : 'Local do posto cadastrado no banco do GPS.', 'success');
       form.reset();
       await carregarPostosCombustivel();
     } catch (error) {
-      status.textContent = 'Não foi possível salvar o posto. Confira a conexão e as regras do Firestore.';
+      setAdminFormStatus(status, 'Não foi possível salvar o posto. Confira a conexão e as regras do Firestore.', 'error');
       console.warn('Falha na verificação ou cadastro do posto:', error.code || error.message);
     } finally {
       submitButton.disabled = false;
@@ -3476,7 +3504,7 @@
     const lat = latText === '' ? NaN : Number(latText);
     const lng = lngText === '' ? NaN : Number(lngText);
     const status = document.getElementById('adminFormStatus');
-    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) { status.textContent = 'Use sua localização atual ou marque o ponto no mapa antes de salvar.'; return; }
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) { setAdminFormStatus(status, 'Use sua localização atual ou marque o ponto no mapa antes de salvar.', 'error'); return; }
     const name = document.getElementById('adminName').value.trim();
     const common = {
       name,
@@ -3497,7 +3525,7 @@
     if (type === 'viaduto') {
       const height = optionalNumber('adminHeight');
       const width = optionalNumber('adminWidth');
-      if (!height || !width) { status.textContent = 'Informe altura e largura livres do viaduto.'; return; }
+      if (!height || !width) { setAdminFormStatus(status, 'Informe altura e largura livres do viaduto.', 'error'); return; }
       collection = 'road_clearances';
       record = {...record, location: new firebase.firestore.GeoPoint(lat, lng), clearance_height_m: height, clearance_width_m: width};
     } else if (type === 'restriction') {
@@ -3510,7 +3538,7 @@
       if (surface) record.surface = surface;
       const start = document.getElementById('adminBlockedStart').value;
       const end = document.getElementById('adminBlockedEnd').value;
-      if (!!start !== !!end) { status.textContent = 'Preencha os dois horários ou deixe ambos vazios.'; return; }
+      if (!!start !== !!end) { setAdminFormStatus(status, 'Preencha os dois horários ou deixe ambos vazios.', 'error'); return; }
       if (start) { record.blocked_hours_start = start; record.blocked_hours_end = end; }
       for (const [field, id] of [['valid_from','adminValidFrom'], ['valid_until','adminValidUntil']]) {
         const value = document.getElementById(id).value;
@@ -3519,11 +3547,11 @@
     } else if (type === 'radar' || type === 'speed_bump') {
       const speedLimit = optionalNumber('adminAlertSpeedLimit');
       if (type === 'radar' && (!speedLimit || speedLimit < 1 || speedLimit > 200)) {
-        status.textContent = 'Informe um limite para caminhões entre 1 e 200 km/h.';
+        setAdminFormStatus(status, 'Informe um limite para caminhões entre 1 e 200 km/h.', 'error');
         return;
       }
       if (speedLimit != null && (speedLimit < 1 || speedLimit > 200)) {
-        status.textContent = 'A velocidade precisa ficar entre 1 e 200 km/h.';
+        setAdminFormStatus(status, 'A velocidade precisa ficar entre 1 e 200 km/h.', 'error');
         return;
       }
       collection = 'road_restrictions';
@@ -3538,7 +3566,7 @@
       const endLngText = document.getElementById('adminEndLng').value.trim();
       const endLat = endLatText === '' ? NaN : Number(endLatText);
       const endLng = endLngText === '' ? NaN : Number(endLngText);
-      if (!Number.isFinite(endLat) || !Number.isFinite(endLng) || Math.abs(endLat) > 90 || Math.abs(endLng) > 180) { status.textContent = 'Use sua localização atual ou marque o ponto final no mapa.'; return; }
+      if (!Number.isFinite(endLat) || !Number.isFinite(endLng) || Math.abs(endLat) > 90 || Math.abs(endLng) > 180) { setAdminFormStatus(status, 'Use sua localização atual ou marque o ponto final no mapa.', 'error'); return; }
       collection = 'road_segments';
       record = {...record, surface: 'unpaved', start_location: new firebase.firestore.GeoPoint(lat, lng), end_location: new firebase.firestore.GeoPoint(endLat, endLng), geometry: [new firebase.firestore.GeoPoint(lat, lng), new firebase.firestore.GeoPoint(endLat, endLng)]};
     }
@@ -3550,7 +3578,7 @@
       batch.set(recordRef, record);
       batch.set(auditRef, criarRegistroAuditoria('insert', collection, recordRef.id, record, type));
       await batch.commit();
-      status.textContent = 'Registro salvo e a inclusão foi registrada na auditoria.';
+      setAdminFormStatus(status, 'Registro salvo e a inclusão foi registrada na auditoria.', 'success');
       event.target.reset();
       document.getElementById('adminMaxHeight').value = '';
       document.getElementById('adminMaxWidth').value = '';
@@ -3562,7 +3590,7 @@
       if (collection === 'road_segments') await carregarSegmentosAdministrativos();
       await carregarRegistrosAdmin();
     } catch (error) {
-      status.textContent = 'Falha ao salvar. Confirme se as regras do Firestore estão atualizadas.';
+      setAdminFormStatus(status, 'Falha ao salvar. Confirme se as regras do Firestore estão atualizadas.', 'error');
       console.warn('Registro administrativo recusado:', error.code);
     }
   });
