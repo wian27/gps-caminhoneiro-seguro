@@ -1385,6 +1385,7 @@
     let fuelStationLayer = null;
     let fuelStations = [];
     let selectedFuelStationId = null;
+    let fuelStationEditManualPoint = null;
     let currentRoute = null;
     let routeAlternatives = [];
     let selectedRouteIndex = 0;
@@ -3456,6 +3457,23 @@
           document.getElementById('adminFuelStatus').textContent = 'Localização do posto marcada.';
           return;
         }
+        if (target === 'fuel-edit') {
+          fuelStationEditManualPoint = {
+            stationId: selectedFuelStationId,
+            lat: latlng.lat,
+            lng: latlng.lng
+          };
+          abrirPainel('fuelPanel');
+          document.getElementById('fuelStationList').hidden = true;
+          document.getElementById('fuelStationDetail').hidden = false;
+          const mode = document.getElementById('fuelAdminEditMode');
+          const preview = document.getElementById('fuelAdminEditPreview');
+          const candidateSelect = document.getElementById('fuelAdminEditOsm');
+          if (mode) mode.value = 'merge';
+          if (candidateSelect) candidateSelect.value = '';
+          if (preview) preview.textContent = 'Ponto real marcado no mapa. Ao salvar, o marcador atual será movido para esta posição.';
+          return;
+        }
         const prefix = target === 'end' ? 'adminEnd' : 'admin';
         document.getElementById(prefix + 'Lat').value = latlng.lat.toFixed(6);
         document.getElementById(prefix + 'Lng').value = latlng.lng.toFixed(6);
@@ -3550,13 +3568,34 @@
       const latTexto = Number(lat).toFixed(6);
       const lngTexto = Number(lng).toFixed(6);
       const raio = Math.max(1, Math.min(500, Math.round(Number(raioMetros) || 120)));
-      const query = '[out:json][timeout:15];(node(around:' + raio + ',' + latTexto + ',' + lngTexto + ')["amenity"="fuel"];way(around:' + raio + ',' + latTexto + ',' + lngTexto + ')["amenity"="fuel"];relation(around:' + raio + ',' + latTexto + ',' + lngTexto + ')["amenity"="fuel"];);out center tags;';
-      const response = await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(query), {
-        signal: AbortSignal.timeout(18000)
-      });
-      if (!response.ok) throw new Error('Consulta OpenStreetMap indisponível.');
-      const resultado = await response.json();
-      if (!Array.isArray(resultado.elements)) throw new Error('Resposta inválida do OpenStreetMap.');
+      const query = '[out:json][timeout:10];(node(around:' + raio + ',' + latTexto + ',' + lngTexto + ')["amenity"="fuel"];way(around:' + raio + ',' + latTexto + ',' + lngTexto + ')["amenity"="fuel"];relation(around:' + raio + ',' + latTexto + ',' + lngTexto + ')["amenity"="fuel"];);out center tags;';
+      const endpoints = [
+        'https://overpass-api.de/api/interpreter',
+        'https://overpass.private.coffee/api/interpreter'
+      ];
+      let resultado = null;
+      let ultimoErro = null;
+      for (const endpoint of endpoints) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 12000);
+        try {
+          const response = await fetch(endpoint + '?data=' + encodeURIComponent(query), {
+            signal: controller.signal,
+            headers: {'Accept': 'application/json'}
+          });
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          const dados = await response.json();
+          if (!Array.isArray(dados.elements)) throw new Error('Resposta inválida do OpenStreetMap.');
+          resultado = dados;
+          break;
+        } catch (error) {
+          ultimoErro = error;
+          console.warn('Consulta de postos falhou em uma fonte OpenStreetMap:', error.message || error);
+        } finally {
+          clearTimeout(timeout);
+        }
+      }
+      if (!resultado) throw ultimoErro || new Error('Fontes de consulta indisponíveis.');
       return resultado.elements.map(item => {
         const ponto = item.center || item;
         if (!Number.isFinite(Number(ponto.lat)) || !Number.isFinite(Number(ponto.lon))) return null;
@@ -3834,6 +3873,7 @@
         return;
       }
 
+      fuelStationEditManualPoint = null;
       selectedFuelStationId = station.id;
       const list = document.getElementById('fuelStationList');
       const detail = document.getElementById('fuelStationDetail');
@@ -3847,7 +3887,7 @@
       heading.textContent = 'Editar e associar posto';
       const explanation = document.createElement('p');
       explanation.className = 'small';
-      explanation.textContent = 'Escolha o posto correto mapeado ao redor. Ao associar, o cadastro atual será atualizado no mesmo ID, preservando as avaliações e substituindo o marcador genérico.';
+      explanation.textContent = 'Escolha uma das duas ações. Para mesclar, associe um posto encontrado no mapa ou marque manualmente a posição real. A edição mantém o mesmo cadastro e preserva as avaliações.';
       const nameLabel = document.createElement('label');
       nameLabel.htmlFor = 'fuelAdminEditName';
       nameLabel.textContent = 'Nome que aparecerá no app';
@@ -3856,16 +3896,47 @@
       nameInput.maxLength = 120;
       nameInput.required = true;
       nameInput.value = station.name || '';
+
+      const modeLabel = document.createElement('label');
+      modeLabel.htmlFor = 'fuelAdminEditMode';
+      modeLabel.textContent = 'O que deseja fazer?';
+      const modeSelect = document.createElement('select');
+      modeSelect.id = 'fuelAdminEditMode';
+      const keepOption = document.createElement('option');
+      keepOption.value = 'keep';
+      keepOption.textContent = 'Manter a localização atual e editar somente o nome';
+      const mergeOption = document.createElement('option');
+      mergeOption.value = 'merge';
+      mergeOption.textContent = 'Mesclar com o posto real e mover o marcador para ele';
+      modeSelect.append(keepOption, mergeOption);
+
       const osmLabel = document.createElement('label');
       osmLabel.htmlFor = 'fuelAdminEditOsm';
-      osmLabel.textContent = 'Correspondência no mapa';
-      const select = document.createElement('select');
-      select.id = 'fuelAdminEditOsm';
-      const keepOption = document.createElement('option');
-      keepOption.value = '';
-      keepOption.textContent = 'Manter localização atual e editar somente o nome';
-      select.append(keepOption);
+      osmLabel.textContent = 'Posto real encontrado no mapa';
+      const candidateSelect = document.createElement('select');
+      candidateSelect.id = 'fuelAdminEditOsm';
+      candidateSelect.disabled = true;
+      const candidatePlaceholder = document.createElement('option');
+      candidatePlaceholder.value = '';
+      candidatePlaceholder.textContent = 'Carregando correspondências…';
+      candidateSelect.append(candidatePlaceholder);
+
+      const mapPick = document.createElement('button');
+      mapPick.className = 'btn secondary full';
+      mapPick.type = 'button';
+      mapPick.textContent = 'Marcar manualmente a posição real no mapa';
+      mapPick.addEventListener('click', () => {
+        if (!['master', 'admin'].includes(currentAdminRole)) {
+          aviso('Acesso administrativo necessário.', 'error');
+          return;
+        }
+        adminPinTarget = 'fuel-edit';
+        fecharPaineis();
+        aviso('Toque no mapa exatamente na posição do posto real.');
+      });
+
       const preview = document.createElement('p');
+      preview.id = 'fuelAdminEditPreview';
       preview.className = 'small';
       preview.setAttribute('aria-live', 'polite');
       preview.textContent = 'Buscando postos mapeados em até 350 m…';
@@ -3883,9 +3954,15 @@
       cancel.className = 'btn secondary full';
       cancel.type = 'button';
       cancel.textContent = 'Cancelar';
-      cancel.addEventListener('click', () => void abrirDetalhesPosto(station.id));
+      cancel.addEventListener('click', () => {
+        fuelStationEditManualPoint = null;
+        void abrirDetalhesPosto(station.id);
+      });
       actions.append(save, cancel);
-      form.append(heading, explanation, nameLabel, nameInput, osmLabel, select, preview, status, actions);
+      form.append(
+        heading, explanation, nameLabel, nameInput, modeLabel, modeSelect,
+        osmLabel, candidateSelect, mapPick, preview, status, actions
+      );
       detail.append(form);
 
       let candidates = [];
@@ -3896,6 +3973,13 @@
           350
         );
         if (selectedFuelStationId !== station.id) return;
+        candidateSelect.replaceChildren();
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = candidates.length
+          ? 'Selecione o posto real correto'
+          : 'Nenhuma correspondência retornada; marque no mapa';
+        candidateSelect.append(placeholder);
         for (const candidate of candidates) {
           const info = metadadosPostoOSM(candidate.item);
           const option = document.createElement('option');
@@ -3903,36 +3987,56 @@
           const label = info.name || info.data.osm_brand || info.data.osm_operator || 'Posto mapeado';
           option.textContent = label + ' · ' + Math.round(candidate.distance) + ' m · ' +
             String(candidate.item.type) + '/' + String(candidate.item.id);
-          select.append(option);
+          candidateSelect.append(option);
         }
         preview.textContent = candidates.length
-          ? 'Confira nome e distância antes de escolher. Há ' + candidates.length + ' correspondência(s) próxima(s).'
-          : 'Nenhum posto mapeado foi encontrado em até 350 m. Você ainda pode corrigir o nome manualmente.';
+          ? 'Escolha a correspondência correta. A outra opção mantém o marcador onde está.'
+          : 'Não encontrei postos mapeados em até 350 m. Você pode marcar a posição real no mapa.';
       } catch (error) {
-        preview.textContent = 'Não consegui consultar o mapa agora. Você ainda pode corrigir o nome manualmente.';
+        candidateSelect.replaceChildren();
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = 'Busca externa indisponível; marque no mapa';
+        candidateSelect.append(placeholder);
+        preview.textContent = 'Não consegui consultar o mapa. A opção de marcar manualmente a posição real continua disponível.';
         console.warn('Consulta de postos para edição indisponível:', error.code || error.message);
       }
       save.disabled = false;
 
-      select.addEventListener('change', () => {
-        const candidate = candidates.find(row =>
-          String(row.item.type) + '_' + String(row.item.id) === select.value
-        );
-        if (!candidate) {
+      const selectedCandidate = () => candidates.find(row =>
+        String(row.item.type) + '_' + String(row.item.id) === candidateSelect.value
+      );
+      const updatePreview = () => {
+        const candidate = selectedCandidate();
+        if (modeSelect.value === 'keep') {
           preview.textContent = 'A localização atual será mantida; somente o nome será alterado.';
           return;
         }
-        const info = metadadosPostoOSM(candidate.item);
-        if (info.name) nameInput.value = info.name;
-        preview.textContent = [
-          'Correspondência selecionada: ' + (info.name || 'Posto mapeado'),
-          'Distância: ' + Math.round(candidate.distance) + ' m',
-          info.data.osm_brand && 'Marca: ' + info.data.osm_brand,
-          info.data.osm_address && 'Endereço: ' + info.data.osm_address,
-          info.data.osm_fuel_types && 'Combustíveis: ' + info.data.osm_fuel_types,
-          info.data.osm_services && 'Serviços: ' + info.data.osm_services
-        ].filter(Boolean).join(' · ');
+        if (candidate) {
+          const info = metadadosPostoOSM(candidate.item);
+          if (info.name) nameInput.value = info.name;
+          preview.textContent = [
+            'Correspondência selecionada: ' + (info.name || 'Posto mapeado'),
+            'Distância: ' + Math.round(candidate.distance) + ' m',
+            info.data.osm_brand && 'Marca: ' + info.data.osm_brand,
+            info.data.osm_address && 'Endereço: ' + info.data.osm_address,
+            info.data.osm_fuel_types && 'Combustíveis: ' + info.data.osm_fuel_types,
+            info.data.osm_services && 'Serviços: ' + info.data.osm_services
+          ].filter(Boolean).join(' · ');
+          return;
+        }
+        if (fuelStationEditManualPoint?.stationId === station.id) {
+          preview.textContent = 'Ponto real marcado no mapa. O marcador atual será movido para essa posição.';
+          return;
+        }
+        preview.textContent = 'Escolha o posto real encontrado ou marque sua posição no mapa para mover o marcador.';
+      };
+      modeSelect.addEventListener('change', () => {
+        candidateSelect.disabled = modeSelect.value !== 'merge' || candidates.length === 0;
+        updatePreview();
       });
+      candidateSelect.addEventListener('change', updatePreview);
+      modeSelect.dispatchEvent(new Event('change'));
 
       form.addEventListener('submit', async event => {
         event.preventDefault();
@@ -3945,14 +4049,22 @@
           status.textContent = 'Informe o nome que deve aparecer no app.';
           return;
         }
-        const candidate = candidates.find(row =>
-          String(row.item.type) + '_' + String(row.item.id) === select.value
-        );
-        const osm = candidate ? metadadosPostoOSM(candidate.item) : null;
-        if (candidate && !window.confirm(
-          'Associar “' + name + '” ao posto do mapa a ' + Math.round(candidate.distance) +
-          ' m? Isso moverá o marcador para o posto escolhido e manterá as avaliações do cadastro atual.'
-        )) return;
+        const candidate = modeSelect.value === 'merge' ? selectedCandidate() : null;
+        const point = fuelStationEditManualPoint?.stationId === station.id
+          ? fuelStationEditManualPoint
+          : null;
+        if (modeSelect.value === 'merge' && !candidate && !point) {
+          status.textContent = 'Para mesclar, selecione o posto real encontrado ou marque a posição real no mapa.';
+          return;
+        }
+        const moving = modeSelect.value === 'merge';
+        const confirmText = candidate
+          ? 'Associar “' + name + '” ao posto real do mapa a ' + Math.round(candidate.distance) +
+            ' m e mover o marcador para lá? O cadastro e as avaliações serão preservados.'
+          : point
+            ? 'Mover o marcador para o ponto real marcado no mapa? O cadastro e as avaliações serão preservados.'
+            : 'Manter a localização atual e alterar somente o nome para “' + name + '”?';
+        if (!window.confirm(confirmText)) return;
 
         save.disabled = true;
         status.textContent = 'Salvando alterações…';
@@ -3963,13 +4075,17 @@
             updated_at: firebase.firestore.FieldValue.serverTimestamp()
           };
           if (candidate) {
+            const osm = metadadosPostoOSM(candidate.item);
             update.location = new firebase.firestore.GeoPoint(candidate.lat, candidate.lng);
             Object.assign(update, osm.data);
+          } else if (point && moving) {
+            update.location = new firebase.firestore.GeoPoint(point.lat, point.lng);
           }
           await db.collection('fuel_stations').doc(station.id).set(update, {merge: true});
-          status.textContent = candidate
-            ? 'Posto associado e atualizado. O cadastro e as avaliações foram preservados.'
-            : 'Nome do posto atualizado; a localização foi mantida.';
+          fuelStationEditManualPoint = null;
+          status.textContent = moving
+            ? 'Posto associado; o marcador foi movido e as avaliações foram preservadas.'
+            : 'Nome atualizado; a localização atual foi mantida.';
           await carregarPostosCombustivel();
           await abrirDetalhesPosto(station.id);
         } catch (error) {
