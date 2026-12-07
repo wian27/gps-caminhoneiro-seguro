@@ -1112,6 +1112,73 @@
       .topbar-account-name { max-width:45px; }
       #menuButton { padding:7px; font-size:11px; }
     }
+    /* Correções de contraste e cabeçalho para o tema escuro no celular */
+    html[data-theme="dark"] .admin-section-card {
+      background:#18231d !important;
+      color:#e8f0eb !important;
+      border-color:#405047 !important;
+      box-shadow:0 2px 9px rgba(0,0,0,.22);
+    }
+    html[data-theme="dark"] .admin-section-card .admin-section-heading h3,
+    html[data-theme="dark"] .admin-section-card > h3,
+    html[data-theme="dark"] .admin-section-card label {
+      color:#f1f5f2 !important;
+    }
+    html[data-theme="dark"] .admin-section-card .admin-section-heading p,
+    html[data-theme="dark"] .admin-section-card .small {
+      color:#b9c6be !important;
+    }
+
+    @media (max-width:600px) {
+      .topbar { overflow:visible; }
+      .topbar-actions { flex:0 0 auto; }
+      .topbar-account,
+      .topbar-admin-button {
+        position:relative;
+        z-index:1;
+        width:auto !important;
+        height:42px !important;
+        min-width:0;
+        padding:4px 8px !important;
+        border-radius:22px !important;
+        font-size:11px !important;
+        line-height:1;
+      }
+      .topbar-account { max-width:104px; }
+      .topbar-account::before,
+      .topbar-admin-button::before { content:none !important; display:none !important; }
+      .topbar-account-name { display:block; max-width:59px; color:#fff !important; font-size:11px !important; }
+      .topbar-account .topbar-avatar { display:grid; flex:0 0 27px; width:27px; height:27px; }
+      .topbar-account img.topbar-avatar[hidden] { display:none !important; }
+      .topbar-account .topbar-avatar[hidden] { display:none !important; }
+      .topbar-admin-button { display:grid; place-items:center; width:42px !important; padding:4px !important; }
+      .topbar-admin-button .material-symbol { font-size:20px !important; line-height:1; }
+      #menuButton {
+        display:grid;
+        place-items:center;
+        width:42px;
+        height:42px;
+        padding:0 !important;
+        font-size:0 !important;
+      }
+      .panel { padding-bottom:calc(132px + env(safe-area-inset-bottom)); }
+      .admin-section-card .admin-audit-toolbar {
+        display:grid;
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        align-items:center;
+      }
+      .admin-section-card .admin-audit-toolbar label,
+      .admin-section-card .admin-audit-toolbar .small { grid-column:1 / -1; }
+      .admin-section-card .admin-audit-toolbar select { width:100%; }
+      .admin-section-card .admin-audit-toolbar button { width:100%; }
+    }
+    @media (max-width:370px) {
+      .topbar-account { max-width:90px; padding-inline:5px !important; }
+      .topbar-account-name { max-width:45px; }
+      .topbar-actions { gap:2px; }
+      #menuButton { width:38px; height:38px; }
+      .topbar-admin-button { width:38px !important; height:38px !important; }
+    }
   </style>
 </head>
 
