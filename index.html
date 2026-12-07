@@ -465,8 +465,30 @@
     .route-box { max-height:calc(100dvh - 160px); overflow-y:auto; padding-bottom:calc(86px + env(safe-area-inset-bottom)); }
     .route-box input { background:#f1f3f4; border-color:transparent; border-radius:20px; }
     .route-option.selected { background:#e8f0fe; border-color:#1967d2; }
-    .navigation-hud { background:#fff; color:#202124; border-radius:22px; }
-    body.navigation-mode .leaflet-top { top:var(--navigation-hud-bottom, 160px); }
+    .navigation-hud {
+      top:8px; right:10px; left:10px; min-height:0; align-items:stretch;
+      gap:7px; padding:10px; border-radius:18px;
+      background:#075e5e; color:#fff; box-shadow:0 4px 16px rgba(0,0,0,.25);
+    }
+    .navigation-main { gap:4px 9px; }
+    .navigation-status { min-width:0; }
+    #navigationTitle { font-size:15px; line-height:1.2; }
+    .navigation-info { margin-top:3px; font-size:12px; line-height:1.3; }
+    .navigation-eta {
+      margin-top:4px; color:#e3f7f2; font-size:12px; font-weight:700;
+      line-height:1.25;
+    }
+    .speed-indicator { padding:6px 9px; border-radius:12px; }
+    .speed-indicator strong { font-size:19px; }
+    .navigation-actions {
+      display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px;
+    }
+    .navigation-actions .btn {
+      min-height:36px; padding:7px 8px; border-radius:10px; font-size:12px;
+    }
+    .navigation-actions .btn.danger { grid-column:1 / -1; min-height:36px; }
+    #navigationRouteAlert { margin:3px 0 0; color:#e3f7f2; font-size:12px; line-height:1.25; }
+    body.navigation-mode .leaflet-top { top:var(--navigation-hud-bottom, 205px); }
 
     body.native-pip-mode #map { inset:0; }
     body.native-pip-mode .navigation-hud {
@@ -1758,6 +1780,7 @@
         <div id="navigationInfo" class="navigation-info">
           Aguardando localização...
         </div>
+        <div id="navigationEta" class="navigation-eta" role="status" aria-live="polite"></div>
       </div>
       <div class="speed-indicator" role="status" aria-live="polite" aria-label="Velocidade atual">
         <strong id="currentSpeed">--</strong><span>km/h</span>
@@ -1813,6 +1836,7 @@
     let selectedRouteIndex = 0;
     let currentUser = null;
     let navigationWatchId = null;
+    let navigationStartedAt = null;
     let mapWatchId = null;
     let mapFollowEnabled = false;
     let navigationMarker = null;
@@ -2529,6 +2553,20 @@
       }
 
       return via ? `${instrucao} em direção a ${via}` : instrucao;
+    }
+
+    function atualizarETAdeChegada() {
+      const eta = document.getElementById('navigationEta');
+      const duracaoRota = Number(currentRoute?.duration);
+      if (!eta || !navigationStartedAt || !Number.isFinite(duracaoRota) || duracaoRota < 0) {
+        if (eta) eta.textContent = '';
+        return;
+      }
+      const tempoRestante = Math.max(0, duracaoRota - (Date.now() - navigationStartedAt) / 1000);
+      const chegada = new Date(Date.now() + tempoRestante * 1000);
+      const horaChegada = chegada.toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'});
+      eta.textContent = 'Chegada ' + horaChegada + ' · ' + formatarDuracao(tempoRestante)
+        + (Number.isFinite(Number(currentRoute.distance)) ? ' · ' + formatarDistancia(Number(currentRoute.distance)) : '');
     }
 
     function verificarInstrucoesVoz(latitudeAtual, longitudeAtual) {
@@ -6412,8 +6450,11 @@
       const emNavegacao = document.body.classList.contains('navigation-mode');
       preservarViagem = preservarViagem || emNavegacao;
 
+      const rotaAlterada = selectedRouteIndex !== indice;
       selectedRouteIndex = indice;
       currentRoute = routeAlternatives[indice];
+      if (emNavegacao && rotaAlterada) navigationStartedAt = Date.now();
+      atualizarETAdeChegada();
       if (ultimaPosicaoGps) mostrarPosicaoGps(ultimaPosicaoGps);
       etapasFaladas = new Set();
 
@@ -6554,6 +6595,8 @@
       }
 
       document.body.classList.add('navigation-mode');
+      navigationStartedAt = Date.now();
+      atualizarETAdeChegada();
       pausarAcompanhamentoMapa();
       if (alternativePreviewLayer) {
         map.removeLayer(alternativePreviewLayer);
@@ -6627,6 +6670,7 @@
 
           document.getElementById('navigationInfo').textContent =
             'Localização atualizada';
+          atualizarETAdeChegada();
 
           verificarAlertasRadar(posicao);
           verificarInstrucoesVoz(
@@ -6664,6 +6708,8 @@
       }
 
       document.body.classList.remove('navigation-mode');
+      navigationStartedAt = null;
+      atualizarETAdeChegada();
       document.getElementById('navigationHud').style.display = 'none';
       if (mapFollowEnabled) iniciarAcompanhamentoMapa();
       if (!peloHistorico && history.state?.gpsNavigation) history.back();
