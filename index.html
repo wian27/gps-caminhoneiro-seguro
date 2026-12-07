@@ -1020,6 +1020,10 @@
   <section class="route-box">
     <input id="originInput" placeholder="Meu local ou informe a origem" aria-label="Origem da viagem" />
 
+    <button id="homeVoiceAssistant" class="btn full" type="button" onclick="iniciarAssistenteVozAdmin()" aria-label="Assistente de voz administrativo" hidden>🎙️ Assistente de voz</button>
+    <p id="homeVoiceHelp" class="small" hidden>Fale o que deseja cadastrar. Se estiver no local, diga “aqui”. Depois confira os campos na Administração e salve.</p>
+    <p id="homeVoiceStatus" class="small" aria-live="polite" hidden></p>
+
     <div id="stopsContainer"></div>
 
     <button class="btn secondary full" style="margin:5px 0 9px" onclick="adicionarParada()">
@@ -2913,6 +2917,15 @@
     const menuButton = document.getElementById('adminMenuButton');
     const status = document.getElementById('adminAccessStatus');
     const workspace = document.getElementById('adminWorkspace');
+    const homeVoiceButton = document.getElementById('homeVoiceAssistant');
+    const homeVoiceHelp = document.getElementById('homeVoiceHelp');
+    const homeVoiceStatus = document.getElementById('homeVoiceStatus');
+    if (homeVoiceButton) homeVoiceButton.hidden = true;
+    if (homeVoiceHelp) homeVoiceHelp.hidden = true;
+    if (homeVoiceStatus) {
+      homeVoiceStatus.hidden = true;
+      homeVoiceStatus.textContent = '';
+    }
     if (!user) {
       menuButton.hidden = true;
       if (status) status.textContent = 'Entre com sua conta para verificar o acesso administrativo.';
@@ -2946,6 +2959,12 @@
       currentAdminRole = role;
       currentAdminIsPrimary = role === 'master' && adminData?.is_primary === true;
       menuButton.hidden = false;
+      if (homeVoiceButton) {
+        homeVoiceButton.hidden = false;
+        const roleLabel = currentAdminIsPrimary ? 'Master principal' : role === 'master' ? 'Master' : 'Administrador';
+        homeVoiceButton.textContent = '🎙️ Assistente de voz · ' + roleLabel;
+      }
+      if (homeVoiceHelp) homeVoiceHelp.hidden = false;
       if (status) status.textContent = currentAdminIsPrimary ? 'Acesso: master principal.' : role === 'master' ? 'Acesso: master.' : 'Acesso: administrador.';
       if (workspace) workspace.hidden = false;
       const userArea = document.getElementById('adminUsersArea');
@@ -3473,62 +3492,97 @@
     }, {enableHighAccuracy: true, timeout: 15000, maximumAge: 0});
   }
 
-  function iniciarPreenchimentoVozAdmin(target = 'road') {
+  function iniciarAssistenteVozAdmin() {
+    if (!['master', 'admin'].includes(currentAdminRole)) return;
+    iniciarPreenchimentoVozAdmin('road', {fromHome: true, autoDetectTarget: true});
+  }
+
+  function iniciarPreenchimentoVozAdmin(target = 'road', options = {}) {
+    const fromHome = options?.fromHome === true;
+    const status = document.getElementById(fromHome ? 'homeVoiceStatus' : target === 'fuel' ? 'adminFuelVoiceStatus' : 'adminVoiceStatus');
+    if (fromHome && status) status.hidden = false;
     if (!['master', 'admin'].includes(currentAdminRole)) {
-      const accessStatus = document.getElementById(target === 'fuel' ? 'adminFuelVoiceStatus' : 'adminVoiceStatus');
-      if (accessStatus) accessStatus.textContent = 'Acesso administrativo necessário.';
+      if (status) status.textContent = 'Acesso administrativo necessário.';
       return;
     }
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const status = document.getElementById(target === 'fuel' ? 'adminFuelVoiceStatus' : 'adminVoiceStatus');
     if (!SpeechRecognition) {
-      status.textContent = 'O reconhecimento de voz não está disponível neste navegador. Você ainda pode digitar nos campos manualmente.';
+      if (status) status.textContent = 'O reconhecimento de voz não está disponível neste navegador. Você ainda pode digitar nos campos manualmente.';
       return;
     }
-    const button = document.getElementById(target === 'fuel' ? 'adminFuelVoiceButton' : 'adminVoiceButton');
+    const button = document.getElementById(fromHome ? 'homeVoiceAssistant' : target === 'fuel' ? 'adminFuelVoiceButton' : 'adminVoiceButton');
     const recognition = new SpeechRecognition();
     recognition.lang = 'pt-BR';
     recognition.continuous = false;
     recognition.interimResults = false;
     button.disabled = true;
-    status.textContent = 'Ouvindo e capturando sua localização… diga o que é e, se estiver no ponto, fale “aqui” ou “neste local”.';
+    status.textContent = 'Ouvindo e capturando sua localização… diga o tipo de ponto e, se estiver nele, fale “aqui” ou “neste local”.';
     const positionAtRecordingStart = new Promise(resolve => {
       if (!navigator.geolocation) { resolve(null); return; }
       navigator.geolocation.getCurrentPosition(position => resolve(position), () => resolve(null), {enableHighAccuracy: true, timeout: 20000, maximumAge: 0});
     });
     recognition.onresult = async event => {
       const transcript = String(event.results?.[0]?.[0]?.transcript || '').trim();
-      if (target === 'road') document.getElementById('adminVoiceTranscript').value = transcript;
       if (!transcript) {
         status.textContent = 'Não consegui entender o áudio. Tente novamente ou preencha manualmente.';
         return;
       }
+      const activeTarget = options?.autoDetectTarget && /\bposto(?:\s+(?:de\s+)?(?:combust[ií]vel|gasolina))?\b/i.test(transcript) ? 'fuel' : target;
+      const form = document.getElementById(activeTarget === 'fuel' ? 'adminFuelStationForm' : 'adminRoadForm');
+      if (fromHome) {
+        const hasDraft = Array.from(form.querySelectorAll('input, textarea')).some(field => String(field.value || '').trim());
+        const isEditing = activeTarget === 'road' && Boolean(adminRecordEdit);
+        if ((hasDraft || isEditing) && !window.confirm('Há informações de um cadastro ainda não salvo. Substituir esse formulário pelo novo ponto falado?')) {
+          status.textContent = 'Captura cancelada. As informações anteriores foram mantidas.';
+          return;
+        }
+        form.reset();
+        if (activeTarget === 'road') {
+          encerrarEdicaoRegistroAdmin();
+          atualizarCamposAdmin();
+          document.getElementById('adminVoiceTranscript').value = transcript;
+        }
+      } else if (activeTarget === 'road') {
+        document.getElementById('adminVoiceTranscript').value = transcript;
+      }
       const mentionsCurrentPlace = /\b(aqui(?: mesmo)?|neste local|nesse local|este local|esse local|neste ponto|nesse ponto|este ponto|esse ponto|nesta localiza[cç][aã]o|nessa localiza[cç][aã]o|na minha localiza[cç][aã]o(?: atual)?|minha posi[cç][aã]o|onde eu estou|[ée] (?:aqui|neste local|nesse local|neste ponto|nesse ponto))\b/i.test(transcript);
-      const parsed = preencherFormularioAdminPorTexto(transcript, target);
+      const parsed = preencherFormularioAdminPorTexto(transcript, activeTarget);
+      let resultMessage;
       if (mentionsCurrentPlace) {
         try {
           const position = await positionAtRecordingStart;
           if (!position) throw new Error('GPS não disponível.');
-          const prefix = target === 'fuel' ? 'adminFuel' : 'admin';
+          const prefix = activeTarget === 'fuel' ? 'adminFuel' : 'admin';
           document.getElementById(prefix + 'Lat').value = position.coords.latitude.toFixed(6);
           document.getElementById(prefix + 'Lng').value = position.coords.longitude.toFixed(6);
           if (map) map.setView([position.coords.latitude, position.coords.longitude], Math.max(map.getZoom(), 16), {animate: true});
-          status.textContent = `${parsed} Localização capturada no início da gravação. Confira o ponto; nada foi salvo ainda.`;
+          resultMessage = `${parsed} Localização capturada no início da gravação. Confira o ponto; nada foi salvo ainda.`;
         } catch {
-          status.textContent = `${parsed} Não consegui obter o GPS. Use “Usar minha localização atual” ou marque o ponto no mapa; nada foi salvo.`;
+          resultMessage = `${parsed} Não consegui obter o GPS. Use “Usar minha localização atual” ou marque o ponto no mapa; nada foi salvo.`;
         }
       } else {
-        status.textContent = `${parsed} Não ouvi “aqui/neste local”; escolha a localização pelo GPS ou pelo mapa antes de salvar.`;
+        resultMessage = `${parsed} Não ouvi “aqui/neste local”; escolha a localização pelo GPS ou pelo mapa antes de salvar.`;
+      }
+      if (fromHome) {
+        abrirPainel('adminPanel');
+        const panelStatus = document.getElementById(activeTarget === 'fuel' ? 'adminFuelVoiceStatus' : 'adminVoiceStatus');
+        if (panelStatus) panelStatus.textContent = resultMessage;
+        form.scrollIntoView({behavior: 'smooth', block: 'start'});
+      } else if (status) {
+        status.textContent = resultMessage;
       }
     };
     recognition.onerror = event => {
-      status.textContent = event.error === 'not-allowed'
+      if (status) status.textContent = event.error === 'not-allowed'
         ? 'Permita o uso do microfone nas configurações do navegador/aplicativo.'
         : 'Não consegui transcrever. Tente novamente em um local silencioso ou digite manualmente.';
     };
     recognition.onend = () => { button.disabled = false; };
     try { recognition.start(); }
-    catch { button.disabled = false; status.textContent = 'Não foi possível iniciar o microfone. Tente novamente.'; }
+    catch {
+      button.disabled = false;
+      status.textContent = 'Não foi possível iniciar o microfone. Tente novamente.';
+    }
   }
 
   function preencherFormularioAdminPorTexto(transcript, target = 'road') {
