@@ -3881,6 +3881,9 @@
       setAdminFormStatus(status, 'Marque o início do trecho antes de salvar o rascunho.', 'error');
       return;
     }
+    const existingDraft = obterRascunhoTrecho();
+    if (existingDraft && !rascunhoTrechoCarregado
+        && !window.confirm('Já existe outro rascunho de trecho neste aparelho. Substituí-lo pelo atual?')) return;
     const saveButton = document.getElementById('saveUnpavedDraftButton');
     saveButton.disabled = true;
     setAdminFormStatus(status, 'Salvando o início do trecho neste aparelho…');
