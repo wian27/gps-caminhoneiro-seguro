@@ -315,6 +315,12 @@
       cursor: pointer;
     }
 
+    .route-destination-pin { background: transparent; border: 0; }
+    .route-destination-pin span { display:grid; place-items:center; width:34px; height:42px; color:#d93025; font-size:38px; filter:drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
+    .route-alert-pin { display:grid; place-items:center; width:30px; height:30px; border:2px solid #fff; border-radius:50%; color:#fff; font-size:16px; font-weight:800; box-shadow:0 2px 8px rgba(0,0,0,.35); }
+    .route-alert-pin--bridge { background:#c62828; }
+    .route-alert-pin--toll { background:#7b4e00; }
+    .route-alert-pin--accident { background:#d93025; }
     .marker-viaduto {
       display: grid;
       place-items: center;
@@ -1011,7 +1017,7 @@
   </nav>
 
   <section class="route-box">
-    <input id="originInput" placeholder="Origem: cidade, endereço ou localização" />
+    <input id="originInput" placeholder="Meu local ou informe a origem" aria-label="Origem da viagem" />
 
     <div id="stopsContainer"></div>
 
@@ -1200,6 +1206,9 @@
 
       <label for="truckLength">Comprimento em metros</label>
       <input id="truckLength" type="number" min="0" step="0.01" placeholder="Ex.: 25 ou 30" />
+      <label for="truckAxles">Quantidade de eixos do veículo carregado</label>
+      <input id="truckAxles" type="number" min="2" max="9" step="1" placeholder="Ex.: 6" />
+      <p class="small">Usado para estimar pedágios com as tarifas cadastradas por configuração de eixos.</p>
 
       <label>Margem de segurança em metros</label>
       <input id="truckMargin" type="number" min="0" step="0.01" value="0.15" />
@@ -1313,6 +1322,7 @@
             <option value="dirt">Trecho sem pavimento</option>
             <option value="radar">Radar fixo</option>
             <option value="speed_bump">Lombada ou quebra-molas</option>
+            <option value="toll">Pedágio</option>
           </select>
           <label for="adminName">Nome ou descrição</label>
           <input id="adminName" maxlength="120" placeholder="Ex.: Viaduto sobre a BR-163" />
@@ -1341,6 +1351,19 @@
           <div id="adminViaductFields" class="field-grid">
             <div><label for="adminHeight">Altura livre (m)</label><input id="adminHeight" type="number" min="0.1" step="0.01" placeholder="4.40" /></div>
             <div><label for="adminWidth">Largura livre (m)</label><input id="adminWidth" type="number" min="0.1" step="0.01" placeholder="5.00" /></div>
+          </div>
+          <div id="adminTollFields" hidden>
+            <p class="small">Cadastre a tarifa total por configuração de eixos, conforme a tabela oficial da concessionária.</p>
+            <div class="field-grid">
+              <div><label for="adminTollAxle2">2 eixos (R$)</label><input id="adminTollAxle2" type="number" min="0" step="0.01" /></div>
+              <div><label for="adminTollAxle3">3 eixos (R$)</label><input id="adminTollAxle3" type="number" min="0" step="0.01" /></div>
+              <div><label for="adminTollAxle4">4 eixos (R$)</label><input id="adminTollAxle4" type="number" min="0" step="0.01" /></div>
+              <div><label for="adminTollAxle5">5 eixos (R$)</label><input id="adminTollAxle5" type="number" min="0" step="0.01" /></div>
+              <div><label for="adminTollAxle6">6 eixos (R$)</label><input id="adminTollAxle6" type="number" min="0" step="0.01" /></div>
+              <div><label for="adminTollAxle7">7 eixos (R$)</label><input id="adminTollAxle7" type="number" min="0" step="0.01" /></div>
+              <div><label for="adminTollAxle8">8 eixos (R$)</label><input id="adminTollAxle8" type="number" min="0" step="0.01" /></div>
+              <div><label for="adminTollAxle9">9 eixos (R$)</label><input id="adminTollAxle9" type="number" min="0" step="0.01" /></div>
+            </div>
           </div>
           <div id="adminAlertSpeedFields" hidden>
             <label for="adminAlertSpeedLimit">Limite para caminhões ou velocidade recomendada (km/h)</label>
@@ -2466,12 +2489,19 @@
     routeLookup = lookup;
     const details = document.getElementById("routeDetails");
     routeDetailsLayer.clearLayers();
-    details.textContent = "Buscando bases e superfície ao longo do trajeto…";
+    const endCoordinate = route.geometry.coordinates.at(-1);
+    if (endCoordinate) L.marker([endCoordinate[1], endCoordinate[0]], {icon:L.divIcon({className:"route-destination-pin",html:"<span class=\"material-symbol\" aria-hidden=\"true\">location_on</span>",iconSize:[36,44],iconAnchor:[18,42]}),title:"Destino da rota"}).bindPopup("Destino da rota").addTo(routeDetailsLayer);
+    details.textContent = "Buscando acidentes, viadutos, pedágios e superfície ao longo do trajeto…";
     verificarRestricoesDaRota(route);
     quantidadeBases = 0;
     resumoBases = "Buscando bases policiais próximas ao percurso…";
     avisoBasesFalado = false;
     exibirBasesNaNavegacao();
+    const routeNearby = (lat,lon,maxMeters=450) => {
+      const coords=route.geometry.coordinates || [], stride=Math.max(1,Math.floor(coords.length/320)), rad=Math.PI/180;
+      for (let i=0;i<coords.length;i+=stride) { const [x,y]=coords[i]; const dy=(y-lat)*111320, dx=(x-lon)*111320*Math.cos(lat*rad); if (Math.hypot(dx,dy)<=maxMeters) return true; }
+      return false;
+    };
     const projected = route.geometry.coordinates.map(([lon,lat]) => L.CRS.EPSG3857.project(L.latLng(lat,lon)));
     const samples = L.LineUtil.simplify(projected, 175).map(point => L.CRS.EPSG3857.unproject(point));
     const routeEdges = new Set();
@@ -2484,6 +2514,24 @@
     const seen = new Set();
     let bases = 0;
     let dirt = 0;
+    const truck = obterPerfilCaminhao();
+    const viadutosNaRota = clearanceRows.filter(row => routeNearby(row.latitude,row.longitude,500));
+    for (const bridge of viadutosNaRota) {
+      const baixo=Number(bridge.clearance_height_m)<Number(truck.height_m||0);
+      L.marker([bridge.latitude,bridge.longitude],{icon:L.divIcon({className:'route-alert-pin route-alert-pin--bridge',html:baixo?'↓':'↕',iconSize:[30,30],iconAnchor:[15,15]}),title:baixo?'Viaduto abaixo da altura do caminhão':'Viaduto cadastrado'}).bindPopup(`${textoSeguro(bridge.name||bridge.road_name||'Viaduto')} · altura livre ${Number(bridge.clearance_height_m||0).toFixed(2)} m${baixo?' · MAIS BAIXO QUE O CAMINHÃO':''}`).addTo(routeDetailsLayer);
+    }
+    const pedagiosNaRota=roadTollRows.filter(row=>row.location&&routeNearby(row.location.latitude,row.location.longitude,450));
+    for (const toll of pedagiosNaRota) { const p=toll.location; L.marker([p.latitude,p.longitude],{icon:L.divIcon({className:'route-alert-pin route-alert-pin--toll',html:'R$',iconSize:[30,30],iconAnchor:[15,15]}),title:toll.name||'Pedágio'}).bindPopup(textoSeguro(toll.name||toll.road_name||'Pedágio')).addTo(routeDetailsLayer); }
+    let acidentesNaRota=[];
+    if(currentUser&&db){try{
+      const reports=await db.collection('gps_road_reports').limit(250).get(), cutoff=Date.now()-24*60*60*1000;
+      if(lookup.signal.aborted) return;
+      acidentesNaRota=reports.docs.map(doc=>({id:doc.id,...doc.data()})).filter(row=>{const created=row.created_at?.toMillis?.()||Date.parse(row.created_at||0);return row.kind==='acidente'&&created>=cutoff&&row.location&&routeNearby(row.location.latitude,row.location.longitude,700);});
+      for(const report of acidentesNaRota)L.marker([report.location.latitude,report.location.longitude],{icon:L.divIcon({className:'route-alert-pin route-alert-pin--accident',html:'!',iconSize:[30,30],iconAnchor:[15,15]}),title:'Acidente reportado nas últimas 24 horas'}).bindPopup('Acidente reportado pela comunidade nas últimas 24 horas').addTo(routeDetailsLayer);
+    }catch(error){console.warn('Acidentes recentes indisponíveis:',error.code||error.message);}}
+    const axleCount=Number(truck.axles||0);
+    const tarifasConhecidas=axleCount>=2&&axleCount<=9&&pedagiosNaRota.length&&pedagiosNaRota.every(row=>Number.isFinite(Number(row.toll_price_by_axle?.[String(axleCount)])));
+    const custoPedagios=tarifasConhecidas?pedagiosNaRota.reduce((total,row)=>total+Number(row.toll_price_by_axle[String(axleCount)]),0):null;
     let failures = 0;
     const atualizarResumoBases = () => {
       quantidadeBases = bases;
@@ -2543,14 +2591,16 @@
     if (lookup.signal.aborted) return;
     if (samples.length < 2) failures++;
     atualizarResumoBases();
-    details.textContent = bases + " base(s) policial(is) nas proximidades e " + dirt +
-      " via(s) sem pavimento identificada(s) na rota. A cobertura do mapa pode ser incompleta." +
-      (failures ? "  Parte da consulta está indisponível." : "") +
+    details.textContent = bases + " base(s) policial(is), " + acidentesNaRota.length + " acidente(s) recente(s), " + viadutosNaRota.length + " viaduto(s), " + dirt + " trecho(s) sem pavimento e " + pedagiosNaRota.length + " praça(s) de pedágio no trajeto." +
+      (pedagiosNaRota.length ? (custoPedagios == null ? " Informe a quantidade de eixos no perfil e confira as tarifas para calcular o total." : ` Estimativa de pedágio: R$ ${custoPedagios.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})} (${axleCount} eixos).`) : "") +
+      (failures ? " Parte da consulta de superfície está indisponível." : "") +
       (!routeEdges.size ? " O serviço de rota não forneceu dados para comparar o pavimento." : "");
     verificarRestricoesDaRota(route);
   }
 
   let officialRoadRows = [];
+  let roadTollRows = [];
+  let clearanceRows = [];
   const bridgeBulletin = [
     ["11-14", "389,79"], ["11-21", "396,38"], ["11-28", "396,93"],
     ["12-05", "403,60"], ["12-12", "418,37"]
@@ -2825,7 +2875,8 @@
           valid_until: row.valid_until?.toDate?.() ?? row.valid_until};
       });
       fixedRoadAlertRows = roadRows.filter(row => tipoAlertaFixo(row));
-      officialRoadRows = roadRows.filter(row => !tipoAlertaFixo(row));
+      roadTollRows = roadRows.filter(row => String(row.record_type || '').toLowerCase() === 'toll');
+      officialRoadRows = roadRows.filter(row => !tipoAlertaFixo(row) && String(row.record_type || '').toLowerCase() !== 'toll');
       restrictionRows = [...officialRoadRows, ...roadSegmentRows.map(row => ({...row, surface: row.surface || 'unpaved', is_road_segment: true}))];
       officialRoadError = false;
     } catch {
@@ -2951,7 +3002,7 @@
         const snapshot = collection === 'road_restrictions'
           ? await ref.limit(80).get()
           : await ref.where('verification_status', 'in', ['official', 'verified']).limit(80).get();
-        snapshot.docs.forEach(doc => records.push({id: doc.id, collection, label, ...doc.data()}));
+        snapshot.docs.forEach(doc => { const row = doc.data(); records.push({id: doc.id, collection, label: row.record_type === 'toll' ? 'Pedágio' : label, ...row}); });
       } catch (error) {
         console.warn('Lista administrativa indisponível:', collection, error.code);
       }
@@ -3008,6 +3059,7 @@
     if (!['master', 'admin'].includes(currentAdminRole)) return;
     const type = row.collection === 'road_clearances' ? 'viaduto'
       : row.collection === 'road_segments' ? 'dirt'
+      : row.record_type === 'toll' ? 'toll'
       : row.alert_type === 'radar' || row.alert_type === 'speed_bump' ? row.alert_type : 'restriction';
     adminRecordEdit = {collection: row.collection, id: row.id, original: row, type};
     const set = (id, value) => { const el = document.getElementById(id); if (el) el.value = value == null ? '' : String(value); };
@@ -3026,6 +3078,7 @@
     set('adminEndLng', end?.lng);
     set('adminHeight', row.clearance_height_m);
     set('adminWidth', row.clearance_width_m);
+    for (let axle = 2; axle <= 9; axle++) set('adminTollAxle' + axle, row.toll_price_by_axle?.[String(axle)]);
     set('adminAlertSpeedLimit', row.speed_limit_kmh);
     set('adminMaxHeight', row.max_height_m);
     set('adminMaxWidth', row.max_width_m);
@@ -3536,6 +3589,7 @@
   function atualizarCamposAdmin() {
     const type = document.getElementById('adminRecordType').value;
     document.getElementById('adminViaductFields').hidden = type !== 'viaduto';
+    document.getElementById('adminTollFields').hidden = type !== 'toll';
     document.getElementById('adminRestrictionFields').hidden = type !== 'restriction';
     document.getElementById('adminAlertSpeedFields').hidden = !['radar', 'speed_bump'].includes(type);
     document.getElementById('adminEndPointGroup').hidden = type !== 'dirt';
@@ -3747,6 +3801,16 @@
         const value = document.getElementById(id).value;
         if (value) record[field] = firebase.firestore.Timestamp.fromDate(new Date(value));
       }
+    } else if (type === 'toll') {
+      const prices = {};
+      for (let axle = 2; axle <= 9; axle++) {
+        const value = optionalNumber('adminTollAxle' + axle);
+        if (value != null && (!Number.isFinite(value) || value < 0)) { setAdminFormStatus(status, 'Informe tarifas válidas, zero ou maior.', 'error'); return; }
+        if (value != null) prices[String(axle)] = value;
+      }
+      if (!Object.keys(prices).length) { setAdminFormStatus(status, 'Informe ao menos uma tarifa por quantidade de eixos.', 'error'); return; }
+      collection = 'road_restrictions';
+      record = {...record, record_type: 'toll', location: new firebase.firestore.GeoPoint(lat, lng), toll_price_by_axle: prices};
     } else if (type === 'radar' || type === 'speed_bump') {
       const speedLimit = optionalNumber('adminAlertSpeedLimit');
       if (type === 'radar' && (!speedLimit || speedLimit < 1 || speedLimit > 200)) {
@@ -4863,6 +4927,7 @@
       document.getElementById('truckHeight').value = perfil.height_m || '';
       document.getElementById('truckWidth').value = perfil.width_m || '';
       document.getElementById('truckLength').value = perfil.length_m || '';
+      document.getElementById('truckAxles').value = perfil.axles || '';
       document.getElementById('truckMargin').value = perfil.margin_m ?? 0.15;
       document.getElementById('truckSpeedLimit').value = perfil.speed_limit_kmh ?? '';
       document.getElementById('radarWarningDistance').value = String(perfil.radar_warning_distance_m || 1000);
@@ -4885,12 +4950,14 @@
         height_m: Number(document.getElementById('truckHeight').value),
         width_m: Number(document.getElementById('truckWidth').value),
         length_m: Number(document.getElementById('truckLength').value) || null,
+        axles: Number(document.getElementById('truckAxles').value) || null,
         margin_m: Number(document.getElementById('truckMargin').value || 0.15),
         speed_limit_kmh: Number(document.getElementById('truckSpeedLimit').value) || null,
         radar_warning_distance_m: Number(document.getElementById('radarWarningDistance').value) || 1000,
         radar_audio_enabled: document.getElementById('radarSoundEnabled').checked
       };
 
+      if (perfil.axles != null && (!Number.isInteger(perfil.axles) || perfil.axles < 2 || perfil.axles > 9)) { aviso('Informe de 2 a 9 eixos para calcular pedágios.', 'warn'); return; }
       if (!perfil.height_m || perfil.height_m <= 0) {
         aviso('Informe uma altura válida para o caminhão.', 'warn');
         return;
@@ -4908,7 +4975,7 @@
         try {
           await db.collection("vehicle_profiles").doc(currentUser.uid).set({
             name: perfil.name, height_m: perfil.height_m, width_m: perfil.width_m,
-            length_m: perfil.length_m, safety_margin_m: perfil.margin_m,
+            length_m: perfil.length_m, axles: perfil.axles, safety_margin_m: perfil.margin_m,
             speed_limit_kmh: perfil.speed_limit_kmh,
             radar_warning_distance_m: perfil.radar_warning_distance_m,
             radar_audio_enabled: perfil.radar_audio_enabled,
@@ -5026,6 +5093,7 @@
           const row = doc.data();
           return {...row, latitude: row.location?.latitude, longitude: row.location?.longitude};
         }).filter(row => Number.isFinite(row.latitude) && Number.isFinite(row.longitude));
+        clearanceRows = data;
       } catch (error) {
         console.warn(error);
         return;
@@ -5221,7 +5289,8 @@
         posicao => {
           botao.disabled = false;
           const ponto = mostrarPosicaoGps(posicao);
-          document.getElementById('originInput').value = ponto.join(', ');
+          document.getElementById('originInput').value = 'Meu local';
+          try { localStorage.setItem('gpsLastOrigin', JSON.stringify(ponto)); } catch {}
           const zoom = 16;
           const painel = document.querySelector('.route-box').getBoundingClientRect();
           const mapa = map.getContainer().getBoundingClientRect();
@@ -5258,8 +5327,10 @@
 
         const paradasTexto = obterParadasInformadas();
 
-        const origem =
-          lerCoordenadas(origemTexto) ||
+        let origemSalva = null;
+        if (/^meu local$/i.test(origemTexto)) { try { origemSalva = JSON.parse(localStorage.getItem('gpsLastOrigin') || 'null'); } catch {} }
+        const origem = lerCoordenadas(origemTexto) ||
+          (Array.isArray(origemSalva) && origemSalva.length === 2 && origemSalva.every(Number.isFinite) ? origemSalva : null) ||
           await buscarEndereco(origemTexto);
 
         const destino =
@@ -5355,11 +5426,13 @@
 
       const rotasHtml = routeAlternatives.map((rota, indice) => {
         const titulo = indice === 0 ? 'Rota 1 · Principal' : `Rota ${indice + 1} · Alternativa`;
+        const temTerra = rotaTemTrechoDeTerra(rota);
+        const situacaoPiso = temTerra ? ' · ⚠️ terra cadastrada' : ' · ✅ sem terra cadastrada';
         const selecionada = indice === selectedRouteIndex ? 'selected' : '';
         return `
           <button class="route-option ${selecionada}" onclick="selecionarRota(${indice})">
             <strong>${titulo}</strong>
-            <span>${formatarDistancia(rota.distance)} · ${formatarDuracao(rota.duration)}</span>
+            <span>${formatarDistancia(rota.distance)} · ${formatarDuracao(rota.duration)}${situacaoPiso}</span>
           </button>`;
       }).join('');
       container.innerHTML = rotasHtml;
@@ -5367,11 +5440,13 @@
       const opcoesPrevia = document.getElementById('routePreviewOptions');
       opcoesPrevia.innerHTML = routeAlternatives.map((rota, indice) => {
         const titulo = indice === 0 ? 'Rota 1 · Principal' : `Rota ${indice + 1} · Alternativa`;
+        const temTerra = rotaTemTrechoDeTerra(rota);
+        const situacaoPiso = temTerra ? ' · ⚠️ terra cadastrada' : ' · ✅ sem terra cadastrada';
         const selecionada = indice === selectedRouteIndex ? 'selected' : '';
         return `
           <button class="route-preview-option ${selecionada}" aria-pressed="${indice === selectedRouteIndex}" onclick="selecionarRota(${indice})">
             <strong>${titulo}</strong>
-            <span>${formatarDistancia(rota.distance)} · ${formatarDuracao(rota.duration)}</span>
+            <span>${formatarDistancia(rota.distance)} · ${formatarDuracao(rota.duration)}${situacaoPiso}</span>
           </button>`;
       }).join('');
       const rotaEscolhida = routeAlternatives[selectedRouteIndex];
@@ -5379,6 +5454,18 @@
         ? `Exibindo ${selectedRouteIndex === 0 ? 'rota principal' : `alternativa ${selectedRouteIndex}`} · ${formatarDistancia(rotaEscolhida.distance)}`
         : 'Toque em uma opção para ver no mapa';
       document.getElementById('routePreviewDock').hidden = false;
+    }
+
+    function rotaTemTrechoDeTerra(route) {
+      const samples = route?.geometry?.coordinates || [];
+      const stride = Math.max(1, Math.floor(samples.length / 240));
+      const points = samples.filter((_, index) => index % stride === 0);
+      const asLatLng = value => [Number(value.latitude ?? value.lat), Number(value.longitude ?? value.lng)];
+      const distance = (a,b) => { const rad=Math.PI/180; const x=(a[1]-b[1])*111320*Math.cos((a[0]+b[0])*rad/2); const y=(a[0]-b[0])*111320; return Math.hypot(x,y); };
+      return roadSegmentRows.some(row => {
+        const line=row.geometry || [row.start_location,row.end_location];
+        return (line || []).some(value => { const p=asLatLng(value); return p.every(Number.isFinite) && points.some(([lng,lat])=>distance([lat,lng],p)<350); });
+      });
     }
 
     function selecionarRota(indice, preservarViagem = false) {
