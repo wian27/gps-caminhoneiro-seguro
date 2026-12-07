@@ -117,13 +117,15 @@ class NavigationLocationService : Service(), LocationListener {
     private fun requestLocationUpdates() {
         if (!hasLocationPermission()) return
         try {
-            if (manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+            val hasFineLocation = hasFineLocationPermission()
+            if (hasFineLocation && manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
                 manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, this, Looper.getMainLooper())
             }
             if (manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
                 manager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 3000L, 0f, this, Looper.getMainLooper())
             }
-            manager.getLastKnownLocation(LocationManager.GPS_PROVIDER)?.let(::onLocationChanged)
+            val lastKnownProvider = if (hasFineLocation) LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER
+            manager.getLastKnownLocation(lastKnownProvider)?.let(::onLocationChanged)
         } catch (error: SecurityException) {
             Log.w(TAG, "Permissão de localização removida enquanto navegava", error)
             stopSelf()
@@ -136,10 +138,16 @@ class NavigationLocationService : Service(), LocationListener {
         ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
             ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
+    private fun hasFineLocationPermission(): Boolean =
+        ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
     override fun onLocationChanged(location: Location) {
-        if (location.accuracy > 200f) return
+        val hasPreciseLocation = hasFineLocationPermission()
+        if (location.accuracy > if (hasPreciseLocation) 200f else 2500f) return
         lastLocation = location
-        val upcoming = findNearestHazard(location)
+        // Approximate location keeps the background GPS service alive, but its uncertainty is too
+        // large to make a dependable radar/lombada distance estimate.
+        val upcoming = if (location.accuracy <= 200f) findNearestHazard(location) else null
         activeHazard = upcoming
         val speedKmh = (location.speed * 3.6f).toInt().takeIf { location.hasSpeed() }
 
