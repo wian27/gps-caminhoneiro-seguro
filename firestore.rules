@@ -184,14 +184,14 @@ service cloud.firestore {
     match /road_segments/{id} {
       allow read: if resource.data.verification_status in ['official', 'verified'];
       allow create: if adminAtivo()
-        && request.resource.data.surface == 'unpaved'
+        && request.resource.data.surface in ['unpaved', 'mountain']
         && request.resource.data.start_location is latlng
         && request.resource.data.end_location is latlng
         && request.resource.data.geometry is list
         && request.resource.data.geometry.size() >= 2
         && registroVerificado();
       allow update: if masterAtivo()
-        && request.resource.data.surface == 'unpaved'
+        && request.resource.data.surface in ['unpaved', 'mountain']
         && request.resource.data.start_location is latlng
         && request.resource.data.end_location is latlng
         && request.resource.data.geometry is list
