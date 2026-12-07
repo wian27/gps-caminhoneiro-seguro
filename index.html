@@ -315,6 +315,12 @@
       cursor: pointer;
     }
 
+    .route-destination-pin { background: transparent; border: 0; }
+    .route-destination-pin span { display:grid; place-items:center; width:34px; height:42px; color:#d93025; font-size:38px; filter:drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
+    .route-alert-pin { display:grid; place-items:center; width:30px; height:30px; border:2px solid #fff; border-radius:50%; color:#fff; font-size:16px; font-weight:800; box-shadow:0 2px 8px rgba(0,0,0,.35); }
+    .route-alert-pin--bridge { background:#c62828; }
+    .route-alert-pin--toll { background:#7b4e00; }
+    .route-alert-pin--accident { background:#d93025; }
     .marker-viaduto {
       display: grid;
       place-items: center;
@@ -2483,12 +2489,19 @@
     routeLookup = lookup;
     const details = document.getElementById("routeDetails");
     routeDetailsLayer.clearLayers();
-    details.textContent = "Buscando bases e superfície ao longo do trajeto…";
+    const endCoordinate = route.geometry.coordinates.at(-1);
+    if (endCoordinate) L.marker([endCoordinate[1], endCoordinate[0]], {icon:L.divIcon({className:"route-destination-pin",html:"<span class=\"material-symbol\" aria-hidden=\"true\">location_on</span>",iconSize:[36,44],iconAnchor:[18,42]}),title:"Destino da rota"}).bindPopup("Destino da rota").addTo(routeDetailsLayer);
+    details.textContent = "Buscando acidentes, viadutos, pedágios e superfície ao longo do trajeto…";
     verificarRestricoesDaRota(route);
     quantidadeBases = 0;
     resumoBases = "Buscando bases policiais próximas ao percurso…";
     avisoBasesFalado = false;
     exibirBasesNaNavegacao();
+    const routeNearby = (lat,lon,maxMeters=450) => {
+      const coords=route.geometry.coordinates || [], stride=Math.max(1,Math.floor(coords.length/320)), rad=Math.PI/180;
+      for (let i=0;i<coords.length;i+=stride) { const [x,y]=coords[i]; const dy=(y-lat)*111320, dx=(x-lon)*111320*Math.cos(lat*rad); if (Math.hypot(dx,dy)<=maxMeters) return true; }
+      return false;
+    };
     const projected = route.geometry.coordinates.map(([lon,lat]) => L.CRS.EPSG3857.project(L.latLng(lat,lon)));
     const samples = L.LineUtil.simplify(projected, 175).map(point => L.CRS.EPSG3857.unproject(point));
     const routeEdges = new Set();
@@ -2501,6 +2514,23 @@
     const seen = new Set();
     let bases = 0;
     let dirt = 0;
+    const truck = obterPerfilCaminhao();
+    const viadutosNaRota = clearanceRows.filter(row => routeNearby(row.latitude,row.longitude,500));
+    for (const bridge of viadutosNaRota) {
+      const baixo=Number(bridge.clearance_height_m)<Number(truck.height_m||0);
+      L.marker([bridge.latitude,bridge.longitude],{icon:L.divIcon({className:'route-alert-pin route-alert-pin--bridge',html:baixo?'↓':'↕',iconSize:[30,30],iconAnchor:[15,15]}),title:baixo?'Viaduto abaixo da altura do caminhão':'Viaduto cadastrado'}).bindPopup(`${textoSeguro(bridge.name||bridge.road_name||'Viaduto')} · altura livre ${Number(bridge.clearance_height_m||0).toFixed(2)} m${baixo?' · MAIS BAIXO QUE O CAMINHÃO':''}`).addTo(routeDetailsLayer);
+    }
+    const pedagiosNaRota=roadTollRows.filter(row=>row.location&&routeNearby(row.location.latitude,row.location.longitude,450));
+    for (const toll of pedagiosNaRota) { const p=toll.location; L.marker([p.latitude,p.longitude],{icon:L.divIcon({className:'route-alert-pin route-alert-pin--toll',html:'R$',iconSize:[30,30],iconAnchor:[15,15]}),title:toll.name||'Pedágio'}).bindPopup(textoSeguro(toll.name||toll.road_name||'Pedágio')).addTo(routeDetailsLayer); }
+    let acidentesNaRota=[];
+    if(currentUser&&db){try{
+      const reports=await db.collection('gps_road_reports').limit(250).get(), cutoff=Date.now()-24*60*60*1000;
+      acidentesNaRota=reports.docs.map(doc=>({id:doc.id,...doc.data()})).filter(row=>{const created=row.created_at?.toMillis?.()||Date.parse(row.created_at||0);return row.kind==='acidente'&&created>=cutoff&&row.location&&routeNearby(row.location.latitude,row.location.longitude,700);});
+      for(const report of acidentesNaRota)L.marker([report.location.latitude,report.location.longitude],{icon:L.divIcon({className:'route-alert-pin route-alert-pin--accident',html:'!',iconSize:[30,30],iconAnchor:[15,15]}),title:'Acidente reportado nas últimas 24 horas'}).bindPopup('Acidente reportado pela comunidade nas últimas 24 horas').addTo(routeDetailsLayer);
+    }catch(error){console.warn('Acidentes recentes indisponíveis:',error.code||error.message);}}
+    const axleCount=Number(truck.axles||0);
+    const tarifasConhecidas=axleCount>=2&&axleCount<=9&&pedagiosNaRota.length&&pedagiosNaRota.every(row=>Number.isFinite(Number(row.toll_price_by_axle?.[String(axleCount)])));
+    const custoPedagios=tarifasConhecidas?pedagiosNaRota.reduce((total,row)=>total+Number(row.toll_price_by_axle[String(axleCount)]),0):null;
     let failures = 0;
     const atualizarResumoBases = () => {
       quantidadeBases = bases;
@@ -2560,9 +2590,9 @@
     if (lookup.signal.aborted) return;
     if (samples.length < 2) failures++;
     atualizarResumoBases();
-    details.textContent = bases + " base(s) policial(is) nas proximidades e " + dirt +
-      " via(s) sem pavimento identificada(s) na rota. A cobertura do mapa pode ser incompleta." +
-      (failures ? "  Parte da consulta está indisponível." : "") +
+    details.textContent = bases + " base(s) policial(is), " + acidentesNaRota.length + " acidente(s) recente(s), " + viadutosNaRota.length + " viaduto(s), " + dirt + " trecho(s) sem pavimento e " + pedagiosNaRota.length + " praça(s) de pedágio no trajeto." +
+      (pedagiosNaRota.length ? (custoPedagios == null ? " Informe a quantidade de eixos no perfil e confira as tarifas para calcular o total." : ` Estimativa de pedágio: R$ ${custoPedagios.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})} (${axleCount} eixos).`) : "") +
+      (failures ? " Parte da consulta de superfície está indisponível." : "") +
       (!routeEdges.size ? " O serviço de rota não forneceu dados para comparar o pavimento." : "");
     verificarRestricoesDaRota(route);
   }
@@ -5395,11 +5425,13 @@
 
       const rotasHtml = routeAlternatives.map((rota, indice) => {
         const titulo = indice === 0 ? 'Rota 1 · Principal' : `Rota ${indice + 1} · Alternativa`;
+        const temTerra = rotaTemTrechoDeTerra(rota);
+        const situacaoPiso = temTerra ? ' · ⚠️ terra cadastrada' : ' · ✅ sem terra cadastrada';
         const selecionada = indice === selectedRouteIndex ? 'selected' : '';
         return `
           <button class="route-option ${selecionada}" onclick="selecionarRota(${indice})">
             <strong>${titulo}</strong>
-            <span>${formatarDistancia(rota.distance)} · ${formatarDuracao(rota.duration)}</span>
+            <span>${formatarDistancia(rota.distance)} · ${formatarDuracao(rota.duration)}${situacaoPiso}</span>
           </button>`;
       }).join('');
       container.innerHTML = rotasHtml;
@@ -5407,11 +5439,13 @@
       const opcoesPrevia = document.getElementById('routePreviewOptions');
       opcoesPrevia.innerHTML = routeAlternatives.map((rota, indice) => {
         const titulo = indice === 0 ? 'Rota 1 · Principal' : `Rota ${indice + 1} · Alternativa`;
+        const temTerra = rotaTemTrechoDeTerra(rota);
+        const situacaoPiso = temTerra ? ' · ⚠️ terra cadastrada' : ' · ✅ sem terra cadastrada';
         const selecionada = indice === selectedRouteIndex ? 'selected' : '';
         return `
           <button class="route-preview-option ${selecionada}" aria-pressed="${indice === selectedRouteIndex}" onclick="selecionarRota(${indice})">
             <strong>${titulo}</strong>
-            <span>${formatarDistancia(rota.distance)} · ${formatarDuracao(rota.duration)}</span>
+            <span>${formatarDistancia(rota.distance)} · ${formatarDuracao(rota.duration)}${situacaoPiso}</span>
           </button>`;
       }).join('');
       const rotaEscolhida = routeAlternatives[selectedRouteIndex];
@@ -5419,6 +5453,18 @@
         ? `Exibindo ${selectedRouteIndex === 0 ? 'rota principal' : `alternativa ${selectedRouteIndex}`} · ${formatarDistancia(rotaEscolhida.distance)}`
         : 'Toque em uma opção para ver no mapa';
       document.getElementById('routePreviewDock').hidden = false;
+    }
+
+    function rotaTemTrechoDeTerra(route) {
+      const samples = route?.geometry?.coordinates || [];
+      const stride = Math.max(1, Math.floor(samples.length / 240));
+      const points = samples.filter((_, index) => index % stride === 0);
+      const asLatLng = value => [Number(value.latitude ?? value.lat), Number(value.longitude ?? value.lng)];
+      const distance = (a,b) => { const rad=Math.PI/180; const x=(a[1]-b[1])*111320*Math.cos((a[0]+b[0])*rad/2); const y=(a[0]-b[0])*111320; return Math.hypot(x,y); };
+      return roadSegmentRows.some(row => {
+        const line=row.geometry || [row.start_location,row.end_location];
+        return (line || []).some(value => { const p=asLatLng(value); return p.every(Number.isFinite) && points.some(([lng,lat])=>distance([lat,lng],p)<350); });
+      });
     }
 
     function selecionarRota(indice, preservarViagem = false) {
