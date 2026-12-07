@@ -3693,6 +3693,7 @@
     };
     const validRows = roadsidePlaceRows.filter(row => config[String(row.record_type || '').toLowerCase()] && ['official', 'verified', 'admin_verified'].includes(String(row.verification_status || '').toLowerCase()) && restrictionCoordinates(row)?.every(Number.isFinite));
     for (const group of agruparPontosFixos(validRows, restrictionCoordinates)) {
+      if (map.getZoom() < 8 && group.rows.length < 2) continue;
       const groupedMarker = criarMarcadorGrupoFixo(group, 'serviços'); if (groupedMarker) { groupedMarker.addTo(targetLayer); continue; }
       const row = group.rows[0]; const type = String(row.record_type || '').toLowerCase();
       const item = config[type]; const point = restrictionCoordinates(row);
@@ -5485,6 +5486,7 @@
       fuelStationLayer.clearLayers();
       fuelNameMarkers = [];
       for (const group of agruparPontosFixos(fuelStations, station => [station.location.latitude, station.location.longitude])) {
+        if (map?.getZoom() < 8 && group.rows.length < 2) continue;
         const groupedMarker = criarMarcadorGrupoFixo(group, 'postos'); if (groupedMarker) { groupedMarker.addTo(fuelStationLayer); continue; }
         const station = group.rows[0]; const point = [station.location.latitude, station.location.longitude];
         const icon = L.divIcon({
