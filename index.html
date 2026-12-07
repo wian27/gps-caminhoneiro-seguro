@@ -1282,6 +1282,28 @@
       .topbar-actions { gap:2px; }
       #menuButton { width:38px; height:38px; }
     }
+
+    /* Keep map credits visible without covering the vehicle marker in compact windows. */
+    body.native-pip-mode .leaflet-bottom.leaflet-right {
+      right:auto !important; left:4px !important; bottom:2px !important;
+    }
+    body.native-pip-mode .leaflet-control-attribution {
+      float:left !important; margin:0 0 4px 4px !important;
+      padding:2px 4px !important; border-radius:4px;
+      background:rgba(255,255,255,.92) !important; color:#27332d !important;
+      font-size:9px !important; line-height:1.2;
+    }
+    @media (max-height:520px) {
+      body.navigation-mode .leaflet-bottom.leaflet-right {
+        right:auto !important; left:4px !important; bottom:2px !important;
+      }
+      body.navigation-mode .leaflet-control-attribution {
+        float:left !important; margin:0 0 4px 4px !important;
+        padding:2px 4px !important; border-radius:4px;
+        background:rgba(255,255,255,.92) !important; color:#27332d !important;
+        font-size:9px !important; line-height:1.2;
+      }
+    }
   </style>
 </head>
 
