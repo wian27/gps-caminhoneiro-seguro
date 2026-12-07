@@ -3726,7 +3726,7 @@
       [/\b(radar|radar fixo)\b/, 'radar'],
       [/\b(lombada|quebra[- ]molas?)\b/, 'speed_bump'],
       [/\b(viaduto|passarela|ponte baixa)\b/, 'viaduto'],
-      [/\b(terra|sem pavimento|estrada de chão|trecho de chão)\b/, 'dirt'],
+      [/\b(terra|estrada de terra|estrada de ch[aã]o|sem pavimento|sem pavimenta[cç][aã]o|n[aã]o pavimentad[oa]|trecho de ch[aã]o)\b/, 'dirt'],
       [/\b(restri[cç][aã]o|proibido|proibi[cç][aã]o|limite de altura|limite de peso)\b/, 'restriction']
     ];
     const matchedType = typeRules.find(([pattern]) => pattern.test(normalized));
@@ -3760,7 +3760,7 @@
     if (maxHeight) document.getElementById('adminMaxHeight').value = maxHeight.replace(',', '.');
     if (maxWidth) document.getElementById('adminMaxWidth').value = maxWidth.replace(',', '.');
     if (maxLength) document.getElementById('adminMaxLength').value = maxLength.replace(',', '.');
-    const surface = /\b(asfalto|pavimentad[oa])\b/i.test(transcript) ? 'paved' : /\b(terra|ch[aã]o|sem pavimento)\b/i.test(transcript) ? 'unpaved' : '';
+    const surface = /\b(asfalto|pavimentad[oa])\b/i.test(transcript) ? 'paved' : /\b(terra|ch[aã]o|sem pavimento|sem pavimenta[cç][aã]o|n[aã]o pavimentad[oa])\b/i.test(transcript) ? 'unpaved' : '';
     if (surface) document.getElementById('adminSurface').value = surface;
     return 'Campos sugeridos a partir da fala. Confira tipo, medidas e descrição.';
   }
