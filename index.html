@@ -626,7 +626,9 @@
     .home-voice-fab .material-symbol { font-size: 23px; }
     .home-voice-fab[hidden] { display:none !important; }
     .home-voice-fab.is-recording { background:#b3261e; box-shadow:0 0 0 5px rgba(179,38,30,.18), 0 3px 12px rgba(0,0,0,.28); }
-    body.panel-open #homeVoiceAssistant { display:none !important; }
+    body.panel-open #homeVoiceAssistant,
+    body.navigation-mode #homeVoiceAssistant,
+    body.route-preview-mode #homeVoiceAssistant { display:none !important; }
     .navigation-admin-add-fab { display:none; }
     .navigation-admin-add-fab[hidden] { display:none !important; }
     body.navigation-mode .navigation-admin-add-fab { display:grid; position:fixed; right:12px; bottom:calc(290px + env(safe-area-inset-bottom)); z-index:4003; width:48px; height:48px; place-items:center; padding:0; border:0; border-radius:50%; background:#146c43; color:#fff; box-shadow:0 3px 12px rgba(0,0,0,.28); }
@@ -5218,6 +5220,7 @@
       }, {collapsed: true, position: 'topright'}).addTo(map);
       map.on('moveend', agendarCarregamentoCamadasMapa);
       map.on('zoomend', () => {
+        renderFuelStationMarkers();
         atualizarRotulosPostosCombustivel();
         renderRoadsidePlaceMarkers();
       });
@@ -5465,39 +5468,7 @@
         fuelStations = snapshot.docs.map(doc => ({id: doc.id, ...doc.data()}))
           .filter(row => Number.isFinite(row.location?.latitude) && Number.isFinite(row.location?.longitude));
         if (!currentUser) return;
-        fuelStationLayer.clearLayers();
-        fuelNameMarkers = [];
-        for (const group of agruparPontosFixos(fuelStations, station => [station.location.latitude, station.location.longitude])) {
-          const groupedMarker = criarMarcadorGrupoFixo(group, 'postos'); if (groupedMarker) { groupedMarker.addTo(fuelStationLayer); continue; }
-          const station = group.rows[0]; const point = [station.location.latitude, station.location.longitude];
-          const icon = L.divIcon({
-            className: 'fuel-marker',
-            html: '<span class="material-symbol" aria-hidden="true">local_gas_station</span>',
-            iconSize: [36, 36], iconAnchor: [18, 18]
-          });
-          const stationName = station.name || 'Posto de combustível';
-          const marker = L.marker(point, {icon, title: stationName});
-          marker.bindPopup(textoSeguro(stationName));
-          const labelName = String(station.name || '').trim();
-          const labelIsGeneric = /^posto de combust[ií]vel$/i.test(labelName);
-          if (labelName && !labelIsGeneric && station.source !== 'openstreetmap') {
-            const labelContent = document.createElement('span');
-            labelContent.textContent = labelName;
-            marker.bindTooltip(labelContent, {
-              permanent: true,
-              direction: 'auto',
-              offset: [22, 0],
-              className: 'fuel-name-label',
-              opacity: 1
-            });
-            fuelNameMarkers.push(marker);
-          }
-          marker.on('click', () => {
-            abrirPainel('fuelPanel');
-            void abrirDetalhesPosto(station.id);
-          });
-          marker.addTo(fuelStationLayer);
-        }
+        renderFuelStationMarkers();
         atualizarRotulosPostosCombustivel();
         status.textContent = fuelStations.length
           ? fuelStations.length + ' posto(s) verificado(s) no mapa.'
@@ -5507,6 +5478,44 @@
         status.textContent = 'Não foi possível carregar os postos. Confira as regras do Firestore.';
         console.warn('Postos indisponíveis:', error.code || error.message);
       }
+    }
+
+    function renderFuelStationMarkers() {
+      if (!fuelStationLayer) return;
+      fuelStationLayer.clearLayers();
+      fuelNameMarkers = [];
+      for (const group of agruparPontosFixos(fuelStations, station => [station.location.latitude, station.location.longitude])) {
+        const groupedMarker = criarMarcadorGrupoFixo(group, 'postos'); if (groupedMarker) { groupedMarker.addTo(fuelStationLayer); continue; }
+        const station = group.rows[0]; const point = [station.location.latitude, station.location.longitude];
+        const icon = L.divIcon({
+          className: 'fuel-marker',
+          html: '<span class="material-symbol" aria-hidden="true">local_gas_station</span>',
+          iconSize: [36, 36], iconAnchor: [18, 18]
+        });
+        const stationName = station.name || 'Posto de combustível';
+        const marker = L.marker(point, {icon, title: stationName});
+        marker.bindPopup(textoSeguro(stationName));
+        const labelName = String(station.name || '').trim();
+        const labelIsGeneric = /^posto de combust[ií]vel$/i.test(labelName);
+        if (labelName && !labelIsGeneric && station.source !== 'openstreetmap') {
+          const labelContent = document.createElement('span');
+          labelContent.textContent = labelName;
+          marker.bindTooltip(labelContent, {
+            permanent: true,
+            direction: 'auto',
+            offset: [22, 0],
+            className: 'fuel-name-label',
+            opacity: 1
+          });
+          fuelNameMarkers.push(marker);
+        }
+        marker.on('click', () => {
+          abrirPainel('fuelPanel');
+          void abrirDetalhesPosto(station.id);
+        });
+        marker.addTo(fuelStationLayer);
+      }
+
     }
 
     function atualizarRotulosPostosCombustivel() {
