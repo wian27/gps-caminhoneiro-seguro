@@ -3653,10 +3653,20 @@
           const position = await positionAtRecordingStart;
           if (!position) throw new Error('GPS não disponível.');
           const prefix = activeTarget === 'fuel' ? 'adminFuel' : 'admin';
-          document.getElementById(prefix + 'Lat').value = position.coords.latitude.toFixed(6);
-          document.getElementById(prefix + 'Lng').value = position.coords.longitude.toFixed(6);
-          if (map) map.setView([position.coords.latitude, position.coords.longitude], Math.max(map.getZoom(), 16), {animate: true});
-          resultMessage = `${parsed} Localização capturada no início da gravação. Confira o ponto; nada foi salvo ainda.`;
+          const latitude = position.coords.latitude;
+          const longitude = position.coords.longitude;
+          document.getElementById(prefix + 'Lat').value = latitude.toFixed(6);
+          document.getElementById(prefix + 'Lng').value = longitude.toFixed(6);
+          if (map) map.setView([latitude, longitude], Math.max(map.getZoom(), 16), {animate: true});
+          let mensagemCidadeUf = '';
+          if (activeTarget === 'road') {
+            if (status) status.textContent = 'Ponto localizado. Identificando a cidade e a sigla do estado…';
+            const cidadeUfPreenchida = await preencherCidadeUfPorCoordenadas(latitude, longitude);
+            mensagemCidadeUf = cidadeUfPreenchida
+              ? ' Cidade e sigla do estado preenchidas.'
+              : ' Não consegui identificar a cidade e o estado automaticamente; confira esses campos no formulário.';
+          }
+          resultMessage = `${parsed} Localização capturada no início da gravação.${mensagemCidadeUf} Confira o ponto; nada foi salvo ainda.`;
         } catch {
           resultMessage = `${parsed} Não consegui obter o GPS. Use “Usar minha localização atual” ou marque o ponto no mapa; nada foi salvo.`;
         }
