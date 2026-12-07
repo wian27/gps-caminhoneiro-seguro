@@ -1011,7 +1011,7 @@
   </nav>
 
   <section class="route-box">
-    <input id="originInput" placeholder="Origem: cidade, endereço ou localização" />
+    <input id="originInput" placeholder="Meu local ou informe a origem" aria-label="Origem da viagem" />
 
     <div id="stopsContainer"></div>
 
@@ -1200,6 +1200,9 @@
 
       <label for="truckLength">Comprimento em metros</label>
       <input id="truckLength" type="number" min="0" step="0.01" placeholder="Ex.: 25 ou 30" />
+      <label for="truckAxles">Quantidade de eixos do veículo carregado</label>
+      <input id="truckAxles" type="number" min="2" max="9" step="1" placeholder="Ex.: 6" />
+      <p class="small">Usado para estimar pedágios com as tarifas cadastradas por configuração de eixos.</p>
 
       <label>Margem de segurança em metros</label>
       <input id="truckMargin" type="number" min="0" step="0.01" value="0.15" />
@@ -1313,6 +1316,7 @@
             <option value="dirt">Trecho sem pavimento</option>
             <option value="radar">Radar fixo</option>
             <option value="speed_bump">Lombada ou quebra-molas</option>
+            <option value="toll">Pedágio</option>
           </select>
           <label for="adminName">Nome ou descrição</label>
           <input id="adminName" maxlength="120" placeholder="Ex.: Viaduto sobre a BR-163" />
@@ -1341,6 +1345,19 @@
           <div id="adminViaductFields" class="field-grid">
             <div><label for="adminHeight">Altura livre (m)</label><input id="adminHeight" type="number" min="0.1" step="0.01" placeholder="4.40" /></div>
             <div><label for="adminWidth">Largura livre (m)</label><input id="adminWidth" type="number" min="0.1" step="0.01" placeholder="5.00" /></div>
+          </div>
+          <div id="adminTollFields" hidden>
+            <p class="small">Cadastre a tarifa total por configuração de eixos, conforme a tabela oficial da concessionária.</p>
+            <div class="field-grid">
+              <div><label for="adminTollAxle2">2 eixos (R$)</label><input id="adminTollAxle2" type="number" min="0" step="0.01" /></div>
+              <div><label for="adminTollAxle3">3 eixos (R$)</label><input id="adminTollAxle3" type="number" min="0" step="0.01" /></div>
+              <div><label for="adminTollAxle4">4 eixos (R$)</label><input id="adminTollAxle4" type="number" min="0" step="0.01" /></div>
+              <div><label for="adminTollAxle5">5 eixos (R$)</label><input id="adminTollAxle5" type="number" min="0" step="0.01" /></div>
+              <div><label for="adminTollAxle6">6 eixos (R$)</label><input id="adminTollAxle6" type="number" min="0" step="0.01" /></div>
+              <div><label for="adminTollAxle7">7 eixos (R$)</label><input id="adminTollAxle7" type="number" min="0" step="0.01" /></div>
+              <div><label for="adminTollAxle8">8 eixos (R$)</label><input id="adminTollAxle8" type="number" min="0" step="0.01" /></div>
+              <div><label for="adminTollAxle9">9 eixos (R$)</label><input id="adminTollAxle9" type="number" min="0" step="0.01" /></div>
+            </div>
           </div>
           <div id="adminAlertSpeedFields" hidden>
             <label for="adminAlertSpeedLimit">Limite para caminhões ou velocidade recomendada (km/h)</label>
@@ -2551,6 +2568,8 @@
   }
 
   let officialRoadRows = [];
+  let roadTollRows = [];
+  let clearanceRows = [];
   const bridgeBulletin = [
     ["11-14", "389,79"], ["11-21", "396,38"], ["11-28", "396,93"],
     ["12-05", "403,60"], ["12-12", "418,37"]
@@ -2825,7 +2844,8 @@
           valid_until: row.valid_until?.toDate?.() ?? row.valid_until};
       });
       fixedRoadAlertRows = roadRows.filter(row => tipoAlertaFixo(row));
-      officialRoadRows = roadRows.filter(row => !tipoAlertaFixo(row));
+      roadTollRows = roadRows.filter(row => String(row.record_type || '').toLowerCase() === 'toll');
+      officialRoadRows = roadRows.filter(row => !tipoAlertaFixo(row) && String(row.record_type || '').toLowerCase() !== 'toll');
       restrictionRows = [...officialRoadRows, ...roadSegmentRows.map(row => ({...row, surface: row.surface || 'unpaved', is_road_segment: true}))];
       officialRoadError = false;
     } catch {
@@ -2951,7 +2971,7 @@
         const snapshot = collection === 'road_restrictions'
           ? await ref.limit(80).get()
           : await ref.where('verification_status', 'in', ['official', 'verified']).limit(80).get();
-        snapshot.docs.forEach(doc => records.push({id: doc.id, collection, label, ...doc.data()}));
+        snapshot.docs.forEach(doc => { const row = doc.data(); records.push({id: doc.id, collection, label: row.record_type === 'toll' ? 'Pedágio' : label, ...row}); });
       } catch (error) {
         console.warn('Lista administrativa indisponível:', collection, error.code);
       }
@@ -3008,6 +3028,7 @@
     if (!['master', 'admin'].includes(currentAdminRole)) return;
     const type = row.collection === 'road_clearances' ? 'viaduto'
       : row.collection === 'road_segments' ? 'dirt'
+      : row.record_type === 'toll' ? 'toll'
       : row.alert_type === 'radar' || row.alert_type === 'speed_bump' ? row.alert_type : 'restriction';
     adminRecordEdit = {collection: row.collection, id: row.id, original: row, type};
     const set = (id, value) => { const el = document.getElementById(id); if (el) el.value = value == null ? '' : String(value); };
@@ -3026,6 +3047,7 @@
     set('adminEndLng', end?.lng);
     set('adminHeight', row.clearance_height_m);
     set('adminWidth', row.clearance_width_m);
+    for (let axle = 2; axle <= 9; axle++) set('adminTollAxle' + axle, row.toll_price_by_axle?.[String(axle)]);
     set('adminAlertSpeedLimit', row.speed_limit_kmh);
     set('adminMaxHeight', row.max_height_m);
     set('adminMaxWidth', row.max_width_m);
@@ -3536,6 +3558,7 @@
   function atualizarCamposAdmin() {
     const type = document.getElementById('adminRecordType').value;
     document.getElementById('adminViaductFields').hidden = type !== 'viaduto';
+    document.getElementById('adminTollFields').hidden = type !== 'toll';
     document.getElementById('adminRestrictionFields').hidden = type !== 'restriction';
     document.getElementById('adminAlertSpeedFields').hidden = !['radar', 'speed_bump'].includes(type);
     document.getElementById('adminEndPointGroup').hidden = type !== 'dirt';
@@ -3747,6 +3770,16 @@
         const value = document.getElementById(id).value;
         if (value) record[field] = firebase.firestore.Timestamp.fromDate(new Date(value));
       }
+    } else if (type === 'toll') {
+      const prices = {};
+      for (let axle = 2; axle <= 9; axle++) {
+        const value = optionalNumber('adminTollAxle' + axle);
+        if (value != null && (!Number.isFinite(value) || value < 0)) { setAdminFormStatus(status, 'Informe tarifas válidas, zero ou maior.', 'error'); return; }
+        if (value != null) prices[String(axle)] = value;
+      }
+      if (!Object.keys(prices).length) { setAdminFormStatus(status, 'Informe ao menos uma tarifa por quantidade de eixos.', 'error'); return; }
+      collection = 'road_restrictions';
+      record = {...record, record_type: 'toll', location: new firebase.firestore.GeoPoint(lat, lng), toll_price_by_axle: prices};
     } else if (type === 'radar' || type === 'speed_bump') {
       const speedLimit = optionalNumber('adminAlertSpeedLimit');
       if (type === 'radar' && (!speedLimit || speedLimit < 1 || speedLimit > 200)) {
@@ -4863,6 +4896,7 @@
       document.getElementById('truckHeight').value = perfil.height_m || '';
       document.getElementById('truckWidth').value = perfil.width_m || '';
       document.getElementById('truckLength').value = perfil.length_m || '';
+      document.getElementById('truckAxles').value = perfil.axles || '';
       document.getElementById('truckMargin').value = perfil.margin_m ?? 0.15;
       document.getElementById('truckSpeedLimit').value = perfil.speed_limit_kmh ?? '';
       document.getElementById('radarWarningDistance').value = String(perfil.radar_warning_distance_m || 1000);
@@ -4885,12 +4919,14 @@
         height_m: Number(document.getElementById('truckHeight').value),
         width_m: Number(document.getElementById('truckWidth').value),
         length_m: Number(document.getElementById('truckLength').value) || null,
+        axles: Number(document.getElementById('truckAxles').value) || null,
         margin_m: Number(document.getElementById('truckMargin').value || 0.15),
         speed_limit_kmh: Number(document.getElementById('truckSpeedLimit').value) || null,
         radar_warning_distance_m: Number(document.getElementById('radarWarningDistance').value) || 1000,
         radar_audio_enabled: document.getElementById('radarSoundEnabled').checked
       };
 
+      if (perfil.axles != null && (!Number.isInteger(perfil.axles) || perfil.axles < 2 || perfil.axles > 9)) { aviso('Informe de 2 a 9 eixos para calcular pedágios.', 'warn'); return; }
       if (!perfil.height_m || perfil.height_m <= 0) {
         aviso('Informe uma altura válida para o caminhão.', 'warn');
         return;
@@ -5026,6 +5062,7 @@
           const row = doc.data();
           return {...row, latitude: row.location?.latitude, longitude: row.location?.longitude};
         }).filter(row => Number.isFinite(row.latitude) && Number.isFinite(row.longitude));
+        clearanceRows = data;
       } catch (error) {
         console.warn(error);
         return;
@@ -5221,7 +5258,8 @@
         posicao => {
           botao.disabled = false;
           const ponto = mostrarPosicaoGps(posicao);
-          document.getElementById('originInput').value = ponto.join(', ');
+          document.getElementById('originInput').value = 'Meu local';
+          try { localStorage.setItem('gpsLastOrigin', JSON.stringify(ponto)); } catch {}
           const zoom = 16;
           const painel = document.querySelector('.route-box').getBoundingClientRect();
           const mapa = map.getContainer().getBoundingClientRect();
@@ -5258,8 +5296,10 @@
 
         const paradasTexto = obterParadasInformadas();
 
-        const origem =
-          lerCoordenadas(origemTexto) ||
+        let origemSalva = null;
+        if (/^meu local$/i.test(origemTexto)) { try { origemSalva = JSON.parse(localStorage.getItem('gpsLastOrigin') || 'null'); } catch {} }
+        const origem = lerCoordenadas(origemTexto) ||
+          (Array.isArray(origemSalva) && origemSalva.length === 2 && origemSalva.every(Number.isFinite) ? origemSalva : null) ||
           await buscarEndereco(origemTexto);
 
         const destino =
