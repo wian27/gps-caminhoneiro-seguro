@@ -521,6 +521,7 @@
       font-weight: 700;
     }
     .home-voice-fab .material-symbol { font-size: 23px; }
+    .home-voice-fab.is-recording { background:#b3261e; box-shadow:0 0 0 5px rgba(179,38,30,.18), 0 3px 12px rgba(0,0,0,.28); }
     body.panel-open #homeVoiceAssistant,
     body.navigation-mode #homeVoiceAssistant { display:none !important; }
 
@@ -3555,40 +3556,70 @@
   }
 
   function iniciarAssistenteVozAdmin() {
-    if (!['master', 'admin'].includes(currentAdminRole)) return;
+    if (!['master', 'admin'].includes(currentAdminRole)) {
+      const status = document.getElementById('homeVoiceStatus');
+      if (status) {
+        status.hidden = false;
+        status.textContent = 'Entre com uma conta de administrador ou master para gravar um ponto.';
+      }
+      aviso('Acesso administrativo necessário para gravar um ponto.', 'error');
+      return;
+    }
     iniciarPreenchimentoVozAdmin('road', {fromHome: true, autoDetectTarget: true});
   }
 
   function iniciarPreenchimentoVozAdmin(target = 'road', options = {}) {
     const fromHome = options?.fromHome === true;
     const status = document.getElementById(fromHome ? 'homeVoiceStatus' : target === 'fuel' ? 'adminFuelVoiceStatus' : 'adminVoiceStatus');
-    if (fromHome && status) status.hidden = false;
+    const feedback = (message, type = 'ok') => {
+      if (status) {
+        status.hidden = false;
+        status.textContent = message;
+      }
+      aviso(message, type, 7000);
+    };
     if (!['master', 'admin'].includes(currentAdminRole)) {
-      if (status) status.textContent = 'Acesso administrativo necessário.';
+      feedback('Acesso administrativo necessário para gravar um ponto.', 'error');
+      return;
+    }
+    const button = document.getElementById(fromHome ? 'homeVoiceAssistant' : target === 'fuel' ? 'adminFuelVoiceButton' : 'adminVoiceButton');
+    if (!button) {
+      feedback('Não encontrei o botão de gravação. Atualize a tela e tente novamente.', 'error');
       return;
     }
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      if (status) status.textContent = 'O reconhecimento de voz não está disponível neste navegador. Você ainda pode digitar nos campos manualmente.';
+      feedback('O reconhecimento de voz não está disponível neste navegador. Tente abrir o aplicativo atualizado ou digite os dados manualmente.', 'error');
       return;
     }
-    const button = document.getElementById(fromHome ? 'homeVoiceAssistant' : target === 'fuel' ? 'adminFuelVoiceButton' : 'adminVoiceButton');
     const recognition = new SpeechRecognition();
     recognition.lang = 'pt-BR';
     recognition.continuous = false;
     recognition.interimResults = false;
+    let resultadoRecebido = false;
+    let falhaCaptura = false;
     button.disabled = true;
-    status.textContent = 'Ouvindo e capturando sua localização… diga o tipo de ponto e, se estiver nele, fale “aqui” ou “neste local”.';
+    button.classList.add('is-recording');
+    if (status) {
+      status.hidden = false;
+      status.textContent = 'Preparando o microfone…';
+    }
+    recognition.onstart = () => {
+      if (status) status.textContent = 'Gravando agora. Diga o que deseja cadastrar e fale “aqui” se estiver no local.';
+      aviso('Gravando: fale o tipo de ponto e diga “aqui” para usar sua localização.', 'ok', 7000);
+    };
     const positionAtRecordingStart = new Promise(resolve => {
       if (!navigator.geolocation) { resolve(null); return; }
       navigator.geolocation.getCurrentPosition(position => resolve(position), () => resolve(null), {enableHighAccuracy: true, timeout: 20000, maximumAge: 0});
     });
     recognition.onresult = async event => {
+      resultadoRecebido = true;
       const transcript = String(event.results?.[0]?.[0]?.transcript || '').trim();
       if (!transcript) {
-        status.textContent = 'Não consegui entender o áudio. Tente novamente ou preencha manualmente.';
+        feedback('Não consegui entender o áudio. Toque em “Adicionar ponto” para gravar novamente ou preencha manualmente.', 'error');
         return;
       }
+      if (status) status.textContent = 'Áudio capturado. Preparando os campos para conferência…';
       const activeTarget = options?.autoDetectTarget && /\bposto(?:\s+(?:de\s+)?(?:combust[ií]vel|gasolina))?\b/i.test(transcript) ? 'fuel' : target;
       const form = document.getElementById(activeTarget === 'fuel' ? 'adminFuelStationForm' : 'adminRoadForm');
       if (fromHome) {
@@ -3635,15 +3666,31 @@
       }
     };
     recognition.onerror = event => {
-      if (status) status.textContent = event.error === 'not-allowed'
-        ? 'Permita o uso do microfone nas configurações do navegador/aplicativo.'
-        : 'Não consegui transcrever. Tente novamente em um local silencioso ou digite manualmente.';
+      falhaCaptura = true;
+      const mensagens = {
+        'not-allowed': 'Permita o uso do microfone nas configurações do aplicativo ou do navegador.',
+        'service-not-allowed': 'O serviço de reconhecimento de voz está bloqueado. Confira a permissão do microfone.',
+        'audio-capture': 'Não encontrei um microfone disponível. Confira as permissões do aparelho.',
+        'no-speech': 'Não detectei fala. Toque em “Adicionar ponto” e tente falar novamente.',
+        'network': 'A transcrição precisa de internet. Verifique a conexão e tente novamente.',
+        'aborted': 'A gravação foi interrompida. Toque em “Adicionar ponto” para tentar de novo.'
+      };
+      feedback(mensagens[event.error] || 'Não consegui transcrever. Verifique a permissão do microfone e tente novamente.', 'error');
     };
-    recognition.onend = () => { button.disabled = false; };
-    try { recognition.start(); }
-    catch {
+    recognition.onend = () => {
       button.disabled = false;
-      status.textContent = 'Não foi possível iniciar o microfone. Tente novamente.';
+      button.classList.remove('is-recording');
+      if (!resultadoRecebido && !falhaCaptura && status) {
+        status.textContent = 'A gravação terminou sem captar fala. Toque em “Adicionar ponto” para tentar novamente.';
+      }
+    };
+    try { recognition.start(); }
+    catch (error) {
+      falhaCaptura = true;
+      button.disabled = false;
+      button.classList.remove('is-recording');
+      feedback('Não foi possível iniciar o microfone. Confira a permissão de gravação e tente novamente.', 'error');
+      console.warn('Falha ao iniciar reconhecimento de voz:', error);
     }
   }
 
