@@ -4668,7 +4668,9 @@
         batch.set(auditRef, criarRegistroAuditoria('insert', collection, recordRef.id, record, type));
         await batch.commit();
         registroGravado = true;
-        setAdminFormStatus(status, 'Registro salvo e a inclusão foi registrada na auditoria.', 'success');
+        setAdminFormStatus(status, type === 'toll'
+          ? 'Pedágio salvo com sucesso e registro incluído na auditoria.'
+          : 'Registro salvo e a inclusão foi registrada na auditoria.', 'success');
       }
       event.target.reset();
       encerrarEdicaoRegistroAdmin();
