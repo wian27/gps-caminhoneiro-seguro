@@ -1818,6 +1818,8 @@
     let db;
     let map;
     let routeLayer = null;
+    let lastRouteTraceUpdateAt = 0;
+    let lastRouteTracePosition = null;
     let alternativePreviewLayer = null;
     let clearanceLayer = null;
     let policeLayer = null;
@@ -1934,6 +1936,48 @@
       pontoAzul.toggleAttribute('hidden', rumo !== null);
       seta.setAttribute('transform', `rotate(${rumo ?? 0} 19 19)`);
       return ponto;
+    }
+
+    function atualizarRastroPercorrido(posicao) {
+      if (!routeLayer || !currentRoute?.geometry || !document.body.classList.contains('navigation-mode')) return;
+      const now = Date.now();
+      const current = L.latLng(posicao.coords.latitude, posicao.coords.longitude);
+      if (lastRouteTracePosition && now - lastRouteTraceUpdateAt < 3000 && map.distance(current, lastRouteTracePosition) < 15) return;
+      lastRouteTraceUpdateAt = now;
+      lastRouteTracePosition = current;
+
+      const geometry = currentRoute.geometry;
+      const coordinates = geometry.type === 'LineString'
+        ? geometry.coordinates
+        : geometry.type === 'MultiLineString'
+          ? geometry.coordinates.flat()
+          : [];
+      if (coordinates.length < 2) return;
+
+      const zoom = Math.max(map.getZoom(), 15);
+      const positionPoint = map.project(current, zoom);
+      let nearest = {distance: Infinity, segment: 0, fraction: 0, point: null};
+      for (let index = 0; index < coordinates.length - 1; index++) {
+        const start = map.project([coordinates[index][1], coordinates[index][0]], zoom);
+        const end = map.project([coordinates[index + 1][1], coordinates[index + 1][0]], zoom);
+        const dx = end.x - start.x;
+        const dy = end.y - start.y;
+        const lengthSquared = dx * dx + dy * dy;
+        const fraction = lengthSquared ? Math.max(0, Math.min(1, ((positionPoint.x - start.x) * dx + (positionPoint.y - start.y) * dy) / lengthSquared)) : 0;
+        const point = L.point(start.x + fraction * dx, start.y + fraction * dy);
+        const distance = positionPoint.distanceTo(point);
+        if (distance < nearest.distance) nearest = {distance, segment: index, fraction, point};
+      }
+
+      const split = map.unproject(nearest.point, zoom);
+      const splitCoordinate = [split.lng, split.lat];
+      const passed = coordinates.slice(0, nearest.segment + 1).concat([splitCoordinate]);
+      const remaining = [splitCoordinate].concat(coordinates.slice(nearest.segment + 1));
+      const features = [];
+      if (passed.length > 1) features.push({type:'Feature', properties:{segment:'passed'}, geometry:{type:'LineString', coordinates:passed}});
+      if (remaining.length > 1) features.push({type:'Feature', properties:{segment:'remaining'}, geometry:{type:'LineString', coordinates:remaining}});
+      routeLayer.clearLayers();
+      routeLayer.addData({type:'FeatureCollection', features});
     }
     let acompanharPosicao = true;
 
@@ -6495,11 +6539,9 @@
       }
 
       routeLayer = L.geoJSON(currentRoute.geometry, {
-        style: {
-          color: '#1a73e8',
-          weight: 7,
-          opacity: 1
-        }
+        style: feature => feature.properties?.segment === 'passed'
+          ? {color:'#1a73e8', weight:6, opacity:0.22}
+          : {color:'#1a73e8', weight:7, opacity:0.92}
       }).addTo(map);
       limitesRotas.extend(routeLayer.getBounds());
 
@@ -6588,7 +6630,7 @@
       }
       if (window.AndroidNavigation && localStorage.getItem('gpsMinimizedNavigationDisclosure') !== 'accepted') {
         const accepted = window.confirm(
-          'Durante uma viagem iniciada por você, o GPS continuará ativo se você minimizar a tela. O Android mostrará uma notificação fixa; ao encerrar a viagem, o acompanhamento para. Ativar esse recurso?'
+          'Durante a viagem, o GPS e os avisos de radares e lombadas continuam ativos se você minimizar ou sair da tela do aplicativo. Você também pode manter a navegação em uma janela pequena. O Android mostrará uma notificação fixa; ao encerrar a viagem, o acompanhamento para. Ativar esse recurso?'
         );
         if (!accepted) return;
         localStorage.setItem('gpsMinimizedNavigationDisclosure', 'accepted');
@@ -6613,6 +6655,8 @@
 
       prepararAudioRadar();
       radarAlertStates.clear();
+      lastRouteTraceUpdateAt = 0;
+      lastRouteTracePosition = null;
       atualizarBotaoVoz();
       etapasFaladas = new Set();
       acompanharPosicao = true;
@@ -6659,6 +6703,7 @@
         posicao => {
           if (!document.body.classList.contains('navigation-mode')) return;
           const ponto = mostrarPosicaoGps(posicao);
+          atualizarRastroPercorrido(posicao);
 
           if (acompanharPosicao) centralizarPosicao(ponto);
 
