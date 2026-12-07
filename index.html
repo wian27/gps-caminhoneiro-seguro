@@ -4350,12 +4350,23 @@
   }
 
   function setAdminFormStatus(element, message, type = 'info') {
+    if (!element) return;
     element.textContent = message;
     element.classList.remove('admin-form-status--success', 'admin-form-status--error');
     if (type === 'success') element.classList.add('admin-form-status', 'admin-form-status--success');
     else if (type === 'error') element.classList.add('admin-form-status', 'admin-form-status--error');
     else element.classList.remove('admin-form-status');
   }
+
+  const adminRoadForm = document.getElementById('adminRoadForm');
+  const adminRoadStatus = document.getElementById('adminFormStatus');
+  function limparSucessoAoIniciarNovoRegistro() {
+    if (adminRoadStatus?.classList.contains('admin-form-status--success')) {
+      setAdminFormStatus(adminRoadStatus, '');
+    }
+  }
+  adminRoadForm?.addEventListener('input', limparSucessoAoIniciarNovoRegistro);
+  adminRoadForm?.addEventListener('change', limparSucessoAoIniciarNovoRegistro);
 
   document.getElementById('adminFuelStationForm').addEventListener('submit', async event => {
     event.preventDefault();
@@ -4612,6 +4623,7 @@
       };
     }
     setAdminFormStatus(status, 'Salvando registro…');
+    let registroGravado = false;
     try {
       if (adminRecordEdit) {
         if (collection !== adminRecordEdit.collection) throw new Error('O tipo do registro não pode ser alterado durante a edição.');
@@ -4635,6 +4647,7 @@
             status: 'pending',
             created_at: firebase.firestore.FieldValue.serverTimestamp()
           });
+          registroGravado = true;
           setAdminFormStatus(status, 'Alteração enviada. Ela será aplicada após aprovação de um master.', 'success');
         } else {
           const ref = db.collection(collection).doc(adminRecordEdit.id);
@@ -4644,6 +4657,7 @@
           batch.set(ref, updated, {merge: true});
           batch.set(auditRef, criarRegistroAuditoria('update', collection, adminRecordEdit.id, updated, type));
           await batch.commit();
+          registroGravado = true;
           setAdminFormStatus(status, 'Alteração aplicada e registrada na auditoria.', 'success');
         }
       } else {
@@ -4653,6 +4667,7 @@
         batch.set(recordRef, record);
         batch.set(auditRef, criarRegistroAuditoria('insert', collection, recordRef.id, record, type));
         await batch.commit();
+        registroGravado = true;
         setAdminFormStatus(status, 'Registro salvo e a inclusão foi registrada na auditoria.', 'success');
       }
       event.target.reset();
@@ -4673,8 +4688,16 @@
       if (collection === 'road_segments') await carregarSegmentosAdministrativos();
       await carregarRegistrosAdmin();
     } catch (error) {
-      setAdminFormStatus(status, 'Falha ao salvar. Confirme se as regras do Firestore estão atualizadas.', 'error');
-      console.warn('Registro administrativo recusado:', error.code);
+      const codigoErro = String(error.code || 'erro-desconhecido').replace(/^firestore\//, '');
+      const nomeRegistro = type === 'toll' ? 'pedágio' : 'registro';
+      if (registroGravado) {
+        setAdminFormStatus(status, 'O ' + nomeRegistro + ' foi salvo, mas a lista não atualizou (' + codigoErro + '). Atualize a Administração.', 'success');
+      } else if (codigoErro === 'permission-denied') {
+        setAdminFormStatus(status, 'O Firestore recusou salvar o ' + nomeRegistro + ' (permission-denied). Publique as regras atuais do arquivo firestore.rules e tente novamente.', 'error');
+      } else {
+        setAdminFormStatus(status, 'Falha ao salvar o ' + nomeRegistro + ' (' + codigoErro + '). Confira a conexão e tente novamente.', 'error');
+      }
+      console.warn('Registro administrativo recusado:', error.code || error.message);
     }
   });
 
