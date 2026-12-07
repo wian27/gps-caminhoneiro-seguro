@@ -318,20 +318,14 @@
     .route-destination-pin { background: transparent; border: 0; }
     .route-destination-pin span { display:grid; place-items:center; width:34px; height:42px; color:#d93025; font-size:38px; filter:drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
     .route-alert-pin { display:grid; place-items:center; width:30px; height:30px; border:2px solid #fff; border-radius:50%; color:#fff; font-size:16px; font-weight:800; box-shadow:0 2px 8px rgba(0,0,0,.35); }
-    .route-alert-pin--bridge { background:#c62828; }
-    .route-alert-pin--toll { background:#7b4e00; }
-    .route-alert-pin--accident { background:#d93025; }
+    .route-alert-pin--bridge { background:#c62828; outline:2px solid #2563eb; outline-offset:1px; }
+    .route-alert-pin--toll { background:#7b4e00; outline:2px solid #d39a16; outline-offset:1px; }
+    .route-alert-pin--accident { background:#d93025; outline:2px solid #8e1b15; outline-offset:1px; }
     .marker-viaduto {
-      display: grid;
-      place-items: center;
-      width: 34px;
-      height: 34px;
-      border: 3px solid #fff;
-      border-radius: 50%;
-      color: #fff;
-      font-size: 20px;
-      font-weight: 900;
-      box-shadow: 0 2px 9px rgba(0,0,0,.35);
+      display:grid; place-items:center; width:34px; height:34px;
+      border:3px solid #fff; border-radius:50%; color:#fff;
+      font-size:20px; font-weight:900; box-shadow:0 2px 9px rgba(0,0,0,.35);
+      outline:2px solid #2563eb; outline-offset:1px;
     }
 
     .safe { background: #198754; }
@@ -486,17 +480,20 @@
     .suggestion-list.open { display: block; }
     .restriction-marker { display: grid; place-items: center; }
     .restriction-marker .material-symbol {
-      display: grid;
-      width: 32px;
-      height: 32px;
-      place-items: center;
-      border: 2px solid #fff;
-      border-radius: 50%;
-      background: #b83b35;
-      color: #fff;
+      display: grid; width: 32px; height: 32px; place-items: center;
+      border: 2px solid #fff; border-radius: 50%; background: #b83b35; color: #fff;
       box-shadow: 0 2px 8px rgba(0,0,0,.35);
     }
+    .road-asset-marker { display:grid; place-items:center; background:transparent; border:0; }
+    .road-asset-marker .material-symbol {
+      display:grid; width:34px; height:34px; place-items:center;
+      border:3px solid #fff; border-radius:50%; color:#fff; box-shadow:0 2px 8px #0006;
+    }
+    .road-asset-marker--radar .material-symbol { background:#b3261e; outline:2px solid #7f1d1d; outline-offset:1px; }
+    .road-asset-marker--speed_bump .material-symbol { background:#a65b00; outline:2px solid #704000; outline-offset:1px; }
+    .road-asset-marker--restriction .material-symbol { background:#7e57c2; outline:2px solid #543494; outline-offset:1px; }
     .police-base-icon .material-symbol { color: #174ea6; font-size: 20px; }
+    .police-base-icon { outline:2px solid #3987e8; outline-offset:1px; }
     .suggestion-item {
       display: flex;
       width: 100%;
@@ -531,7 +528,10 @@
       cursor: pointer;
     }
     .alert-fab .material-symbol { font-size: 28px; }
-    body.navigation-mode .alert-fab { display: none; }
+    body.navigation-mode .alert-fab { display:grid; right:14px; bottom:calc(88px + env(safe-area-inset-bottom)); z-index:2100; }
+    body.navigation-mode .bottom-nav { display:grid; }
+    body.navigation-mode .leaflet-bottom { bottom:calc(70px + env(safe-area-inset-bottom)); }
+    body.native-pip-mode .bottom-nav, body.native-pip-mode .alert-fab { display:none !important; }
     .community-report-icon { display:grid; place-items:center; border:2px solid #fff; border-radius:50%; color:#fff; box-shadow:0 2px 8px #0005; }
     .community-report-icon .material-symbol { font-size:19px; }
     .map-fab {
@@ -637,7 +637,7 @@
       .admin-audit-toolbar .small { order: 5; flex: 1 0 100%; text-align: center; }
     }
     .admin-transcript { min-height: 72px; }
-    .fuel-marker { display:grid; place-items:center; width:36px; height:36px; border:2px solid #fff; border-radius:50%; color:#fff; background:#14764f; box-shadow:0 2px 8px #0005; }
+    .fuel-marker { display:grid; place-items:center; width:36px; height:36px; border:3px solid #fff; border-radius:50%; color:#fff; background:#14764f; box-shadow:0 2px 8px #0005; outline:2px solid #d39a16; outline-offset:1px; }
     .fuel-marker .material-symbol { font-size:21px; }
     .leaflet-tooltip.fuel-name-label {
       padding:5px 8px;
@@ -869,6 +869,8 @@
         background: #e8f4ee;
         color: #126044;
       }
+      .bottom-nav button.bottom-nav-alert { color:#b3261e; }
+      .bottom-nav button.bottom-nav-alert .material-symbol { color:#b3261e; }
       .leaflet-top { top: calc(138px + env(safe-area-inset-top)); }
       .leaflet-right { right: 8px; }
       #recenterButton { bottom: calc(162px + env(safe-area-inset-bottom)); }
@@ -877,8 +879,7 @@
       body.navigation-mode .topbar,
       body.navigation-mode .route-box,
       body.navigation-mode .home-shortcuts,
-      body.navigation-mode .vehicle-peek,
-      body.navigation-mode .bottom-nav { display: none; }
+      body.navigation-mode .vehicle-peek { display: none; }
       body.navigation-mode .leaflet-top { top: var(--navigation-hud-bottom, 180px); }
     }
     html[data-theme="light"] { color-scheme: light; }
@@ -1082,15 +1083,15 @@
     <button class="active" type="button" onclick="irParaMapa(this)"><span class="material-symbol" aria-hidden="true">explore</span><span>Explorar</span></button>
     <button type="button" onclick="abrirPainel('savedPanel', this)"><span class="material-symbol" aria-hidden="true">bookmark</span><span>Salvos</span></button>
     <button type="button" onclick="abrirPainel('fuelPanel', this)"><span class="material-symbol" aria-hidden="true">local_gas_station</span><span>Postos</span></button>
-    <button type="button" onclick="abrirPainel('roadAlertPanel', this)"><span class="material-symbol" aria-hidden="true">add_circle</span><span>Contribuir</span></button>
+    <button class="bottom-nav-alert" type="button" onclick="abrirPainel('roadAlertPanel', this)" aria-label="Adicionar alerta na rodovia"><span class="material-symbol" aria-hidden="true">add_alert</span><span>Alertas</span></button>
     <button type="button" onclick="abrirPainel('truckPanel', this)"><span class="material-symbol" aria-hidden="true">local_shipping</span><span>Caminhão</span></button>
   </nav>
 
   <button id="shareRouteButton" class="map-fab" type="button" onclick="compartilharRota()" aria-label="Compartilhar rota">
     <span class="material-symbol" aria-hidden="true">share</span>
   </button>
-  <button id="reportAlertButton" class="alert-fab" type="button" onclick="abrirAlertasRapidos()" aria-label="Relatar alerta na rodovia" title="Relatar alerta na rodovia">
-    <span class="material-symbol" aria-hidden="true">warning</span>
+  <button id="reportAlertButton" class="alert-fab" type="button" onclick="abrirAlertasRapidos()" aria-label="Adicionar alerta" title="Adicionar alerta na rodovia">
+    <span class="material-symbol" aria-hidden="true">add_alert</span>
   </button>
   <button id="myLocationButton" class="location-fab" type="button" onclick="localizarMinhaPosicao()" aria-label="Centralizar na minha localização" title="Centralizar na minha localização">
     <span class="material-symbol" aria-hidden="true">my_location</span>
@@ -2287,7 +2288,7 @@
         : "";
       L.marker([row.lat, row.lng], {icon: marker, title: reportLabels[row.kind] || "Alerta pendente"})
         .bindPopup(textoSeguro(reportLabels[row.kind] || "Alerta na rodovia") + limiteRadar + " · salvo neste aparelho; aguardando conexão")
-        .on("add", event => { const element = event.target.getElement(); if (element) element.style.backgroundColor = style[1]; })
+        .on("add", event => { const element = event.target.getElement(); if (element) { element.style.backgroundColor = style[1]; element.style.outline = "2px solid " + style[1]; element.style.outlineOffset = "1px"; } })
         .addTo(pendingReportsLayer);
     }
   }
@@ -2410,7 +2411,7 @@
         : "";
       L.marker([row.location.latitude, row.location.longitude], {icon: marker, title: reportLabels[row.kind] || "Alerta na rodovia"})
         .bindPopup(textoSeguro(reportLabels[row.kind] || "Alerta na rodovia") + limiteRadar + " · relato comunitário; confirme no local")
-        .on("add", event => { const element = event.target.getElement(); if (element) element.style.backgroundColor = color; })
+        .on("add", event => { const element = event.target.getElement(); if (element) { element.style.backgroundColor = color; element.style.outline = "2px solid " + color; element.style.outlineOffset = "1px"; } })
         .addTo(communityLayer);
     }
   }
@@ -2807,7 +2808,7 @@
       const point = restrictionCoordinates(row);
       if (point) {
         L.marker(point, {
-          icon: L.divIcon({className: 'restriction-marker', html: '<span>!</span>', iconSize: [34,34], iconAnchor: [17,17]}),
+          icon: L.divIcon({className: 'road-asset-marker road-asset-marker--restriction', html: '<span class="material-symbol" aria-hidden="true">warning</span>', iconSize: [36,36], iconAnchor: [18,18]}),
           title: row.description || row.road_name || 'Restrição de rodovia'
         }).bindPopup(montarPopupRestricao(row)).addTo(restrictionLayer);
       }
@@ -2855,12 +2856,10 @@
         source.textContent = 'Fonte do cadastro';
         popup.append(source);
       }
-      const color = radar ? '#b3261e' : '#8a5a00';
       const marker = L.marker(point, {
-        icon: L.divIcon({className: 'restriction-marker', html: '<span class="material-symbol" aria-hidden="true">' + iconName + '</span>', iconSize: [36,36], iconAnchor: [18,18]}),
+        icon: L.divIcon({className: 'road-asset-marker road-asset-marker--' + type, html: '<span class="material-symbol" aria-hidden="true">' + iconName + '</span>', iconSize: [36,36], iconAnchor: [18,18]}),
         title: row.name || label
       }).bindPopup(popup);
-      marker.on('add', event => { const element = event.target.getElement(); if (element) element.style.backgroundColor = color; });
       marker.addTo(roadAlertLayer);
     }
   }
@@ -5076,7 +5075,7 @@
     function iconeViaduto(classe) {
       return L.divIcon({
         className: '',
-        html: `<div class="marker-viaduto ${classe}">↕</div>`,
+        html: `<div class="marker-viaduto ${classe}" aria-label="Viaduto">↕</div>`,
         iconSize: [34, 34],
         iconAnchor: [17, 17],
         popupAnchor: [0, -16]
