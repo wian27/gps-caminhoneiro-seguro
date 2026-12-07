@@ -631,7 +631,7 @@
     body.route-preview-mode #homeVoiceAssistant { display:none !important; }
     .navigation-admin-add-fab { display:none; }
     .navigation-admin-add-fab[hidden] { display:none !important; }
-    body.navigation-mode .navigation-admin-add-fab { display:grid; position:fixed; right:12px; bottom:calc(290px + env(safe-area-inset-bottom)); z-index:4003; width:48px; height:48px; place-items:center; padding:0; border:0; border-radius:50%; background:#146c43; color:#fff; box-shadow:0 3px 12px rgba(0,0,0,.28); }
+    body.navigation-mode .navigation-admin-add-fab:not([hidden]) { display:grid; position:fixed; right:12px; bottom:calc(290px + env(safe-area-inset-bottom)); z-index:4003; width:48px; height:48px; place-items:center; padding:0; border:0; border-radius:50%; background:#146c43; color:#fff; box-shadow:0 3px 12px rgba(0,0,0,.28); }
     .navigation-admin-add-fab .material-symbol { font-size:24px; }
     .route-preview-admin-add { margin:0 !important; min-height:48px; }
     .fixed-point-cluster { display:grid; place-items:center; border:0; background:transparent; }
@@ -1558,7 +1558,7 @@
   </nav>
 
   <button id="homeVoiceAssistant" class="home-voice-fab" type="button" onclick="iniciarAssistenteVozAdmin()" aria-label="Assistente de voz administrativo" hidden><span class="material-symbol" aria-hidden="true">mic</span><span>Adicionar ponto</span></button>
-  <button id="navigationAdminAddPoint" class="navigation-admin-add-fab" type="button" onclick="iniciarAssistenteVozAdmin()" aria-label="Adicionar ponto durante a navegação" title="Adicionar ponto"><span class="material-symbol" aria-hidden="true">add_location_alt</span></button>
+  <button id="navigationAdminAddPoint" class="navigation-admin-add-fab" type="button" hidden onclick="iniciarAssistenteVozAdmin()" aria-label="Adicionar ponto durante a navegação" title="Adicionar ponto"><span class="material-symbol" aria-hidden="true">add_location_alt</span></button>
 
   <button id="shareRouteButton" class="map-fab" type="button" onclick="compartilharRota()" aria-label="Compartilhar rota">
     <span class="material-symbol" aria-hidden="true">share</span>
