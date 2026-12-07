@@ -432,8 +432,13 @@
     body.native-pip-mode .leaflet-top { top:76px; }
     .navigation-actions { display:flex; flex-wrap:wrap; gap:8px; }
     #navigationRouteAlert { margin:6px 0 0; color:#174ea6; font-size:13px; }
-    #recenterButton { position:fixed; right:14px; bottom:calc(162px + env(safe-area-inset-bottom)); z-index:1300;
-      border-radius:24px; box-shadow:0 2px 9px #0004; }
+    #recenterButton {
+      position:fixed; right:16px; bottom:calc(162px + env(safe-area-inset-bottom)); z-index:1300;
+      width:48px; height:48px; padding:0; display:grid; place-items:center;
+      border:0; border-radius:50%; background:#173b27; color:#fff;
+      box-shadow:0 2px 9px #0005;
+    }
+    #recenterButton .material-symbol { font-size:25px; }
     body:not(.navigation-mode) #recenterButton { display:none; }
     .route-box { border-radius:22px; }
     .btn:not(.danger):not(.secondary) { background:#1967d2; }
@@ -1484,7 +1489,7 @@
     </div>
   </div>
 
-  <button id="recenterButton" class="btn secondary" type="button" onclick="recentralizarMapa()"><span class="material-symbol" aria-hidden="true">my_location</span> Recentralizar</button>
+  <button id="recenterButton" class="btn secondary" type="button" onclick="recentralizarMapa()" aria-label="Recentralizar navegação" title="Recentralizar navegação"><span class="material-symbol" aria-hidden="true">my_location</span></button>
 
   <script>
     const firebaseConfig = {
@@ -1652,17 +1657,17 @@
     function recentralizarMapa() {
       acompanharPosicao = true;
       if (navigationMarker) {
-        centralizarPosicao(navigationMarker.getLatLng());
+        centralizarPosicao(navigationMarker.getLatLng(), 17);
       } else {
         aviso('Aguardando a primeira posição do GPS.', 'warn');
       }
     }
-    function centralizarPosicao(posicao) {
-      // Mantém o zoom escolhido pelo motorista enquanto o mapa acompanha o GPS.
-      const zoom = Math.max(3, Math.min(map.getZoom() || 16, 19));
+    function centralizarPosicao(posicao, zoomEscolhido = null) {
+      // O zoom manual é preservado durante o acompanhamento; recentralizar volta ao zoom próximo.
+      const zoom = Math.max(3, Math.min(zoomEscolhido ?? map.getZoom() ?? 17, 19));
       const hudBottom = document.getElementById('navigationHud').getBoundingClientRect().bottom;
       const centro = map.project(posicao, zoom).subtract([0, hudBottom / 2]);
-      map.panTo(map.unproject(centro, zoom), {animate:true, duration:0.35});
+      map.setView(map.unproject(centro, zoom), zoom, {animate:true});
     }
 
     let quantidadeParadas = 0;
@@ -5682,7 +5687,13 @@
       exibirBasesNaNavegacao();
 
       map.invalidateSize();
-      mostrarPercurso();
+      const coordenadasRota = currentRoute.geometry?.coordinates;
+      const inicioRota = coordenadasRota?.length
+        ? L.latLng(coordenadasRota[0][1], coordenadasRota[0][0])
+        : null;
+      const pontoInicial = navigationMarker?.getLatLng() || inicioRota;
+      if (pontoInicial) centralizarPosicao(pontoInicial, 17);
+      else mostrarPercurso();
       acompanharPosicao = true;
 
       if (!tripStartedForCurrentRoute) {
