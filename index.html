@@ -4668,6 +4668,22 @@
         }
         if (!adminPinTarget) reportMapClick(event);
       });
+      if (navigator.permissions?.query) {
+        navigator.permissions.query({name: 'geolocation'}).then(permission => {
+          if (permission.state === 'granted') {
+            mapFollowEnabled = true;
+            iniciarAcompanhamentoMapa();
+          }
+          permission.onchange = () => {
+            if (permission.state === 'granted') {
+              mapFollowEnabled = true;
+              iniciarAcompanhamentoMapa();
+            } else if (permission.state === 'denied') {
+              pausarAcompanhamentoMapa();
+            }
+          };
+        }).catch(() => {});
+      }
     }
 
     function marcarPontoPostoAdmin() {
