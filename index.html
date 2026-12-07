@@ -4476,6 +4476,7 @@
       dirtRoadLayer.clearLayers();
       return;
     }
+    renderAdminPoliceBaseMarkers();
     const now = Date.now();
     if (now - mapOverlayLastQuery < 10000) return;
     mapOverlayLastQuery = now;
