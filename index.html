@@ -1068,7 +1068,7 @@
     .topbar-brand h1 { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .topbar-actions { display:flex; align-items:center; justify-content:flex-end; gap:7px; min-width:0; }
     .topbar-actions button { flex:0 0 auto; }
-    .topbar-account { display:flex; align-items:center; gap:7px; max-width:210px; background:#0c4a2c !important; border:1px solid rgba(255,255,255,.36); }
+    .topbar-account { display:flex; align-items:center; gap:7px; max-width:210px; background:#0c4a2c !important; color:#fff !important; border:1px solid rgba(255,255,255,.5); }
     .topbar-avatar { display:grid; flex:0 0 30px; width:30px; height:30px; place-items:center; border-radius:50%; object-fit:cover; background:#dff1e7; color:#146c43; font-size:18px; }
     .topbar-account-name { overflow:hidden; max-width:138px; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }
     .topbar-admin-button { display:flex; align-items:center; gap:5px; background:#0c4a2c !important; }
@@ -1084,6 +1084,9 @@
     .admin-section-card .admin-form { margin:0; padding:0; border:0; box-shadow:none; }
     @media (max-width:600px) {
       .topbar { height:56px; padding:0 8px; gap:4px; }
+      body.navigation-mode .navigation-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+      body.navigation-mode .navigation-actions > button { width:100%; min-width:0; padding:10px 7px; font-size:12px; }
+      body.navigation-mode .navigation-actions > .btn.danger { grid-column:1 / -1; }
       .topbar-brand { flex:1 1 0; }
       .topbar-brand h1 { font-size:12px; }
       .topbar-actions { gap:3px; }
