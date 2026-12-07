@@ -3945,8 +3945,8 @@
       status.textContent = 'Preparando o microfone…';
     }
     recognition.onstart = () => {
-      if (status) status.textContent = 'Gravando agora. Diga o que deseja cadastrar e fale “aqui” se estiver no local.';
-      aviso('Gravando: fale o tipo de ponto e diga “aqui” para usar sua localização.', 'ok', 7000);
+      if (status) status.textContent = 'Gravando agora. Diga o que deseja cadastrar; a localização será capturada no início da gravação.';
+      aviso('Gravando: descreva o ponto. Vou usar sua localização do início da gravação.', 'ok', 7000);
     };
     const positionAtRecordingStart = new Promise(resolve => {
       if (!navigator.geolocation) { resolve(null); return; }
@@ -3984,31 +3984,27 @@
       } else if (activeTarget === 'road') {
         document.getElementById('adminVoiceTranscript').value = transcript;
       }
-      const mentionsCurrentPlace = /\b(aqui(?: mesmo)?|neste local|nesse local|naquele local|este local|esse local|naquele ponto|neste ponto|nesse ponto|este ponto|esse ponto|nesta localiza[cç][aã]o|nessa localiza[cç][aã]o|na minha localiza[cç][aã]o(?: atual)?|minha posi[cç][aã]o|onde eu estou|[ée] (?:aqui|neste local|nesse local|naquele local|nesse ponto|naquele ponto))\b/i.test(transcript);
       const parsed = preencherFormularioAdminPorTexto(transcript, activeTarget);
       let resultMessage;
-      if (mentionsCurrentPlace) {
-        try {
-          const position = await positionAtRecordingStart;
-          if (!position) throw new Error('GPS não disponível.');
-          const prefix = activeTarget === 'fuel' ? 'adminFuel' : 'admin';
-          const latitude = position.coords.latitude;
-          const longitude = position.coords.longitude;
-          document.getElementById(prefix + 'Lat').value = latitude.toFixed(6);
-          document.getElementById(prefix + 'Lng').value = longitude.toFixed(6);
-          if (map) map.setView([latitude, longitude], Math.max(map.getZoom(), 16), {animate: true});
-          if (status) status.textContent = 'Ponto localizado. Identificando a cidade e a sigla do estado…';
-          const geocodeTarget = activeTarget === 'fuel' ? 'fuel' : 'road';
-          const cidadeUfPreenchida = await preencherCidadeUfPorCoordenadas(latitude, longitude, geocodeTarget);
-          const mensagemCidadeUf = cidadeUfPreenchida
-            ? ' Cidade e sigla do estado preenchidas.'
-            : ' Não consegui identificar a cidade e o estado automaticamente; confira esses campos no formulário.';
-          resultMessage = `${parsed} Localização capturada no início da gravação.${mensagemCidadeUf} Confira o ponto; nada foi salvo ainda.`;
-        } catch {
-          resultMessage = `${parsed} Não consegui obter o GPS. Use “Usar minha localização atual” ou marque o ponto no mapa; nada foi salvo.`;
-        }
-      } else {
-        resultMessage = `${parsed} Não ouvi “aqui/neste local”; escolha a localização pelo GPS ou pelo mapa antes de salvar.`;
+      try {
+        // Captura sempre a posição do início da fala para não depender de o usuário dizer “aqui”.
+        const position = await positionAtRecordingStart;
+        if (!position) throw new Error('GPS não disponível.');
+        const prefix = activeTarget === 'fuel' ? 'adminFuel' : 'admin';
+        const latitude = position.coords.latitude;
+        const longitude = position.coords.longitude;
+        document.getElementById(prefix + 'Lat').value = latitude.toFixed(6);
+        document.getElementById(prefix + 'Lng').value = longitude.toFixed(6);
+        if (map) map.setView([latitude, longitude], Math.max(map.getZoom(), 16), {animate: true});
+        if (status) status.textContent = 'Ponto localizado. Identificando a cidade e a sigla do estado…';
+        const geocodeTarget = activeTarget === 'fuel' ? 'fuel' : 'road';
+        const cidadeUfPreenchida = await preencherCidadeUfPorCoordenadas(latitude, longitude, geocodeTarget);
+        const mensagemCidadeUf = cidadeUfPreenchida
+          ? ' Cidade e sigla do estado preenchidas.'
+          : ' Não consegui identificar a cidade e o estado automaticamente; confira esses campos no formulário.';
+        resultMessage = parsed + ' Localização capturada no início da gravação.' + mensagemCidadeUf + ' Confira o ponto; nada foi salvo ainda.';
+      } catch {
+        resultMessage = parsed + ' Não consegui obter o GPS no início da gravação. Use “Usar minha localização atual” ou marque o ponto no mapa; nada foi salvo.';
       }
       if (fromHome) {
         abrirPainel('adminPanel');
