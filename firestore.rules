@@ -97,7 +97,7 @@ service cloud.firestore {
       allow get, list: if adminAtivo();
       allow create: if adminAtivo()
         && request.resource.data.keys().hasAll(['actor_uid', 'actor_name', 'actor_email', 'action', 'entity_collection', 'record_id', 'record_type', 'record_name', 'location', 'created_at'])
-        && request.resource.data.keys().hasOnly(['actor_uid', 'actor_name', 'actor_email', 'action', 'entity_collection', 'record_id', 'record_type', 'record_name', 'location', 'end_location', 'road_name', 'km', 'city', 'state_code', 'created_at'])
+        && request.resource.data.keys().hasOnly(['actor_uid', 'actor_name', 'actor_email', 'action', 'entity_collection', 'record_id', 'record_type', 'record_name', 'location', 'end_location', 'road_name', 'km', 'city', 'state_code', 'end_city', 'end_state_code', 'created_at'])
         && request.resource.data.actor_uid == request.auth.uid
         && request.resource.data.actor_name is string
         && request.resource.data.actor_name.size() <= 120
@@ -117,6 +117,8 @@ service cloud.firestore {
         && (!('km' in request.resource.data) || (request.resource.data.km is string && request.resource.data.km.size() <= 24))
         && (!('city' in request.resource.data) || (request.resource.data.city is string && request.resource.data.city.size() <= 80))
         && (!('state_code' in request.resource.data) || (request.resource.data.state_code is string && request.resource.data.state_code.size() <= 2))
+        && (!('end_city' in request.resource.data) || (request.resource.data.end_city is string && request.resource.data.end_city.size() <= 80))
+        && (!('end_state_code' in request.resource.data) || (request.resource.data.end_state_code is string && request.resource.data.end_state_code.size() <= 2))
         && request.resource.data.created_at == request.time;
       allow update, delete: if false;
     }
@@ -245,21 +247,23 @@ service cloud.firestore {
           && textoOsmValido('osm_phone', 60)
           && textoOsmValido('osm_opening_hours', 120)
           && textoOsmValido('osm_fuel_types', 160)
-          && textoOsmValido('osm_services', 200);
+          && textoOsmValido('osm_services', 200)
+          && textoOsmValido('city', 80)
+          && textoOsmValido('state_code', 2);
       }
       allow read: if request.auth != null;
       // A administração pode gravar dados essenciais vindos do OpenStreetMap.
       // Perfis comerciais verificados continuam separados deste cadastro.
       allow create: if adminAtivo()
         && request.resource.data.keys().hasAll(['location', 'verification_status', 'created_by', 'created_at', 'updated_at'])
-        && request.resource.data.keys().hasOnly(['location', 'verification_status', 'created_by', 'created_at', 'updated_at', 'name', 'source', 'osm_type', 'osm_id', 'osm_brand', 'osm_operator', 'osm_address', 'osm_phone', 'osm_opening_hours', 'osm_fuel_types', 'osm_services'])
+        && request.resource.data.keys().hasOnly(['location', 'verification_status', 'created_by', 'created_at', 'updated_at', 'name', 'city', 'state_code', 'source', 'osm_type', 'osm_id', 'osm_brand', 'osm_operator', 'osm_address', 'osm_phone', 'osm_opening_hours', 'osm_fuel_types', 'osm_services'])
         && request.resource.data.location is latlng
         && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 120))
         && dadosOsmValidos()
         && request.resource.data.verification_status == 'verified'
         && registroVerificado();
       allow update: if adminAtivo()
-        && request.resource.data.keys().hasOnly(['location', 'verification_status', 'created_by', 'created_at', 'updated_at', 'name', 'source', 'osm_type', 'osm_id', 'osm_brand', 'osm_operator', 'osm_address', 'osm_phone', 'osm_opening_hours', 'osm_fuel_types', 'osm_services'])
+        && request.resource.data.keys().hasOnly(['location', 'verification_status', 'created_by', 'created_at', 'updated_at', 'name', 'city', 'state_code', 'source', 'osm_type', 'osm_id', 'osm_brand', 'osm_operator', 'osm_address', 'osm_phone', 'osm_opening_hours', 'osm_fuel_types', 'osm_services'])
         && request.resource.data.location is latlng
         && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 120))
         && dadosOsmValidos()
