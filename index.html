@@ -521,6 +521,7 @@
       font-weight: 700;
     }
     .home-voice-fab .material-symbol { font-size: 23px; }
+    .home-voice-fab[hidden] { display:none !important; }
     .home-voice-fab.is-recording { background:#b3261e; box-shadow:0 0 0 5px rgba(179,38,30,.18), 0 3px 12px rgba(0,0,0,.28); }
     body.panel-open #homeVoiceAssistant,
     body.navigation-mode #homeVoiceAssistant { display:none !important; }
@@ -1071,9 +1072,6 @@
     .topbar-account { display:flex; align-items:center; gap:7px; max-width:210px; background:#0c4a2c !important; color:#fff !important; border:1px solid rgba(255,255,255,.5); }
     .topbar-avatar { display:grid; flex:0 0 30px; width:30px; height:30px; place-items:center; border-radius:50%; object-fit:cover; background:#dff1e7; color:#146c43; font-size:18px; }
     .topbar-account-name { overflow:hidden; max-width:138px; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }
-    .topbar-admin-button { display:flex; align-items:center; gap:5px; background:#0c4a2c !important; }
-    .topbar-admin-button[hidden] { display:none !important; }
-    .topbar-admin-button .material-symbol { font-size:19px; }
     .admin-section-card { margin:14px 0; padding:14px; border:1px solid #dce5df; border-radius:16px; background:#fff; box-shadow:0 2px 8px rgba(20,60,40,.06); }
     .admin-section-heading { display:flex; align-items:flex-start; gap:10px; margin:0 0 12px; }
     .admin-section-icon { display:grid; flex:0 0 38px; width:38px; height:38px; place-items:center; border-radius:12px; background:#e8f4ee; color:#146c43; font-size:21px; }
@@ -1093,8 +1091,6 @@
       .topbar-account { max-width:104px; gap:4px; padding:4px 6px !important; }
       .topbar-avatar { flex-basis:27px; width:27px; height:27px; font-size:16px; }
       .topbar-account-name { max-width:59px; font-size:11px; }
-      .topbar-admin-button { min-width:36px; min-height:36px; padding:6px 7px !important; }
-      .topbar-admin-label { display:none; }
       .topbar-actions #headerInstallButton { display:none; }
       #menuButton { padding:8px 9px; font-size:12px; }
       .admin-section-card { margin:10px 0; padding:12px; border-radius:14px; }
@@ -1132,8 +1128,7 @@
     @media (max-width:600px) {
       .topbar { overflow:visible; }
       .topbar-actions { flex:0 0 auto; }
-      .topbar-account,
-      .topbar-admin-button {
+      .topbar-account {
         position:relative;
         z-index:1;
         width:auto !important;
@@ -1145,14 +1140,11 @@
         line-height:1;
       }
       .topbar-account { max-width:104px; }
-      .topbar-account::before,
-      .topbar-admin-button::before { content:none !important; display:none !important; }
+      .topbar-account::before { content:none !important; display:none !important; }
       .topbar-account-name { display:block; max-width:59px; color:#fff !important; font-size:11px !important; }
       .topbar-account .topbar-avatar { display:grid; flex:0 0 27px; width:27px; height:27px; }
       .topbar-account img.topbar-avatar[hidden] { display:none !important; }
       .topbar-account .topbar-avatar[hidden] { display:none !important; }
-      .topbar-admin-button { display:grid; place-items:center; width:42px !important; padding:4px !important; }
-      .topbar-admin-button .material-symbol { font-size:20px !important; line-height:1; }
       #menuButton {
         display:grid;
         place-items:center;
@@ -1177,7 +1169,6 @@
       .topbar-account-name { max-width:45px; }
       .topbar-actions { gap:2px; }
       #menuButton { width:38px; height:38px; }
-      .topbar-admin-button { width:38px !important; height:38px !important; }
     }
   </style>
 </head>
@@ -1191,13 +1182,13 @@
         <img id="headerAvatar" class="topbar-avatar" alt="" hidden />
         <span id="headerAccountName" class="topbar-account-name">Entrar</span>
       </button>
-      <button id="headerAdminButton" class="topbar-admin-button" type="button" onclick="abrirPainel('adminPanel')" aria-label="Abrir painel administrativo" title="Painel administrativo" hidden><span class="material-symbol" aria-hidden="true">admin_panel_settings</span><span class="topbar-admin-label">Admin</span></button>
       <button id="headerInstallButton" type="button" onclick="instalarAplicativo()" aria-label="Instalar aplicativo"><span class="material-symbol" aria-hidden="true">install_mobile</span></button>
       <button id="menuButton">☰ Menu</button>
     </div>
   </header>
 
   <nav class="menu" id="menu">
+    <button id="adminMenuButton" onclick="abrirPainel('adminPanel')" hidden>🛠️ Administração</button>
     <button id="themeMenuButton" type="button" onclick="alternarTema()">🌗 Tema: automático</button>
     <button onclick="abrirPainel('savedPanel')">⭐ Lugares salvos</button>
     <button onclick="abrirPainel('accountPanel')">👤 Entrar / Minha conta</button>
@@ -1205,7 +1196,6 @@
     <button onclick="abrirPainel('historyPanel')">🕘 Histórico de viagens</button>
     <button onclick="abrirPainel('sourcesPanel')">🏗️ Alturas e fontes</button>
     <button onclick="abrirPainel('roadAlertPanel')">⚠️ Alertas de rodovia</button>
-    <button id="adminMenuButton" onclick="abrirPainel('adminPanel')" hidden>🛠️ Administração</button>
     <button id="installAppButton" onclick="instalarAplicativo()">📲 Instalar aplicativo</button>
     <button onclick="compartilharRota()">↗ Compartilhar rota</button>
   </nav>
@@ -3177,8 +3167,6 @@
     currentAdminRole = null;
     currentAdminIsPrimary = false;
     const menuButton = document.getElementById('adminMenuButton');
-    const headerAdminButton = document.getElementById('headerAdminButton');
-    if (headerAdminButton) headerAdminButton.hidden = true;
     const status = document.getElementById('adminAccessStatus');
     const workspace = document.getElementById('adminWorkspace');
     const homeVoiceButton = document.getElementById('homeVoiceAssistant');
@@ -3192,7 +3180,6 @@
     }
     if (!user) {
       menuButton.hidden = true;
-      if (headerAdminButton) headerAdminButton.hidden = true;
       if (status) status.textContent = 'Entre com sua conta para verificar o acesso administrativo.';
       if (workspace) workspace.hidden = true;
       return;
@@ -3215,7 +3202,6 @@
       const role = adminData?.role || null;
       if (!['master', 'admin'].includes(role)) {
         menuButton.hidden = true;
-        if (headerAdminButton) headerAdminButton.hidden = true;
         if (status) status.textContent = 'Esta conta não tem acesso ao painel administrativo.';
         if (workspace) workspace.hidden = true;
         currentAdminRole = null;
@@ -3225,12 +3211,6 @@
       currentAdminRole = role;
       currentAdminIsPrimary = role === 'master' && adminData?.is_primary === true;
       menuButton.hidden = false;
-      if (headerAdminButton) {
-        headerAdminButton.hidden = false;
-        const roleLabel = currentAdminIsPrimary ? 'Master principal' : role === 'master' ? 'Master' : 'Administrador';
-        headerAdminButton.title = 'Painel administrativo · ' + roleLabel;
-        headerAdminButton.setAttribute('aria-label', 'Abrir painel administrativo · ' + roleLabel);
-      }
       if (homeVoiceButton) {
         homeVoiceButton.hidden = false;
         const roleLabel = currentAdminIsPrimary ? 'Master principal' : role === 'master' ? 'Master' : 'Administrador';
@@ -3257,7 +3237,6 @@
       ]);
     } catch (error) {
       menuButton.hidden = true;
-      if (headerAdminButton) headerAdminButton.hidden = true;
       if (status) status.textContent = 'Não foi possível validar o acesso. Confira as regras do Firestore.';
       console.warn('Acesso administrativo indisponível:', error.code || error.message);
     }
