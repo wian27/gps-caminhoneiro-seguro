@@ -1417,6 +1417,27 @@
       #reportForm .report-location-actions button { min-height:46px; border-radius:12px; }
       #reportStatus { margin:0; }
       #roadAlertPanel > h3 { display:none; }
+
+      body.navigation-mode .navigation-actions {
+        position:fixed; z-index:4002; top:24%; right:12px; left:auto;
+        display:flex; width:48px; align-items:center; flex-direction:column;
+        gap:10px; padding:0; background:transparent; transform:none;
+        pointer-events:none;
+      }
+      body.navigation-mode #shareRouteButton { display:none !important; }
+      body.navigation-mode .alert-fab {
+        right:12px; bottom:calc(230px + env(safe-area-inset-bottom));
+        width:48px; height:48px; border-radius:50%; z-index:4002;
+      }
+      #reportForm #submitReportButton { position:sticky; bottom:0; z-index:2; box-shadow:0 -3px 12px #fff9; }
+      .report-location-more {
+        padding:10px 12px; border:1px solid #e0e6e2; border-radius:14px;
+        background:#f8faf9; color:#26352d;
+      }
+      .report-location-more summary { font-weight:700; cursor:pointer; }
+      .report-location-more .report-location-actions { margin-top:10px; }
+      html[data-theme="dark"] .report-location-more { background:#18231d; color:#e8f0eb; }
+
     }
     html[data-theme="dark"] #panelBackdrop.open #roadAlertPanel .panel-header { background:#18231d; }
     html[data-theme="dark"] .quick-alert-option { background:#202d26; color:#e8f0eb; }
@@ -1589,10 +1610,13 @@
         <p class="small">Informe o limite aplicável a caminhões, se confirmado. Registre somente com o veículo parado.</p>
       </div>
       <button id="submitReportButton" class="btn full" type="submit">Adicionar alerta</button>
-      <div class="report-location-actions">
-        <button id="useReportLocation" type="button" class="btn secondary">Usar minha localização</button>
-        <button id="pickReport" type="button" class="btn secondary">Marcar no mapa</button>
-      </div>
+      <details class="report-location-more">
+        <summary>Marcar outro local</summary>
+        <div class="report-location-actions">
+          <button id="useReportLocation" type="button" class="btn secondary">Usar minha localização</button>
+          <button id="pickReport" type="button" class="btn secondary">Marcar no mapa</button>
+        </div>
+      </details>
       <p class="small" id="reportStatus" aria-live="polite">Escolha um alerta e toque em “Adicionar alerta”. Registre somente com o veículo parado.</p>
       </form>
       <details class="official-road-notices">
