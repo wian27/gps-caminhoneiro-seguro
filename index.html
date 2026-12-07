@@ -236,7 +236,7 @@
       height: 100%;
       max-height: 100%;
       min-height: 0;
-      padding: 18px 18px calc(30px + env(safe-area-inset-bottom));
+      padding: 18px 18px calc(94px + env(safe-area-inset-bottom));
       overflow-x: hidden;
       overflow-y: auto;
       overscroll-behavior-y: contain;
@@ -410,7 +410,7 @@
     }
     .topbar { background:#fff; color:#202124; border-bottom:1px solid #dadce0; }
     .topbar button { background:#e8f0fe; color:#174ea6; }
-    .route-box { max-height:calc(100dvh - 82px); overflow-y:auto; }
+    .route-box { max-height:calc(100dvh - 160px); overflow-y:auto; padding-bottom:calc(86px + env(safe-area-inset-bottom)); }
     .route-box input { background:#f1f3f4; border-color:transparent; border-radius:20px; }
     .route-option.selected { background:#e8f0fe; border-color:#1967d2; }
     .navigation-hud { background:#fff; color:#202124; border-radius:22px; }
@@ -465,8 +465,64 @@
     }
 
     .home-shortcuts,
-    .vehicle-peek,
-    .bottom-nav { display: none; }
+    .vehicle-peek { display: none; }
+
+    .bottom-nav {
+      position: fixed;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 3201;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      padding: 7px 8px calc(7px + env(safe-area-inset-bottom));
+      border-top: 1px solid #e5eae7;
+      background: rgba(255,255,255,.98);
+      box-shadow: 0 -4px 16px rgba(20,40,32,.08);
+    }
+    .bottom-nav button {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-height: 54px;
+      border: 0;
+      border-radius: 16px;
+      background: transparent;
+      color: #64736b;
+      font: inherit;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .bottom-nav button .material-symbol { font-size: 23px; }
+    .bottom-nav button.active { background: #e8f4ee; color: #126044; }
+    .bottom-nav button.bottom-nav-alert,
+    .bottom-nav button.bottom-nav-alert .material-symbol { color:#b3261e; }
+
+    .home-voice-fab {
+      position: fixed;
+      left: 14px;
+      bottom: calc(82px + env(safe-area-inset-bottom));
+      z-index: 2100;
+      display: inline-flex;
+      min-height: 48px;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 16px;
+      border: 0;
+      border-radius: 24px;
+      background: #146c43;
+      color: #fff;
+      box-shadow: 0 3px 12px rgba(0,0,0,.28);
+      cursor: pointer;
+      font: inherit;
+      font-weight: 700;
+    }
+    .home-voice-fab .material-symbol { font-size: 23px; }
+    body.panel-open #homeVoiceAssistant,
+    body.navigation-mode #homeVoiceAssistant { display:none !important; }
 
     .destination-search { position: relative; }
     .suggestion-list {
@@ -1025,7 +1081,6 @@
   <section class="route-box">
     <input id="originInput" placeholder="Meu local ou informe a origem" aria-label="Origem da viagem" />
 
-    <button id="homeVoiceAssistant" class="btn full" type="button" onclick="iniciarAssistenteVozAdmin()" aria-label="Assistente de voz administrativo" hidden>🎙️ Assistente de voz</button>
     <p id="homeVoiceHelp" class="small" hidden>Fale o que deseja cadastrar. Se estiver no local, diga “aqui”. Depois confira os campos na Administração e salve.</p>
     <p id="homeVoiceStatus" class="small" aria-live="polite" hidden></p>
 
@@ -1095,6 +1150,8 @@
     <button class="bottom-nav-alert" type="button" onclick="abrirPainel('roadAlertPanel', this)" aria-label="Adicionar alerta na rodovia"><span class="material-symbol" aria-hidden="true">add_alert</span><span>Alertas</span></button>
     <button type="button" onclick="abrirPainel('truckPanel', this)"><span class="material-symbol" aria-hidden="true">local_shipping</span><span>Caminhão</span></button>
   </nav>
+
+  <button id="homeVoiceAssistant" class="home-voice-fab" type="button" onclick="iniciarAssistenteVozAdmin()" aria-label="Assistente de voz administrativo" hidden><span class="material-symbol" aria-hidden="true">mic</span><span>Adicionar ponto</span></button>
 
   <button id="shareRouteButton" class="map-fab" type="button" onclick="compartilharRota()" aria-label="Compartilhar rota">
     <span class="material-symbol" aria-hidden="true">share</span>
@@ -2967,7 +3024,7 @@
       if (homeVoiceButton) {
         homeVoiceButton.hidden = false;
         const roleLabel = currentAdminIsPrimary ? 'Master principal' : role === 'master' ? 'Master' : 'Administrador';
-        homeVoiceButton.textContent = '🎙️ Assistente de voz · ' + roleLabel;
+        homeVoiceButton.setAttribute('aria-label', 'Assistente de voz administrativo · ' + roleLabel);
       }
       if (homeVoiceHelp) homeVoiceHelp.hidden = false;
       if (status) status.textContent = currentAdminIsPrimary ? 'Acesso: master principal.' : role === 'master' ? 'Acesso: master.' : 'Acesso: administrador.';
@@ -4770,6 +4827,7 @@
       if (navButton) navButton.classList.add('active');
       document.getElementById('menu').classList.remove('open');
       document.getElementById('panelBackdrop').classList.add('open');
+      document.body.classList.add('panel-open');
 
       document.querySelectorAll('.panel').forEach(painel => {
         painel.style.display = 'none';
@@ -4792,6 +4850,7 @@
 
     function fecharPaineis() {
       document.getElementById('panelBackdrop').classList.remove('open');
+      document.body.classList.remove('panel-open');
 
       document.querySelectorAll('.panel').forEach(painel => {
         painel.style.display = 'none';
