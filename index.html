@@ -4974,7 +4974,7 @@
         try {
           await db.collection("vehicle_profiles").doc(currentUser.uid).set({
             name: perfil.name, height_m: perfil.height_m, width_m: perfil.width_m,
-            length_m: perfil.length_m, safety_margin_m: perfil.margin_m,
+            length_m: perfil.length_m, axles: perfil.axles, safety_margin_m: perfil.margin_m,
             speed_limit_kmh: perfil.speed_limit_kmh,
             radar_warning_distance_m: perfil.radar_warning_distance_m,
             radar_audio_enabled: perfil.radar_audio_enabled,
