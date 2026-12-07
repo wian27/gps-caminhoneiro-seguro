@@ -1063,14 +1063,68 @@
       .location-fab { right:14px; bottom:calc(162px + env(safe-area-inset-bottom)); }
     }
 
+    .topbar { gap:10px; justify-content:space-between; }
+    .topbar-brand { min-width:0; flex:1 1 auto; }
+    .topbar-brand h1 { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .topbar-actions { display:flex; align-items:center; justify-content:flex-end; gap:7px; min-width:0; }
+    .topbar-actions button { flex:0 0 auto; }
+    .topbar-account { display:flex; align-items:center; gap:7px; max-width:210px; background:#0c4a2c !important; border:1px solid rgba(255,255,255,.36); }
+    .topbar-avatar { display:grid; flex:0 0 30px; width:30px; height:30px; place-items:center; border-radius:50%; object-fit:cover; background:#dff1e7; color:#146c43; font-size:18px; }
+    .topbar-account-name { overflow:hidden; max-width:138px; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }
+    .topbar-admin-button { display:flex; align-items:center; gap:5px; background:#0c4a2c !important; }
+    .topbar-admin-button[hidden] { display:none !important; }
+    .topbar-admin-button .material-symbol { font-size:19px; }
+    .admin-section-card { margin:14px 0; padding:14px; border:1px solid #dce5df; border-radius:16px; background:#fff; box-shadow:0 2px 8px rgba(20,60,40,.06); }
+    .admin-section-heading { display:flex; align-items:flex-start; gap:10px; margin:0 0 12px; }
+    .admin-section-icon { display:grid; flex:0 0 38px; width:38px; height:38px; place-items:center; border-radius:12px; background:#e8f4ee; color:#146c43; font-size:21px; }
+    .admin-section-heading h3 { margin:0; font-size:17px; }
+    .admin-section-heading p { margin:4px 0 0; }
+    .admin-section-card hr { display:none; }
+    .admin-section-card > :last-child { margin-bottom:0; }
+    .admin-section-card .admin-form { margin:0; padding:0; border:0; box-shadow:none; }
+    @media (max-width:600px) {
+      .topbar { height:56px; padding:0 8px; gap:4px; }
+      .topbar-brand { flex:1 1 0; }
+      .topbar-brand h1 { font-size:12px; }
+      .topbar-actions { gap:3px; }
+      .topbar-account { max-width:104px; gap:4px; padding:4px 6px !important; }
+      .topbar-avatar { flex-basis:27px; width:27px; height:27px; font-size:16px; }
+      .topbar-account-name { max-width:59px; font-size:11px; }
+      .topbar-admin-button { min-width:36px; min-height:36px; padding:6px 7px !important; }
+      .topbar-admin-label { display:none; }
+      .topbar-actions #headerInstallButton { display:none; }
+      #menuButton { padding:8px 9px; font-size:12px; }
+      .admin-section-card { margin:10px 0; padding:12px; border-radius:14px; }
+      .admin-section-heading h3 { font-size:16px; }
+      .admin-section-card .field-grid { grid-template-columns:minmax(0,1fr); }
+      .admin-section-card .admin-coordinates { grid-template-columns:minmax(0,1fr); }
+      .admin-section-card .admin-location-tools { grid-template-columns:minmax(0,1fr); }
+      .admin-section-card .admin-audit-toolbar { grid-template-columns:1fr 1fr; }
+      .admin-section-card .admin-audit-toolbar label,
+      .admin-section-card .admin-audit-toolbar .small { grid-column:1 / -1; }
+    }
+    @media (max-width:370px) {
+      .topbar-brand h1 { font-size:11px; }
+      .topbar-account { max-width:90px; }
+      .topbar-account-name { max-width:45px; }
+      #menuButton { padding:7px; font-size:11px; }
+    }
   </style>
 </head>
 
 <body>
   <header class="topbar">
-    <h1>🚛 GPS Caminhoneiro Seguro</h1>
-    <button id="headerInstallButton" type="button" onclick="instalarAplicativo()" aria-label="Instalar aplicativo"><span class="material-symbol" aria-hidden="true">install_mobile</span></button>
-    <button id="menuButton">☰ Menu</button>
+    <div class="topbar-brand"><h1>🚛 GPS Caminhoneiro Seguro</h1></div>
+    <div class="topbar-actions">
+      <button id="headerAccountButton" class="topbar-account" type="button" onclick="abrirPainel('accountPanel')" aria-label="Entrar na minha conta" title="Entrar na minha conta">
+        <span id="headerAvatarFallback" class="topbar-avatar material-symbol" aria-hidden="true">account_circle</span>
+        <img id="headerAvatar" class="topbar-avatar" alt="" hidden />
+        <span id="headerAccountName" class="topbar-account-name">Entrar</span>
+      </button>
+      <button id="headerAdminButton" class="topbar-admin-button" type="button" onclick="abrirPainel('adminPanel')" aria-label="Abrir painel administrativo" title="Painel administrativo" hidden><span class="material-symbol" aria-hidden="true">admin_panel_settings</span><span class="topbar-admin-label">Admin</span></button>
+      <button id="headerInstallButton" type="button" onclick="instalarAplicativo()" aria-label="Instalar aplicativo"><span class="material-symbol" aria-hidden="true">install_mobile</span></button>
+      <button id="menuButton">☰ Menu</button>
+    </div>
   </header>
 
   <nav class="menu" id="menu">
@@ -1390,6 +1444,8 @@
       <p id="adminAccessStatus" class="small">Verificando acesso administrativo…</p>
       <div id="adminWorkspace" hidden>
         <p class="admin-note">Cadastre dados com fonte confiável e confira as medidas antes de salvar. O sistema mostra avisos de segurança; a rota ainda precisa ser conferida com a sinalização local.</p>
+        <section class="admin-section-card" aria-labelledby="adminRoadSectionTitle">
+          <div class="admin-section-heading"><span class="admin-section-icon material-symbol" aria-hidden="true">add_location_alt</span><div><h3 id="adminRoadSectionTitle">Cadastro de rodovia</h3><p class="small">Viadutos, restrições, trechos sem pavimento, radares, lombadas e pedágios.</p></div></div>
         <div id="unpavedDraftCard" class="card" hidden>
           <p id="unpavedDraftSummary" class="small"></p>
           <div class="unpaved-draft-actions">
@@ -1485,9 +1541,9 @@
           <button class="btn full" type="submit">Salvar registro verificado</button>
           <p class="small" id="adminFormStatus" aria-live="polite"></p>
         </form>
-        <hr />
-        <h3>Marcar posto no mapa</h3>
-        <p class="small">Cadastre o ponto do posto e, se souber, informe o nome. Ao falar “posto com o nome…” e “aqui” ou “neste local”, o sistema prepara o nome e usa a localização capturada durante a gravação. Confira os dados antes de confirmar.</p>
+        </section>
+        <section class="admin-section-card" aria-labelledby="adminFuelSectionTitle">
+        <div class="admin-section-heading"><span class="admin-section-icon material-symbol" aria-hidden="true">local_gas_station</span><div><h3 id="adminFuelSectionTitle">Postos de combustível</h3><p class="small">Marque o ponto no mapa, confira cidade e UF e confirme o cadastro.</p></div></div>
         <form id="adminFuelStationForm" class="admin-form">
           <label for="adminFuelName">Nome do posto (opcional)</label>
           <input id="adminFuelName" maxlength="120" placeholder="Ex.: Posto Estradão" />
@@ -1506,8 +1562,9 @@
           <button class="btn full" type="submit">Confirmar posto neste local</button>
           <p id="adminFuelStatus" class="small" aria-live="polite"></p>
         </form>
-        <hr />
-        <h3>Administradores</h3>
+        </section>
+        <section class="admin-section-card" aria-labelledby="adminUsersSectionTitle">
+        <div class="admin-section-heading"><span class="admin-section-icon material-symbol" aria-hidden="true">manage_accounts</span><div><h3 id="adminUsersSectionTitle">Acessos administrativos</h3><p class="small">Gerencie quem pode cadastrar e revisar informações.</p></div></div>
         <div id="adminUsersArea" hidden>
           <p id="adminUsersPolicy" class="small">Selecione uma conta cadastrada para conceder acesso administrativo.</p>
           <div class="admin-user-picker">
@@ -1523,8 +1580,9 @@
           <div id="adminUsersList"></div>
         </div>
         <p id="adminUsersNote" class="small" hidden>A gestão de contas está disponível para usuários com função master.</p>
-        <h3>Auditoria do mapa</h3>
-        <p class="small">Histórico de inclusões, alterações e exclusões administrativas, com responsável, local e horário.</p>
+        </section>
+        <section class="admin-section-card" aria-labelledby="adminAuditSectionTitle">
+        <div class="admin-section-heading"><span class="admin-section-icon material-symbol" aria-hidden="true">history</span><div><h3 id="adminAuditSectionTitle">Auditoria do mapa</h3><p class="small">Inclusões, alterações e exclusões com responsável, local e horário.</p></div></div>
         <div class="admin-audit-toolbar">
           <label for="auditPageSize">Registros por página</label>
           <select id="auditPageSize" onchange="reiniciarAuditoriaAdmin()"><option value="50">50</option><option value="100">100</option></select>
@@ -1533,11 +1591,14 @@
           <button id="auditNext" class="btn secondary" type="button" onclick="mudarPaginaAuditoria(1)" disabled>Próxima</button>
         </div>
         <div id="adminAuditList" aria-live="polite"></div>
-        <h3>Registros recentes</h3>
+        </section>
+        <section class="admin-section-card" aria-labelledby="adminRecordsSectionTitle">
+        <div class="admin-section-heading"><span class="admin-section-icon material-symbol" aria-hidden="true">fact_check</span><div><h3 id="adminRecordsSectionTitle">Registros do mapa</h3><p class="small">Revise os pontos cadastrados e as solicitações de alteração.</p></div></div>
         <h3 id="adminChangesHeading" hidden>Alterações aguardando aprovação</h3>
         <p id="adminChangesHelp" class="small" hidden>Somente masters podem aprovar alterações enviadas por administradores.</p>
         <div id="adminChangeRequests"></div>
         <div id="adminRecordsList"></div>
+        </section>
       </div>
     </section>
   </div>
@@ -3005,6 +3066,8 @@
     currentAdminRole = null;
     currentAdminIsPrimary = false;
     const menuButton = document.getElementById('adminMenuButton');
+    const headerAdminButton = document.getElementById('headerAdminButton');
+    if (headerAdminButton) headerAdminButton.hidden = true;
     const status = document.getElementById('adminAccessStatus');
     const workspace = document.getElementById('adminWorkspace');
     const homeVoiceButton = document.getElementById('homeVoiceAssistant');
@@ -3018,6 +3081,7 @@
     }
     if (!user) {
       menuButton.hidden = true;
+      if (headerAdminButton) headerAdminButton.hidden = true;
       if (status) status.textContent = 'Entre com sua conta para verificar o acesso administrativo.';
       if (workspace) workspace.hidden = true;
       return;
@@ -3040,6 +3104,7 @@
       const role = adminData?.role || null;
       if (!['master', 'admin'].includes(role)) {
         menuButton.hidden = true;
+        if (headerAdminButton) headerAdminButton.hidden = true;
         if (status) status.textContent = 'Esta conta não tem acesso ao painel administrativo.';
         if (workspace) workspace.hidden = true;
         currentAdminRole = null;
@@ -3049,6 +3114,12 @@
       currentAdminRole = role;
       currentAdminIsPrimary = role === 'master' && adminData?.is_primary === true;
       menuButton.hidden = false;
+      if (headerAdminButton) {
+        headerAdminButton.hidden = false;
+        const roleLabel = currentAdminIsPrimary ? 'Master principal' : role === 'master' ? 'Master' : 'Administrador';
+        headerAdminButton.title = 'Painel administrativo · ' + roleLabel;
+        headerAdminButton.setAttribute('aria-label', 'Abrir painel administrativo · ' + roleLabel);
+      }
       if (homeVoiceButton) {
         homeVoiceButton.hidden = false;
         const roleLabel = currentAdminIsPrimary ? 'Master principal' : role === 'master' ? 'Master' : 'Administrador';
@@ -3075,6 +3146,7 @@
       ]);
     } catch (error) {
       menuButton.hidden = true;
+      if (headerAdminButton) headerAdminButton.hidden = true;
       if (status) status.textContent = 'Não foi possível validar o acesso. Confira as regras do Firestore.';
       console.warn('Acesso administrativo indisponível:', error.code || error.message);
     }
@@ -5436,8 +5508,29 @@
     function atualizarConta() {
       const logged = document.getElementById('loggedArea');
       const login = document.getElementById('loginArea');
+      const headerName = document.getElementById('headerAccountName');
+      const headerAvatar = document.getElementById('headerAvatar');
+      const avatarFallback = document.getElementById('headerAvatarFallback');
+      const headerButton = document.getElementById('headerAccountButton');
 
       if (currentUser) {
+        const nome = String(currentUser.displayName || currentUser.email || 'Usuário').trim();
+        const primeiroNome = nome.includes('@') ? nome.split('@')[0] : nome.split(/\s+/)[0];
+        const iniciais = nome.includes('@') ? nome.charAt(0) : nome.split(/\s+/).map(parte => parte[0] || '').slice(0, 2).join('');
+        headerName.textContent = primeiroNome || 'Conta';
+        headerButton.title = nome + ' · Minha conta';
+        headerButton.setAttribute('aria-label', 'Conta conectada: ' + nome + '. Abrir minha conta');
+        if (currentUser.photoURL) {
+          headerAvatar.src = currentUser.photoURL;
+          headerAvatar.hidden = false;
+          avatarFallback.hidden = true;
+        } else {
+          headerAvatar.removeAttribute('src');
+          headerAvatar.hidden = true;
+          avatarFallback.hidden = false;
+          avatarFallback.textContent = iniciais.toUpperCase() || 'account_circle';
+          avatarFallback.classList.toggle('material-symbol', !iniciais);
+        }
         document.getElementById('loggedEmail').textContent =
           currentUser.email || 'Usuário conectado';
 
@@ -5446,6 +5539,14 @@
       } else {
         logged.style.display = 'none';
         login.style.display = 'block';
+        headerName.textContent = 'Entrar';
+        headerButton.title = 'Entrar na minha conta';
+        headerButton.setAttribute('aria-label', 'Entrar na minha conta');
+        headerAvatar.removeAttribute('src');
+        headerAvatar.hidden = true;
+        avatarFallback.hidden = false;
+        avatarFallback.textContent = 'account_circle';
+        avatarFallback.classList.add('material-symbol');
       }
     }
 
