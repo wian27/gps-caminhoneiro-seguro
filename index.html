@@ -2288,7 +2288,7 @@
         : "";
       L.marker([row.lat, row.lng], {icon: marker, title: reportLabels[row.kind] || "Alerta pendente"})
         .bindPopup(textoSeguro(reportLabels[row.kind] || "Alerta na rodovia") + limiteRadar + " · salvo neste aparelho; aguardando conexão")
-        .on("add", event => { const element = event.target.getElement(); if (element) element.style.backgroundColor = style[1]; })
+        .on("add", event => { const element = event.target.getElement(); if (element) { element.style.backgroundColor = style[1]; element.style.outline = "2px solid " + style[1]; element.style.outlineOffset = "1px"; } })
         .addTo(pendingReportsLayer);
     }
   }
@@ -2411,7 +2411,7 @@
         : "";
       L.marker([row.location.latitude, row.location.longitude], {icon: marker, title: reportLabels[row.kind] || "Alerta na rodovia"})
         .bindPopup(textoSeguro(reportLabels[row.kind] || "Alerta na rodovia") + limiteRadar + " · relato comunitário; confirme no local")
-        .on("add", event => { const element = event.target.getElement(); if (element) element.style.backgroundColor = color; })
+        .on("add", event => { const element = event.target.getElement(); if (element) { element.style.backgroundColor = color; element.style.outline = "2px solid " + color; element.style.outlineOffset = "1px"; } })
         .addTo(communityLayer);
     }
   }
@@ -2808,7 +2808,7 @@
       const point = restrictionCoordinates(row);
       if (point) {
         L.marker(point, {
-          icon: L.divIcon({className: 'restriction-marker', html: '<span>!</span>', iconSize: [34,34], iconAnchor: [17,17]}),
+          icon: L.divIcon({className: 'road-asset-marker road-asset-marker--restriction', html: '<span class="material-symbol" aria-hidden="true">warning</span>', iconSize: [36,36], iconAnchor: [18,18]}),
           title: row.description || row.road_name || 'Restrição de rodovia'
         }).bindPopup(montarPopupRestricao(row)).addTo(restrictionLayer);
       }
@@ -2856,12 +2856,10 @@
         source.textContent = 'Fonte do cadastro';
         popup.append(source);
       }
-      const color = radar ? '#b3261e' : '#8a5a00';
       const marker = L.marker(point, {
-        icon: L.divIcon({className: 'restriction-marker', html: '<span class="material-symbol" aria-hidden="true">' + iconName + '</span>', iconSize: [36,36], iconAnchor: [18,18]}),
+        icon: L.divIcon({className: 'road-asset-marker road-asset-marker--' + type, html: '<span class="material-symbol" aria-hidden="true">' + iconName + '</span>', iconSize: [36,36], iconAnchor: [18,18]}),
         title: row.name || label
       }).bindPopup(popup);
-      marker.on('add', event => { const element = event.target.getElement(); if (element) element.style.backgroundColor = color; });
       marker.addTo(roadAlertLayer);
     }
   }
@@ -5077,7 +5075,7 @@
     function iconeViaduto(classe) {
       return L.divIcon({
         className: '',
-        html: `<div class="marker-viaduto ${classe}">↕</div>`,
+        html: `<div class="marker-viaduto ${classe}" aria-label="Viaduto">↕</div>`,
         iconSize: [34, 34],
         iconAnchor: [17, 17],
         popupAnchor: [0, -16]
