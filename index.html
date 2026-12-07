@@ -253,6 +253,56 @@
 
     .login-actions button { margin: 0; }
 
+    .login-actions .login-email {
+      background: #1769d2;
+      color: #fff;
+    }
+
+    .login-actions .login-google {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      border: 1px solid #dadce0;
+      background: #fff;
+      color: #3c4043;
+    }
+
+    .login-secondary-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .login-secondary-actions button {
+      padding: 9px 7px;
+      font-size: 14px;
+    }
+
+    .account-policy-links {
+      margin-top: 12px;
+      text-align: center;
+    }
+
+    .account-policy-links .account-policy-link {
+      display: inline-block;
+      padding: 4px 0;
+      color: #53665b;
+      background: transparent;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: underline;
+    }
+
+    .account-delete-link {
+      display: inline-block;
+      margin-top: 10px;
+      color: #a22a22;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: underline;
+    }
+
     .panel-header {
       display: flex;
       align-items: center;
@@ -1350,6 +1400,7 @@
           <strong id="loggedEmail"></strong>
           <p class="small">Sessão ativa no Firebase.</p>
           <button class="btn danger full" onclick="sair()">Sair da conta</button>
+          <a class="account-delete-link" href="./excluir-conta.html">Excluir minha conta e dados</a>
         </div>
       </div>
 
@@ -1362,15 +1413,24 @@
         <input id="passwordInput" type="password" autocomplete="current-password" placeholder="Sua senha" />
 
         <div class="login-actions">
-          <button class="btn full" type="button" onclick="entrar()">Entrar com e-mail</button>
-          <button class="btn secondary full" type="button" onclick="entrarComGoogle()">Continuar com Google</button>
-          <button class="btn secondary full" type="button" onclick="recuperarSenha()">Esqueci minha senha</button>
-          <button class="btn secondary full" type="button" onclick="entrar(true)">Criar conta</button>
+          <button class="btn full login-email" type="button" onclick="entrar()">Entrar com e-mail</button>
+          <button class="btn full login-google" type="button" onclick="entrarComGoogle()">
+            <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+              <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+              <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.89c-.58 2.96-2.26 5.48-4.75 7.18l7.73 6C44.37 37.98 46.98 31.89 46.98 24.55z"/>
+              <path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19z"/>
+              <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.13 1.43-4.86 2.27-8.17 2.27-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+            </svg>
+            <span>Continuar com Google</span>
+          </button>
+          <div class="login-secondary-actions">
+            <button class="btn secondary full" type="button" onclick="recuperarSenha()">Esqueci a senha</button>
+            <button class="btn secondary full" type="button" onclick="entrar(true)">Criar conta</button>
+          </div>
         </div>
       </div>
       <div class="account-policy-links">
-        <a class="btn secondary full account-policy-link" href="./politica-privacidade.html">Política de privacidade</a>
-        <a class="btn secondary full account-policy-link" href="./excluir-conta.html">Excluir minha conta e dados</a>
+        <a class="account-policy-link" href="./politica-privacidade.html">Política de privacidade</a>
       </div>
     </section>
 
