@@ -605,6 +605,9 @@
     .road-asset-marker--radar .material-symbol { background:#b3261e; outline:2px solid #7f1d1d; outline-offset:1px; }
     .road-asset-marker--speed_bump .material-symbol { background:#a65b00; outline:2px solid #704000; outline-offset:1px; }
     .road-asset-marker--restriction .material-symbol { background:#7e57c2; outline:2px solid #543494; outline-offset:1px; }
+    .road-asset-marker--restaurant .material-symbol { background:#c2410c; outline:2px solid #7c2d12; outline-offset:1px; }
+    .road-asset-marker--snack_bar .material-symbol { background:#d97706; outline:2px solid #92400e; outline-offset:1px; }
+    .road-asset-marker--cabana .material-symbol { background:#15803d; outline:2px solid #14532d; outline-offset:1px; }
     .police-base-icon .material-symbol { color: #174ea6; font-size: 20px; }
     .police-base-icon { outline:2px solid #3987e8; outline-offset:1px; }
     .suggestion-item {
@@ -1583,6 +1586,9 @@
             <option value="speed_bump">Lombada ou quebra-molas</option>
             <option value="toll">Pedágio</option>
             <option value="police_base">Base policial</option>
+            <option value="restaurant">Restaurante</option>
+            <option value="snack_bar">Lanchonete</option>
+            <option value="cabana">Cabana</option>
           </select>
           <label for="adminName">Nome ou descrição</label>
           <input id="adminName" maxlength="120" placeholder="Ex.: Viaduto sobre a BR-163" />
@@ -1776,6 +1782,7 @@
     let roadAlertLayer = null;
     let stopsLayer = null;
     let fuelStationLayer = null;
+    let roadsidePlaceLayer = null;
     let fuelStations = [];
     let fuelNameMarkers = [];
     let selectedFuelStationId = null;
@@ -2927,6 +2934,7 @@
   let officialRoadRows = [];
   let roadTollRows = [];
   let policeBaseRows = [];
+  let roadsidePlaceRows = [];
   let clearanceRows = [];
   const bridgeBulletin = [
     ["11-14", "389,79"], ["11-21", "396,38"], ["11-28", "396,93"],
@@ -3202,7 +3210,8 @@
       fixedRoadAlertRows = roadRows.filter(row => tipoAlertaFixo(row));
       roadTollRows = roadRows.filter(row => String(row.record_type || '').toLowerCase() === 'toll');
       policeBaseRows = roadRows.filter(row => String(row.record_type || '').toLowerCase() === 'police_base');
-      officialRoadRows = roadRows.filter(row => !tipoAlertaFixo(row) && !['toll', 'police_base'].includes(String(row.record_type || '').toLowerCase()));
+      roadsidePlaceRows = roadRows.filter(row => ['restaurant', 'snack_bar', 'cabana'].includes(String(row.record_type || '').toLowerCase()));
+      officialRoadRows = roadRows.filter(row => !tipoAlertaFixo(row) && !['toll', 'police_base', 'restaurant', 'snack_bar', 'cabana'].includes(String(row.record_type || '').toLowerCase()));
       restrictionRows = [...officialRoadRows, ...roadSegmentRows.map(row => ({...row, surface: row.surface || 'unpaved', is_road_segment: true}))];
       officialRoadError = false;
     } catch {
@@ -3212,6 +3221,35 @@
     renderFixedRoadAlerts();
     renderOfficialRoadAlerts();
     renderAdminPoliceBaseMarkers();
+    renderRoadsidePlaceMarkers();
+  }
+
+  function renderRoadsidePlaceMarkers(targetLayer = roadsidePlaceLayer) {
+    if (!targetLayer) return;
+    targetLayer.clearLayers();
+    if (map && map.getZoom() < 8) return;
+    const config = {
+      restaurant: {label: 'Restaurante', icon: 'restaurant'},
+      snack_bar: {label: 'Lanchonete', icon: 'fastfood'},
+      cabana: {label: 'Cabana', icon: 'cabin'}
+    };
+    for (const row of roadsidePlaceRows) {
+      if (!['official', 'verified', 'admin_verified'].includes(String(row.verification_status || '').toLowerCase())) continue;
+      const type = String(row.record_type || '').toLowerCase();
+      const item = config[type];
+      const point = restrictionCoordinates(row);
+      if (!item || !point || !point.every(Number.isFinite)) continue;
+      const popup = document.createElement('div');
+      const title = document.createElement('strong');
+      title.textContent = row.name || item.label;
+      const detail = document.createElement('p');
+      detail.textContent = [row.road_name, row.km && 'KM ' + row.km, row.city, row.state_code, row.description].filter(Boolean).join(' · ');
+      popup.append(title, detail);
+      L.marker(point, {
+        icon: L.divIcon({className: 'road-asset-marker road-asset-marker--' + type, html: '<span class="material-symbol" aria-hidden="true">' + item.icon + '</span>', iconSize: [36,36], iconAnchor: [18,18]}),
+        title: row.name || item.label
+      }).bindPopup(popup).addTo(targetLayer);
+    }
   }
 
   function renderAdminPoliceBaseMarkers() {
@@ -3368,7 +3406,11 @@
         const snapshot = collection === 'road_restrictions'
           ? await ref.limit(80).get()
           : await ref.where('verification_status', 'in', ['official', 'verified']).limit(80).get();
-        snapshot.docs.forEach(doc => { const row = doc.data(); records.push({id: doc.id, collection, label: row.record_type === 'police_base' ? 'Base policial' : row.record_type === 'toll' ? 'Pedágio' : label, ...row}); });
+        snapshot.docs.forEach(doc => {
+          const row = doc.data();
+          const placeLabels = {police_base:'Base policial', toll:'Pedágio', restaurant:'Restaurante', snack_bar:'Lanchonete', cabana:'Cabana'};
+          records.push({id: doc.id, collection, label: placeLabels[row.record_type] || label, ...row});
+        });
       } catch (error) {
         console.warn('Lista administrativa indisponível:', collection, error.code);
       }
@@ -3425,8 +3467,7 @@
     if (!['master', 'admin'].includes(currentAdminRole)) return;
     const type = row.collection === 'road_clearances' ? 'viaduto'
       : row.collection === 'road_segments' ? 'dirt'
-      : row.record_type === 'police_base' ? 'police_base'
-      : row.record_type === 'toll' ? 'toll'
+      : ['police_base', 'toll', 'restaurant', 'snack_bar', 'cabana'].includes(row.record_type) ? row.record_type
       : row.alert_type === 'radar' || row.alert_type === 'speed_bump' ? row.alert_type : 'restriction';
     adminRecordEdit = {collection: row.collection, id: row.id, original: row, type};
     const set = (id, value) => { const el = document.getElementById(id); if (el) el.value = value == null ? '' : String(value); };
@@ -4021,6 +4062,9 @@
     const typeRules = [
       [/\b(base policial|posto policial|pol[ií]cia rodovi[aá]ria|posto da prf|base da prf|prf)\b/, 'police_base'],
       [/\b(ped[aá]gio|ped[aá]gios|pra[cç]a de ped[aá]gio)\b/, 'toll'],
+      [/\b(restaurante|restaurantes)\b/, 'restaurant'],
+      [/\b(lanchonete|lanchonetes)\b/, 'snack_bar'],
+      [/\b(cabana|cabanas)\b/, 'cabana'],
       [/\b(radar|radar fixo)\b/, 'radar'],
       [/\b(lombada|quebra[- ]molas?)\b/, 'speed_bump'],
       [/\b(viaduto|passarela|ponte baixa)\b/, 'viaduto'],
@@ -4040,7 +4084,7 @@
     const city = transcript.match(/\b(?:em|perto de|pr[oó]ximo a|na cidade de)\s+([A-ZÀ-Ú][A-Za-zÀ-ÿ' -]{2,40}?)(?=\s+(?:no|na|pela|pela|sentido|com|de|do|da|BR|MT|SP|KM)\b|[,.;]|$)/i)?.[1]?.trim();
     if (city) document.getElementById('adminCity').value = city;
 
-    const typeLabel = {viaduto: 'Viaduto', restriction: 'Restrição', dirt: 'Trecho sem pavimento', radar: 'Radar fixo', speed_bump: 'Lombada', toll: 'Pedágio', police_base: 'Base policial'}[document.getElementById('adminRecordType').value];
+    const typeLabel = {viaduto: 'Viaduto', restriction: 'Restrição', dirt: 'Trecho sem pavimento', radar: 'Radar fixo', speed_bump: 'Lombada', toll: 'Pedágio', police_base: 'Base policial', restaurant: 'Restaurante', snack_bar: 'Lanchonete', cabana: 'Cabana'}[document.getElementById('adminRecordType').value];
     const cleanedName = transcript.replace(/^(?:adicionar|cadastrar|registrar|tem|existe)\s+/i, '').trim();
     document.getElementById('adminName').value = (typeLabel + ' — ' + cleanedName).slice(0, 120);
     document.getElementById('adminDescription').value = transcript.slice(0, 500);
@@ -4071,7 +4115,7 @@
     document.getElementById('adminAlertSpeedFields').hidden = !['radar', 'speed_bump'].includes(type);
     document.getElementById('adminEndPointGroup').hidden = type !== 'dirt';
     const nameInput = document.getElementById('adminName');
-    const namePlaceholders = {viaduto:'Ex.: Viaduto sobre a BR-163', restriction:'Ex.: Restrição de tráfego para carretas', dirt:'Ex.: Início de trecho sem pavimento', radar:'Ex.: Radar fixo na BR-163', speed_bump:'Ex.: Lombada na rodovia', toll:'Ex.: Praça de pedágio', police_base:'Ex.: Base da Polícia Rodoviária Federal'};
+    const namePlaceholders = {viaduto:'Ex.: Viaduto sobre a BR-163', restriction:'Ex.: Restrição de tráfego para carretas', dirt:'Ex.: Início de trecho sem pavimento', radar:'Ex.: Radar fixo na BR-163', speed_bump:'Ex.: Lombada na rodovia', toll:'Ex.: Praça de pedágio', police_base:'Ex.: Base da Polícia Rodoviária Federal', restaurant:'Ex.: Restaurante para caminhoneiros', snack_bar:'Ex.: Lanchonete na rodovia', cabana:'Ex.: Cabana ou hospedagem'};
     if (nameInput) nameInput.placeholder = namePlaceholders[type] || 'Nome ou descrição do ponto';
     const limitLabel = document.querySelector('label[for="adminAlertSpeedLimit"]');
     if (limitLabel) limitLabel.textContent = type === 'radar'
@@ -4434,6 +4478,9 @@
     } else if (type === 'police_base') {
       collection = 'road_restrictions';
       record = {...record, record_type:'police_base', location:new firebase.firestore.GeoPoint(lat, lng)};
+    } else if (['restaurant', 'snack_bar', 'cabana'].includes(type)) {
+      collection = 'road_restrictions';
+      record = {...record, record_type: type, location: new firebase.firestore.GeoPoint(lat, lng)};
     } else if (type === 'toll') {
       const prices = {...(original?.toll_price_by_axle || {})};
       for (let axle = 2; axle <= 9; axle++) {
@@ -4649,6 +4696,7 @@
 
       routeDetailsLayer = L.layerGroup().addTo(map);
       fuelStationLayer = L.layerGroup().addTo(map);
+      roadsidePlaceLayer = L.layerGroup().addTo(map);
       policeLayer = L.layerGroup().addTo(map);
       dirtRoadLayer = L.layerGroup().addTo(map);
       restrictionLayer = L.layerGroup().addTo(map);
@@ -4663,10 +4711,14 @@
         'Viadutos': clearanceLayer,
         'Restrições': restrictionLayer,
         'Postos de combustível': fuelStationLayer,
+        'Restaurantes, lanchonetes e cabanas': roadsidePlaceLayer,
         'Radares e lombadas': roadAlertLayer
       }, {collapsed: true, position: 'topright'}).addTo(map);
       map.on('moveend', agendarCarregamentoCamadasMapa);
-      map.on('zoomend', atualizarRotulosPostosCombustivel);
+      map.on('zoomend', () => {
+        atualizarRotulosPostosCombustivel();
+        renderRoadsidePlaceMarkers();
+      });
       map.on('click', ({latlng}) => {
         if (!adminPinTarget) return;
         suppressMapReportClick = true;
