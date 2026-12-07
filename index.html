@@ -5553,8 +5553,9 @@
 
     function registrarPwa() {
       if (!('serviceWorker' in navigator)) return;
-      navigator.serviceWorker.register('./service-worker.js')
-        .catch(error => console.warn('Não foi possível ativar o modo instalável:', error));
+      navigator.serviceWorker.register('./service-worker.js', {updateViaCache: 'none'})
+        .then(registration => registration.update())
+        .catch(error => console.warn('Não foi possível atualizar o modo instalável:', error));
     }
 
     async function carregarSugestoesDestino(consulta) {
