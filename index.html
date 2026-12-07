@@ -3960,6 +3960,7 @@
     const normalized = transcript.toLocaleLowerCase('pt-BR');
     const typeRules = [
       [/\b(base policial|posto policial|pol[ií]cia rodovi[aá]ria|posto da prf|base da prf|prf)\b/, 'police_base'],
+      [/\b(ped[aá]gio|ped[aá]gios|pra[cç]a de ped[aá]gio)\b/, 'toll'],
       [/\b(radar|radar fixo)\b/, 'radar'],
       [/\b(lombada|quebra[- ]molas?)\b/, 'speed_bump'],
       [/\b(viaduto|passarela|ponte baixa)\b/, 'viaduto'],
@@ -3979,7 +3980,7 @@
     const city = transcript.match(/\b(?:em|perto de|pr[oó]ximo a|na cidade de)\s+([A-ZÀ-Ú][A-Za-zÀ-ÿ' -]{2,40}?)(?=\s+(?:no|na|pela|pela|sentido|com|de|do|da|BR|MT|SP|KM)\b|[,.;]|$)/i)?.[1]?.trim();
     if (city) document.getElementById('adminCity').value = city;
 
-    const typeLabel = {viaduto: 'Viaduto', restriction: 'Restrição', dirt: 'Trecho sem pavimento', radar: 'Radar fixo', speed_bump: 'Lombada', police_base: 'Base policial'}[document.getElementById('adminRecordType').value];
+    const typeLabel = {viaduto: 'Viaduto', restriction: 'Restrição', dirt: 'Trecho sem pavimento', radar: 'Radar fixo', speed_bump: 'Lombada', toll: 'Pedágio', police_base: 'Base policial'}[document.getElementById('adminRecordType').value];
     const cleanedName = transcript.replace(/^(?:adicionar|cadastrar|registrar|tem|existe)\s+/i, '').trim();
     document.getElementById('adminName').value = (typeLabel + ' — ' + cleanedName).slice(0, 120);
     document.getElementById('adminDescription').value = transcript.slice(0, 500);
