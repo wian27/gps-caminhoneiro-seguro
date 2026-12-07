@@ -96,7 +96,10 @@ class MainActivity : Activity() {
                     callback: GeolocationPermissions.Callback
                 ) {
                     val originUri = Uri.parse(origin)
-                    if (!isTrustedAppUri(originUri)) {
+                    val currentPageUri = runCatching { Uri.parse(webView.url.orEmpty()) }.getOrNull()
+                    val trustedOrigin = originUri.scheme == "https" && originUri.host == APP_HOST
+                    val trustedPage = currentPageUri?.let(::isTrustedAppUri) == true
+                    if (!trustedOrigin || !trustedPage) {
                         callback.invoke(origin, false, false)
                         return
                     }
