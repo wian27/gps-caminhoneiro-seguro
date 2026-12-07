@@ -1557,7 +1557,7 @@
             <div><label for="adminWidth">Largura livre (m)</label><input id="adminWidth" type="number" min="0.1" step="0.01" placeholder="5.00" /></div>
           </div>
           <div id="adminTollFields" hidden>
-            <p class="small">Cadastre a tarifa total por configuração de eixos, conforme a tabela oficial da concessionária.</p>
+            <p class="small">Informe as tarifas que souber. Nome, cidade, rodovia, KM e tarifas podem ser completados depois na edição administrativa.</p>
             <div class="field-grid">
               <div><label for="adminTollAxle2">2 eixos (R$)</label><input id="adminTollAxle2" type="number" min="0" step="0.01" /></div>
               <div><label for="adminTollAxle3">3 eixos (R$)</label><input id="adminTollAxle3" type="number" min="0" step="0.01" /></div>
@@ -4375,15 +4375,19 @@
       collection = 'road_restrictions';
       record = {...record, record_type:'police_base', location:new firebase.firestore.GeoPoint(lat, lng)};
     } else if (type === 'toll') {
-      const prices = {};
+      const prices = {...(original?.toll_price_by_axle || {})};
       for (let axle = 2; axle <= 9; axle++) {
         const value = optionalNumber('adminTollAxle' + axle);
         if (value != null && (!Number.isFinite(value) || value < 0)) { setAdminFormStatus(status, 'Informe tarifas válidas, zero ou maior.', 'error'); return; }
         if (value != null) prices[String(axle)] = value;
       }
-      if (!Object.keys(prices).length) { setAdminFormStatus(status, 'Informe ao menos uma tarifa por quantidade de eixos.', 'error'); return; }
       collection = 'road_restrictions';
-      record = {...record, record_type: 'toll', location: new firebase.firestore.GeoPoint(lat, lng), toll_price_by_axle: prices};
+      record = {
+        ...record,
+        record_type: 'toll',
+        location: new firebase.firestore.GeoPoint(lat, lng),
+        ...(Object.keys(prices).length ? {toll_price_by_axle: prices} : {})
+      };
     } else if (type === 'radar' || type === 'speed_bump') {
       const speedLimit = optionalNumber('adminAlertSpeedLimit');
       if (type === 'radar' && (!speedLimit || speedLimit < 1 || speedLimit > 200)) {
