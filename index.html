@@ -1031,6 +1031,11 @@
     .route-preview-actions > * { flex:1; }
     .route-preview-edit { border:0; border-radius:10px; padding:8px 11px; background:#e8f0fe; color:#174ea6; font-weight:700; }
     body.navigation-mode #routePreviewDock { display:none !important; }
+    body.navigation-mode.route-options-open #routePreviewDock { display:block !important; }
+    body.navigation-mode #routePreviewStartButton { display:none !important; }
+    body.navigation-mode #routePreviewCloseButton { display:block !important; }
+    #routePreviewCloseButton { display:none; }
+    body.navigation-mode.route-options-open .route-preview-dock { bottom:calc(82px + env(safe-area-inset-bottom)); }
     html[data-theme="dark"] .route-preview-dock { background:#18231d; color:#e8f0eb; border-color:#405047; }
     html[data-theme="dark"] .route-preview-heading span { color:#b9c6be; }
     html[data-theme="dark"] .route-preview-option { background:#202d25; color:#e8f0eb; border-color:#405047; }
@@ -1133,6 +1138,7 @@
     <div id="routePreviewOptions" class="route-preview-options"></div>
     <div class="route-preview-actions">
       <button id="routePreviewStartButton" class="btn full" type="button" onclick="iniciarViagem()">▶ Iniciar viagem</button>
+      <button id="routePreviewCloseButton" class="btn secondary full" type="button" onclick="fecharOpcoesDeRotaNaNavegacao()">Voltar para navegação</button>
     </div>
   </section>
   <div id="connectionBadge" class="connection-badge" role="status" hidden></div>
@@ -1557,6 +1563,9 @@
       </button>
       <button id="navigationNotificationsButton" class="btn secondary" type="button" onclick="ativarNotificacoesNavegacao()">
         🔔 Ativar avisos
+      </button>
+      <button id="navigationRoutesButton" class="btn secondary" type="button" onclick="abrirOpcoesDeRotaNaNavegacao()">
+        🛣️ Rotas
       </button>
 
       <button class="btn danger" type="button" onclick="encerrarViagem()">
@@ -5738,7 +5747,7 @@
           `?overview=full` +
           `&geometries=geojson` +
           `&steps=true&annotations=nodes` +
-          `&alternatives=true` +
+          `&alternatives=2` +
           `&continue_straight=false`;
 
         const resposta = await fetch(url);
@@ -5754,6 +5763,7 @@
         }
 
         routeAlternatives = resultado.routes.slice(0, 3);
+        document.getElementById('navigationRoutesButton').textContent = `🛣️ Rotas (${routeAlternatives.length})`;
         selectedRouteIndex = 0;
         etapasFaladas = new Set();
 
@@ -5832,6 +5842,22 @@
       document.getElementById('routePreviewDock').hidden = false;
     }
 
+    function abrirOpcoesDeRotaNaNavegacao() {
+      if (routeAlternatives.length < 2) {
+        aviso('O serviço de rotas encontrou apenas uma opção para este trecho.', 'warn');
+        return;
+      }
+      document.getElementById('routePreviewDock').hidden = false;
+      document.body.classList.add('route-options-open');
+      document.getElementById('routePreviewSummary').textContent = 'Toque em uma rota para trocar o percurso';
+      sincronizarDetalhesPrevia();
+    }
+
+    function fecharOpcoesDeRotaNaNavegacao() {
+      document.body.classList.remove('route-options-open');
+      document.getElementById('routePreviewDock').hidden = true;
+    }
+
     function rotaTemTrechoDeTerra(route) {
       const samples = route?.geometry?.coordinates || [];
       const stride = Math.max(1, Math.floor(samples.length / 240));
@@ -5846,6 +5872,8 @@
 
     function selecionarRota(indice, preservarViagem = false) {
       if (!routeAlternatives[indice]) return;
+      const emNavegacao = document.body.classList.contains('navigation-mode');
+      preservarViagem = preservarViagem || emNavegacao;
 
       selectedRouteIndex = indice;
       currentRoute = routeAlternatives[indice];
@@ -5897,11 +5925,18 @@
       }).addTo(map);
       limitesRotas.extend(routeLayer.getBounds());
 
-      const celular = window.matchMedia('(max-width: 600px)').matches;
-      map.fitBounds(limitesRotas, {
-        paddingTopLeft: [35, 35],
-        paddingBottomRight: [35, Math.min(260, window.innerHeight * (celular ? 0.34 : 0.28))]
-      });
+      if (emNavegacao) {
+        const posicaoAtual = navigationMarker?.getLatLng() || (ultimaPosicaoGps ? L.latLng(ultimaPosicaoGps.coords.latitude, ultimaPosicaoGps.coords.longitude) : limitesRotas.getCenter());
+        centralizarPosicao(posicaoAtual, 17);
+        document.getElementById('navigationInfo').textContent = `Rota selecionada: ${formatarDistancia(currentRoute.distance)} · ${formatarDuracao(currentRoute.duration)}`;
+        fecharOpcoesDeRotaNaNavegacao();
+      } else {
+        const celular = window.matchMedia('(max-width: 600px)').matches;
+        map.fitBounds(limitesRotas, {
+          paddingTopLeft: [35, 35],
+          paddingBottomRight: [35, Math.min(260, window.innerHeight * (celular ? 0.34 : 0.28))]
+        });
+      }
 
       document.getElementById('saveOfflineRouteButton').hidden = false;
       const pack = JSON.parse(localStorage.getItem('gpsOfflineRoute') || 'null');
