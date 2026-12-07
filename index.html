@@ -2438,9 +2438,8 @@
       localStorage.setItem('voiceEnabled', vozAtiva ? 'true' : 'false');
 
       if (!vozAtiva) {
-        if ('speechSynthesis' in window) {
-          window.speechSynthesis.cancel();
-        }
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        try { window.AndroidNavigation?.stopSpeech?.(); } catch {}
 
         aviso('Comandos por voz desativados.', 'warn');
       } else {
@@ -2453,30 +2452,35 @@
     }
 
     function falar(texto, prioridade = false) {
-      if (!vozAtiva || !('speechSynthesis' in window)) return;
+      if (!vozAtiva) return;
 
       const agora = Date.now();
+      if (!prioridade && texto === ultimaMensagemVoz && agora - ultimoAvisoVozEm < 12000) return;
 
-      if (
-        !prioridade &&
-        texto === ultimaMensagemVoz &&
-        agora - ultimoAvisoVozEm < 12000
-      ) {
+      const android = window.AndroidNavigation;
+      const falaNativaDisponivel = isNativeAndroidApp()
+        && typeof android?.speakGuidance === 'function'
+        && android.isSpeechAvailable?.() === true;
+
+      if (prioridade) {
+        try { android?.stopSpeech?.(); } catch {}
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      }
+
+      if (falaNativaDisponivel) {
+        android.speakGuidance(String(texto));
+        ultimaMensagemVoz = texto;
+        ultimoAvisoVozEm = agora;
         return;
       }
 
-      if (prioridade) {
-        window.speechSynthesis.cancel();
-      }
-
+      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return;
       const mensagem = new SpeechSynthesisUtterance(texto);
       mensagem.lang = 'pt-BR';
       mensagem.rate = 1;
       mensagem.pitch = 1;
       mensagem.volume = 1;
-
       window.speechSynthesis.speak(mensagem);
-
       ultimaMensagemVoz = texto;
       ultimoAvisoVozEm = agora;
     }
@@ -7016,9 +7020,8 @@
         console.warn('Não foi possível encerrar o serviço de navegação do Android:', error);
       }
 
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      try { window.AndroidNavigation?.stopSpeech?.(); } catch {}
 
       document.body.classList.remove('navigation-mode');
       navigationStartedAt = null;

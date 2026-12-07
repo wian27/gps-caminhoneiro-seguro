@@ -10,6 +10,9 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.media.AudioAttributes
+import android.speech.tts.TextToSpeech
+import java.util.Locale
 import android.provider.Settings
 import android.util.Rational
 import android.view.ViewGroup
@@ -34,12 +37,16 @@ class MainActivity : Activity() {
     private var pendingGeolocationCallback: GeolocationPermissions.Callback? = null
     private var pendingGeolocationOrigin: String? = null
     private var stopNavigationAfterLoad = false
+    private var textToSpeech: TextToSpeech? = null
+    @Volatile private var speechReady = false
+    private var pendingSpeechText: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         stopNavigationAfterLoad = intent?.action == NavigationLocationService.ACTION_STOP
         window.statusBarColor = android.graphics.Color.rgb(18, 63, 50)
         window.navigationBarColor = android.graphics.Color.rgb(18, 63, 50)
+        initializeSpeechEngine()
 
         webView = WebView(this).apply {
             layoutParams = ViewGroup.LayoutParams(
@@ -158,6 +165,37 @@ class MainActivity : Activity() {
         fun isNativeAndroidApp(): Boolean = true
 
         @JavascriptInterface
+        fun isSpeechAvailable(): Boolean = speechReady
+
+        @JavascriptInterface
+        fun speakGuidance(text: String) {
+            val safeText = text.trim().take(500)
+            if (safeText.isEmpty()) return
+            mainHandler.post {
+                val engine = textToSpeech
+                if (!speechReady || engine == null) {
+                    pendingSpeechText = safeText
+                    return@post
+                }
+                pendingSpeechText = null
+                engine.speak(
+                    safeText,
+                    TextToSpeech.QUEUE_FLUSH,
+                    null,
+                    "gps-navigation-guidance"
+                )
+            }
+        }
+
+        @JavascriptInterface
+        fun stopSpeech() {
+            mainHandler.post {
+                pendingSpeechText = null
+                textToSpeech?.stop()
+            }
+        }
+
+        @JavascriptInterface
         fun openLocationSettings() {
             mainHandler.post {
                 runCatching { startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
@@ -200,6 +238,43 @@ class MainActivity : Activity() {
                 stopService(Intent(this@MainActivity, NavigationLocationService::class.java))
             }
         }
+    }
+
+    private fun initializeSpeechEngine() {
+        textToSpeech = TextToSpeech(this) { status ->
+            mainHandler.post {
+                val engine = textToSpeech ?: return@post
+                if (status != TextToSpeech.SUCCESS) {
+                    speechReady = false
+                    return@post
+                }
+
+                engine.setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                )
+                engine.setSpeechRate(1.0f)
+                val languageResult = engine.setLanguage(Locale("pt", "BR"))
+                speechReady = languageResult != TextToSpeech.LANG_MISSING_DATA &&
+                    languageResult != TextToSpeech.LANG_NOT_SUPPORTED
+
+                val pending = pendingSpeechText
+                pendingSpeechText = null
+                if (speechReady && pending != null) {
+                    engine.speak(pending, TextToSpeech.QUEUE_FLUSH, null, "gps-navigation-guidance")
+                }
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        textToSpeech?.stop()
+        textToSpeech?.shutdown()
+        textToSpeech = null
+        speechReady = false
+        super.onDestroy()
     }
 
     private fun hasMicrophonePermission(): Boolean =
