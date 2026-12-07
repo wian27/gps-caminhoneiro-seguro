@@ -303,7 +303,9 @@
       text-decoration: underline;
     }
 
-    .panel-header {
+    .report-location-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+   .report-location-actions button { min-height: 44px; }
+   .panel-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -1381,8 +1383,9 @@
         <input id="reportRadarSpeedLimit" type="number" min="1" max="200" step="1" placeholder="Ex.: 90" />
         <p class="small">Informe o limite aplicável a caminhões, se confirmado. Registre somente com o veículo parado.</p>
       </div>
-      <div class="map-actions">
-        <button class="btn" type="submit">Usar minha localização</button>
+      <button id="submitReportButton" class="btn full" type="submit">Adicionar alerta</button>
+      <div class="report-location-actions">
+        <button id="useReportLocation" type="button" class="btn secondary">Usar minha localização</button>
         <button id="pickReport" type="button" class="btn secondary">Marcar no mapa</button>
       </div>
       <p class="small" id="reportStatus" aria-live="polite">Relatos comunitários ficam visíveis no mapa por até seis horas. Registre com o veículo parado.</p>
@@ -2580,6 +2583,8 @@
   }
   const reportStatus = document.getElementById("reportStatus");
   let reportPin = false;
+  let reportSelectedLocation = null;
+  let reportSelectionMarker = null;
   let reportPending = false;
   const PENDING_REPORTS_PREFIX = "gpsPendingRoadReports:";
   const PENDING_REPORT_MAX_AGE = 6 * 60 * 60 * 1000;
@@ -2671,6 +2676,15 @@
     }
   }
 
+  function selecionarLocalDoAlerta(lat, lng, origem) {
+    reportSelectedLocation = {lat:Number(lat), lng:Number(lng)};
+    if (reportSelectionMarker) reportSelectionMarker.setLatLng([reportSelectedLocation.lat, reportSelectedLocation.lng]);
+    else reportSelectionMarker = L.marker([reportSelectedLocation.lat, reportSelectedLocation.lng], {title:'Local selecionado para o alerta'}).addTo(map);
+    reportStatus.textContent = origem === 'mapa'
+      ? 'Ponto marcado. Toque em “Adicionar alerta” para publicar.'
+      : 'Localização selecionada. Toque em “Adicionar alerta” para publicar.';
+  }
+
   async function registrarAlertaLocal(kind, lat, lng) {
     const speedLimitKmh = kind === "radar"
       ? Number(document.getElementById("reportRadarSpeedLimit").value)
@@ -2690,6 +2704,7 @@
       ? "Enviando alerta para os demais usuários…"
       : "Alerta salvo neste aparelho; será compartilhado quando a internet voltar.";
     await sincronizarAlertasPendentes();
+    return true;
   }
 
   function atualizarIndicadorConexao() {
@@ -2750,16 +2765,25 @@
   }
 
   async function submitReport(lat, lng, kind = document.getElementById("reportType").value) {
-    if (reportPending) return;
+    if (reportPending) return false;
     if (!currentUser) {
       reportStatus.textContent = "Entre na sua conta para publicar.";
-      return;
+      return false;
     }
     reportPending = true;
+    const submitButton = document.getElementById('submitReportButton');
+    if (submitButton) { submitButton.disabled = true; submitButton.textContent = 'Adicionando…'; }
+    let salvo = false;
     try {
-      await registrarAlertaLocal(kind, lat, lng);
+      salvo = await registrarAlertaLocal(kind, lat, lng) === true;
+      if (salvo) {
+        reportSelectedLocation = null;
+        if (reportSelectionMarker) { map.removeLayer(reportSelectionMarker); reportSelectionMarker = null; }
+      }
+      return salvo;
     } finally {
       reportPending = false;
+      if (submitButton) { submitButton.disabled = false; submitButton.textContent = 'Adicionar alerta'; }
     }
   }
 
@@ -2774,29 +2798,52 @@
   document.getElementById("reportForm").addEventListener("submit", event => {
     event.preventDefault();
     reportPin = false;
-    if (!currentUser || !navigator.geolocation) {
-      reportStatus.textContent = "Entre na conta e permita a localização, ou marque no mapa.";
+    if (!currentUser) {
+      reportStatus.textContent = "Entre na sua conta para publicar alertas.";
       return;
     }
+    if (reportSelectedLocation) {
+      void submitReport(reportSelectedLocation.lat, reportSelectedLocation.lng);
+      return;
+    }
+    if (!navigator.geolocation) {
+      reportStatus.textContent = "Localização indisponível. Use “Marcar no mapa”.";
+      return;
+    }
+    const submitButton = document.getElementById('submitReportButton');
+    if (submitButton) { submitButton.disabled = true; submitButton.textContent = 'Buscando localização…'; }
     navigator.geolocation.getCurrentPosition(
-      position => submitReport(position.coords.latitude, position.coords.longitude),
-      () => { reportStatus.textContent = "Localização indisponível. Marque o ponto no mapa."; },
-      {enableHighAccuracy:true, timeout:12000}
+      position => { selecionarLocalDoAlerta(position.coords.latitude, position.coords.longitude, 'gps'); void submitReport(position.coords.latitude, position.coords.longitude); },
+      () => {
+        if (submitButton) { submitButton.disabled = false; submitButton.textContent = 'Adicionar alerta'; }
+        reportStatus.textContent = "Localização indisponível. Use “Marcar no mapa” ou tente “Usar minha localização”.";
+      },
+      {enableHighAccuracy:true, timeout:12000, maximumAge:0}
+    );
+  });
+  document.getElementById("useReportLocation").addEventListener("click", () => {
+    if (!currentUser) { reportStatus.textContent = "Entre na sua conta para publicar alertas."; return; }
+    if (!navigator.geolocation) { reportStatus.textContent = "Localização indisponível. Use “Marcar no mapa”."; return; }
+    reportStatus.textContent = "Buscando sua localização…";
+    navigator.geolocation.getCurrentPosition(
+      position => selecionarLocalDoAlerta(position.coords.latitude, position.coords.longitude, 'gps'),
+      () => { reportStatus.textContent = "Localização indisponível. Use “Marcar no mapa”."; },
+      {enableHighAccuracy:true, timeout:12000, maximumAge:0}
     );
   });
   document.getElementById("pickReport").addEventListener("click", () => {
     reportPin = Boolean(currentUser);
-    reportStatus.textContent = reportPin ? "Toque no mapa para publicar nesse ponto." : "Entre na sua conta para publicar.";
+    reportStatus.textContent = reportPin ? "Toque no mapa para selecionar o ponto. Depois toque em “Adicionar alerta”." : "Entre na sua conta para publicar.";
     if (reportPin) {
       fecharPaineis();
-      aviso("Toque no mapa para publicar nesse ponto.");
+      aviso("Marque o local do alerta no mapa. Depois confirme em “Adicionar alerta”.");
     }
   });
   function reportMapClick({latlng}) {
     if (!reportPin) return;
     reportPin = false;
+    selecionarLocalDoAlerta(latlng.lat, latlng.lng, 'mapa');
     abrirPainel("roadAlertPanel");
-    submitReport(latlng.lat, latlng.lng);
   }
 
   let routeLookup;
@@ -4113,7 +4160,7 @@
     const width = transcript.match(new RegExp('largura(?: livre)?(?: de)?\\s*' + num, 'i'))?.[1];
     if (height) document.getElementById('adminHeight').value = height.replace(',', '.');
     if (width) document.getElementById('adminWidth').value = width.replace(',', '.');
-    const radarSpeedWords = {quarenta:40, cinquenta:50, sessenta:60, setenta:70, oitenta:80, noventa:90, cem:100};
+    const radarSpeedWords = {dez:10, vinte:20, trinta:30, quarenta:40, cinquenta:50, sessenta:60, setenta:70, oitenta:80, noventa:90, cem:100};
     const radarSpeedPhrase = transcript.match(/\bradar(?:\s+fixo)?\s+(?:de\s+)?(\d{1,3}|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|cem)\b/i)?.[1];
     const spokenSpeed = transcript.match(/(?:limite(?:\s+de\s+velocidade)?|velocidade)(?:\s+de caminh[aã]o)?(?:\s+de)?\s*(\d{1,3})\s*(?:km\/h|quil[oô]metros? por hora)?/i)?.[1];
     const type = document.getElementById('adminRecordType').value;
@@ -6801,6 +6848,8 @@
           communityRadarReports = [];
           radarAlertStates.clear();
           reportPin = false;
+          reportSelectedLocation = null;
+          if (reportSelectionMarker) { map.removeLayer(reportSelectionMarker); reportSelectionMarker = null; }
           communityLayer.clearLayers();
           atualizarConta();
           renderizarAlertasPendentes();
