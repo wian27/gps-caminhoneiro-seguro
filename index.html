@@ -492,18 +492,47 @@
 
     body.native-pip-mode #map { inset:0; }
     body.native-pip-mode .navigation-hud {
-      top:5px; right:5px; left:5px; min-height:0; padding:7px;
-      gap:6px; border-radius:10px;
+      top:4px; right:4px; left:4px; min-height:0; padding:5px 8px;
+      gap:4px; border-radius:9px; flex-direction:row; align-items:center;
     }
-    body.native-pip-mode .navigation-main { gap:3px 6px; }
-    body.native-pip-mode #navigationTitle { font-size:11px; }
-    body.native-pip-mode .navigation-info { display:none; }
+    body.native-pip-mode .navigation-main { gap:0 6px; }
+    body.native-pip-mode #navigationTitle,
+    body.native-pip-mode .navigation-info,
+    body.native-pip-mode #navigationRouteAlert,
+    body.native-pip-mode .navigation-actions { display:none !important; }
+    body.native-pip-mode .navigation-eta {
+      display:block; margin:0; overflow:hidden; color:#fff; font-size:12px;
+      line-height:1.2; text-overflow:ellipsis; white-space:nowrap;
+    }
     body.native-pip-mode .speed-indicator { gap:3px; padding:4px 6px; border-radius:8px; }
     body.native-pip-mode .speed-indicator strong { font-size:16px; }
     body.native-pip-mode .speed-indicator span { font-size:9px; }
-    body.native-pip-mode #navigationRouteAlert { margin:3px 0 0; font-size:10px; line-height:1.2; }
-    body.native-pip-mode .navigation-actions { display:none; }
-    body.native-pip-mode .leaflet-top { top:76px; }
+    body.native-pip-mode .leaflet-top { top:48px; }
+    body.native-pip-mode .leaflet-bottom { bottom:2px; }
+    body.native-pip-mode .bottom-nav,
+    body.native-pip-mode .alert-fab { display:none !important; }
+
+    /* Keep the same clean map view in Samsung pop-up windows and other short windows,
+       even when Android does not report the native Picture-in-Picture callback. */
+    @media (max-height: 520px) {
+      body.navigation-mode .navigation-hud {
+        top:4px; right:4px; left:4px; min-height:0; padding:5px 8px;
+        gap:4px; border-radius:9px; flex-direction:row; align-items:center;
+      }
+      body.navigation-mode .navigation-main { gap:0 6px; }
+      body.navigation-mode #navigationTitle,
+      body.navigation-mode .navigation-info,
+      body.navigation-mode #navigationRouteAlert,
+      body.navigation-mode .navigation-actions { display:none !important; }
+      body.navigation-mode .navigation-eta {
+        display:block; margin:0; overflow:hidden; color:#fff; font-size:12px;
+        line-height:1.2; text-overflow:ellipsis; white-space:nowrap;
+      }
+      body.navigation-mode .leaflet-top { top:48px; }
+      body.navigation-mode .leaflet-bottom { bottom:2px; }
+      body.navigation-mode .bottom-nav,
+      body.navigation-mode .alert-fab { display:none !important; }
+    }
     .navigation-actions { display:flex; flex-wrap:wrap; gap:8px; }
     #navigationRouteAlert { margin:6px 0 0; color:#174ea6; font-size:13px; }
     #recenterButton {
