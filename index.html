@@ -1725,6 +1725,8 @@
     let selectedRouteIndex = 0;
     let currentUser = null;
     let navigationWatchId = null;
+    let mapWatchId = null;
+    let mapFollowEnabled = false;
     let navigationMarker = null;
     let ultimaPosicaoGps = null;
     let deferredInstallPrompt = null;
@@ -1823,6 +1825,30 @@
     }
     let acompanharPosicao = true;
 
+    function iniciarAcompanhamentoMapa() {
+      if (!navigator.geolocation || mapWatchId !== null) return;
+      mapWatchId = navigator.geolocation.watchPosition(
+        posicao => {
+          if (document.body.classList.contains('navigation-mode')) return;
+          const ponto = mostrarPosicaoGps(posicao);
+          if (mapFollowEnabled) {
+            map.setView(ponto, Math.max(map.getZoom(), 16), {animate: true});
+          }
+        },
+        error => {
+          mapWatchId = null;
+          console.warn('Acompanhamento de localização no mapa indisponível:', error.code);
+        },
+        {enableHighAccuracy: true, maximumAge: 1000, timeout: 20000}
+      );
+    }
+
+    function pausarAcompanhamentoMapa() {
+      if (mapWatchId === null || !navigator.geolocation) return;
+      navigator.geolocation.clearWatch(mapWatchId);
+      mapWatchId = null;
+    }
+
     function mostrarPercurso() {
       if (!routeLayer) return;
       acompanharPosicao = false;
@@ -1840,6 +1866,8 @@
       }
 
       const botao = document.getElementById('myLocationButton');
+      mapFollowEnabled = true;
+      iniciarAcompanhamentoMapa();
       botao.disabled = true;
       botao.setAttribute('aria-busy', 'true');
       aviso('Buscando sua localização…');
@@ -1849,6 +1877,8 @@
           botao.disabled = false;
           botao.removeAttribute('aria-busy');
           const ponto = mostrarPosicaoGps(posicao);
+          mapFollowEnabled = true;
+          iniciarAcompanhamentoMapa();
           map.setView(ponto, Math.max(map.getZoom(), 16), {animate:true});
           aviso('Sua localização foi marcada no mapa.', 'ok');
         },
@@ -1863,10 +1893,16 @@
 
     function recentralizarMapa() {
       acompanharPosicao = true;
+      mapFollowEnabled = true;
+      iniciarAcompanhamentoMapa();
       if (navigationMarker) {
-        centralizarPosicao(navigationMarker.getLatLng(), 17);
+        if (document.body.classList.contains('navigation-mode')) {
+          centralizarPosicao(navigationMarker.getLatLng(), 17);
+        } else {
+          map.setView(navigationMarker.getLatLng(), 17, {animate: true});
+        }
       } else {
-        aviso('Aguardando a primeira posição do GPS.', 'warn');
+        localizarMinhaPosicao();
       }
     }
     function centralizarPosicao(posicao, zoomEscolhido = null) {
@@ -4270,7 +4306,11 @@
       form.reset();
       await carregarPostosCombustivel();
     } catch (error) {
-      setAdminFormStatus(status, 'Não foi possível salvar o posto. Confira a conexão e as regras do Firestore.', 'error');
+      const codigoErro = String(error.code || 'erro-desconhecido').replace(/^firestore\//, '');
+      const mensagemErro = codigoErro === 'permission-denied'
+        ? 'O Firestore recusou o cadastro (' + codigoErro + '). Publique as regras atuais do arquivo firestore.rules no Firebase e tente novamente.'
+        : 'Não foi possível salvar o posto (' + codigoErro + '). Confira a conexão e tente novamente.';
+      setAdminFormStatus(status, mensagemErro, 'error');
       console.warn('Falha na verificação ou cadastro do posto:', error.code || error.message);
     } finally {
       submitButton.disabled = false;
@@ -4617,6 +4657,7 @@
         });
       });
       map.on('dragstart', () => {
+        mapFollowEnabled = false;
         if (document.body.classList.contains('navigation-mode')) acompanharPosicao = false;
       });
       // O zoom manual não interrompe o acompanhamento; o motorista ainda pode arrastar o mapa para pausá-lo.
@@ -5869,12 +5910,16 @@
       }
 
       const botao = document.getElementById('locateButton');
+      mapFollowEnabled = true;
+      iniciarAcompanhamentoMapa();
       botao.disabled = true;
       aviso('Buscando sua localização…');
       navigator.geolocation.getCurrentPosition(
         posicao => {
           botao.disabled = false;
           const ponto = mostrarPosicaoGps(posicao);
+          mapFollowEnabled = true;
+          iniciarAcompanhamentoMapa();
           document.getElementById('originInput').value = 'Meu local';
           try { localStorage.setItem('gpsLastOrigin', JSON.stringify(ponto)); } catch {}
           const zoom = 16;
@@ -6218,6 +6263,7 @@
       }
 
       document.body.classList.add('navigation-mode');
+      pausarAcompanhamentoMapa();
       if (alternativePreviewLayer) {
         map.removeLayer(alternativePreviewLayer);
         alternativePreviewLayer = null;
@@ -6328,6 +6374,7 @@
 
       document.body.classList.remove('navigation-mode');
       document.getElementById('navigationHud').style.display = 'none';
+      if (mapFollowEnabled) iniciarAcompanhamentoMapa();
       if (!peloHistorico && history.state?.gpsNavigation) history.back();
 
       map.invalidateSize();
