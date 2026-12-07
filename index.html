@@ -2525,6 +2525,7 @@
     let acidentesNaRota=[];
     if(currentUser&&db){try{
       const reports=await db.collection('gps_road_reports').limit(250).get(), cutoff=Date.now()-24*60*60*1000;
+      if(lookup.signal.aborted) return;
       acidentesNaRota=reports.docs.map(doc=>({id:doc.id,...doc.data()})).filter(row=>{const created=row.created_at?.toMillis?.()||Date.parse(row.created_at||0);return row.kind==='acidente'&&created>=cutoff&&row.location&&routeNearby(row.location.latitude,row.location.longitude,700);});
       for(const report of acidentesNaRota)L.marker([report.location.latitude,report.location.longitude],{icon:L.divIcon({className:'route-alert-pin route-alert-pin--accident',html:'!',iconSize:[30,30],iconAnchor:[15,15]}),title:'Acidente reportado nas últimas 24 horas'}).bindPopup('Acidente reportado pela comunidade nas últimas 24 horas').addTo(routeDetailsLayer);
     }catch(error){console.warn('Acidentes recentes indisponíveis:',error.code||error.message);}}
