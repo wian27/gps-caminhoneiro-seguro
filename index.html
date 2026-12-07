@@ -5478,7 +5478,8 @@
     function restaurarPainelAtivo(user) {
       try {
         const salvo = JSON.parse(localStorage.getItem(CHAVE_PAINEL_ATIVO) || 'null');
-        if (!salvo || Date.now() - Number(salvo.salvoEm) > TEMPO_RETORNO_PAINEL_MS) {
+        const idade = Date.now() - Number(salvo?.salvoEm);
+        if (!salvo || !Number.isFinite(idade) || idade < 0 || idade > TEMPO_RETORNO_PAINEL_MS) {
           localStorage.removeItem(CHAVE_PAINEL_ATIVO);
           return;
         }
@@ -6779,9 +6780,11 @@
         firebase.auth().useDeviceLanguage();
         db = firebase.firestore();
         const auth = firebase.auth();
-        void auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(error => {
+        try {
+          await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+        } catch (error) {
           console.warn('Não foi possível manter o login neste aparelho:', error.code || error.message);
-        });
+        }
         auth.onAuthStateChanged(async user => {
           currentUser = user;
           if (user) void registrarUsuarioNoDiretorio(user);
