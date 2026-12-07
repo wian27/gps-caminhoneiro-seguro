@@ -3873,8 +3873,10 @@
       return;
     }
     const status = document.getElementById('adminFormStatus');
-    const lat = Number(document.getElementById('adminLat').value);
-    const lng = Number(document.getElementById('adminLng').value);
+    const latText = document.getElementById('adminLat').value.trim();
+    const lngText = document.getElementById('adminLng').value.trim();
+    const lat = latText === '' ? NaN : Number(latText);
+    const lng = lngText === '' ? NaN : Number(lngText);
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
       setAdminFormStatus(status, 'Marque o início do trecho antes de salvar o rascunho.', 'error');
       return;
@@ -3886,8 +3888,10 @@
       if (!document.getElementById('adminCity').value || !document.getElementById('adminState').value) {
         await preencherCidadeUfPorCoordenadas(lat, lng, 'road');
       }
-      const endLat = Number(document.getElementById('adminEndLat').value);
-      const endLng = Number(document.getElementById('adminEndLng').value);
+      const endLatText = document.getElementById('adminEndLat').value.trim();
+      const endLngText = document.getElementById('adminEndLng').value.trim();
+      const endLat = endLatText === '' ? NaN : Number(endLatText);
+      const endLng = endLngText === '' ? NaN : Number(endLngText);
       if (Number.isFinite(endLat) && Number.isFinite(endLng)
           && (!document.getElementById('adminEndCity').value || !document.getElementById('adminEndState').value)) {
         await preencherCidadeUfPorCoordenadas(endLat, endLng, 'end');
