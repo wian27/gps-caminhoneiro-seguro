@@ -5454,6 +5454,50 @@
       });
     }
 
+    const CHAVE_PAINEL_ATIVO = 'gpsActivePanelSession';
+    const TEMPO_RETORNO_PAINEL_MS = 5 * 60 * 1000;
+
+    function salvarPainelAtivo() {
+      const painelAtivo = document.body.classList.contains('panel-open')
+        ? [...document.querySelectorAll('.panel')].find(painel => painel.style.display === 'block')
+        : null;
+      try {
+        if (!painelAtivo) {
+          localStorage.removeItem(CHAVE_PAINEL_ATIVO);
+          return;
+        }
+        localStorage.setItem(CHAVE_PAINEL_ATIVO, JSON.stringify({
+          id: painelAtivo.id,
+          salvoEm: Date.now()
+        }));
+      } catch (error) {
+        console.warn('Não foi possível manter a seção ativa:', error);
+      }
+    }
+
+    function restaurarPainelAtivo(user) {
+      try {
+        const salvo = JSON.parse(localStorage.getItem(CHAVE_PAINEL_ATIVO) || 'null');
+        if (!salvo || Date.now() - Number(salvo.salvoEm) > TEMPO_RETORNO_PAINEL_MS) {
+          localStorage.removeItem(CHAVE_PAINEL_ATIVO);
+          return;
+        }
+        const painel = document.getElementById(salvo.id);
+        if (!painel?.classList.contains('panel')) {
+          localStorage.removeItem(CHAVE_PAINEL_ATIVO);
+          return;
+        }
+        if (salvo.id === 'adminPanel' && (!user || !['admin', 'master'].includes(currentAdminRole))) {
+          localStorage.removeItem(CHAVE_PAINEL_ATIVO);
+          return;
+        }
+        abrirPainel(salvo.id);
+      } catch (error) {
+        console.warn('Não foi possível restaurar a seção anterior:', error);
+        localStorage.removeItem(CHAVE_PAINEL_ATIVO);
+      }
+    }
+
     function abrirPainel(id, navButton = null) {
       document.querySelectorAll('.bottom-nav button').forEach(botao => botao.classList.remove('active'));
       if (navButton) navButton.classList.add('active');
@@ -5466,6 +5510,7 @@
       });
 
       document.getElementById(id).style.display = 'block';
+      salvarPainelAtivo();
       if (id === 'adminPanel') atualizarAcoesRascunhoTrecho();
 
       if (id === 'roadAlertPanel') renderOfficialRoadAlerts();
@@ -5484,6 +5529,7 @@
     function fecharPaineis() {
       document.getElementById('panelBackdrop').classList.remove('open');
       document.body.classList.remove('panel-open');
+      try { localStorage.removeItem(CHAVE_PAINEL_ATIVO); } catch {}
 
       document.querySelectorAll('.panel').forEach(painel => {
         painel.style.display = 'none';
@@ -6705,10 +6751,18 @@
         else history.pushState({gpsNavigation:true}, '', location.href);
       });
       window.addEventListener('beforeunload', event => {
+        salvarPainelAtivo();
         if (!document.body.classList.contains('navigation-mode')) return;
         event.preventDefault();
         event.returnValue = '';
       });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+          // Alternar de aplicativo ou bloquear a tela não encerra a sessão nem a seção aberta.
+          salvarPainelAtivo();
+        }
+      });
+      window.addEventListener('pagehide', salvarPainelAtivo);
       renderizarAlertasPendentes();
       carregarPerfilCaminhao();
       carregarLugaresSalvos();
@@ -6724,7 +6778,11 @@
         firebase.initializeApp(firebaseConfig);
         firebase.auth().useDeviceLanguage();
         db = firebase.firestore();
-        firebase.auth().onAuthStateChanged(async user => {
+        const auth = firebase.auth();
+        void auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(error => {
+          console.warn('Não foi possível manter o login neste aparelho:', error.code || error.message);
+        });
+        auth.onAuthStateChanged(async user => {
           currentUser = user;
           if (user) void registrarUsuarioNoDiretorio(user);
           communityRadarReports = [];
@@ -6732,13 +6790,14 @@
           reportPin = false;
           communityLayer.clearLayers();
           atualizarConta();
-          void carregarAcessoAdmin(user);
           renderizarAlertasPendentes();
           if (!user) {
             fuelStations = [];
             fuelStationLayer?.clearLayers();
+            restaurarPainelAtivo(null);
             return;
           }
+          void carregarAcessoAdmin(user).then(() => restaurarPainelAtivo(user));
           void carregarPostosCombustivel();
           void refreshReports();
           void sincronizarAlertasPendentes();
