@@ -1644,10 +1644,15 @@
               <div><label for="adminTollAxle9">9 eixos (R$)</label><input id="adminTollAxle9" type="number" min="0" step="0.01" /></div>
             </div>
           </div>
-          <div id="adminAlertSpeedFields" hidden>
-            <label for="adminAlertSpeedLimit">Limite para caminhões ou velocidade recomendada (km/h)</label>
-            <input id="adminAlertSpeedLimit" type="number" min="1" max="200" step="1" placeholder="Obrigatório para radar; opcional para lombada" />
-            <p class="small">Para radar, informe o limite aplicável a caminhões. Para lombadas, informe a velocidade recomendada apenas se houver fonte confiável.</p>
+          <div id="adminRadarFields" hidden>
+            <label for="adminRadarSpeedLimit">Velocidade permitida para caminhões neste radar (km/h)</label>
+            <input id="adminRadarSpeedLimit" type="number" min="1" max="200" step="1" placeholder="Ex.: 60 ou 80" />
+            <p class="small">Informe o limite confirmado para caminhões. O valor pode ser preenchido pela fala “radar de 60”.</p>
+          </div>
+          <div id="adminSpeedBumpFields" hidden>
+            <label for="adminSpeedBumpSpeed">Velocidade recomendada para passar pela lombada (km/h)</label>
+            <input id="adminSpeedBumpSpeed" type="number" min="1" max="200" step="1" placeholder="Opcional" />
+            <p class="small">Informe somente se houver uma velocidade recomendada confirmada.</p>
           </div>
           <div id="adminRestrictionFields" hidden>
             <div class="field-grid">
@@ -3502,7 +3507,7 @@
     set('adminHeight', row.clearance_height_m);
     set('adminWidth', row.clearance_width_m);
     for (let axle = 2; axle <= 9; axle++) set('adminTollAxle' + axle, row.toll_price_by_axle?.[String(axle)]);
-    set('adminAlertSpeedLimit', row.speed_limit_kmh);
+    set(type === 'radar' ? 'adminRadarSpeedLimit' : 'adminSpeedBumpSpeed', row.speed_limit_kmh);
     set('adminMaxHeight', row.max_height_m);
     set('adminMaxWidth', row.max_width_m);
     set('adminMaxLength', row.max_length_m);
@@ -4108,8 +4113,14 @@
     const width = transcript.match(new RegExp('largura(?: livre)?(?: de)?\\s*' + num, 'i'))?.[1];
     if (height) document.getElementById('adminHeight').value = height.replace(',', '.');
     if (width) document.getElementById('adminWidth').value = width.replace(',', '.');
-    const speed = transcript.match(/(?:limite|velocidade)(?: de caminh[aã]o)?(?: de)?\s*(\d{1,3})\s*(?:km\/h|quil[oô]metros? por hora)?/i)?.[1];
-    if (speed) document.getElementById('adminAlertSpeedLimit').value = speed;
+    const radarSpeedWords = {quarenta:40, cinquenta:50, sessenta:60, setenta:70, oitenta:80, noventa:90, cem:100};
+    const radarSpeedPhrase = transcript.match(/\bradar(?:\s+fixo)?\s+(?:de\s+)?(\d{1,3}|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|cem)\b/i)?.[1];
+    const spokenSpeed = transcript.match(/(?:limite(?:\s+de\s+velocidade)?|velocidade)(?:\s+de caminh[aã]o)?(?:\s+de)?\s*(\d{1,3})\s*(?:km\/h|quil[oô]metros? por hora)?/i)?.[1];
+    const type = document.getElementById('adminRecordType').value;
+    const speed = type === 'radar'
+      ? (radarSpeedPhrase ? (Number(radarSpeedPhrase) || radarSpeedWords[radarSpeedPhrase.toLocaleLowerCase('pt-BR')]) : spokenSpeed)
+      : type === 'speed_bump' ? spokenSpeed : null;
+    if (speed) document.getElementById(type === 'radar' ? 'adminRadarSpeedLimit' : 'adminSpeedBumpSpeed').value = speed;
     const maxHeight = transcript.match(/altura m[aá]xima(?: de)?\s*(\d{1,2}(?:[,.]\d{1,2})?)/i)?.[1];
     const maxWidth = transcript.match(/largura m[aá]xima(?: de)?\s*(\d{1,2}(?:[,.]\d{1,2})?)/i)?.[1];
     const maxLength = transcript.match(/comprimento m[aá]ximo(?: de)?\s*(\d{1,2}(?:[,.]\d{1,2})?)/i)?.[1];
@@ -4126,7 +4137,8 @@
     document.getElementById('adminViaductFields').hidden = type !== 'viaduto';
     document.getElementById('adminTollFields').hidden = type !== 'toll';
     document.getElementById('adminRestrictionFields').hidden = type !== 'restriction';
-    document.getElementById('adminAlertSpeedFields').hidden = !['radar', 'speed_bump'].includes(type);
+    document.getElementById('adminRadarFields').hidden = type !== 'radar';
+    document.getElementById('adminSpeedBumpFields').hidden = type !== 'speed_bump';
     const isSegmentType = ['dirt', 'mountain_pass'].includes(type);
     document.getElementById('adminEndPointGroup').hidden = !isSegmentType;
     const endPointLabel = document.getElementById('adminEndPointLabel');
@@ -4134,11 +4146,8 @@
     const nameInput = document.getElementById('adminName');
     const namePlaceholders = {viaduto:'Ex.: Viaduto sobre a BR-163', restriction:'Ex.: Restrição de tráfego para carretas', dirt:'Ex.: Início de trecho sem pavimento', mountain_pass:'Ex.: Início da serra na rodovia', radar:'Ex.: Radar fixo na BR-163', speed_bump:'Ex.: Lombada na rodovia', toll:'Ex.: Praça de pedágio', police_base:'Ex.: Base da Polícia Rodoviária Federal', restaurant:'Ex.: Restaurante para caminhoneiros', snack_bar:'Ex.: Lanchonete na rodovia', cabana:'Ex.: Cabana ou hospedagem', dealership:'Ex.: Concessionária de caminhões', tire_shop:'Ex.: Borracharia para carretas', truck_workshop:'Ex.: Oficina mecânica para carreta', road_support_base:'Ex.: Base de apoio na rodovia'};
     if (nameInput) nameInput.placeholder = namePlaceholders[type] || 'Nome ou descrição do ponto';
-    const limitLabel = document.querySelector('label[for="adminAlertSpeedLimit"]');
-    if (limitLabel) limitLabel.textContent = type === 'radar'
-      ? 'Limite de velocidade para caminhões neste radar (km/h)'
-      : 'Velocidade recomendada para passar pela lombada (km/h)';
-    document.getElementById('adminAlertSpeedLimit').required = type === 'radar';
+    document.getElementById('adminRadarSpeedLimit').required = type === 'radar';
+    document.getElementById('adminSpeedBumpSpeed').required = false;
     document.getElementById('adminMaxHeight').required = false;
     document.getElementById('adminMaxWidth').required = false;
     document.getElementById('adminMaxLength').required = false;
@@ -4513,7 +4522,7 @@
         ...(Object.keys(prices).length ? {toll_price_by_axle: prices} : {})
       };
     } else if (type === 'radar' || type === 'speed_bump') {
-      const speedLimit = optionalNumber('adminAlertSpeedLimit');
+      const speedLimit = optionalNumber(type === 'radar' ? 'adminRadarSpeedLimit' : 'adminSpeedBumpSpeed');
       if (type === 'radar' && (!speedLimit || speedLimit < 1 || speedLimit > 200)) {
         setAdminFormStatus(status, 'Informe um limite para caminhões entre 1 e 200 km/h.', 'error');
         return;
@@ -4596,7 +4605,8 @@
       document.getElementById('adminMaxHeight').value = '';
       document.getElementById('adminMaxWidth').value = '';
       document.getElementById('adminMaxLength').value = '';
-      document.getElementById('adminAlertSpeedLimit').value = '';
+      document.getElementById('adminRadarSpeedLimit').value = '';
+      document.getElementById('adminSpeedBumpSpeed').value = '';
       if (type === 'dirt' && submittedAsNewRecord) {
         const draftKey = chaveRascunhoTrecho();
         if (draftKey) localStorage.removeItem(draftKey);
