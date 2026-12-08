@@ -129,6 +129,16 @@
       background: #edf7f0;
     }
 
+    .route-box-dismiss {
+      display:flex; justify-content:flex-end; margin:-4px -2px 2px;
+    }
+    .route-box-dismiss button {
+      display:grid; width:38px; height:38px; place-items:center; padding:0;
+      border:0; border-radius:50%; background:#eef3ef; color:#40534a;
+      font-size:25px; line-height:1; cursor:pointer;
+    }
+    .route-box-dismiss button:hover { background:#dfe9e3; color:#173b27; }
+
     .route-box {
       position: fixed;
       z-index: 1500;
@@ -1517,6 +1527,7 @@
   </nav>
 
   <section class="route-box">
+    <div class="route-box-dismiss"><button type="button" onclick="sairDasRotas()" aria-label="Fechar rotas e voltar ao mapa" title="Fechar rotas">×</button></div>
     <div class="route-field-with-clear origin-search">
       <input id="originInput" placeholder="Meu local ou informe a origem" autocomplete="off" aria-label="Origem da viagem" aria-autocomplete="list" aria-controls="originSuggestions" />
       <button id="clearOriginButton" class="route-field-clear" type="button" aria-label="Limpar origem" title="Limpar origem" onclick="limparCampoRota('originInput')" hidden>×</button>
@@ -5354,7 +5365,10 @@
         agendarCarregamentoCamadasMapa();
       });
       map.on('click', ({latlng}) => {
-        if (!adminPinTarget) return;
+        if (!adminPinTarget) {
+          if (recolherPainelDeRotasNoMapa()) suppressMapReportClick = true;
+          return;
+        }
         suppressMapReportClick = true;
         const target = adminPinTarget;
         adminPinTarget = null;
@@ -6335,9 +6349,15 @@
       return String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
     }
 
+    function normalizarTermoDePonto(termo) {
+      const limpo = normalizarTextoDeBusca(termo).replace(/[^a-z0-9]/g, '');
+      if (['poco', 'posto', 'postos'].includes(limpo)) return 'posto';
+      if (limpo.endsWith('s') && limpo.length > 4) return limpo.slice(0, -1);
+      return limpo;
+    }
+
     function buscarPontosCadastrados(consulta) {
-      const normalizada = normalizarTextoDeBusca(consulta);
-      const termos = normalizada.split(/\s+/).filter(Boolean);
+      const termos = normalizarTextoDeBusca(consulta).split(/\s+/).map(normalizarTermoDePonto).filter(Boolean);
       if (!termos.length) return [];
       const aprovados = new Set(['official', 'verified', 'admin_verified']);
       const tiposServico = {
@@ -6358,17 +6378,23 @@
         if (!row || !aprovados.has(String(row.verification_status || '').toLowerCase()) || !ponto?.every(Number.isFinite)) return;
         const nome = String(titulo || row.name || row.road_name || tipo).trim();
         if (!nome) return;
-        const detalhe = [tipo, row.road_name, row.km && 'KM ' + row.km, row.city, row.state_code, row.description]
+        const localidade = row.city || row.location?.city || row.address?.city || row.locality || row.municipality;
+        const uf = row.state_code || row.location?.state_code || row.address?.state_code || row.state;
+        const detalhe = [tipo, row.road_name, row.km && 'KM ' + row.km, localidade, uf, row.description]
           .filter(Boolean).join(' · ');
-        const pesquisa = normalizarTextoDeBusca([nome, detalhe, row.record_type, row.alert_type, row.hazard_type].filter(Boolean).join(' '));
-        if (!termos.every(termo => pesquisa.includes(termo))) return;
+        const textoBusca = normalizarTextoDeBusca([nome, detalhe, row.record_type, row.alert_type, row.hazard_type].filter(Boolean).join(' '));
+        const palavrasBusca = textoBusca.split(/[^a-z0-9]+/).map(normalizarTermoDePonto).filter(Boolean);
+        if (!termos.every(termo => palavrasBusca.some(palavra => palavra.includes(termo) || termo.includes(palavra)))) return;
         const coordenadaKey = ponto.map(valor => Number(valor).toFixed(4)).join(',');
         const chave = `${tipo}:${row.id || `${normalizarTextoDeBusca(nome)}:${coordenadaKey}`}`;
         if (vistos.has(chave)) return;
         vistos.add(chave);
         const nomeNormalizado = normalizarTextoDeBusca(nome);
-        const pontuacao = nomeNormalizado === normalizada ? 0 : nomeNormalizado.startsWith(normalizada) ? 1 : nomeNormalizado.includes(normalizada) ? 2 : 3;
-        resultados.push({name:nome, value:[nome,row.city,row.state_code].filter(Boolean).join(' — '), type:tipo, detail, coordinates:ponto.map(Number), icon:icones[tipo] || 'place', score:pontuacao});
+        const cidadeNormalizada = normalizarTextoDeBusca(localidade);
+        const termosNome = termos.filter(termo => nomeNormalizado.split(/[^a-z0-9]+/).some(palavra => normalizarTermoDePonto(palavra).includes(termo))).length;
+        const termosCidade = termos.filter(termo => cidadeNormalizada.split(/[^a-z0-9]+/).some(palavra => normalizarTermoDePonto(palavra).includes(termo))).length;
+        const pontuacao = termosNome + termosCidade === termos.length ? 0 : termosNome + termosCidade > 0 ? 1 : 2;
+        resultados.push({name:nome, value:[nome,localidade,uf].filter(Boolean).join(' — '), type:tipo, detail, coordinates:ponto.map(Number), icon:icones[tipo] || 'place', score:pontuacao});
       };
 
       for (const row of policeBaseRows) adicionar(row, 'Base policial', restrictionCoordinates(row));
@@ -7186,6 +7212,28 @@
     function fecharOpcoesDeRotaNaNavegacao() {
       document.body.classList.remove('route-options-open');
       document.getElementById('routePreviewDock').hidden = true;
+    }
+
+    function recolherPainelDeRotasNoMapa() {
+      const body = document.body;
+      const routeBox = document.querySelector('.route-box');
+      const dock = document.getElementById('routePreviewDock');
+      const painelAberto = body.classList.contains('route-preview-mode') ||
+        body.classList.contains('route-options-open') ||
+        body.classList.contains('mobile-route-expanded') ||
+        routeBox?.classList.contains('mobile-expanded');
+      if (!painelAberto) return false;
+
+      if (body.classList.contains('route-options-open')) {
+        fecharOpcoesDeRotaNaNavegacao();
+      } else {
+        body.classList.remove('route-preview-mode');
+        if (dock) dock.hidden = true;
+      }
+      body.classList.remove('mobile-route-expanded');
+      routeBox?.classList.remove('mobile-expanded');
+      map?.invalidateSize({pan:false});
+      return true;
     }
 
     function sairDasRotas() {
