@@ -152,6 +152,15 @@
       background: #fff;
       box-shadow: 0 6px 24px rgba(0,0,0,.18);
     }
+    .route-box-dismiss {
+      display:flex; justify-content:flex-end; margin:-4px -2px 2px;
+    }
+    .route-box-dismiss button {
+      display:grid; width:38px; height:38px; place-items:center; padding:0;
+      border:0; border-radius:50%; background:#eef3ef; color:#40534a;
+      font-size:25px; line-height:1; cursor:pointer;
+    }
+    .route-box-dismiss button:hover { background:#dfe9e3; color:#173b27; }
 
     .route-box input,
     .panel input {
@@ -1183,6 +1192,7 @@
       font-size:24px; line-height:1; cursor:pointer;
     }
     .route-preview-cancel:hover { background:#e1e8e3; color:#173b27; }
+    .route-box-dismiss button { box-shadow:0 1px 5px rgba(20,40,32,.12); }
     .route-preview-heading span { display:block; margin-top:3px; color:#65766d; font-size:12px; }
     .route-preview-dock .small { margin:6px 0; }
     #routePreviewDetails { max-height:70px; overflow:auto; }
@@ -2156,6 +2166,7 @@
     let mapOverlayController = null;
     let mapOverlayTimer = null;
     let mapOverlayLastQuery = 0;
+    let navigationMapLayersBeforeStart = null;
     let currentAdminRole = null;
     let adminRecordEdit = null;
     let currentAdminIsPrimary = false;
@@ -2339,6 +2350,35 @@
       if (mapWatchId === null || !navigator.geolocation) return;
       navigator.geolocation.clearWatch(mapWatchId);
       mapWatchId = null;
+    }
+
+    function pausarAcompanhamentoPorGesto() {
+      mapFollowEnabled = false;
+      if (document.body.classList.contains('navigation-mode')) acompanharPosicao = false;
+    }
+
+    function mostrarSomenteBasesPoliciaisNaNavegacao() {
+      if (!map) return;
+      const camadasPontos = [policeLayer, dirtRoadLayer, restrictionLayer, clearanceLayer, roadAlertLayer,
+        stopsLayer, fuelStationLayer, roadsidePlaceLayer, communityLayer, pendingReportsLayer];
+      navigationMapLayersBeforeStart = new Map(camadasPontos.filter(Boolean).map(layer => [layer, map.hasLayer(layer)]));
+      for (const layer of camadasPontos) if (layer && map.hasLayer(layer)) map.removeLayer(layer);
+      // A camada da rota recebe também destino e trechos especiais; durante a viagem, só as bases na rota permanecem.
+      if (routeDetailsLayer) {
+        const pontosQueNaoSaoPoliciais = [];
+        routeDetailsLayer.eachLayer(layer => {
+          if (!layer.options?.routePoliceBase) pontosQueNaoSaoPoliciais.push(layer);
+        });
+        for (const layer of pontosQueNaoSaoPoliciais) routeDetailsLayer.removeLayer(layer);
+      }
+    }
+
+    function restaurarCamadasDoMapaAposNavegacao() {
+      if (!map || !navigationMapLayersBeforeStart) return;
+      for (const [layer, estavaVisivel] of navigationMapLayersBeforeStart) {
+        if (estavaVisivel) map.addLayer(layer);
+      }
+      navigationMapLayersBeforeStart = null;
     }
 
     function mostrarPercurso() {
@@ -2667,8 +2707,8 @@
           : await Notification.requestPermission();
         atualizarBotaoNotificacoesNavegacao();
         if (permissao === 'granted') {
-          aviso('Avisos de radar e lombada ativados neste aparelho.', 'ok');
-          notificarAlertaNavegacao('Avisos de navegação ativados', 'Você receberá avisos de radares e lombadas durante a navegação.');
+          aviso('Avisos de polícia, radar e lombada ativados neste aparelho.', 'ok');
+          notificarAlertaNavegacao('Avisos de navegação ativados', 'Você receberá alertas de polícia, radares e lombadas durante a navegação.');
         } else {
           aviso('Permissão de notificações não concedida. A voz e os bipes continuam disponíveis com o app aberto.', 'warn');
         }
@@ -2678,14 +2718,14 @@
       }
     }
 
-    async function notificarAlertaNavegacao(titulo, corpo, tag = 'gps-navigation-alert') {
+    async function notificarAlertaNavegacao(titulo, corpo, tag = 'gps-navigation-alert', renotify = false) {
       if (!('Notification' in window) || Notification.permission !== 'granted') return;
       const opcoes = {
         body: corpo,
         icon: './icons/icon-192.png',
         badge: './icons/icon-192.png',
         tag,
-        renotify: false,
+        renotify,
         data: {url: './'}
       };
       try {
@@ -2887,8 +2927,8 @@
         if (row.valid_from && Date.parse(row.valid_from) > agora) continue;
         if (row.valid_until && Date.parse(row.valid_until) <= agora) continue;
         if (row.alert_origin === 'community') {
-          const createdAt = Date.parse(row.created_at || row.createdAt || '');
-          if (Number.isFinite(createdAt) && agora - createdAt > 6 * 60 * 60 * 1000) continue;
+          const createdAt = horarioDoRelato(row);
+          if (!createdAt || agora - createdAt > PENDING_REPORT_MAX_AGE) continue;
         }
         const id = String(row.id || `${type}-${point[0]}-${point[1]}`);
         if (seen.has(id)) continue;
@@ -3093,7 +3133,7 @@
   let reportSelectionMarker = null;
   let reportPending = false;
   const PENDING_REPORTS_PREFIX = "gpsPendingRoadReports:";
-  const PENDING_REPORT_MAX_AGE = 6 * 60 * 60 * 1000;
+  const PENDING_REPORT_MAX_AGE = 60 * 60 * 1000;
   let communityRadarReports = [];
   let communityRoadReports = [];
   const radarAlertStates = new Map();
@@ -3169,7 +3209,7 @@
     const vencidos = rows.length - ativos.length;
     if (vencidos) {
       salvarAlertasPendentes(ativos);
-      reportStatus.textContent = vencidos + " alerta(s) offline expiraram após 6 horas e não foram publicados.";
+      reportStatus.textContent = vencidos + " alerta(s) offline expiraram após 1 hora e não foram publicados.";
     }
     let publicados = 0;
     for (const row of ativos) {
@@ -3249,7 +3289,7 @@
     let data;
     try {
       const snapshot = await db.collection("gps_road_reports")
-        .where("created_at", ">=", new Date(Date.now() - 21600000))
+        .where("created_at", ">=", new Date(Date.now() - PENDING_REPORT_MAX_AGE))
         .orderBy("created_at", "desc").limit(250).get();
       data = snapshot.docs.map(doc => ({id: doc.id, ...doc.data()}));
       localStorage.setItem("gpsCommunityReportsCache", JSON.stringify({savedAt:Date.now(), rows:data}));
@@ -3273,6 +3313,10 @@
     communityRadarReports = data.filter(row => row.kind === "radar");
     communityRoadReports = data;
     renderizarRelatosComunitarios();
+    if (document.body.classList.contains('navigation-mode')) {
+      if (ultimaPosicaoGps) verificarAlertasPoliciaisNaRota(ultimaPosicaoGps);
+      else exibirBasesNaNavegacao();
+    }
   }
 
   async function submitReport(lat, lng, kind = document.getElementById("reportType").value) {
@@ -3440,6 +3484,140 @@
     return melhor;
   }
 
+  let resumoFiscalizacaoPolicial = '';
+  let policeApproachAlertStates = new Map();
+  let policeRouteMeasureCache = {route:null, points:[]};
+
+  const POLICE_REPORT_ACTIVE_MS = PENDING_REPORT_MAX_AGE;
+  const POLICE_REPORT_SAME_AREA_METERS = 1500;
+
+  function horarioDoRelato(row) {
+    const created = row?.created_at;
+    if (created?.toMillis) return created.toMillis();
+    if (created?.toDate) return created.toDate().getTime();
+    if (created instanceof Date) return created.getTime();
+    const parsed = Date.parse(created || '');
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  function textoTempoAlertaPolicial(timestamp, falado = false) {
+    const minutos = Math.max(0, Math.floor((Date.now() - timestamp) / 60000));
+    if (minutos === 0) return falado ? 'agora' : 'há menos de 1 min';
+    if (minutos === 1) return falado ? 'há 1 minuto' : 'há 1 min';
+    return falado ? `há ${minutos} minutos` : `há ${minutos} min`;
+  }
+
+  function obterRotaComMedidas(route) {
+    if (policeRouteMeasureCache.route === route) return policeRouteMeasureCache.points;
+    const coordinates = route?.geometry?.coordinates || [];
+    if (coordinates.length < 2) return [];
+    const projected = L.LineUtil.simplify(
+      coordinates.map(([lng, lat]) => L.CRS.EPSG3857.project(L.latLng(lat, lng))), 35
+    );
+    const points = [];
+    let cumulativeMeters = 0;
+    for (const projectedPoint of projected) {
+      const point = L.CRS.EPSG3857.unproject(projectedPoint);
+      const previous = points.at(-1);
+      if (previous) cumulativeMeters += distanciaEntrePontos(previous.lat, previous.lng, point.lat, point.lng);
+      points.push({lat:point.lat, lng:point.lng, cumulativeMeters});
+    }
+    policeRouteMeasureCache = {route, points};
+    return points;
+  }
+
+  function medirPontoNaRota(latitude, longitude, routePoints) {
+    if (routePoints.length < 2) return null;
+    let nearest = {distanceMeters:Infinity, alongMeters:0};
+    for (let i = 0; i < routePoints.length - 1; i++) {
+      const a = routePoints[i], b = routePoints[i + 1];
+      const cosLat = Math.cos(((a.lat + b.lat + latitude) / 3) * Math.PI / 180);
+      const dx = (b.lng - a.lng) * 111320 * cosLat;
+      const dy = (b.lat - a.lat) * 111320;
+      const px = (longitude - a.lng) * 111320 * cosLat;
+      const py = (latitude - a.lat) * 111320;
+      const lengthSquared = dx * dx + dy * dy;
+      const fraction = lengthSquared ? Math.max(0, Math.min(1, (px * dx + py * dy) / lengthSquared)) : 0;
+      const snapLat = a.lat + (b.lat - a.lat) * fraction;
+      const snapLng = a.lng + (b.lng - a.lng) * fraction;
+      const distanceMeters = distanciaEntrePontos(latitude, longitude, snapLat, snapLng);
+      if (distanceMeters < nearest.distanceMeters) {
+        nearest = {
+          distanceMeters,
+          alongMeters: a.cumulativeMeters + (b.cumulativeMeters - a.cumulativeMeters) * fraction
+        };
+      }
+    }
+    return nearest;
+  }
+
+  function alertasPoliciaisAtivosNaRota(route, routePoints) {
+    const limiteTempo = Date.now() - POLICE_REPORT_ACTIVE_MS;
+    const candidatos = communityRoadReports
+      .filter(row => row.kind === 'policia' && horarioDoRelato(row) >= limiteTempo)
+      .map(row => ({row, timestamp:horarioDoRelato(row), id:row.id || String(horarioDoRelato(row))}))
+      .sort((a, b) => b.timestamp - a.timestamp);
+    const maisRecentesPorArea = [];
+    const idsAtivos = new Set(candidatos.map(item => item.id));
+    for (const id of policeApproachAlertStates.keys()) if (!idsAtivos.has(id)) policeApproachAlertStates.delete(id);
+
+    for (const candidate of candidatos) {
+      const lat = Number(candidate.row.location?.latitude);
+      const lng = Number(candidate.row.location?.longitude);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+      let state = policeApproachAlertStates.get(candidate.id);
+      if (!state || state.route !== route) {
+        const target = medirPontoNaRota(lat, lng, routePoints);
+        state = {route, target, notified:false};
+        policeApproachAlertStates.set(candidate.id, state);
+      }
+      if (!state.target || state.target.distanceMeters > 1500) continue;
+      if (maisRecentesPorArea.some(item =>
+        distanciaEntrePontos(lat, lng, Number(item.row.location.latitude), Number(item.row.location.longitude)) <= POLICE_REPORT_SAME_AREA_METERS
+      )) continue;
+      maisRecentesPorArea.push({...candidate, target:state.target, state});
+    }
+    return maisRecentesPorArea;
+  }
+
+  function verificarAlertasPoliciaisNaRota(posicao) {
+    if (!document.body.classList.contains('navigation-mode')) return;
+    const routePoints = obterRotaComMedidas(currentRoute);
+    const coords = posicao?.coords;
+    if (routePoints.length < 2 || !coords) return;
+    const atual = medirPontoNaRota(Number(coords.latitude), Number(coords.longitude), routePoints);
+    if (!atual || atual.distanceMeters > 5000) return;
+
+    const proximas = [];
+    for (const alerta of alertasPoliciaisAtivosNaRota(currentRoute, routePoints)) {
+      const restante = alerta.target.alongMeters - atual.alongMeters;
+      if (restante <= 0) continue;
+      if (restante <= 100000) {
+        const km = Math.ceil(restante / 1000);
+        proximas.push({alerta, restante, km});
+        if (!alerta.state.notified) {
+          alerta.state.notified = true;
+          const idadeFalado = textoTempoAlertaPolicial(alerta.timestamp, true);
+          const mensagem = `Atenção. Fiscalização policial informada a aproximadamente ${km} quilômetros. Último alerta ${idadeFalado}.`;
+          if (vozAtiva) falar(mensagem);
+          const tagLocal = Math.round(Number(alerta.row.location.latitude) * 100) + '-' + Math.round(Number(alerta.row.location.longitude) * 100);
+          void notificarAlertaNavegacao(
+            'Fiscalização policial na rota',
+            `Aproximadamente ${km} km à frente. Último alerta ${textoTempoAlertaPolicial(alerta.timestamp)}.`,
+            'gps-police-' + tagLocal,
+            true
+          );
+        }
+      }
+    }
+    proximas.sort((a, b) => a.restante - b.restante);
+    const maisProxima = proximas[0];
+    resumoFiscalizacaoPolicial = maisProxima
+      ? `Fiscalização policial a aproximadamente ${maisProxima.km} km · último alerta ${textoTempoAlertaPolicial(maisProxima.alerta.timestamp)}.`
+      : '';
+    exibirBasesNaNavegacao();
+  }
+
   function exibirBasesNaNavegacao() {
     const alerta = document.getElementById('navigationRouteAlert');
     const partes = [resumoBases];
@@ -3451,6 +3629,7 @@
       else if (consultaBasesPoliciaisIncompleta) partes.push('Não foi possível confirmar a distância até a próxima base.');
       else partes.push('Nenhuma base policial mapeada à frente nesta rota.');
     }
+    partes.push(resumoFiscalizacaoPolicial);
     const texto = partes.filter(Boolean).join(' ');
     if (alerta.textContent !== texto) alerta.textContent = texto;
     if (document.body.classList.contains('navigation-mode')) {
@@ -3480,7 +3659,7 @@
     const details = document.getElementById("routeDetails");
     routeDetailsLayer.clearLayers();
     const endCoordinate = route.geometry.coordinates.at(-1);
-    if (endCoordinate) L.marker([endCoordinate[1], endCoordinate[0]], {icon:L.divIcon({className:"route-destination-pin",html:"<span class=\"material-symbol\" aria-hidden=\"true\">location_on</span>",iconSize:[36,44],iconAnchor:[18,42]}),title:"Destino da rota"}).bindPopup("Destino da rota").addTo(routeDetailsLayer);
+    if (endCoordinate && !document.body.classList.contains('navigation-mode')) L.marker([endCoordinate[1], endCoordinate[0]], {icon:L.divIcon({className:"route-destination-pin",html:"<span class=\"material-symbol\" aria-hidden=\"true\">location_on</span>",iconSize:[36,44],iconAnchor:[18,42]}),title:"Destino da rota"}).bindPopup("Destino da rota").addTo(routeDetailsLayer);
     details.textContent = "Buscando acidentes, viadutos, pedágios e superfície ao longo do trajeto…";
     verificarRestricoesDaRota(route);
     quantidadeBases = 0;
@@ -3509,7 +3688,10 @@
     const pedagiosNaRota=roadTollRows.filter(row=>row.location&&routeNearby(row.location.latitude,row.location.longitude,450));
     let acidentesNaRota=[];
     if(currentUser&&db){try{
-      const reports=await db.collection('gps_road_reports').limit(250).get(), cutoff=Date.now()-24*60*60*1000;
+      const cutoff=Date.now()-PENDING_REPORT_MAX_AGE;
+      const reports=await db.collection('gps_road_reports')
+        .where('created_at', '>=', new Date(cutoff))
+        .orderBy('created_at', 'desc').limit(250).get();
       if(lookup.signal.aborted) return;
       const relatosNaRota=reports.docs.map(doc=>({id:doc.id,...doc.data()})).filter(row=>{const created=row.created_at?.toMillis?.()||Date.parse(row.created_at||0);return created>=cutoff&&row.location&&routeNearby(row.location.latitude,row.location.longitude,700);});
       acidentesNaRota=relatosNaRota.filter(row=>row.kind==='acidente');
@@ -3543,7 +3725,7 @@
       const detail = document.createElement('p');
       detail.textContent = [row.road_name, row.km && 'KM ' + row.km, row.city, row.state_code, row.description].filter(Boolean).join(' · ');
       popup.append(title, detail);
-      L.marker(point, {icon:L.divIcon({className:'police-base-icon',html:'<span class="material-symbol" aria-hidden="true">local_police</span>',iconSize:[34,34],iconAnchor:[17,17]}),title:row.name||'Base policial cadastrada',zIndexOffset:1500}).bindPopup(popup).addTo(routeDetailsLayer);
+      L.marker(point, {icon:L.divIcon({className:'police-base-icon',html:'<span class="material-symbol" aria-hidden="true">local_police</span>',iconSize:[34,34],iconAnchor:[17,17]}),title:row.name||'Base policial cadastrada',zIndexOffset:1500,routePoliceBase:true}).bindPopup(popup).addTo(routeDetailsLayer);
     }
     for (let start = 0; start < samples.length - 1; start += 179) {
       if (lookup.signal.aborted) return;
@@ -3576,7 +3758,8 @@
             L.marker(coordenadaBase, {
               icon: L.divIcon({className:"police-base-icon", html:"👮‍♂️", iconSize:[34,34], iconAnchor:[17,17]}),
               title: nomeBase,
-              zIndexOffset: 1500
+              zIndexOffset: 1500,
+              routePoliceBase: true
             })
               .bindPopup(textoSeguro(item.tags.name || "Base policial mapeada")).addTo(routeDetailsLayer);
             continue;
@@ -3587,8 +3770,7 @@
             const a = item.nodes[i-1], b = item.nodes[i];
             if (!routeEdges.has(Math.min(a,b) + "/" + Math.max(a,b))) continue;
             matched = true;
-            L.polyline(item.geometry.slice(i-1,i+1).map(p => [p.lat,p.lon]), {color:"#ec7900",weight:7})
-              .bindPopup("Piso sem pavimento mapeado · " + textoSeguro(item.tags.surface)).addTo(routeDetailsLayer);
+            // A superfície continua entrando no resumo, sem poluir o mapa de navegação com marcadores/linhas extras.
           }
           if (matched) dirt++;
         }
@@ -5488,6 +5670,8 @@
       map = L.map('map', {
         rotate: true,
         touchRotate: true,
+        touchZoom: true,
+        bounceAtZoomLimits: false,
         rotateClockwise: true,
         preventPageGestures: true,
         dragRotate: false,
@@ -5593,9 +5777,12 @@
         });
       });
       map.on('dragstart', () => {
-        mapFollowEnabled = false;
-        if (document.body.classList.contains('navigation-mode')) acompanharPosicao = false;
+        pausarAcompanhamentoPorGesto();
       });
+      map.getContainer().addEventListener('touchstart', event => {
+        if (event.touches?.length > 1) pausarAcompanhamentoPorGesto();
+      }, {passive:true});
+      map.on('rotatestart', pausarAcompanhamentoPorGesto);
       // O zoom manual não interrompe o acompanhamento; o motorista ainda pode arrastar o mapa para pausá-lo.
       map.on("click", event => {
         if (suppressMapReportClick) {
@@ -7695,6 +7882,10 @@
       }
 
       document.body.classList.add('navigation-mode');
+      mostrarSomenteBasesPoliciaisNaNavegacao();
+      policeApproachAlertStates = new Map();
+      policeRouteMeasureCache = {route:null, points:[]};
+      resumoFiscalizacaoPolicial = '';
       navigationStartedAt = Date.now();
       atualizarETAdeChegada();
       pausarAcompanhamentoMapa();
@@ -7777,6 +7968,7 @@
           atualizarETAdeChegada();
 
           verificarAlertasRadar(posicao);
+          verificarAlertasPoliciaisNaRota(posicao);
           verificarInstrucoesVoz(
             posicao.coords.latitude,
             posicao.coords.longitude
@@ -7811,6 +8003,7 @@
       try { window.AndroidNavigation?.stopSpeech?.(); } catch {}
 
       document.body.classList.remove('navigation-mode');
+      restaurarCamadasDoMapaAposNavegacao();
       navigationStartedAt = null;
       atualizarETAdeChegada();
       document.getElementById('navigationHud').style.display = 'none';
