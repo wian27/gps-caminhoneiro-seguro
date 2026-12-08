@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - "android/**"
+      - "index.html"
+      - "manifest.webmanifest"
+      - "service-worker.js"
       - ".github/workflows/android-test.yml"
   workflow_dispatch:
 
