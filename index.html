@@ -1729,10 +1729,9 @@
           <strong>Alertas de polícia pelo WhatsApp Business</strong>
           <span class="whatsapp-premium-label">Premium futuro · em breve</span>
           <p class="small">Cadastre seu número se quiser deixar essa preferência pronta para o futuro. O envio automático ainda não está ativo e nenhuma mensagem será enviada por este cadastro.</p>
-          <p class="small"><strong>Na primeira vez:</strong> informe um número ativo no aplicativo WhatsApp Business. Um número usado somente no WhatsApp comum não atende a esse recurso.</p>
-          <label for="whatsappBusinessNumber">Número do WhatsApp Business</label>
+          <p class="small"><strong>Na primeira vez:</strong> informe o número em que você recebe WhatsApp. Pode ser WhatsApp comum ou Business. Para o GPS enviar alertas no futuro, o número remetente do sistema é que precisará estar configurado na WhatsApp Business Platform.</p>
+          <label for="whatsappBusinessNumber">Número para receber alertas pelo WhatsApp</label>
           <input id="whatsappBusinessNumber" type="tel" inputmode="tel" autocomplete="tel" placeholder="+55 (DD) 9XXXX-XXXX" />
-          <label class="whatsapp-opt-in-row"><input id="whatsappBusinessConfirmed" type="checkbox" /><span>Confirmo que o número informado está ativo no WhatsApp Business.</span></label>
           <label class="whatsapp-opt-in-row"><input id="whatsappPoliceAlertsOptIn" type="checkbox" /><span>Autorizo guardar meu número e minha preferência para receber alertas de bases policiais quando o recurso estiver disponível.</span></label>
           <button class="btn full" type="button" onclick="salvarPreferenciaWhatsAppBusiness()">Salvar preferência</button>
           <button class="btn secondary full" type="button" onclick="limparPreferenciaWhatsAppBusiness()">Limpar número e cancelar preferência</button>
@@ -6867,7 +6866,6 @@
         if (currentUser?.uid !== snapshot.ref.id) return;
         const profile = snapshot.exists ? snapshot.data() : {};
         document.getElementById('whatsappBusinessNumber').value = profile.whatsapp_business_number || '';
-        document.getElementById('whatsappBusinessConfirmed').checked = profile.whatsapp_business_number_confirmed === true;
         document.getElementById('whatsappPoliceAlertsOptIn').checked = profile.whatsapp_police_alerts_opt_in === true;
         if (status) status.textContent = profile.whatsapp_police_alerts_opt_in
           ? 'Preferência salva. Os alertas automáticos ainda aguardam a integração oficial.'
@@ -6892,7 +6890,6 @@
         return;
       }
       const campo = document.getElementById('whatsappBusinessNumber');
-      const confirmado = document.getElementById('whatsappBusinessConfirmed').checked;
       const optIn = document.getElementById('whatsappPoliceAlertsOptIn').checked;
       const digitado = campo.value.trim();
       const numero = digitado ? normalizarNumeroWhatsAppBusiness(digitado) : null;
@@ -6901,14 +6898,13 @@
         campo.focus();
         return;
       }
-      if (numero && (!confirmado || !optIn)) {
-        if (status) status.textContent = 'Confirme que o número usa WhatsApp Business e autorize guardar a preferência.';
+      if (numero && !optIn) {
+        if (status) status.textContent = 'Autorize guardar o número e a preferência para continuar.';
         return;
       }
       try {
         await db.collection('vehicle_profiles').doc(currentUser.uid).set({
           whatsapp_business_number: numero || '',
-          whatsapp_business_number_confirmed: Boolean(numero && confirmado),
           whatsapp_police_alerts_opt_in: Boolean(numero && optIn),
           whatsapp_alerts_status: numero && optIn ? 'pending_official_integration' : 'not_opted_in',
           whatsapp_preference_updated_at: firebase.firestore.FieldValue.serverTimestamp()
@@ -6924,7 +6920,6 @@
 
     async function limparPreferenciaWhatsAppBusiness() {
       document.getElementById('whatsappBusinessNumber').value = '';
-      document.getElementById('whatsappBusinessConfirmed').checked = false;
       document.getElementById('whatsappPoliceAlertsOptIn').checked = false;
       await salvarPreferenciaWhatsAppBusiness();
     }
