@@ -6391,6 +6391,13 @@
       texto.append(nome, detalhe);
       opcao.append(icone, texto);
       opcao.addEventListener('click', () => {
+        if (campo.id.startsWith('stopInput')) {
+          clearTimeout(stopSuggestionTimers.get(campo.id));
+          stopSuggestionControllers.get(campo.id)?.abort();
+        } else {
+          clearTimeout(suggestionTimer);
+          suggestionController?.abort();
+        }
         campo.value = item.value || item.name;
         selectedRoutePointCoordinates.set(campo.id, item.coordinates);
         if (campo.id === 'destinationInput') selectedFixedRouteDestination = null;
