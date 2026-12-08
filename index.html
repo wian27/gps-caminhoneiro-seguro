@@ -7010,6 +7010,37 @@
       return resultados.sort((a,b) => a.score - b.score || a.name.localeCompare(b.name, 'pt-BR')).slice(0, 6);
     }
 
+    let catalogoMunicipios;
+
+    function carregarCatalogoMunicipios() {
+      catalogoMunicipios ??= fetch('./dados/municipios.json', {signal: AbortSignal.timeout(4000)})
+        .then(resposta => {
+          if (!resposta.ok) throw new Error('Catálogo de municípios indisponível');
+          return resposta.json();
+        })
+        .then(municipios => municipios.map(item => ({...item, busca: normalizarTextoDeBusca(item.nome)})))
+        .catch(() => {
+          catalogoMunicipios = undefined;
+          return [];
+        });
+      return catalogoMunicipios;
+    }
+
+    async function buscarMunicipios(consulta) {
+      const termos = normalizarTextoDeBusca(consulta).replace(/[,–—]/g, ' ').split(/\s+/);
+      const catalogo = await carregarCatalogoMunicipios();
+      const exatos = [];
+      const prefixos = [];
+      for (const municipio of catalogo) {
+        const {busca, uf} = municipio;
+        const comUf = termos.length > 1 && termos.at(-1) === uf.toLowerCase();
+        const nome = (comUf ? termos.slice(0, -1) : termos).join(' ');
+        if (busca === nome) exatos.push(municipio);
+        else if (busca.startsWith(nome)) prefixos.push(municipio);
+      }
+      return [...exatos, ...prefixos].slice(0, 6);
+    }
+
     function adicionarOpcaoDePesquisa(lista, campo, item, fonte) {
       const opcao = document.createElement('button');
       opcao.type = 'button';
@@ -7038,7 +7069,8 @@
           suggestionController?.abort();
         }
         campo.value = item.value || item.name;
-        selectedRoutePointCoordinates.set(campo.id, item.coordinates);
+        if (item.coordinates) selectedRoutePointCoordinates.set(campo.id, item.coordinates);
+        else selectedRoutePointCoordinates.delete(campo.id);
         if (campo.id === 'destinationInput') selectedFixedRouteDestination = null;
         sincronizarBotaoLimparCampo(campo);
         document.querySelectorAll('.destination-search .suggestion-list.open, .stop-search .suggestion-list.open, .origin-search .suggestion-list.open')
@@ -7062,6 +7094,18 @@
         adicionarOpcaoDePesquisa(lista, campo, ponto, 'Cadastrado no GPS');
       }
       lista.classList.toggle('open', lista.childElementCount > 0);
+      void buscarMunicipios(consulta).then(municipios => {
+        if (controlador.signal.aborted || campo.value.trim() !== consulta) return;
+        for (const {nome, uf} of municipios) {
+          adicionarOpcaoDePesquisa(lista, campo, {
+            name: `${nome} – ${uf}`,
+            value: `${nome}, ${uf}, Brasil`,
+            type: 'Município',
+            icon: 'location_city'
+          }, 'IBGE');
+        }
+        lista.classList.toggle('open', lista.childElementCount > 0);
+      });
       try {
         const parametros = new URLSearchParams({q:consulta, lang:'pt', limit:'7', countrycode:'BR'});
         const url = `https://photon.komoot.io/api/?${parametros.toString()}`;
