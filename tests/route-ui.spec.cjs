@@ -139,7 +139,11 @@ test('iniciar viagem troca para navegação sem deixar quadros de pesquisa sobre
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'geolocation', {
       configurable: true,
-      value: { getCurrentPosition: success => success({ coords: { latitude: -23.89, longitude: -46.42, accuracy: 15 } }) }
+      value: {
+        getCurrentPosition: success => success({ coords: { latitude: -23.89, longitude: -46.42, accuracy: 15 } }),
+        watchPosition: () => 1,
+        clearWatch: () => {}
+      }
     });
   });
   await mockServices(page);
