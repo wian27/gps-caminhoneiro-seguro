@@ -57,6 +57,25 @@
       margin: 0;
       font-size: 17px;
     }
+    .topbar-brand { display:flex; flex:1 1 auto; min-width:0; align-items:center; }
+    .topbar-search-slot { position:relative; width:100%; min-width:0; }
+    .topbar-search {
+      width:100%; min-width:0; min-height:44px; margin:0; padding:0 16px;
+      border:0; border-radius:18px; background:#fff; color:#20372e;
+      font:16px/1.2 Arial,Helvetica,sans-serif; box-shadow:0 2px 10px rgba(20,40,32,.16);
+    }
+    .topbar-search::placeholder { color:#68766f; opacity:1; }
+    .topbar .route-field-clear { width:32px; height:32px; padding:0; border:0; border-radius:50%; background:#edf2ef; color:#53665d; font-size:22px; box-shadow:none; }
+    .topbar .route-field-clear::before { content:none !important; display:none !important; }
+    .menu-account-initial {
+      display:grid; flex:0 0 28px; width:28px; height:28px; place-items:center;
+      border-radius:50%; background:#dff1e7; color:#146c43; font-size:15px; font-weight:800;
+    }
+    .menu-account-initial[hidden] { display:none !important; }
+    .visually-hidden {
+      position:absolute !important; width:1px; height:1px; padding:0; margin:-1px;
+      overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;
+    }
 
     .btn,
     .topbar button {
@@ -921,24 +940,14 @@
       .topbar {
         top: env(safe-area-inset-top);
         height: 58px;
-        padding: 0 14px;
+        gap:8px;
+        padding: 0 12px;
         background: transparent;
         border: 0;
         pointer-events: none;
       }
-      .topbar h1 {
-        overflow: hidden;
-        max-width: calc(100vw - 142px);
-        padding: 8px 12px;
-        border-radius: 18px;
-        background: rgba(255,255,255,.95);
-        color: #18382e;
-        font-size: 14px;
-        box-shadow: 0 2px 10px rgba(20,40,32,.16);
-        pointer-events: auto;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-      }
+      .topbar-brand { pointer-events:none; }
+      .topbar-search { pointer-events:auto; }
       .topbar button {
         width: 42px;
         height: 42px;
@@ -982,23 +991,7 @@
         font-size: 15px;
       }
       .route-box input::placeholder { color: #6b7c73; opacity: 1; }
-      .route-box:not(.mobile-expanded) {
-        padding: 6px;
-        overflow: visible;
-        border-color: rgba(255,255,255,.9);
-        border-radius: 20px;
-        background: rgba(255,255,255,.98);
-        box-shadow: 0 4px 16px rgba(18,44,35,.18);
-      }
-      .route-box:not(.mobile-expanded) > :not(.destination-search) { display: none !important; }
-      .route-box:not(.mobile-expanded) .destination-search { margin: 0; }
-      .route-box:not(.mobile-expanded) #destinationInput {
-        margin: 0;
-        min-height: 48px;
-        border: 0;
-        border-radius: 16px;
-        background: transparent;
-      }
+      .route-box:not(.mobile-expanded) { display:none !important; }
       .route-box.mobile-expanded { max-height: calc(100dvh - 250px - env(safe-area-inset-bottom)); }
       body.mobile-route-expanded .leaflet-top { top: calc(350px + env(safe-area-inset-top)); }
       body.mobile-route-expanded .home-shortcuts { top: calc(300px + env(safe-area-inset-top)); }
@@ -1119,7 +1112,7 @@
     html[data-theme="dark"] { color-scheme: dark; }
     html[data-theme="dark"] body { background:#101815; color:#e9f0ec; }
     html[data-theme="dark"] .topbar { background:#17231d !important; color:#f1f5f2; border-color:#293a31 !important; }
-    html[data-theme="dark"] .topbar h1 { background:#202d26 !important; color:#f1f5f2 !important; }
+      html[data-theme="dark"] .topbar-search { background:#202d26 !important; color:#f1f5f2 !important; }
     html[data-theme="dark"] .route-box,
     html[data-theme="dark"] .menu,
     html[data-theme="dark"] .panel,
@@ -1264,14 +1257,13 @@
       body.navigation-mode .navigation-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
       body.navigation-mode .navigation-actions > button { width:100%; min-width:0; padding:10px 7px; font-size:12px; }
       body.navigation-mode .navigation-actions > .btn.danger { grid-column:1 / -1; }
-      .topbar-brand { flex:1 1 0; }
-      .topbar-brand h1 { font-size:12px; }
+      .topbar-brand { flex:1 1 auto; }
+      .topbar-search { min-height:46px; padding:0 15px; border-radius:18px; font-size:16px; }
       .topbar-actions { gap:3px; }
-      .topbar-account { max-width:104px; gap:4px; padding:4px 6px !important; }
-      .topbar-avatar { flex-basis:27px; width:27px; height:27px; font-size:16px; }
-      .topbar-account-name { max-width:59px; font-size:11px; }
       .topbar-actions #headerInstallButton { display:none; }
-      #menuButton { padding:8px 9px; font-size:12px; }
+      #menuButton { display:flex; width:auto; min-width:42px; align-items:center; justify-content:center; gap:5px; padding:0 7px !important; font-size:0; }
+      #menuButton .material-symbol { font-size:22px; }
+      .menu-account-initial { flex-basis:27px; width:27px; height:27px; font-size:14px; }
       .admin-section-card { margin:10px 0; padding:12px; border-radius:14px; }
       .admin-section-heading h3 { font-size:16px; }
       .admin-section-card .field-grid { grid-template-columns:minmax(0,1fr); }
@@ -1282,10 +1274,8 @@
       .admin-section-card .admin-audit-toolbar .small { grid-column:1 / -1; }
     }
     @media (max-width:370px) {
-      .topbar-brand h1 { font-size:11px; }
-      .topbar-account { max-width:90px; }
-      .topbar-account-name { max-width:45px; }
-      #menuButton { padding:7px; font-size:11px; }
+      .topbar-search { padding-inline:12px; font-size:15px; }
+      #menuButton { padding:0 5px !important; }
     }
     /* Correções de contraste e cabeçalho para o tema escuro no celular */
     html[data-theme="dark"] .admin-section-card {
@@ -1307,31 +1297,19 @@
     @media (max-width:600px) {
       .topbar { overflow:visible; }
       .topbar-actions { flex:0 0 auto; }
-      .topbar-account {
-        position:relative;
-        z-index:1;
-        width:auto !important;
-        height:42px !important;
-        min-width:0;
-        padding:4px 8px !important;
-        border-radius:22px !important;
-        font-size:11px !important;
-        line-height:1;
-      }
-      .topbar-account { max-width:104px; }
-      .topbar-account::before { content:none !important; display:none !important; }
-      .topbar-account-name { display:block; max-width:59px; color:#fff !important; font-size:11px !important; }
-      .topbar-account .topbar-avatar { display:grid; flex:0 0 27px; width:27px; height:27px; }
-      .topbar-account img.topbar-avatar[hidden] { display:none !important; }
-      .topbar-account .topbar-avatar[hidden] { display:none !important; }
       #menuButton {
-        display:grid;
-        place-items:center;
-        width:42px;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        gap:5px;
+        width:auto;
+        min-width:42px;
         height:42px;
-        padding:0 !important;
+        padding:0 7px !important;
         font-size:0 !important;
       }
+      #menuButton::before { content:none !important; display:none !important; }
+      #menuButton .material-symbol { font-size:22px; }
       .panel { padding-bottom:calc(132px + env(safe-area-inset-bottom)); }
       .admin-section-card .admin-audit-toolbar {
         display:grid;
@@ -1344,10 +1322,9 @@
       .admin-section-card .admin-audit-toolbar button { width:100%; }
     }
     @media (max-width:370px) {
-      .topbar-account { max-width:90px; padding-inline:5px !important; }
-      .topbar-account-name { max-width:45px; }
       .topbar-actions { gap:2px; }
-      #menuButton { width:38px; height:38px; }
+      #menuButton { min-width:38px; height:38px; padding-inline:5px !important; }
+      .menu-account-initial { flex-basis:25px; width:25px; height:25px; }
     }
 
     /* Keep map credits visible without covering the vehicle marker in compact windows. */
@@ -1529,15 +1506,19 @@
 
 <body>
   <header class="topbar">
-    <div class="topbar-brand"><h1>🚛 GPS Caminhoneiro Seguro</h1></div>
+    <div class="topbar-brand">
+      <div class="destination-search route-field-with-clear topbar-search-slot">
+        <input id="destinationInput" class="topbar-search" placeholder="Pesquisar destino" autocomplete="off" aria-label="Pesquisar destino" aria-autocomplete="list" aria-controls="destinationSuggestions" />
+        <button id="clearDestinationButton" class="route-field-clear" type="button" aria-label="Limpar destino" title="Limpar pesquisa" onclick="limparCampoRota('destinationInput')" hidden>×</button>
+        <div class="suggestion-list" id="destinationSuggestions" role="listbox" aria-label="Sugestões de destino"></div>
+      </div>
+    </div>
     <div class="topbar-actions">
-      <button id="headerAccountButton" class="topbar-account" type="button" onclick="abrirPainel('accountPanel')" aria-label="Entrar na minha conta" title="Entrar na minha conta">
-        <span id="headerAvatarFallback" class="topbar-avatar material-symbol" aria-hidden="true">account_circle</span>
-        <img id="headerAvatar" class="topbar-avatar" alt="" hidden />
-        <span id="headerAccountName" class="topbar-account-name">Entrar</span>
-      </button>
       <button id="headerInstallButton" type="button" onclick="instalarAplicativo()" aria-label="Instalar aplicativo"><span class="material-symbol" aria-hidden="true">install_mobile</span></button>
-      <button id="menuButton">☰ Menu</button>
+      <button id="menuButton" type="button" aria-label="Abrir menu">
+        <span id="menuAccountInitial" class="menu-account-initial" aria-hidden="true" hidden></span>
+        <span class="material-symbol" aria-hidden="true">menu</span><span class="visually-hidden">Menu da conta</span>
+      </button>
     </div>
   </header>
 
@@ -1570,12 +1551,6 @@
     <button class="btn secondary full" style="margin:5px 0 9px" onclick="adicionarParada()">
       + Adicionar parada
     </button>
-
-    <div class="destination-search route-field-with-clear">
-      <input id="destinationInput" placeholder="Pesquisar destino" autocomplete="off" aria-label="Pesquisar destino" aria-autocomplete="list" aria-controls="destinationSuggestions" />
-      <button id="clearDestinationButton" class="route-field-clear" type="button" aria-label="Limpar destino" title="Limpar pesquisa" onclick="limparCampoRota('destinationInput')" hidden>×</button>
-      <div class="suggestion-list" id="destinationSuggestions" role="listbox" aria-label="Sugestões de destino"></div>
-    </div>
 
     <div class="route-actions">
       <button id="locateButton" type="button" class="btn secondary" onclick="usarLocalizacaoAtual()">
@@ -7137,29 +7112,16 @@
     function atualizarConta() {
       const logged = document.getElementById('loggedArea');
       const login = document.getElementById('loginArea');
-      const headerName = document.getElementById('headerAccountName');
-      const headerAvatar = document.getElementById('headerAvatar');
-      const avatarFallback = document.getElementById('headerAvatarFallback');
-      const headerButton = document.getElementById('headerAccountButton');
+      const accountInitial = document.getElementById('menuAccountInitial');
+      const menuButton = document.getElementById('menuButton');
 
       if (currentUser) {
         const nome = String(currentUser.displayName || currentUser.email || 'Usuário').trim();
-        const primeiroNome = nome.includes('@') ? nome.split('@')[0] : nome.split(/\s+/)[0];
-        const iniciais = nome.includes('@') ? nome.charAt(0) : nome.split(/\s+/).map(parte => parte[0] || '').slice(0, 2).join('');
-        headerName.textContent = primeiroNome || 'Conta';
-        headerButton.title = nome + ' · Minha conta';
-        headerButton.setAttribute('aria-label', 'Conta conectada: ' + nome + '. Abrir minha conta');
-        if (currentUser.photoURL) {
-          headerAvatar.src = currentUser.photoURL;
-          headerAvatar.hidden = false;
-          avatarFallback.hidden = true;
-        } else {
-          headerAvatar.removeAttribute('src');
-          headerAvatar.hidden = true;
-          avatarFallback.hidden = false;
-          avatarFallback.textContent = iniciais.toUpperCase() || 'account_circle';
-          avatarFallback.classList.toggle('material-symbol', !iniciais);
-        }
+        const inicial = (nome.includes('@') ? nome.split('@')[0] : nome).trim().charAt(0).toLocaleUpperCase('pt-BR') || 'U';
+        accountInitial.textContent = inicial;
+        accountInitial.hidden = false;
+        menuButton.title = 'Menu · conta de ' + nome;
+        menuButton.setAttribute('aria-label', 'Abrir menu. Conta conectada: ' + nome);
         document.getElementById('loggedEmail').textContent =
           currentUser.email || 'Usuário conectado';
 
@@ -7168,14 +7130,10 @@
       } else {
         logged.style.display = 'none';
         login.style.display = 'block';
-        headerName.textContent = 'Entrar';
-        headerButton.title = 'Entrar na minha conta';
-        headerButton.setAttribute('aria-label', 'Entrar na minha conta');
-        headerAvatar.removeAttribute('src');
-        headerAvatar.hidden = true;
-        avatarFallback.hidden = false;
-        avatarFallback.textContent = 'account_circle';
-        avatarFallback.classList.add('material-symbol');
+        accountInitial.textContent = '';
+        accountInitial.hidden = true;
+        menuButton.title = 'Abrir menu';
+        menuButton.setAttribute('aria-label', 'Abrir menu');
       }
     }
 
