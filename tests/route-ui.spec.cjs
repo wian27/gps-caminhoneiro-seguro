@@ -15,9 +15,26 @@ function cityResult() {
   }];
 }
 
+function originResult() {
+  return [{
+    place_id: 2,
+    osm_type: 'relation',
+    osm_id: 2,
+    lat: '-23.89',
+    lon: '-46.42',
+    name: 'Cubatão',
+    class: 'boundary',
+    type: 'administrative',
+    address: { city: 'Cubatão', state: 'São Paulo', country: 'Brasil' },
+    display_name: 'Cubatão, São Paulo, Brasil'
+  }];
+}
+
 async function mockServices(page) {
   await page.route(/https:\/\/nominatim\.openstreetmap\.org\/search/, async route => {
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(cityResult()) });
+    const query = new URL(route.request().url()).searchParams.get('q') || '';
+    const result = /cubat/i.test(query) ? originResult() : cityResult();
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(result) });
   });
   await page.route(/https:\/\/router\.project-osrm\.org\/route\/v1\/driving\//, async route => {
     const url = new URL(route.request().url());
@@ -49,8 +66,11 @@ async function prepareRoute(page) {
   await expect(suggestion.locator('.suggestion-label')).toHaveText('Paranaíba, Mato Grosso do Sul');
   await suggestion.click();
   await expect(page.locator('#destinationInput')).toHaveValue('Paranaíba, Mato Grosso do Sul');
-  await page.locator('#locateButton').click();
-  await expect(page.locator('#originInput')).toHaveValue('Meu local');
+  await page.locator('#originInput').fill('Cubatão');
+  const originSuggestion = page.locator('#originSuggestions .suggestion-item').filter({ hasText: 'Cubatão, São Paulo' }).first();
+  await expect(originSuggestion).toBeVisible();
+  await originSuggestion.click();
+  await expect(page.locator('#originInput')).toHaveValue('Cubatão, São Paulo');
   await page.getByRole('button', { name: 'Traçar rotas' }).click();
   await expect(page.locator('#routePreviewDock')).toBeVisible();
   await expect(page.locator('#routePreviewOptions .route-preview-option')).toHaveCount(2);
@@ -131,9 +151,10 @@ test('menu inferior e painel de alertas abrem sem erro de JavaScript', async ({ 
   page.on('pageerror', error => pageErrors.push(error.message));
   await mockServices(page);
   await page.goto('/');
-  for (const label of ['Explorar', 'Salvos', 'Postos', 'Alertas', 'Caminhão']) {
+  for (const label of ['Explorar', 'Salvos', 'Postos', 'Caminhão']) {
     await expect(page.getByRole('button', { name: new RegExp(label, 'i') }).first()).toBeVisible();
   }
+  await expect(page.locator('.bottom-nav-alert')).toBeVisible();
   await page.locator('#reportAlertButton').click();
   await expect(page.locator('#panelBackdrop')).toHaveClass(/open/);
   await expect(page.locator('#roadAlertPanel')).toBeVisible();
