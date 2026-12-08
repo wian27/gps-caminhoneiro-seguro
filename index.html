@@ -3296,43 +3296,6 @@
       for (let i=0;i<coords.length;i+=stride) { const [x,y]=coords[i]; const dy=(y-lat)*111320, dx=(x-lon)*111320*Math.cos(lat*rad); if (Math.hypot(dx,dy)<=maxMeters) return true; }
       return false;
     };
-    const routePointMarker = (point, symbol, cssClass, title, popup, zIndexOffset = 180) => {
-      if (!point || !point.every(Number.isFinite)) return;
-      const icon = L.divIcon({className:cssClass,html:'<span class="material-symbol" aria-hidden="true">'+symbol+'</span>',iconSize:[36,36],iconAnchor:[18,18]});
-      L.marker(point,{icon,title,zIndexOffset}).bindPopup(popup).addTo(routeDetailsLayer);
-    };
-    const routeAlertNow = Date.now();
-    for (const row of fixedRoadAlertRows) {
-      if (!['official','verified','admin_verified'].includes(String(row.verification_status||'').toLowerCase())) continue;
-      if ((row.valid_from && Date.parse(row.valid_from)>routeAlertNow)||(row.valid_until&&Date.parse(row.valid_until)<=routeAlertNow)) continue;
-      const point=restrictionCoordinates(row), type=tipoAlertaFixo(row);
-      if (!point||!type||!routeNearby(point[0],point[1],450)) continue;
-      const symbol=type==='radar'?'speed_camera':'traffic_calming';
-      routePointMarker(point,symbol,'road-asset-marker road-asset-marker--'+type,row.name||(type==='radar'?'Radar fixo':'Lombada ou quebra-molas'),textoSeguro(row.name||row.road_name||'Alerta fixo na rodovia'),220);
-    }
-    for (const row of restrictionRows) {
-      if (row.is_road_segment||tipoAlertaFixo(row)||row.record_type==='police_base') continue;
-      if (!['official','verified','admin_verified'].includes(String(row.verification_status||'').toLowerCase())) continue;
-      const point=restrictionCoordinates(row);
-      if (!point||!routeNearby(point[0],point[1],450)) continue;
-      routePointMarker(point,'warning','road-asset-marker road-asset-marker--restriction',row.name||row.road_name||'Restrição na rodovia',montarPopupRestricao(row),180);
-    }
-    const serviceIcons={restaurant:'restaurant',snack_bar:'fastfood',cabana:'cabin',dealership:'store',tire_shop:'tire_repair',truck_workshop:'handyman',auto_electrician:'electrical_services',truck_accessories:'shopping_bag',road_support_base:'support',parking:'local_parking'};
-    for (const row of roadsidePlaceRows) {
-      if (!['official','verified','admin_verified'].includes(String(row.verification_status||'').toLowerCase())) continue;
-      const point=restrictionCoordinates(row), type=String(row.record_type||'').toLowerCase(), symbol=serviceIcons[type];
-      if (!point||!symbol||!routeNearby(point[0],point[1],500)) continue;
-      const popup=document.createElement('div'),title=document.createElement('strong'),detail=document.createElement('p');
-      title.textContent=row.name||'Serviço para caminhoneiros';
-      detail.textContent=[row.road_name,row.km&&'KM '+row.km,row.city,row.state_code,row.description].filter(Boolean).join(' · ');
-      popup.append(title,detail);
-      routePointMarker(point,symbol,'road-asset-marker road-asset-marker--'+type,title.textContent,popup,150);
-    }
-    for (const station of fuelStations) {
-      const point=[Number(station.location?.latitude),Number(station.location?.longitude)];
-      if (!point.every(Number.isFinite)||!routeNearby(point[0],point[1],500)) continue;
-      routePointMarker(point,'local_gas_station','fuel-marker',station.name||'Posto de combustível',textoSeguro(station.name||'Posto de combustível'),150);
-    }
     const projected = route.geometry.coordinates.map(([lon,lat]) => L.CRS.EPSG3857.project(L.latLng(lat,lon)));
     const samples = L.LineUtil.simplify(projected, 175).map(point => L.CRS.EPSG3857.unproject(point));
     const routeEdges = new Set();
@@ -3347,19 +3310,13 @@
     let dirt = 0;
     const truck = obterPerfilCaminhao();
     const viadutosNaRota = clearanceRows.filter(row => routeNearby(row.latitude,row.longitude,500));
-    for (const bridge of viadutosNaRota) {
-      const baixo=Number(bridge.clearance_height_m)<Number(truck.height_m||0);
-      L.marker([bridge.latitude,bridge.longitude],{icon:L.divIcon({className:'route-alert-pin route-alert-pin--bridge',html:baixo?'↓':'↕',iconSize:[30,30],iconAnchor:[15,15]}),title:baixo?'Viaduto abaixo da altura do caminhão':'Viaduto cadastrado'}).bindPopup(`${textoSeguro(bridge.name||bridge.road_name||'Viaduto')} · altura livre ${Number(bridge.clearance_height_m||0).toFixed(2)} m${baixo?' · MAIS BAIXO QUE O CAMINHÃO':''}`).addTo(routeDetailsLayer);
-    }
     const pedagiosNaRota=roadTollRows.filter(row=>row.location&&routeNearby(row.location.latitude,row.location.longitude,450));
-    for (const toll of pedagiosNaRota) { const p=toll.location; L.marker([p.latitude,p.longitude],{icon:L.divIcon({className:'route-alert-pin route-alert-pin--toll',html:'R$',iconSize:[30,30],iconAnchor:[15,15]}),title:toll.name||'Pedágio'}).bindPopup(textoSeguro(toll.name||toll.road_name||'Pedágio')).addTo(routeDetailsLayer); }
     let acidentesNaRota=[];
     if(currentUser&&db){try{
       const reports=await db.collection('gps_road_reports').limit(250).get(), cutoff=Date.now()-24*60*60*1000;
       if(lookup.signal.aborted) return;
       const relatosNaRota=reports.docs.map(doc=>({id:doc.id,...doc.data()})).filter(row=>{const created=row.created_at?.toMillis?.()||Date.parse(row.created_at||0);return created>=cutoff&&row.location&&routeNearby(row.location.latitude,row.location.longitude,700);});
       acidentesNaRota=relatosNaRota.filter(row=>row.kind==='acidente');
-      for(const report of relatosNaRota){const [icon,color]=reportMarkerStyles[report.kind]||reportMarkerStyles.outro;const marker=L.divIcon({className:'community-report-icon',html:`<span class="material-symbol" aria-hidden="true">${icon}</span>`,iconSize:[36,36],iconAnchor:[18,18]});const limit=report.kind==='radar'&&Number(report.speed_limit_kmh)>0?' · limite informado: '+Number(report.speed_limit_kmh)+' km/h':'';L.marker([report.location.latitude,report.location.longitude],{icon:marker,title:reportLabels[report.kind]||'Alerta comunitário',zIndexOffset:140}).bindPopup(textoSeguro(reportLabels[report.kind]||'Alerta comunitário')+limit+' · relato comunitário; confirme no local').on('add',event=>{const element=event.target.getElement();if(element){element.style.backgroundColor=color;element.style.outline='2px solid '+color;element.style.outlineOffset='1px';}}).addTo(routeDetailsLayer);}
     }catch(error){console.warn('Acidentes recentes indisponíveis:',error.code||error.message);}}
     const axleCount=Number(truck.axles||0);
     const tarifasConhecidas=axleCount>=2&&axleCount<=9&&pedagiosNaRota.length&&pedagiosNaRota.every(row=>Number.isFinite(Number(row.toll_price_by_axle?.[String(axleCount)])));
