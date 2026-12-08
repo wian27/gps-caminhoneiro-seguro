@@ -6746,24 +6746,86 @@
         : `${horas} h`;
     }
 
-    async function buscarEndereco(texto) {
-      const resposta = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(texto)}`,
-        {
-          headers: { 'Accept-Language': 'pt-BR' }
+    function erroDeRota(codigo, campo = '') {
+      const erro = new Error(codigo);
+      erro.routeErrorCode = codigo;
+      erro.routeField = campo;
+      return erro;
+    }
+
+    function mensagemErroDeRota(erro) {
+      const idioma = idiomaDoTelefone();
+      const campos = {
+        pt: {origin:'a origem', destination:'o destino', stop:'a parada'},
+        en: {origin:'the origin', destination:'the destination', stop:'the stop'},
+        es: {origin:'el origen', destination:'el destino', stop:'la parada'}
+      };
+      const campo = campos[idioma]?.[erro?.routeField] || (idioma === 'en' ? 'the location' : idioma === 'es' ? 'el lugar' : 'o local');
+      const mensagens = {
+        pt: {
+          offline: 'O celular está sem conexão com a internet. Confira os dados móveis ou o Wi-Fi e tente novamente.',
+          timeout: 'A consulta demorou para responder. Tente calcular a rota novamente em alguns instantes.',
+          'address-network': 'Não consegui consultar o serviço de busca de endereços. Se a internet está funcionando, tente novamente em instantes.',
+          'route-network': 'Não consegui acessar o serviço de rotas. A internet pode estar funcionando; o serviço pode estar instável. Tente novamente em instantes.',
+          'address-service': 'O serviço de busca de endereços está temporariamente indisponível. Tente novamente em instantes.',
+          'route-service': 'O serviço de rotas está temporariamente indisponível. Tente novamente em instantes.',
+          'place-not-found': `Não encontrei ${campo}. Confira o nome e, se possível, informe também a cidade e o estado.`,
+          'no-route': 'Não foi encontrada uma rota entre os locais informados. Confira a origem, o destino e as paradas.',
+          'no-segment': 'Não encontrei uma via próxima de um dos locais informados. Ajuste o endereço ou marque o ponto no mapa.'
+        },
+        en: {
+          offline: 'This phone has no internet connection. Check mobile data or Wi-Fi and try again.',
+          timeout: 'The request took too long to respond. Try calculating the route again in a moment.',
+          'address-network': 'I could not reach the address search service. If your internet is working, try again shortly.',
+          'route-network': 'I could not reach the routing service. Your internet may be working; the service may be temporarily unavailable. Try again shortly.',
+          'address-service': 'The address search service is temporarily unavailable. Try again shortly.',
+          'route-service': 'The routing service is temporarily unavailable. Try again shortly.',
+          'place-not-found': `I could not find ${campo}. Check the name and include the city and state if possible.`,
+          'no-route': 'No route was found between the locations. Check the origin, destination, and stops.',
+          'no-segment': 'No nearby road was found for one of the locations. Adjust the address or mark the point on the map.'
+        },
+        es: {
+          offline: 'Este teléfono no tiene conexión a internet. Compruebe los datos móviles o el Wi-Fi e inténtelo de nuevo.',
+          timeout: 'La consulta tardó demasiado en responder. Intente calcular la ruta de nuevo en unos instantes.',
+          'address-network': 'No pude acceder al servicio de búsqueda de direcciones. Si internet funciona, inténtelo de nuevo en breve.',
+          'route-network': 'No pude acceder al servicio de rutas. Es posible que internet funcione y el servicio esté inestable. Inténtelo de nuevo en breve.',
+          'address-service': 'El servicio de búsqueda de direcciones no está disponible temporalmente. Inténtelo de nuevo en breve.',
+          'route-service': 'El servicio de rutas no está disponible temporalmente. Inténtelo de nuevo en breve.',
+          'place-not-found': `No encontré ${campo}. Compruebe el nombre e indique también la ciudad y el estado si es posible.`,
+          'no-route': 'No se encontró una ruta entre los lugares indicados. Compruebe el origen, el destino y las paradas.',
+          'no-segment': 'No encontré una vía cercana a uno de los lugares indicados. Ajuste la dirección o marque el punto en el mapa.'
         }
-      );
+      };
+      const catalogo = mensagens[idioma] || mensagens.en;
+      return catalogo[erro?.routeErrorCode] || (idioma === 'pt'
+        ? 'Não foi possível calcular a rota. Confira os endereços e tente novamente.'
+        : idioma === 'es'
+          ? 'No fue posible calcular la ruta. Revise las direcciones e inténtelo de nuevo.'
+          : 'Could not calculate the route. Check the locations and try again.');
+    }
 
-      const resultados = await resposta.json();
-
-      if (!resultados.length) {
-        throw new Error(`Local não encontrado: ${texto}`);
+    async function buscarEndereco(texto, campo = 'local informado') {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
+      let resposta;
+      try {
+        resposta = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(texto)}`,
+          { headers: { 'Accept-Language': 'pt-BR' }, signal: controller.signal }
+        );
+      } catch (erro) {
+        if (erro?.name === 'AbortError') throw erroDeRota('timeout');
+        if (!navigator.onLine) throw erroDeRota('offline');
+        throw erroDeRota('address-network');
+      } finally {
+        clearTimeout(timer);
       }
-
-      return [
-        Number(resultados[0].lat),
-        Number(resultados[0].lon)
-      ];
+      if (!resposta.ok) throw erroDeRota('address-service');
+      let resultados;
+      try { resultados = await resposta.json(); }
+      catch { throw erroDeRota('address-service'); }
+      if (!Array.isArray(resultados) || !resultados.length) throw erroDeRota('place-not-found', campo);
+      return [Number(resultados[0].lat), Number(resultados[0].lon)];
     }
 
     function lerCoordenadas(texto) {
@@ -6834,17 +6896,17 @@
         if (/^meu local$/i.test(origemTexto)) { try { origemSalva = JSON.parse(localStorage.getItem('gpsLastOrigin') || 'null'); } catch {} }
         const origem = lerCoordenadas(origemTexto) ||
           (Array.isArray(origemSalva) && origemSalva.length === 2 && origemSalva.every(Number.isFinite) ? origemSalva : null) ||
-          await buscarEndereco(origemTexto);
+          await buscarEndereco(origemTexto, 'origin');
 
         const fixedDestination = selectedFixedRouteDestination?.name === destinoTexto ? selectedFixedRouteDestination.coordinates : null;
-        const destino = fixedDestination || lerCoordenadas(destinoTexto) || await buscarEndereco(destinoTexto);
+        const destino = fixedDestination || lerCoordenadas(destinoTexto) || await buscarEndereco(destinoTexto, 'destination');
 
         const paradasCoordenadas = [];
 
         for (const parada of paradasTexto) {
           const coordenada =
             lerCoordenadas(parada) ||
-            await buscarEndereco(parada);
+            await buscarEndereco(parada, 'stop');
 
           paradasCoordenadas.push(coordenada);
         }
@@ -6867,17 +6929,23 @@
           `&alternatives=2` +
           `&continue_straight=false`;
 
-        const resposta = await fetch(url);
-
-        if (!resposta.ok) {
-          throw new Error('Não foi possível consultar o serviço de rotas.');
-        }
-
-        const resultado = await resposta.json();
-
-        if (!resultado.routes || !resultado.routes.length) {
-          throw new Error('Nenhuma rota foi encontrada.');
-        }
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 20000);
+        let resposta;
+        try { resposta = await fetch(url, {signal: controller.signal}); }
+        catch (erro) {
+          if (erro?.name === 'AbortError') throw erroDeRota('timeout');
+          if (!navigator.onLine) throw erroDeRota('offline');
+          throw erroDeRota('route-network');
+        } finally { clearTimeout(timer); }
+        let resultado;
+        try { resultado = await resposta.json(); }
+        catch { throw erroDeRota('route-service'); }
+        if (resultado.code === 'NoRoute') throw erroDeRota('no-route');
+        if (resultado.code === 'NoSegment') throw erroDeRota('no-segment');
+        if (resultado.code && resultado.code !== 'Ok') throw erroDeRota('route-service');
+        if (!resposta.ok) throw erroDeRota('route-service');
+        if (!resultado.routes || !resultado.routes.length) throw erroDeRota('no-route');
 
         routeAlternatives = resultado.routes.slice(0, 3);
         document.getElementById('navigationRoutesButton').textContent = `🛣️ Rotas (${routeAlternatives.length})`;
@@ -6912,7 +6980,7 @@
         }
       } catch (erro) {
         console.error(erro);
-        aviso(mensagemErroUsuario({code: 'route-error'}, 'route'), 'error');
+        aviso(mensagemErroDeRota(erro), 'error');
       }
     }
 
