@@ -15,6 +15,7 @@ import android.speech.tts.TextToSpeech
 import java.util.Locale
 import android.provider.Settings
 import android.util.Rational
+import android.view.WindowManager
 import android.view.ViewGroup
 import android.webkit.GeolocationPermissions
 import android.webkit.JavascriptInterface
@@ -138,6 +139,23 @@ class MainActivity : Activity() {
         setContentView(FrameLayout(this).apply { addView(webView) })
         webView.loadUrl(APP_URL)
         updatePictureInPictureParams()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isInPictureInPictureMode) {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
+    override fun onDestroy() {
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -368,6 +386,7 @@ class MainActivity : Activity() {
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         webView.evaluateJavascript(
             "document.body.classList.toggle('native-pip-mode', $isInPictureInPictureMode)",
             null
