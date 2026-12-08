@@ -7,3 +7,6 @@ local.properties
 *.jks
 *.aab
 *.apk
+node_modules/
+test-results/
+playwright-report/

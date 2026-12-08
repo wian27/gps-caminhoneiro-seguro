@@ -1,0 +1,143 @@
+const { test, expect } = require('@playwright/test');
+
+function cityResult() {
+  return [{
+    place_id: 1,
+    osm_type: 'relation',
+    osm_id: 1,
+    lat: '-19.6753',
+    lon: '-51.1908',
+    name: 'Paranaíba',
+    class: 'boundary',
+    type: 'administrative',
+    address: { city: 'Paranaíba', state: 'Mato Grosso do Sul', country: 'Brasil' },
+    display_name: 'Paranaíba, Mato Grosso do Sul, Brasil'
+  }];
+}
+
+async function mockServices(page) {
+  await page.route(/https:\/\/nominatim\.openstreetmap\.org\/search/, async route => {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(cityResult()) });
+  });
+  await page.route(/https:\/\/router\.project-osrm\.org\/route\/v1\/driving\//, async route => {
+    const url = new URL(route.request().url());
+    const match = url.pathname.match(/\/driving\/([^?]+)/);
+    const points = (match?.[1] || '').split(';').map(pair => pair.split(',').map(Number));
+    const start = points[0] || [-46.42, -23.89];
+    const end = points[points.length - 1] || [-51.19, -19.67];
+    const geometry = { type: 'LineString', coordinates: [start, end] };
+    const makeRoute = (distance, duration, offset) => ({
+      geometry: { type: 'LineString', coordinates: [start, [((start[0] + end[0]) / 2) + offset, ((start[1] + end[1]) / 2) + offset], end] },
+      distance,
+      duration,
+      legs: [{ steps: [] }]
+    });
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ code: 'Ok', routes: [makeRoute(1002300, 45480, 0), makeRoute(1119300, 50700, 0.15)], waypoints: [] })
+    });
+  });
+}
+
+async function prepareRoute(page) {
+  await page.goto('/');
+  await expect(page.locator('#destinationInput')).toBeVisible();
+  await page.locator('#destinationInput').fill('Paranaiba');
+  const suggestion = page.locator('#destinationSuggestions .suggestion-item').filter({ hasText: 'Paranaíba, Mato Grosso do Sul' }).first();
+  await expect(suggestion).toBeVisible();
+  await expect(suggestion.locator('.suggestion-label')).toHaveText('Paranaíba, Mato Grosso do Sul');
+  await suggestion.click();
+  await expect(page.locator('#destinationInput')).toHaveValue('Paranaíba, Mato Grosso do Sul');
+  await page.locator('#locateButton').click();
+  await expect(page.locator('#originInput')).toHaveValue('Meu local');
+  await page.getByRole('button', { name: 'Traçar rotas' }).click();
+  await expect(page.locator('#routePreviewDock')).toBeVisible();
+  await expect(page.locator('#routePreviewOptions .route-preview-option')).toHaveCount(2);
+}
+
+test('autocomplete mostra cidade e estado e seleciona a coordenada sugerida', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await mockServices(page);
+  await page.goto('/');
+  await page.locator('#destinationInput').fill('Paranaiba');
+  const suggestion = page.locator('#destinationSuggestions .suggestion-item').filter({ hasText: 'Paranaíba, Mato Grosso do Sul' }).first();
+  await expect(suggestion).toBeVisible();
+  await expect(suggestion.locator('.suggestion-label')).toHaveText('Paranaíba, Mato Grosso do Sul');
+  await suggestion.click();
+  await expect(page.locator('#destinationInput')).toHaveValue('Paranaíba, Mato Grosso do Sul');
+  await expect(page.locator('#clearDestinationButton')).toBeVisible();
+  await page.locator('#clearDestinationButton').click();
+  await expect(page.locator('#destinationInput')).toHaveValue('');
+  expect(pageErrors).toEqual([]);
+});
+
+test('recolher e reabrir mantém a rota e nunca sobrepõe formulário e opções', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await mockServices(page);
+  await prepareRoute(page);
+
+  await expect(page.locator('.route-box')).toBeHidden();
+  await expect(page.locator('#restoreRoutePreviewButton')).toBeHidden();
+  await expect(page.locator('#routePreviewDock')).toBeVisible();
+  await page.locator('#map').click({ position: { x: 5, y: 300 } });
+  await expect(page.locator('#routePreviewDock')).toBeHidden();
+  await expect(page.locator('.route-box')).toBeHidden();
+  await expect(page.locator('#restoreRoutePreviewButton')).toBeVisible();
+
+  const header = await page.locator('.topbar').boundingBox();
+  const restore = await page.locator('#restoreRoutePreviewButton').boundingBox();
+  expect(restore.y).toBeGreaterThanOrEqual(header.y + header.height);
+  await page.locator('#restoreRoutePreviewButton').click();
+  await expect(page.locator('#routePreviewDock')).toBeVisible();
+  await expect(page.locator('.route-box')).toBeHidden();
+
+  await page.locator('#routePreviewDock .route-preview-edit').click();
+  await expect(page.locator('.route-box')).toBeVisible();
+  await expect(page.locator('#routePreviewDock')).toBeHidden();
+  await expect(page.locator('#restoreRoutePreviewButton')).toBeHidden();
+  const routeBox = await page.locator('.route-box').boundingBox();
+  const bottomNav = await page.locator('.bottom-nav').boundingBox();
+  expect(routeBox.y + routeBox.height).toBeLessThanOrEqual(bottomNav.y + 3);
+
+  await page.locator('#map').click({ position: { x: 5, y: 300 } });
+  await expect(page.locator('#routePreviewDock')).toBeHidden();
+  await expect(page.locator('.route-box')).toBeHidden();
+  await page.locator('#restoreRoutePreviewButton').click();
+  await expect(page.locator('#routePreviewOptions .route-preview-option')).toHaveCount(2);
+  await expect(page.locator('#routePreviewSummary')).toContainText('rota principal');
+  await page.locator('#routePreviewOptions .route-preview-option').nth(1).click();
+  await expect(page.locator('#routePreviewSummary')).toContainText('alternativa 1');
+  expect(pageErrors).toEqual([]);
+});
+
+test('iniciar viagem troca para navegação sem deixar quadros de pesquisa sobrepostos', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await mockServices(page);
+  await prepareRoute(page);
+  await page.locator('#routePreviewStartButton').click();
+  await expect(page.locator('body')).toHaveClass(/navigation-mode/);
+  await expect(page.locator('.route-box')).toBeHidden();
+  await expect(page.locator('#routePreviewDock')).toBeHidden();
+  await expect(page.locator('#restoreRoutePreviewButton')).toBeHidden();
+  expect(pageErrors).toEqual([]);
+});
+
+test('menu inferior e painel de alertas abrem sem erro de JavaScript', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await mockServices(page);
+  await page.goto('/');
+  for (const label of ['Explorar', 'Salvos', 'Postos', 'Alertas', 'Caminhão']) {
+    await expect(page.getByRole('button', { name: new RegExp(label, 'i') }).first()).toBeVisible();
+  }
+  await page.locator('#reportAlertButton').click();
+  await expect(page.locator('#panelBackdrop')).toHaveClass(/open/);
+  await expect(page.locator('#roadAlertPanel')).toBeVisible();
+  await page.locator('#roadAlertPanel .close-btn').click();
+  await expect(page.locator('#panelBackdrop')).not.toHaveClass(/open/);
+  expect(pageErrors).toEqual([]);
+});

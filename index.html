@@ -1225,7 +1225,7 @@
     html[data-theme="dark"] .route-field-clear { background:#26372e; color:#d5e1d9; }
     @media (max-width:600px) {
       body.route-preview-mode .route-box { top:calc(64px + env(safe-area-inset-top)); }
-      .route-preview-dock { left:10px; right:10px; bottom:calc(78px + env(safe-area-inset-bottom)); width:auto; padding:10px; }
+      .route-preview-dock { left:10px; right:10px; bottom:calc(78px + env(safe-area-inset-bottom)); width:auto; max-height:38dvh; overflow-y:auto; padding:10px; }
       .route-preview-options { gap:7px; }
       .route-preview-option { flex:0 0 148px; min-height:56px; }
     }
@@ -6786,7 +6786,7 @@
         const termosNome = termos.filter(termo => nomeNormalizado.split(/[^a-z0-9]+/).some(palavra => normalizarTermoDePonto(palavra).includes(termo))).length;
         const termosCidade = termos.filter(termo => cidadeNormalizada.split(/[^a-z0-9]+/).some(palavra => normalizarTermoDePonto(palavra).includes(termo))).length;
         const pontuacao = termosNome + termosCidade === termos.length ? 0 : termosNome + termosCidade > 0 ? 1 : 2;
-        resultados.push({name:nome, value:[nome,localidade,uf].filter(Boolean).join(' — '), type:tipo, detail, coordinates:ponto.map(Number), icon:icones[tipo] || 'place', score:pontuacao});
+        resultados.push({name:nome, value:[nome,localidade,uf].filter(Boolean).join(' — '), type:tipo, detail:detalhe, coordinates:ponto.map(Number), icon:icones[tipo] || 'place', score:pontuacao});
       };
 
       for (const row of policeBaseRows) adicionar(row, 'Base policial', restrictionCoordinates(row));
@@ -7621,7 +7621,8 @@
         container.innerHTML = '';
         document.getElementById('routePreviewOptions').innerHTML = '';
         document.getElementById('routePreviewDock').hidden = true;
-        document.body.classList.remove('route-preview-mode');
+        document.body.classList.remove('route-preview-mode', 'route-edit-open', 'mobile-route-expanded');
+        document.querySelector('.route-box').hidden = false;
         sincronizarBotaoReabrirPrevia();
         return;
       }
@@ -7668,6 +7669,7 @@
       document.body.classList.add('route-options-open');
       document.getElementById('routePreviewSummary').textContent = 'Toque em uma rota para trocar o percurso';
       sincronizarDetalhesPrevia();
+      sincronizarBotaoReabrirPrevia();
     }
 
     function fecharOpcoesDeRotaNaNavegacao() {
@@ -7959,6 +7961,7 @@
       }
 
       document.body.classList.add('navigation-mode');
+      sincronizarBotaoReabrirPrevia();
       mostrarSomenteBasesPoliciaisNaNavegacao();
       policeApproachAlertStates = new Map();
       policeRouteMeasureCache = {route:null, points:[]};
@@ -8223,13 +8226,49 @@
 
     function sincronizarBotaoReabrirPrevia() {
       const botao = document.getElementById('restoreRoutePreviewButton');
-      if (!botao) return;
+      const routeBox = document.querySelector('.route-box');
+      const dock = document.getElementById('routePreviewDock');
+      if (!botao || !routeBox || !dock) return;
       const body = document.body;
-      botao.hidden = !routeAlternatives.length ||
-        body.classList.contains('navigation-mode') ||
-        body.classList.contains('route-preview-mode') ||
-        body.classList.contains('route-edit-open') ||
-        body.classList.contains('route-options-open');
+      const emNavegacao = body.classList.contains('navigation-mode');
+      const mostrandoPrevia = body.classList.contains('route-preview-mode') && !emNavegacao;
+      const editandoRota = body.classList.contains('route-edit-open') && !emNavegacao;
+      const opcoesNaNavegacao = emNavegacao && body.classList.contains('route-options-open');
+
+      if (emNavegacao) {
+        routeBox.hidden = true;
+        dock.hidden = !opcoesNaNavegacao;
+        botao.hidden = true;
+        return;
+      }
+      if (routeAlternatives.length && mostrandoPrevia) {
+        body.classList.remove('route-edit-open', 'mobile-route-expanded');
+        routeBox.classList.remove('mobile-expanded');
+        routeBox.hidden = true;
+        dock.hidden = false;
+        botao.hidden = true;
+        return;
+      }
+      if (routeAlternatives.length && editandoRota) {
+        body.classList.remove('route-preview-mode');
+        routeBox.hidden = false;
+        dock.hidden = true;
+        botao.hidden = true;
+        return;
+      }
+      if (routeAlternatives.length) {
+        body.classList.remove('route-preview-mode', 'route-edit-open', 'mobile-route-expanded');
+        routeBox.classList.remove('mobile-expanded');
+        routeBox.hidden = true;
+        dock.hidden = true;
+        botao.hidden = false;
+        return;
+      }
+      body.classList.remove('route-preview-mode', 'route-edit-open', 'mobile-route-expanded');
+      routeBox.classList.remove('mobile-expanded');
+      routeBox.hidden = false;
+      dock.hidden = true;
+      botao.hidden = true;
     }
 
     function sincronizarBotaoLimparDestino() {

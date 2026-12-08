@@ -1,0 +1,10 @@
+{
+  "name": "gps-caminhoneiro-seguro-ui-checks",
+  "private": true,
+  "scripts": {
+    "test:ui": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.1"
+  }
+}
