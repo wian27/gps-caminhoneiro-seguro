@@ -318,6 +318,10 @@
       text-decoration: underline;
     }
 
+    .whatsapp-opt-in-row { display:flex; align-items:flex-start; gap:10px; margin:12px 0; line-height:1.45; }
+    .whatsapp-opt-in-row input { width:20px; min-width:20px; height:20px; margin:2px 0 0; }
+    .whatsapp-premium-label { display:inline-block; margin:6px 0; padding:4px 8px; border-radius:999px; background:#e9f1eb; color:#24533b; font-size:12px; font-weight:700; }
+
     .report-location-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
    .report-location-actions button { min-height: 44px; }
    .panel-header {
@@ -1707,6 +1711,19 @@
           <p class="small">Sessão ativa no Firebase.</p>
           <button class="btn danger full" onclick="sair()">Sair da conta</button>
           <a class="account-delete-link" href="./excluir-conta.html">Excluir minha conta e dados</a>
+        </div>
+        <div class="card" id="whatsappBusinessCard">
+          <strong>Alertas de polícia pelo WhatsApp Business</strong>
+          <span class="whatsapp-premium-label">Premium futuro · em breve</span>
+          <p class="small">Cadastre seu número se quiser deixar essa preferência pronta para o futuro. O envio automático ainda não está ativo e nenhuma mensagem será enviada por este cadastro.</p>
+          <p class="small"><strong>Na primeira vez:</strong> informe um número ativo no aplicativo WhatsApp Business. Um número usado somente no WhatsApp comum não atende a esse recurso.</p>
+          <label for="whatsappBusinessNumber">Número do WhatsApp Business</label>
+          <input id="whatsappBusinessNumber" type="tel" inputmode="tel" autocomplete="tel" placeholder="+55 (DD) 9XXXX-XXXX" />
+          <label class="whatsapp-opt-in-row"><input id="whatsappBusinessConfirmed" type="checkbox" /><span>Confirmo que o número informado está ativo no WhatsApp Business.</span></label>
+          <label class="whatsapp-opt-in-row"><input id="whatsappPoliceAlertsOptIn" type="checkbox" /><span>Autorizo guardar meu número e minha preferência para receber alertas de bases policiais quando o recurso estiver disponível.</span></label>
+          <button class="btn full" type="button" onclick="salvarPreferenciaWhatsAppBusiness()">Salvar preferência</button>
+          <button class="btn secondary full" type="button" onclick="limparPreferenciaWhatsAppBusiness()">Limpar número e cancelar preferência</button>
+          <p class="small" id="whatsappBusinessStatus" aria-live="polite"></p>
         </div>
       </div>
 
@@ -6298,7 +6315,7 @@
 
       if (id === 'roadAlertPanel') renderOfficialRoadAlerts();
       if (id === 'historyPanel') mostrarHistorico();
-      if (id === 'accountPanel') atualizarConta();
+      if (id === 'accountPanel') { atualizarConta(); void carregarPreferenciaWhatsAppBusiness(); }
       if (id === 'truckPanel') carregarPerfilCaminhao();
       if (id === 'savedPanel') carregarLugaresSalvos();
       if (id === 'fuelPanel') {
@@ -6759,7 +6776,7 @@
             radar_warning_distance_m: perfil.radar_warning_distance_m,
             radar_audio_enabled: perfil.radar_audio_enabled,
             updated_at: firebase.firestore.FieldValue.serverTimestamp()
-          });
+          }, {merge: true});
         } catch {
           aviso("Perfil salvo neste aparelho. Falha ao sincronizar com Firebase.", "warn");
           return;
@@ -6825,6 +6842,76 @@
       } catch {
         aviso("Não foi possível sair.", "error");
       }
+    }
+
+    async function carregarPreferenciaWhatsAppBusiness() {
+      const status = document.getElementById('whatsappBusinessStatus');
+      if (!currentUser || !db) return;
+      try {
+        const snapshot = await db.collection('vehicle_profiles').doc(currentUser.uid).get();
+        if (currentUser?.uid !== snapshot.ref.id) return;
+        const profile = snapshot.exists ? snapshot.data() : {};
+        document.getElementById('whatsappBusinessNumber').value = profile.whatsapp_business_number || '';
+        document.getElementById('whatsappBusinessConfirmed').checked = profile.whatsapp_business_number_confirmed === true;
+        document.getElementById('whatsappPoliceAlertsOptIn').checked = profile.whatsapp_police_alerts_opt_in === true;
+        if (status) status.textContent = profile.whatsapp_police_alerts_opt_in
+          ? 'Preferência salva. Os alertas automáticos ainda aguardam a integração oficial.'
+          : '';
+      } catch (error) {
+        console.warn('Preferência de WhatsApp indisponível:', error.code || error.message);
+        if (status) status.textContent = 'Não foi possível carregar a preferência agora.';
+      }
+    }
+
+    function normalizarNumeroWhatsAppBusiness(valor) {
+      const digitos = String(valor || '').replace(/\D/g, '');
+      const nacional = (digitos.length === 12 || digitos.length === 13) && digitos.startsWith('55') ? digitos.slice(2) : digitos;
+      if (!/^\d{10,11}$/.test(nacional)) return null;
+      return '+55' + nacional;
+    }
+
+    async function salvarPreferenciaWhatsAppBusiness() {
+      const status = document.getElementById('whatsappBusinessStatus');
+      if (!currentUser || !db) {
+        if (status) status.textContent = 'Entre na sua conta para salvar esta preferência.';
+        return;
+      }
+      const campo = document.getElementById('whatsappBusinessNumber');
+      const confirmado = document.getElementById('whatsappBusinessConfirmed').checked;
+      const optIn = document.getElementById('whatsappPoliceAlertsOptIn').checked;
+      const digitado = campo.value.trim();
+      const numero = digitado ? normalizarNumeroWhatsAppBusiness(digitado) : null;
+      if (digitado && !numero) {
+        if (status) status.textContent = 'Informe um número brasileiro com DDD, por exemplo +55 (11) 91234-5678.';
+        campo.focus();
+        return;
+      }
+      if (numero && (!confirmado || !optIn)) {
+        if (status) status.textContent = 'Confirme que o número usa WhatsApp Business e autorize guardar a preferência.';
+        return;
+      }
+      try {
+        await db.collection('vehicle_profiles').doc(currentUser.uid).set({
+          whatsapp_business_number: numero || '',
+          whatsapp_business_number_confirmed: Boolean(numero && confirmado),
+          whatsapp_police_alerts_opt_in: Boolean(numero && optIn),
+          whatsapp_alerts_status: numero && optIn ? 'pending_official_integration' : 'not_opted_in',
+          whatsapp_preference_updated_at: firebase.firestore.FieldValue.serverTimestamp()
+        }, {merge: true});
+        if (status) status.textContent = numero
+          ? 'Preferência salva para o futuro. Nenhuma mensagem será enviada até a integração oficial ser ativada.'
+          : 'Número removido e preferência cancelada.';
+      } catch (error) {
+        console.error('Falha ao salvar preferência de WhatsApp:', error);
+        if (status) status.textContent = 'Não foi possível salvar agora. Confira a conexão e tente novamente.';
+      }
+    }
+
+    async function limparPreferenciaWhatsAppBusiness() {
+      document.getElementById('whatsappBusinessNumber').value = '';
+      document.getElementById('whatsappBusinessConfirmed').checked = false;
+      document.getElementById('whatsappPoliceAlertsOptIn').checked = false;
+      await salvarPreferenciaWhatsAppBusiness();
     }
 
     function atualizarConta() {
