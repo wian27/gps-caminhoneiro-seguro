@@ -136,6 +136,12 @@ test('recolher e reabrir mantém a rota e nunca sobrepõe formulário e opções
 test('iniciar viagem troca para navegação sem deixar quadros de pesquisa sobrepostos', async ({ page }) => {
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: { getCurrentPosition: success => success({ coords: { latitude: -23.89, longitude: -46.42, accuracy: 15 } }) }
+    });
+  });
   await mockServices(page);
   await prepareRoute(page);
   await page.locator('#routePreviewStartButton').click();
