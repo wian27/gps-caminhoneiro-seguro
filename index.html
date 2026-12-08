@@ -759,9 +759,9 @@
     .suggestion-item:last-child { border-bottom: 0; }
     .suggestion-item:hover, .suggestion-item:focus { background: #f1f7f3; }
     .suggestion-item .material-symbol { flex: 0 0 auto; color: #176b4b; }
-    .suggestion-label { min-width: 0; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
-    .suggestion-copy { display:grid; min-width:0; gap:3px; }
-    .suggestion-meta { overflow:hidden; color:#64736b; font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
+    .suggestion-label { display:block; flex:1 1 auto; min-width:0; overflow:hidden; color:#20372e; -webkit-text-fill-color:#20372e; font-size:13px; line-height:1.35; text-align:left; text-overflow:ellipsis; white-space:nowrap; }
+    .suggestion-copy { display:grid; flex:1 1 auto; width:0; min-width:0; gap:3px; color:#20372e; text-align:left; }
+    .suggestion-meta { display:block; min-width:0; overflow:hidden; color:#64736b; -webkit-text-fill-color:#64736b; font-size:11px; line-height:1.3; text-align:left; text-overflow:ellipsis; white-space:nowrap; }
     .alert-fab {
       position: fixed;
       right: 14px;
@@ -6863,36 +6863,45 @@
       }
       lista.classList.toggle('open', lista.childElementCount > 0);
       try {
-        const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&dedupe=1&limit=7&countrycodes=br&q=${encodeURIComponent(consulta)}`;
-        const resposta = await fetch(url, {headers: {'Accept-Language': 'pt-BR'}, signal: controlador.signal});
+        const parametros = new URLSearchParams({q:consulta, lang:'pt', limit:'7', countrycode:'BR'});
+        const url = `https://photon.komoot.io/api/?${parametros.toString()}`;
+        const resposta = await fetch(url, {headers: {'Accept': 'application/geo+json'}, signal: controlador.signal});
         if (!resposta.ok) throw new Error('Busca indisponível');
-        const resultados = await resposta.json();
+        const dados = await resposta.json();
         if (controlador.signal.aborted) return;
+        const resultados = Array.isArray(dados.features) ? dados.features : [];
         for (const resultado of resultados) {
-          const ponto = [Number(resultado.lat), Number(resultado.lon)];
+          const propriedades = resultado.properties || {};
+          const coordenadas = resultado.geometry?.coordinates || [];
+          const ponto = [Number(coordenadas[1]), Number(coordenadas[0])];
           if (!ponto.every(Number.isFinite)) continue;
-          const endereco = resultado.address || {};
-          const cidade = endereco.city || endereco.town || endereco.village || endereco.municipality || endereco.hamlet || endereco.county || '';
-          const estado = endereco.state || endereco.state_district || '';
-          const tipoLocal = String(resultado.type || '').toLowerCase();
-          const classeLocal = String(resultado.class || '').toLowerCase();
-          const resultadoCidade = Boolean(cidade) && (
-            ['city','town','village','municipality','hamlet'].includes(tipoLocal) ||
-            (classeLocal === 'boundary' && tipoLocal === 'administrative')
-          );
-          const nomeCurto = resultado.name || String(resultado.display_name || '').split(',')[0].trim();
-          const localidadeCompleta = [cidade, estado].filter(Boolean).join(', ');
-          const nomeExibido = resultadoCidade ? localidadeCompleta : nomeCurto;
-          const valorSelecionado = resultadoCidade
-            ? localidadeCompleta
-            : [nomeCurto, localidadeCompleta].filter(Boolean).join(' — ');
-          const detalheLocal = resultadoCidade ? 'Cidade no Brasil' : [localidadeCompleta, 'Brasil'].filter(Boolean).join(' · ');
+          const cidade = propriedades.city || propriedades.locality || propriedades.county || '';
+          const estado = propriedades.state || '';
+          const nomeCurto = String(propriedades.name || propriedades.street || propriedades.city || '').trim();
+          if (!nomeCurto) continue;
+          const tipoLocal = String(propriedades.osm_value || propriedades.type || '').toLowerCase();
+          const camada = String(propriedades.type || '').toLowerCase();
+          const resultadoCidade = ['city','town','village','municipality','hamlet'].includes(tipoLocal)
+            || ['city','locality'].includes(camada) && Boolean(cidade || estado);
+          const localidadeCompleta = [cidade && cidade !== nomeCurto ? cidade : '', estado].filter(Boolean).join(', ');
+          const nomeExibido = resultadoCidade
+            ? [nomeCurto, estado].filter(Boolean).join(', ')
+            : nomeCurto;
+          const valorSelecionado = [nomeCurto, localidadeCompleta].filter(Boolean).join(' — ');
+          const detalheLocal = [localidadeCompleta, propriedades.country].filter(Boolean).join(' · ');
           const nomeNormalizado = normalizarTextoDeBusca(nomeExibido);
           const duplicado = Array.from(lista.querySelectorAll('.suggestion-label')).some(rotulo =>
             normalizarTextoDeBusca(rotulo.textContent) === nomeNormalizado
           );
           if (duplicado) continue;
-          adicionarOpcaoDePesquisa(lista, campo, {name:nomeExibido, value:valorSelecionado || resultado.display_name, detail:detalheLocal, type:resultadoCidade ? 'Cidade' : 'Endereço ou local', icon:'location_on', coordinates:ponto}, 'OpenStreetMap');
+          adicionarOpcaoDePesquisa(lista, campo, {
+            name:nomeExibido,
+            value:valorSelecionado || nomeCurto,
+            detail:detalheLocal,
+            type:resultadoCidade ? 'Cidade' : 'Endereço ou local',
+            icon:'location_on',
+            coordinates:ponto
+          }, 'OpenStreetMap · Photon');
         }
         lista.classList.toggle('open', lista.childElementCount > 0);
       } catch (error) {
