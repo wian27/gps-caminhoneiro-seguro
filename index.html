@@ -2171,6 +2171,9 @@
     let mapFollowEnabled = false;
     let navigationMarker = null;
     let ultimaPosicaoGps = null;
+    let ancoraGpsNavegacao = null;
+    let candidatoGpsNavegacao = null;
+    let confirmacoesCandidatoGps = 0;
     let deferredInstallPrompt = null;
     let browserScreenWakeLock = null;
     let suggestionTimer = null;
@@ -2270,6 +2273,64 @@
       const bearingAtual = map.getBearing?.() || 0;
       const diferenca = Math.abs(((bearingAlvo - bearingAtual + 540) % 360) - 180);
       if (diferenca > 4) map.setBearing(bearingAlvo, {animate:true, duration:0.55});
+    }
+
+    function reiniciarFiltroGpsNavegacao(posicao = null) {
+      const coords = posicao?.coords;
+      ancoraGpsNavegacao = coords && Number.isFinite(Number(coords.latitude)) && Number.isFinite(Number(coords.longitude))
+        ? {latitude:Number(coords.latitude), longitude:Number(coords.longitude), accuracy:Number(coords.accuracy)}
+        : null;
+      candidatoGpsNavegacao = null;
+      confirmacoesCandidatoGps = 0;
+    }
+
+    function aceitarPosicaoGpsNavegacao(posicao) {
+      const coords = posicao?.coords;
+      const latitude = Number(coords?.latitude);
+      const longitude = Number(coords?.longitude);
+      const accuracy = Number(coords?.accuracy);
+      if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return false;
+      if (!ancoraGpsNavegacao) {
+        reiniciarFiltroGpsNavegacao(posicao);
+        return true;
+      }
+
+      const ponto = [latitude, longitude];
+      const ancora = [ancoraGpsNavegacao.latitude, ancoraGpsNavegacao.longitude];
+      const distancia = distanciaEntrePontos(ancora[0], ancora[1], ponto[0], ponto[1]);
+      const precisaoAtual = Number.isFinite(accuracy) ? accuracy : 20;
+      const precisaoAnterior = Number.isFinite(ancoraGpsNavegacao.accuracy) ? ancoraGpsNavegacao.accuracy : 20;
+      const faixaDeRuido = Math.max(10, Math.min(30, (precisaoAtual + precisaoAnterior) * 0.35));
+      const velocidade = Number(coords.speed);
+
+      // Em velocidade de estrada, acompanha cada posição confiável. Parado ou
+      // em baixa velocidade, exige deslocamento consistente para não seguir o drift do GPS.
+      if (Number.isFinite(velocidade) && velocidade >= 3 && distancia >= Math.max(8, Math.min(16, precisaoAtual * 0.4))) {
+        reiniciarFiltroGpsNavegacao(posicao);
+        return true;
+      }
+
+      if (distancia <= faixaDeRuido) {
+        candidatoGpsNavegacao = null;
+        confirmacoesCandidatoGps = 0;
+        return false;
+      }
+
+      const candidatoAnterior = candidatoGpsNavegacao;
+      const distanciaCandidato = candidatoAnterior
+        ? distanciaEntrePontos(candidatoAnterior.latitude, candidatoAnterior.longitude, latitude, longitude)
+        : Infinity;
+      const progressoAvancou = candidatoAnterior && distancia > candidatoAnterior.distanciaDaAncora + 2;
+      if (candidatoAnterior && distanciaCandidato <= Math.max(15, Math.min(30, precisaoAtual * 0.75)) && progressoAvancou) {
+        confirmacoesCandidatoGps += 1;
+      } else {
+        confirmacoesCandidatoGps = 1;
+      }
+      candidatoGpsNavegacao = {latitude, longitude, distanciaDaAncora:distancia};
+
+      if (confirmacoesCandidatoGps < 2 || distancia < faixaDeRuido * 1.25) return false;
+      reiniciarFiltroGpsNavegacao(posicao);
+      return true;
     }
 
     function mostrarPosicaoGps(posicao) {
@@ -8053,6 +8114,7 @@
       }
       const coordenadasAtuais = [posicaoDeInicio.coords.latitude, posicaoDeInicio.coords.longitude];
       mostrarPosicaoGps(posicaoDeInicio);
+      reiniciarFiltroGpsNavegacao(posicaoDeInicio);
       const geometriaRota = currentRoute.geometry;
       const coordenadasGeometria = geometriaRota?.type === 'MultiLineString'
         ? geometriaRota.coordinates?.flat()
@@ -8169,10 +8231,6 @@
       navigationWatchId = navigator.geolocation.watchPosition(
         posicao => {
           if (!document.body.classList.contains('navigation-mode')) return;
-          const ponto = mostrarPosicaoGps(posicao);
-          atualizarRastroPercorrido(posicao);
-
-          if (acompanharPosicao) centralizarPosicao(ponto);
 
           const velocidadeMs = posicao.coords.speed;
           document.getElementById('currentSpeed').textContent =
@@ -8180,8 +8238,19 @@
               ? Math.round(velocidadeMs * 3.6)
               : '--';
 
-          document.getElementById('navigationInfo').textContent =
-            'Localização atualizada';
+          if (!aceitarPosicaoGpsNavegacao(posicao)) {
+            document.getElementById('navigationInfo').textContent =
+              Number.isFinite(velocidadeMs) && velocidadeMs < 0.8
+                ? 'Parado · GPS estabilizado'
+                : 'Confirmando posição do GPS…';
+            return;
+          }
+
+          const ponto = mostrarPosicaoGps(posicao);
+          atualizarRastroPercorrido(posicao);
+          if (acompanharPosicao) centralizarPosicao(ponto);
+
+          document.getElementById('navigationInfo').textContent = 'Localização atualizada';
           atualizarETAdeChegada();
 
           verificarAlertasRadar(posicao);
@@ -8229,6 +8298,7 @@
       try { window.AndroidNavigation?.stopSpeech?.(); } catch {}
 
       navigationStartedAt = null;
+      reiniciarFiltroGpsNavegacao();
       try { atualizarETAdeChegada(); } catch (error) {
         console.warn('Não foi possível atualizar o resumo da viagem:', error);
       }
