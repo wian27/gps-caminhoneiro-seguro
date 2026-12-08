@@ -1427,7 +1427,7 @@
 
     @media (max-width:600px) {
       #panelBackdrop.open { display:flex; align-items:flex-end; }
-      #panelBackdrop.open #roadAlertPanel {
+      #panelBackdrop.open #roadAlertPanel.is-active {
         position:absolute; top:auto; right:0; bottom:0; left:0;
         display:flex !important; width:100%; height:auto; max-height:calc(100dvh - env(safe-area-inset-top) - 8px);
         min-height:0; flex-direction:column; padding:14px 16px calc(20px + env(safe-area-inset-bottom));
@@ -1497,6 +1497,9 @@
 
     }
     html[data-theme="dark"] #panelBackdrop.open #roadAlertPanel .panel-header { background:#18231d; }
+    body.panel-open .alert-fab,
+    body.panel-open .map-fab,
+    body.panel-open .location-fab { display:none !important; }
     html[data-theme="dark"] .quick-alert-option { background:#202d26; color:#e8f0eb; }
     html[data-theme="dark"] .quick-alert-option[aria-pressed="true"] { background:#233a71; }
     html[data-theme="dark"] .quick-alert-more,
@@ -6504,9 +6507,11 @@
 
       document.querySelectorAll('.panel').forEach(painel => {
         painel.style.display = 'none';
+        painel.classList.remove('is-active');
       });
 
       const painelAtivo = document.getElementById(id);
+      painelAtivo.classList.add('is-active');
       painelAtivo.style.display = 'block';
       painelAtivo.scrollTop = 0;
       salvarPainelAtivo();
@@ -6532,6 +6537,7 @@
 
       document.querySelectorAll('.panel').forEach(painel => {
         painel.style.display = 'none';
+        painel.classList.remove('is-active');
       });
     }
 
