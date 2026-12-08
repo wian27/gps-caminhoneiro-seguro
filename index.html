@@ -2106,6 +2106,7 @@
     let navigationMarker = null;
     let ultimaPosicaoGps = null;
     let deferredInstallPrompt = null;
+    let browserScreenWakeLock = null;
     let suggestionTimer = null;
     let suggestionController = null;
     const selectedRoutePointCoordinates = new Map();
@@ -2378,6 +2379,26 @@
     function isNativeAndroidApp() {
       try { return window.AndroidNavigation?.isNativeAndroidApp?.() === true; }
       catch { return false; }
+    }
+
+    async function sincronizarBloqueioDeTela() {
+      if (isNativeAndroidApp()) return;
+      if (document.visibilityState !== 'visible') {
+        const bloqueio = browserScreenWakeLock;
+        browserScreenWakeLock = null;
+        try { await bloqueio?.release(); } catch {}
+        return;
+      }
+      if (!navigator.wakeLock?.request || browserScreenWakeLock) return;
+      try {
+        const bloqueio = await navigator.wakeLock.request('screen');
+        browserScreenWakeLock = bloqueio;
+        bloqueio.addEventListener('release', () => {
+          if (browserScreenWakeLock === bloqueio) browserScreenWakeLock = null;
+        }, {once:true});
+      } catch (error) {
+        console.debug('O navegador não permitiu manter a tela acesa:', error.name || error.message);
+      }
     }
 
     function idiomaDoTelefone() {
@@ -7692,6 +7713,7 @@
 
     document.addEventListener('DOMContentLoaded', async () => {
       aplicarTema();
+      void sincronizarBloqueioDeTela();
       iniciarMapa();
       localizarMinhaPosicao();
       atualizarIndicadorConexao();
@@ -7719,6 +7741,7 @@
         event.returnValue = '';
       });
       document.addEventListener('visibilitychange', () => {
+        void sincronizarBloqueioDeTela();
         if (document.visibilityState === 'hidden') {
           // Alternar de aplicativo ou bloquear a tela não encerra a sessão nem a seção aberta.
           salvarPainelAtivo();
