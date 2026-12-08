@@ -7504,7 +7504,7 @@
         expandirBuscaDeRota();
         if (!origemTexto && destinoTexto) document.getElementById('originInput').focus();
         aviso('Informe origem e destino.', 'warn');
-        return;
+        return false;
       }
 
       try {
@@ -7601,9 +7601,11 @@
         } else {
           aviso(`${routeAlternatives.length} opção(ões) de rota encontrada(s).`, 'ok');
         }
+        return true;
       } catch (erro) {
         console.error(erro);
         aviso(mensagemErroDeRota(erro), 'error');
+        return false;
       }
     }
 
@@ -7872,9 +7874,59 @@
       aviso('Rota offline carregada. Confira as condições e a sinalização no local.', 'ok');
     }
 
-    function iniciarViagem() {
+    function obterPosicaoAtualParaInicio() {
+      return new Promise(resolve => {
+        if (!navigator.geolocation) { resolve({error:{code:2}}); return; }
+        navigator.geolocation.getCurrentPosition(
+          resolve,
+          error => resolve({error}),
+          {enableHighAccuracy:true, maximumAge:0, timeout:12000}
+        );
+      });
+    }
+
+    async function iniciarViagem() {
       if (!currentRoute) {
         aviso('Primeiro escolha e calcule uma rota.', 'warn');
+        return;
+      }
+      if (!navigator.geolocation) {
+        aviso('Este aparelho não disponibiliza a localização GPS.', 'error');
+        return;
+      }
+      aviso('Confirmando sua localização atual…', 'ok', 15000);
+      const posicaoDeInicio = await obterPosicaoAtualParaInicio();
+      if (!posicaoDeInicio?.coords) {
+        avisoLocalizacaoComAcao(posicaoDeInicio?.error);
+        return;
+      }
+      const coordenadasAtuais = [posicaoDeInicio.coords.latitude, posicaoDeInicio.coords.longitude];
+      mostrarPosicaoGps(posicaoDeInicio);
+      const geometriaRota = currentRoute.geometry;
+      const coordenadasGeometria = geometriaRota?.type === 'MultiLineString'
+        ? geometriaRota.coordinates?.flat()
+        : geometriaRota?.coordinates;
+      const coordenadaInicioRota = coordenadasGeometria?.[0];
+      const distanciaAteOrigem = coordenadaInicioRota?.length >= 2
+        ? distanciaEntrePontos(coordenadasAtuais[0], coordenadasAtuais[1], Number(coordenadaInicioRota[1]), Number(coordenadaInicioRota[0]))
+        : 0;
+      const distanciaMaximaParaInicio = 10000;
+      if (distanciaAteOrigem > distanciaMaximaParaInicio) {
+        const confirmarRecalculo = window.confirm(
+          'A origem escolhida fica a aproximadamente ' + formatarDistancia(distanciaAteOrigem) +
+          ' da sua localização atual. A navegação passo a passo deve começar onde você está. Deseja trocar a origem para “Meu local” e recalcular a rota?'
+        );
+        if (!confirmarRecalculo) return;
+        if (!navigator.onLine) {
+          aviso('Conecte-se à internet para recalcular a rota desde sua localização atual. A rota distante continuará apenas como prévia.', 'warn', 8000);
+          return;
+        }
+        const campoOrigem = document.getElementById('originInput');
+        campoOrigem.value = 'Meu local';
+        selectedRoutePointCoordinates.set('originInput', coordenadasAtuais);
+        sincronizarBotaoLimparCampo(campoOrigem);
+        const recalculada = await calcularRota();
+        if (recalculada) aviso('Rota recalculada desde sua localização. Confira o trajeto e toque em “Iniciar viagem” para começar.', 'ok', 8000);
         return;
       }
       if (!navigator.onLine) {
@@ -7926,15 +7978,15 @@
       falar('Viagem iniciada. Siga a rota indicada.', true);
       exibirBasesNaNavegacao();
 
-      map.invalidateSize();
-      atualizarVisao3DdaRota(ultimaPosicaoGps?.coords || null);
-      const coordenadasRota = currentRoute.geometry?.coordinates;
-      const inicioRota = coordenadasRota?.length
-        ? L.latLng(coordenadasRota[0][1], coordenadasRota[0][0])
-        : null;
-      const pontoInicial = navigationMarker?.getLatLng() || inicioRota;
-      if (pontoInicial) centralizarPosicao(pontoInicial, 17);
-      else mostrarPercurso();
+      map.invalidateSize({pan:false});
+      atualizarVisao3DdaRota(posicaoDeInicio.coords);
+      const pontoInicial = L.latLng(coordenadasAtuais[0], coordenadasAtuais[1]);
+      const centralizarInicio = () => {
+        map.invalidateSize({pan:false});
+        centralizarPosicao(pontoInicial, 17);
+      };
+      centralizarInicio();
+      requestAnimationFrame(centralizarInicio);
       acompanharPosicao = true;
 
       if (!tripStartedForCurrentRoute) {
