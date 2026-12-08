@@ -627,7 +627,20 @@
     .home-voice-fab[hidden] { display:none !important; }
     .home-voice-fab.is-recording { background:#b3261e; box-shadow:0 0 0 5px rgba(179,38,30,.18), 0 3px 12px rgba(0,0,0,.28); }
     body.panel-open #homeVoiceAssistant,
-    body.navigation-mode #homeVoiceAssistant { display:none !important; }
+    body.navigation-mode #homeVoiceAssistant,
+    body.route-preview-mode #homeVoiceAssistant { display:none !important; }
+    .navigation-admin-add-fab { display:none; }
+    .navigation-admin-add-fab[hidden] { display:none !important; }
+    body.navigation-mode .navigation-admin-add-fab:not([hidden]) { display:grid; position:fixed; right:12px; bottom:calc(290px + env(safe-area-inset-bottom)); z-index:4003; width:48px; height:48px; place-items:center; padding:0; border:0; border-radius:50%; background:#146c43; color:#fff; box-shadow:0 3px 12px rgba(0,0,0,.28); }
+    .navigation-admin-add-fab .material-symbol { font-size:24px; }
+    .route-preview-admin-add { margin:0 !important; min-height:48px; }
+    .fixed-point-cluster { display:grid; place-items:center; border:0; background:transparent; }
+    .fixed-point-cluster span { display:grid; width:42px; height:42px; place-items:center; border:3px solid #fff; border-radius:50%; background:#176b4b; color:#fff; box-shadow:0 2px 8px #0005; font-size:14px; font-weight:800; }
+    .fixed-place-reviews { max-height:230px; overflow:auto; margin-top:8px; padding:8px; border-radius:12px; background:#f3f7f4; }
+    .fixed-place-review { padding:7px 0; border-bottom:1px solid #dce5df; }
+    .fixed-place-review:last-child { border-bottom:0; }
+    .fixed-place-review-form { display:grid; gap:7px; margin-top:9px; }
+    .fixed-place-review-form select, .fixed-place-review-form textarea { width:100%; padding:8px; border:1px solid #cbd7cf; border-radius:9px; font:inherit; }
 
     .destination-search { position: relative; }
     .suggestion-list {
@@ -1525,6 +1538,7 @@
     <p id="routePreviewDetails" class="small" aria-live="polite"></p>
     <div id="routePreviewOptions" class="route-preview-options"></div>
     <div class="route-preview-actions">
+      <button id="routePreviewAdminAddPoint" class="btn secondary full route-preview-admin-add" type="button" onclick="iniciarAssistenteVozAdmin()" hidden>🎙️ Adicionar ponto</button>
       <button id="routePreviewStartButton" class="btn full" type="button" onclick="iniciarViagem()">▶ Iniciar viagem</button>
       <button id="routePreviewCloseButton" class="btn secondary full" type="button" onclick="fecharOpcoesDeRotaNaNavegacao()">Voltar para navegação</button>
     </div>
@@ -1549,6 +1563,7 @@
   </nav>
 
   <button id="homeVoiceAssistant" class="home-voice-fab" type="button" onclick="iniciarAssistenteVozAdmin()" aria-label="Assistente de voz administrativo" hidden><span class="material-symbol" aria-hidden="true">mic</span><span>Adicionar ponto</span></button>
+  <button id="navigationAdminAddPoint" class="navigation-admin-add-fab" type="button" hidden onclick="iniciarAssistenteVozAdmin()" aria-label="Adicionar ponto durante a navegação" title="Adicionar ponto"><span class="material-symbol" aria-hidden="true">add_location_alt</span></button>
 
   <button id="shareRouteButton" class="map-fab" type="button" onclick="compartilharRota()" aria-label="Compartilhar rota">
     <span class="material-symbol" aria-hidden="true">share</span>
@@ -2042,6 +2057,7 @@
     let selectedFuelStationId = null;
     let fuelStationEditManualPoint = null;
     let currentRoute = null;
+    let selectedFixedRouteDestination = null;
     let routeAlternatives = [];
     let selectedRouteIndex = 0;
     let currentUser = null;
@@ -3617,6 +3633,28 @@
     }
   }
 
+  function agruparPontosFixos(rows, getPoint) {
+    if (!map) return [];
+    const zoom = map.getZoom(); const groups = new Map();
+    for (const row of rows) {
+      const point = getPoint(row); if (!point || !point.every(Number.isFinite)) continue;
+      if (zoom >= 11) { groups.set('single-' + groups.size, {rows:[row], point}); continue; }
+      const pixel = map.project(point, zoom); const key = Math.floor(pixel.x / 68) + ':' + Math.floor(pixel.y / 68);
+      const group = groups.get(key) || {rows:[], points:[]}; group.rows.push(row); group.points.push(point); groups.set(key, group);
+    }
+    return [...groups.values()].map(group => {
+      if (group.point) return group;
+      const latitude = group.points.reduce((sum, point) => sum + point[0], 0) / group.points.length;
+      const longitude = group.points.reduce((sum, point) => sum + point[1], 0) / group.points.length;
+      return {rows:group.rows, point:[latitude, longitude]};
+    });
+  }
+  function criarMarcadorGrupoFixo(group, label) {
+    if (group.rows.length < 2) return null;
+    const marker = L.marker(group.point, {icon:L.divIcon({className:'fixed-point-cluster', html:'<span>' + group.rows.length + '</span>', iconSize:[48,48], iconAnchor:[24,24]}), title:group.rows.length + ' ' + label});
+    marker.on('click', () => map.setView(group.point, Math.min(11, map.getZoom() + 2), {animate:true})); return marker;
+  }
+
   async function loadOfficialAlerts() {
     try {
       const snapshot = await db.collection("road_restrictions").limit(500).get();
@@ -3646,7 +3684,7 @@
   function renderRoadsidePlaceMarkers(targetLayer = roadsidePlaceLayer) {
     if (!targetLayer) return;
     targetLayer.clearLayers();
-    if (map && map.getZoom() < 8) return;
+    if (!map) return;
     const config = {
       restaurant: {label: 'Restaurante', icon: 'restaurant'},
       snack_bar: {label: 'Lanchonete', icon: 'fastfood'},
@@ -3658,23 +3696,66 @@
       truck_accessories: {label: 'Acessórios', icon: 'shopping_bag'},
       road_support_base: {label: 'Base de apoio da rodovia', icon: 'support'}
     };
-    for (const row of roadsidePlaceRows) {
-      if (!['official', 'verified', 'admin_verified'].includes(String(row.verification_status || '').toLowerCase())) continue;
-      const type = String(row.record_type || '').toLowerCase();
-      const item = config[type];
-      const point = restrictionCoordinates(row);
+    const validRows = roadsidePlaceRows.filter(row => config[String(row.record_type || '').toLowerCase()] && ['official', 'verified', 'admin_verified'].includes(String(row.verification_status || '').toLowerCase()) && restrictionCoordinates(row)?.every(Number.isFinite));
+    for (const group of agruparPontosFixos(validRows, restrictionCoordinates)) {
+      if (map.getZoom() < 8 && group.rows.length < 2) continue;
+      const groupedMarker = criarMarcadorGrupoFixo(group, 'serviços'); if (groupedMarker) { groupedMarker.addTo(targetLayer); continue; }
+      const row = group.rows[0]; const type = String(row.record_type || '').toLowerCase();
+      const item = config[type]; const point = restrictionCoordinates(row);
       if (!item || !point || !point.every(Number.isFinite)) continue;
       const popup = document.createElement('div');
       const title = document.createElement('strong');
       title.textContent = row.name || item.label;
       const detail = document.createElement('p');
       detail.textContent = [row.road_name, row.km && 'KM ' + row.km, row.city, row.state_code, row.description].filter(Boolean).join(' · ');
-      popup.append(title, detail);
+      const actions = document.createElement('div'); actions.className = 'map-place-actions';
+      const reviewsButton = document.createElement('button'); reviewsButton.type = 'button'; reviewsButton.className = 'btn secondary'; reviewsButton.textContent = 'Ver avaliações';
+      const routeButton = document.createElement('button'); routeButton.type = 'button'; routeButton.className = 'btn secondary'; routeButton.textContent = 'Traçar rota até aqui';
+      const reviewsPanel = document.createElement('div'); reviewsPanel.className = 'fixed-place-reviews'; reviewsPanel.hidden = true;
+      const reviewSummary = document.createElement('strong'); reviewSummary.textContent = 'Avaliações';
+      const reviewList = document.createElement('div');
+      const reviewForm = document.createElement('form'); reviewForm.className = 'fixed-place-review-form';
+      const reviewRating = document.createElement('select'); reviewRating.setAttribute('aria-label','Sua nota');
+      for (const [value,label] of [['5','★★★★★ — Muito bom'],['4','★★★★ — Bom'],['3','★★★ — Regular'],['2','★★ — Ruim'],['1','★ — Muito ruim']]) { const option=document.createElement('option'); option.value=value; option.textContent=label; reviewRating.append(option); }
+      const reviewComment = document.createElement('textarea'); reviewComment.maxLength=300; reviewComment.rows=2; reviewComment.placeholder='Comentário opcional'; reviewComment.setAttribute('aria-label','Comentário opcional');
+      const reviewSave = document.createElement('button'); reviewSave.type='submit'; reviewSave.className='btn'; reviewSave.textContent='Salvar avaliação';
+      reviewForm.append(reviewRating, reviewComment, reviewSave); reviewsPanel.append(reviewSummary, reviewList, reviewForm);
+      reviewsButton.addEventListener('click', event => { event.stopPropagation(); reviewsPanel.hidden = !reviewsPanel.hidden; if (!reviewsPanel.hidden) void carregarAvaliacoesServico(row, reviewSummary, reviewList, reviewRating, reviewComment); });
+      routeButton.addEventListener('click', event => { event.stopPropagation(); routeToFixedPoint(row.name || item.label, point[0], point[1]); });
+      reviewForm.addEventListener('submit', event => void salvarAvaliacaoServico(event, row, reviewSummary, reviewList, reviewRating, reviewComment));
+      actions.append(reviewsButton, routeButton);
+      popup.append(title, detail, actions, reviewsPanel);
       L.marker(point, {
         icon: L.divIcon({className: 'road-asset-marker road-asset-marker--' + type, html: '<span class="material-symbol" aria-hidden="true">' + item.icon + '</span>', iconSize: [36,36], iconAnchor: [18,18]}),
         title: row.name || item.label
       }).bindPopup(popup).addTo(targetLayer);
     }
+  }
+
+  async function carregarAvaliacoesServico(row, summary, list, ratingInput, commentInput) {
+    if (!currentUser || !db) { aviso('Entre na sua conta para consultar e avaliar este local.', 'warn'); abrirPainel('accountPanel'); return; }
+    summary.textContent = 'Carregando avaliações…'; list.replaceChildren();
+    try {
+      const snapshot = await db.collection('roadside_place_reviews').where('place_id', '==', row.id).limit(100).get();
+      const reviews = snapshot.docs.map(doc => doc.data());
+      const average = reviews.length ? reviews.reduce((sum, item) => sum + Number(item.rating || 0), 0) / reviews.length : 0;
+      summary.textContent = reviews.length ? '★ ' + average.toFixed(1).replace('.', ',') + ' de 5 · ' + reviews.length + (reviews.length === 1 ? ' avaliação' : ' avaliações') : 'Ainda sem avaliações';
+      reviews.sort((a,b) => (b.updated_at?.toMillis?.() || 0) - (a.updated_at?.toMillis?.() || 0));
+      for (const review of reviews) { const item=document.createElement('div'); item.className='fixed-place-review'; const score=document.createElement('strong'); score.textContent='★'.repeat(Math.max(1,Math.min(5,Number(review.rating)||1)))+' · '+Number(review.rating||0)+'/5'; item.append(score); if(review.comment){const comment=document.createElement('p');comment.className='small';comment.textContent=review.comment;item.append(comment);} list.append(item); }
+      const own = await db.collection('roadside_place_reviews').doc(row.id + '_' + currentUser.uid).get();
+      if (own.exists) { ratingInput.value=String(own.data().rating||5); commentInput.value=own.data().comment||''; }
+    } catch (error) { summary.textContent='Avaliações indisponíveis no momento.'; console.warn('Avaliações de serviços indisponíveis:',error.code||error.message); }
+  }
+
+  async function salvarAvaliacaoServico(event, row, summary, list, ratingInput, commentInput) {
+    event.preventDefault();
+    if (!currentUser || !db) return aviso('Entre na sua conta para avaliar este local.', 'warn');
+    const ref=db.collection('roadside_place_reviews').doc(row.id + '_' + currentUser.uid);
+    try {
+      const existing=await ref.get(); const now=firebase.firestore.FieldValue.serverTimestamp();
+      await ref.set({place_id:row.id,user_id:currentUser.uid,rating:Number(ratingInput.value),comment:commentInput.value.trim(),created_at:existing.exists?existing.data().created_at:now,updated_at:now});
+      aviso('Avaliação salva.', 'ok'); await carregarAvaliacoesServico(row,summary,list,ratingInput,commentInput);
+    } catch (error) { aviso('Não foi possível salvar a avaliação. Tente novamente.', 'error'); console.warn('Falha ao salvar avaliação do serviço:',error.code||error.message); }
   }
 
   function renderAdminPoliceBaseMarkers() {
@@ -3729,6 +3810,10 @@
     const status = document.getElementById('adminAccessStatus');
     const workspace = document.getElementById('adminWorkspace');
     const homeVoiceButton = document.getElementById('homeVoiceAssistant');
+    const navigationAdminButton = document.getElementById('navigationAdminAddPoint');
+    const previewAdminButton = document.getElementById('routePreviewAdminAddPoint');
+    if (navigationAdminButton) navigationAdminButton.hidden = true;
+    if (previewAdminButton) previewAdminButton.hidden = true;
     const homeVoiceHelp = document.getElementById('homeVoiceHelp');
     const homeVoiceStatus = document.getElementById('homeVoiceStatus');
     if (homeVoiceButton) homeVoiceButton.hidden = true;
@@ -3772,6 +3857,8 @@
       menuButton.hidden = false;
       if (homeVoiceButton) {
         homeVoiceButton.hidden = false;
+        if (navigationAdminButton) navigationAdminButton.hidden = false;
+        if (previewAdminButton) previewAdminButton.hidden = false;
         const roleLabel = currentAdminIsPrimary ? 'Master principal' : role === 'master' ? 'Master' : 'Administrador';
         homeVoiceButton.setAttribute('aria-label', 'Assistente de voz administrativo · ' + roleLabel);
       }
@@ -5179,6 +5266,7 @@
       }, {collapsed: true, position: 'topright'}).addTo(map);
       map.on('moveend', agendarCarregamentoCamadasMapa);
       map.on('zoomend', () => {
+        renderFuelStationMarkers();
         atualizarRotulosPostosCombustivel();
         renderRoadsidePlaceMarkers();
       });
@@ -5426,38 +5514,7 @@
         fuelStations = snapshot.docs.map(doc => ({id: doc.id, ...doc.data()}))
           .filter(row => Number.isFinite(row.location?.latitude) && Number.isFinite(row.location?.longitude));
         if (!currentUser) return;
-        fuelStationLayer.clearLayers();
-        fuelNameMarkers = [];
-        for (const station of fuelStations) {
-          const point = [station.location.latitude, station.location.longitude];
-          const icon = L.divIcon({
-            className: 'fuel-marker',
-            html: '<span class="material-symbol" aria-hidden="true">local_gas_station</span>',
-            iconSize: [36, 36], iconAnchor: [18, 18]
-          });
-          const stationName = station.name || 'Posto de combustível';
-          const marker = L.marker(point, {icon, title: stationName});
-          marker.bindPopup(textoSeguro(stationName));
-          const labelName = String(station.name || '').trim();
-          const labelIsGeneric = /^posto de combust[ií]vel$/i.test(labelName);
-          if (labelName && !labelIsGeneric && station.source !== 'openstreetmap') {
-            const labelContent = document.createElement('span');
-            labelContent.textContent = labelName;
-            marker.bindTooltip(labelContent, {
-              permanent: true,
-              direction: 'auto',
-              offset: [22, 0],
-              className: 'fuel-name-label',
-              opacity: 1
-            });
-            fuelNameMarkers.push(marker);
-          }
-          marker.on('click', () => {
-            abrirPainel('fuelPanel');
-            void abrirDetalhesPosto(station.id);
-          });
-          marker.addTo(fuelStationLayer);
-        }
+        renderFuelStationMarkers();
         atualizarRotulosPostosCombustivel();
         status.textContent = fuelStations.length
           ? fuelStations.length + ' posto(s) verificado(s) no mapa.'
@@ -5467,6 +5524,45 @@
         status.textContent = 'Não foi possível carregar os postos. Confira as regras do Firestore.';
         console.warn('Postos indisponíveis:', error.code || error.message);
       }
+    }
+
+    function renderFuelStationMarkers() {
+      if (!fuelStationLayer) return;
+      fuelStationLayer.clearLayers();
+      fuelNameMarkers = [];
+      for (const group of agruparPontosFixos(fuelStations, station => [station.location.latitude, station.location.longitude])) {
+        if (map?.getZoom() < 8 && group.rows.length < 2) continue;
+        const groupedMarker = criarMarcadorGrupoFixo(group, 'postos'); if (groupedMarker) { groupedMarker.addTo(fuelStationLayer); continue; }
+        const station = group.rows[0]; const point = [station.location.latitude, station.location.longitude];
+        const icon = L.divIcon({
+          className: 'fuel-marker',
+          html: '<span class="material-symbol" aria-hidden="true">local_gas_station</span>',
+          iconSize: [36, 36], iconAnchor: [18, 18]
+        });
+        const stationName = station.name || 'Posto de combustível';
+        const marker = L.marker(point, {icon, title: stationName});
+        marker.bindPopup(textoSeguro(stationName));
+        const labelName = String(station.name || '').trim();
+        const labelIsGeneric = /^posto de combust[ií]vel$/i.test(labelName);
+        if (labelName && !labelIsGeneric && station.source !== 'openstreetmap') {
+          const labelContent = document.createElement('span');
+          labelContent.textContent = labelName;
+          marker.bindTooltip(labelContent, {
+            permanent: true,
+            direction: 'auto',
+            offset: [22, 0],
+            className: 'fuel-name-label',
+            opacity: 1
+          });
+          fuelNameMarkers.push(marker);
+        }
+        marker.on('click', () => {
+          abrirPainel('fuelPanel');
+          void abrirDetalhesPosto(station.id);
+        });
+        marker.addTo(fuelStationLayer);
+      }
+
     }
 
     function atualizarRotulosPostosCombustivel() {
@@ -5562,7 +5658,7 @@
         station.osm_services && 'Serviços: ' + station.osm_services
       ].filter(Boolean).join(' · ');
       detail.innerHTML = '<div class="card"><strong>' + textoSeguro(station.name || 'Posto de combustível') +
-        '</strong><p class="small">' + textoSeguro(resumoPosto || 'O perfil empresarial ainda não foi preenchido.') + '</p><p id="fuelRatingSummary" class="fuel-rating">Carregando avaliações…</p><button class="btn secondary full" type="button" onclick="voltarListaPostos()">Voltar à lista</button></div>' +
+        '</strong><p class="small">' + textoSeguro(resumoPosto || 'O perfil empresarial ainda não foi preenchido.') + '</p><p id="fuelRatingSummary" class="fuel-rating">Carregando avaliações…</p><button class="btn full" type="button" id="fuelStationRouteButton">Traçar rota até aqui</button><button class="btn secondary full" type="button" onclick="voltarListaPostos()">Voltar à lista</button></div>' +
         '<div id="fuelReviewsList"></div>' +
         '<form id="fuelReviewForm" class="card">' +
         '<h3>Avaliar este posto</h3>' +
@@ -5572,6 +5668,7 @@
         '<textarea id="fuelReviewComment" maxlength="300" rows="3" placeholder="Compartilhe sua experiência com respeito."></textarea></div>' +
         '<p class="small fuel-review-hint">Uma avaliação por conta. Você pode editar sua nota depois.</p>' +
         '<button class="btn full" type="submit">Salvar avaliação</button><p id="fuelReviewStatus" class="small" aria-live="polite"></p></form>';
+      detail.querySelector('#fuelStationRouteButton')?.addEventListener('click', () => routeToFixedPoint(station.name || 'Posto de combustível', station.location.latitude, station.location.longitude));
       if (['master', 'admin'].includes(currentAdminRole)) {
         const editButton = document.createElement('button');
         editButton.className = 'btn secondary full';
@@ -6059,6 +6156,27 @@
       localStorage.setItem('gpsSavedPlaces', JSON.stringify(lugares));
       carregarLugaresSalvos();
       aviso('Lugar removido.');
+    }
+
+    async function routeToFixedPoint(name, latitude, longitude) {
+      if (!Number.isFinite(Number(latitude)) || !Number.isFinite(Number(longitude))) return aviso('A localização deste ponto está incompleta.', 'error');
+      if (document.body.classList.contains('navigation-mode')) {
+        if (!window.confirm('Deseja encerrar a rota atual e traçar uma nova rota até este ponto?')) return;
+        encerrarViagem(true);
+      }
+      if (!navigator.geolocation) return aviso('Ative a localização para traçar a rota a partir de onde você está.', 'error');
+      aviso('Obtendo sua localização para traçar a rota…');
+      navigator.geolocation.getCurrentPosition(async position => {
+        const origin = [position.coords.latitude, position.coords.longitude];
+        try { localStorage.setItem('gpsLastOrigin', JSON.stringify(origin)); } catch {}
+        document.getElementById('originInput').value = 'Meu local';
+        document.getElementById('destinationInput').value = name;
+        document.getElementById('destinationSuggestions').classList.remove('open');
+        document.getElementById('stopsContainer').replaceChildren();
+        selectedFixedRouteDestination = {name, coordinates:[Number(latitude), Number(longitude)]};
+        expandirBuscaDeRota(); irParaMapa(document.querySelector('.bottom-nav button')); mapFollowEnabled = false;
+        await calcularRota();
+      }, error => avisoLocalizacaoComAcao(error), opcoesGps);
     }
 
     function routeToSavedPlace(tipo) {
@@ -6608,9 +6726,8 @@
           (Array.isArray(origemSalva) && origemSalva.length === 2 && origemSalva.every(Number.isFinite) ? origemSalva : null) ||
           await buscarEndereco(origemTexto);
 
-        const destino =
-          lerCoordenadas(destinoTexto) ||
-          await buscarEndereco(destinoTexto);
+        const fixedDestination = selectedFixedRouteDestination?.name === destinoTexto ? selectedFixedRouteDestination.coordinates : null;
+        const destino = fixedDestination || lerCoordenadas(destinoTexto) || await buscarEndereco(destinoTexto);
 
         const paradasCoordenadas = [];
 

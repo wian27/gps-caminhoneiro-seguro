@@ -272,6 +272,39 @@ service cloud.firestore {
       allow delete: if adminAtivo();
     }
 
+    match /roadside_place_reviews/{reviewId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && reviewId == request.resource.data.place_id + '_' + request.auth.uid
+        && request.resource.data.keys().hasAll(['place_id', 'user_id', 'rating', 'comment', 'created_at', 'updated_at'])
+        && request.resource.data.keys().hasOnly(['place_id', 'user_id', 'rating', 'comment', 'created_at', 'updated_at'])
+        && request.resource.data.place_id is string
+        && request.resource.data.place_id.size() > 0
+        && request.resource.data.user_id == request.auth.uid
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && request.resource.data.comment is string
+        && request.resource.data.comment.size() <= 300
+        && request.resource.data.created_at == request.time
+        && request.resource.data.updated_at == request.time;
+      allow update: if request.auth != null
+        && reviewId == request.resource.data.place_id + '_' + request.auth.uid
+        && resource.data.user_id == request.auth.uid
+        && request.resource.data.user_id == request.auth.uid
+        && request.resource.data.place_id == resource.data.place_id
+        && request.resource.data.keys().hasAll(['place_id', 'user_id', 'rating', 'comment', 'created_at', 'updated_at'])
+        && request.resource.data.keys().hasOnly(['place_id', 'user_id', 'rating', 'comment', 'created_at', 'updated_at'])
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && request.resource.data.comment is string
+        && request.resource.data.comment.size() <= 300
+        && request.resource.data.created_at == resource.data.created_at
+        && request.resource.data.updated_at == request.time;
+      allow delete: if request.auth != null && resource.data.user_id == request.auth.uid;
+    }
+
     match /fuel_station_reviews/{reviewId} {
       allow read: if request.auth != null;
       allow create: if request.auth != null
