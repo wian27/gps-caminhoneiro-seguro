@@ -756,6 +756,7 @@
       cursor: pointer;
     }
     .suggestion-item:last-child { border-bottom: 0; }
+    .suggestion-status { padding:10px 14px; color:#65766d; font-size:13px; }
     .suggestion-item:hover, .suggestion-item:focus { background: #f1f7f3; }
     .suggestion-item .material-symbol { flex: 0 0 auto; color: #176b4b; }
     .suggestion-label { min-width: 0; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
@@ -1517,7 +1518,7 @@
   <header class="topbar">
     <div class="topbar-brand">
       <div class="destination-search route-field-with-clear topbar-search-slot">
-        <input id="destinationInput" class="topbar-search" placeholder="Pesquisar destino" autocomplete="off" aria-label="Pesquisar destino" aria-autocomplete="list" aria-controls="destinationSuggestions" />
+        <input id="destinationInput" class="topbar-search" placeholder="Pesquisar destino" autocomplete="off" autocapitalize="words" enterkeyhint="go" spellcheck="false" aria-label="Pesquisar destino" aria-autocomplete="list" aria-controls="destinationSuggestions" />
         <button id="clearDestinationButton" class="route-field-clear" type="button" aria-label="Limpar destino" title="Limpar pesquisa" onclick="limparCampoRota('destinationInput')" hidden>×</button>
         <div class="suggestion-list" id="destinationSuggestions" role="listbox" aria-label="Sugestões de destino"></div>
       </div>
@@ -1547,7 +1548,7 @@
   <section class="route-box">
     <div class="route-box-dismiss"><button type="button" onclick="sairDasRotas()" aria-label="Fechar rotas e voltar ao mapa" title="Fechar rotas">×</button></div>
     <div class="route-field-with-clear origin-search">
-      <input id="originInput" placeholder="Meu local ou informe a origem" autocomplete="off" aria-label="Origem da viagem" aria-autocomplete="list" aria-controls="originSuggestions" />
+      <input id="originInput" placeholder="Meu local ou informe a origem" autocomplete="off" autocapitalize="words" enterkeyhint="next" spellcheck="false" aria-label="Origem da viagem" aria-autocomplete="list" aria-controls="originSuggestions" />
       <button id="clearOriginButton" class="route-field-clear" type="button" aria-label="Limpar origem" title="Limpar origem" onclick="limparCampoRota('originInput')" hidden>×</button>
       <div class="suggestion-list" id="originSuggestions" role="listbox" aria-label="Sugestões de origem"></div>
     </div>
@@ -6854,13 +6855,19 @@
       for (const ponto of buscarPontosCadastrados(consulta)) {
         adicionarOpcaoDePesquisa(lista, campo, ponto, 'Cadastrado no GPS');
       }
-      lista.classList.toggle('open', lista.childElementCount > 0);
+      const statusBusca = document.createElement('div');
+      statusBusca.className = 'suggestion-status';
+      statusBusca.setAttribute('role', 'status');
+      statusBusca.textContent = 'Buscando endereços e cidades…';
+      lista.append(statusBusca);
+      lista.classList.add('open');
       try {
         const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=br&q=${encodeURIComponent(consulta)}`;
         const resposta = await fetch(url, {headers: {'Accept-Language': 'pt-BR'}, signal: controlador.signal});
         if (!resposta.ok) throw new Error('Busca indisponível');
         const resultados = await resposta.json();
         if (controlador.signal.aborted) return;
+        statusBusca.remove();
         for (const resultado of resultados) {
           const ponto = [Number(resultado.lat), Number(resultado.lon)];
           if (!ponto.every(Number.isFinite)) continue;
@@ -6871,9 +6878,20 @@
           if (duplicado) continue;
           adicionarOpcaoDePesquisa(lista, campo, {name:resultado.display_name, type:'Endereço ou local', icon:'location_on', coordinates:ponto}, 'OpenStreetMap');
         }
+        if (!lista.childElementCount) {
+          statusBusca.textContent = 'Nenhuma sugestão encontrada. Toque em Traçar rotas para tentar este destino.';
+          lista.append(statusBusca);
+        }
         lista.classList.toggle('open', lista.childElementCount > 0);
       } catch (error) {
-        if (error.name !== 'AbortError') lista.classList.toggle('open', lista.childElementCount > 0);
+        if (error.name !== 'AbortError') {
+          statusBusca.remove();
+          if (!lista.querySelector('.suggestion-item')) {
+            statusBusca.textContent = 'Busca automática indisponível agora. Toque em Traçar rotas para tentar mesmo assim.';
+            lista.append(statusBusca);
+          }
+          lista.classList.toggle('open', lista.childElementCount > 0);
+        }
       }
     }
 
@@ -7262,7 +7280,7 @@
 
       linha.innerHTML = `
         <div class="stop-search route-field-with-clear">
-          <input id="stopInput${id}" value="${textoSeguro(valor)}" placeholder="Parada ${id}: cidade, endereço ou ponto" autocomplete="off" aria-label="Parada ${id}" aria-autocomplete="list" aria-controls="stopSuggestions${id}" />
+          <input id="stopInput${id}" value="${textoSeguro(valor)}" placeholder="Parada ${id}: cidade, endereço ou ponto" autocomplete="off" autocapitalize="words" enterkeyhint="next" spellcheck="false" aria-label="Parada ${id}" aria-autocomplete="list" aria-controls="stopSuggestions${id}" />
           <button type="button" class="route-field-clear" aria-label="Limpar parada ${id}" title="Limpar parada" onclick="limparCampoRota('stopInput${id}')" hidden>×</button>
           <div class="suggestion-list" id="stopSuggestions${id}" role="listbox" aria-label="Sugestões para parada ${id}"></div>
         </div>
@@ -8181,6 +8199,16 @@
     });
     document.getElementById('destinationInput').addEventListener('click', expandirBuscaDeRota);
     document.getElementById('destinationInput').addEventListener('focus', expandirBuscaDeRota);
+    document.getElementById('destinationInput').addEventListener('keydown', evento => {
+      if (evento.key !== 'Enter') return;
+      evento.preventDefault();
+      const sugestao = document.querySelector('#destinationSuggestions .suggestion-item');
+      if (sugestao) {
+        sugestao.click();
+        return;
+      }
+      if (document.getElementById('destinationInput').value.trim()) void calcularRota();
+    });
     document.getElementById('destinationInput').addEventListener('input', evento => {
       selectedRoutePointCoordinates.delete(evento.target.id);
       selectedFixedRouteDestination = null;
@@ -8192,7 +8220,7 @@
         document.getElementById('destinationSuggestions').classList.remove('open');
         return;
       }
-      suggestionTimer = setTimeout(() => { void carregarSugestoesDestino(consulta); }, 1000);
+      suggestionTimer = setTimeout(() => { void carregarSugestoesDestino(consulta); }, 450);
     });
     document.getElementById('destinationInput').addEventListener('focus', evento => {
       if (evento.target.value.trim().length >= 3) {
