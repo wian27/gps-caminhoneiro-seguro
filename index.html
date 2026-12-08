@@ -3332,24 +3332,122 @@
   let resumoBases = '';
   let quantidadeBases = 0;
   let avisoBasesFalado = false;
+  let basesPoliciaisNaRota = [];
+  let chavesBasesPoliciaisNaRota = new Set();
+  let indiceProgressoRotaPolicial = null;
+  let consultaBasesPoliciaisConcluida = false;
+  let consultaBasesPoliciaisIncompleta = false;
+
+  function criarIndiceProgressoDaRota(route) {
+    const raw = route?.geometry?.coordinates || [];
+    const coords = route?.geometry?.type === 'MultiLineString' ? raw.flat() : raw;
+    if (coords.length < 2) return null;
+    const zoom = 14;
+    const segmentos = [];
+    let acumulado = 0;
+    for (let i = 1; i < coords.length; i++) {
+      const a = L.latLng(Number(coords[i-1][1]), Number(coords[i-1][0]));
+      const b = L.latLng(Number(coords[i][1]), Number(coords[i][0]));
+      if (!Number.isFinite(a.lat) || !Number.isFinite(a.lng) || !Number.isFinite(b.lat) || !Number.isFinite(b.lng)) continue;
+      const comprimento = map.distance(a, b);
+      if (!comprimento) continue;
+      segmentos.push({a, b, pa:map.project(a, zoom), pb:map.project(b, zoom), comprimento, inicio:acumulado});
+      acumulado += comprimento;
+    }
+    return segmentos.length ? {zoom, segmentos} : null;
+  }
+
+  function pontosDeProgressoDaRota(point, limiteMetros = 750) {
+    const indice = indiceProgressoRotaPolicial;
+    if (!indice || !point || !point.every(Number.isFinite)) return [];
+    const alvo = map.project(L.latLng(point[0], point[1]), indice.zoom);
+    const opcoes = [];
+    let ultimoProgresso = -Infinity;
+    for (const segmento of indice.segmentos) {
+      const dx = segmento.pb.x - segmento.pa.x;
+      const dy = segmento.pb.y - segmento.pa.y;
+      const comprimentoQuadrado = dx * dx + dy * dy;
+      const fracao = comprimentoQuadrado ? Math.max(0, Math.min(1, ((alvo.x-segmento.pa.x)*dx + (alvo.y-segmento.pa.y)*dy) / comprimentoQuadrado)) : 0;
+      const projetado = L.point(segmento.pa.x + fracao * dx, segmento.pa.y + fracao * dy);
+      const distancia = map.distance(L.latLng(point[0], point[1]), map.unproject(projetado, indice.zoom));
+      if (distancia <= limiteMetros) {
+        const progresso = segmento.inicio + fracao * segmento.comprimento;
+        if (progresso - ultimoProgresso > 80) { opcoes.push(progresso); ultimoProgresso = progresso; }
+      }
+    }
+    return opcoes;
+  }
+
+  function progressoAtualNaRota(route = currentRoute) {
+    const indice = indiceProgressoRotaPolicial;
+    const coordenada = navigationMarker?.getLatLng() || (ultimaPosicaoGps ? L.latLng(ultimaPosicaoGps.coords.latitude, ultimaPosicaoGps.coords.longitude) : null);
+    if (!indice || !coordenada) return 0;
+    const alvo = map.project(coordenada, indice.zoom);
+    let acumulado = 0;
+    let melhor = null;
+    for (const segmento of indice.segmentos) {
+      const dx = segmento.pb.x - segmento.pa.x;
+      const dy = segmento.pb.y - segmento.pa.y;
+      const comprimentoQuadrado = dx * dx + dy * dy;
+      const fracao = comprimentoQuadrado ? Math.max(0, Math.min(1, ((alvo.x-segmento.pa.x)*dx + (alvo.y-segmento.pa.y)*dy) / comprimentoQuadrado)) : 0;
+      const projetado = L.point(segmento.pa.x + fracao * dx, segmento.pa.y + fracao * dy);
+      const distancia = map.distance(coordenada, map.unproject(projetado, indice.zoom));
+      if (!melhor || distancia < melhor.distancia) melhor = {distancia, progresso:segmento.inicio + fracao * segmento.comprimento};
+      acumulado += segmento.comprimento;
+    }
+    return melhor?.progresso ?? 0;
+  }
+
+  function primeiraBasePolicialAdiante(route = currentRoute) {
+    if (!route || !consultaBasesPoliciaisConcluida || !basesPoliciaisNaRota.length) return null;
+    const progresso = progressoAtualNaRota(route);
+    let melhor = null;
+    for (const base of basesPoliciaisNaRota) {
+      const proximo = base.progressos.find(valor => valor >= progresso - 80);
+      if (proximo == null) continue;
+      const distancia = Math.max(0, proximo - progresso);
+      if (!melhor || distancia < melhor.distancia) melhor = {distancia, nome:base.nome};
+    }
+    return melhor;
+  }
 
   function exibirBasesNaNavegacao() {
     const alerta = document.getElementById('navigationRouteAlert');
-    if (alerta.textContent !== resumoBases) alerta.textContent = resumoBases;
+    const partes = [resumoBases];
+    if (!consultaBasesPoliciaisConcluida) {
+      partes.push('Calculando distância até a primeira base policial…');
+    } else {
+      const primeira = primeiraBasePolicialAdiante();
+      if (primeira) partes.push('Primeira base policial à frente: ' + formatarDistancia(primeira.distancia) + '.');
+      else if (consultaBasesPoliciaisIncompleta) partes.push('Não foi possível confirmar a distância até a próxima base.');
+      else partes.push('Nenhuma base policial verificada à frente nesta rota.');
+    }
+    const texto = partes.filter(Boolean).join(' ');
+    if (alerta.textContent !== texto) alerta.textContent = texto;
     if (document.body.classList.contains('navigation-mode')) {
       document.body.style.setProperty('--navigation-hud-bottom',
         document.getElementById('navigationHud').getBoundingClientRect().bottom + 'px');
     }
-    if (avisoBasesFalado || !document.body.classList.contains('navigation-mode')) return;
-    if (quantidadeBases > 0 && vozAtiva) {
-      avisoBasesFalado = true;
-      falar('Atenção, há base policial mapeada perto do trajeto.');
+    if (avisoBasesFalado || !document.body.classList.contains('navigation-mode') || !vozAtiva || !consultaBasesPoliciaisConcluida) return;
+    avisoBasesFalado = true;
+    const primeira = primeiraBasePolicialAdiante();
+    if (primeira) {
+      falar('A primeira base policial na rota está a aproximadamente ' + formatarDistancia(primeira.distancia) + '.');
+    } else if (consultaBasesPoliciaisIncompleta) {
+      falar('Não foi possível confirmar a distância até uma base policial nesta rota.');
+    } else {
+      falar('Não há base policial verificada à frente nesta rota.');
     }
   }
   async function loadRouteDetails(route) {
     routeLookup?.abort();
     const lookup = new AbortController();
     routeLookup = lookup;
+    basesPoliciaisNaRota = [];
+    chavesBasesPoliciaisNaRota = new Set();
+    indiceProgressoRotaPolicial = criarIndiceProgressoDaRota(route);
+    consultaBasesPoliciaisConcluida = false;
+    consultaBasesPoliciaisIncompleta = false;
     const details = document.getElementById("routeDetails");
     routeDetailsLayer.clearLayers();
     const endCoordinate = route.geometry.coordinates.at(-1);
@@ -3405,6 +3503,10 @@
       if (!['official', 'verified', 'admin_verified'].includes(String(row.verification_status || '').toLowerCase())) continue;
       const point = restrictionCoordinates(row);
       if (!point || !routeNearby(point[0], point[1], 750)) continue;
+      const chaveBase = point.map(valor => Number(valor).toFixed(4)).join(',');
+      if (chavesBasesPoliciaisNaRota.has(chaveBase)) continue;
+      chavesBasesPoliciaisNaRota.add(chaveBase);
+      basesPoliciaisNaRota.push({point:point.map(Number),nome:row.name || 'Base policial cadastrada',progressos:pontosDeProgressoDaRota(point)});
       bases++;
       const popup = document.createElement('div');
       const title = document.createElement('strong');
@@ -3435,10 +3537,16 @@
           if (item.tags?.amenity === "police") {
             const point = item.lat != null ? item : (item.geometry || item.members?.flatMap(member => member.geometry || []))?.[0];
             if (!point) continue;
+            const coordenadaBase = [Number(point.lat), Number(point.lon)];
+            const chaveBase = coordenadaBase.map(valor => valor.toFixed(4)).join(',');
+            if (chavesBasesPoliciaisNaRota.has(chaveBase)) continue;
+            chavesBasesPoliciaisNaRota.add(chaveBase);
+            const nomeBase = item.tags.name || 'Base policial mapeada';
+            basesPoliciaisNaRota.push({point:coordenadaBase,nome:nomeBase,progressos:pontosDeProgressoDaRota(coordenadaBase)});
             bases++;
-            L.marker([point.lat, point.lon], {
+            L.marker(coordenadaBase, {
               icon: L.divIcon({className:"police-base-icon", html:"👮‍♂️", iconSize:[34,34], iconAnchor:[17,17]}),
-              title: item.tags.name || "Base policial mapeada",
+              title: nomeBase,
               zIndexOffset: 1500
             })
               .bindPopup(textoSeguro(item.tags.name || "Base policial mapeada")).addTo(routeDetailsLayer);
@@ -3462,6 +3570,8 @@
     }
     if (lookup.signal.aborted) return;
     if (samples.length < 2) failures++;
+    consultaBasesPoliciaisConcluida = true;
+    consultaBasesPoliciaisIncompleta = failures > 0;
     atualizarResumoBases();
     details.textContent = bases + " base(s) policial(is), " + acidentesNaRota.length + " acidente(s) recente(s), " + viadutosNaRota.length + " viaduto(s), " + dirt + " trecho(s) sem pavimento e " + pedagiosNaRota.length + " praça(s) de pedágio no trajeto." +
       (pedagiosNaRota.length ? (custoPedagios == null ? " Informe a quantidade de eixos no perfil e confira as tarifas para calcular o total." : ` Estimativa de pedágio: R$ ${custoPedagios.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})} (${axleCount} eixos).`) : "") +
@@ -7415,6 +7525,8 @@
       else {
         document.getElementById('routeDetails').textContent = 'Rota offline: o traçado salvo está disponível. Alertas e bases podem estar desatualizados.';
         resumoBases = 'Sem conexão para atualizar bases policiais.';
+        consultaBasesPoliciaisConcluida = true;
+        consultaBasesPoliciaisIncompleta = true;
         exibirBasesNaNavegacao();
       }
     }
@@ -7566,6 +7678,7 @@
           document.getElementById('navigationInfo').textContent =
             'Localização atualizada';
           atualizarETAdeChegada();
+          exibirBasesNaNavegacao();
 
           verificarAlertasRadar(posicao);
           verificarInstrucoesVoz(
