@@ -2088,6 +2088,11 @@
           <button id="auditNext" class="btn secondary" type="button" onclick="mudarPaginaAuditoria(1)" disabled>Próxima</button>
         </div>
         <div id="adminAuditList" aria-live="polite"></div>
+        <div class="admin-audit-toolbar admin-audit-toolbar-bottom" aria-label="Paginação ao final da auditoria">
+          <button id="auditPreviousBottom" class="btn secondary" type="button" onclick="mudarPaginaAuditoria(-1)" disabled>Anterior</button>
+          <span id="auditPageLabelBottom" class="small" aria-live="polite">Página 1</span>
+          <button id="auditNextBottom" class="btn secondary" type="button" onclick="mudarPaginaAuditoria(1)" disabled>Próxima</button>
+        </div>
         </section>
         <section class="admin-section-card" aria-labelledby="adminRecordsSectionTitle">
         <div class="admin-section-heading"><span class="admin-section-icon material-symbol" aria-hidden="true">fact_check</span><div><h3 id="adminRecordsSectionTitle">Registros do mapa</h3><p class="small">Revise os pontos cadastrados e as solicitações de alteração.</p></div></div>
@@ -4700,10 +4705,15 @@
     const previous = document.getElementById('auditPrevious');
     const next = document.getElementById('auditNext');
     const label = document.getElementById('auditPageLabel');
+    const previousBottom = document.getElementById('auditPreviousBottom');
+    const nextBottom = document.getElementById('auditNextBottom');
+    const labelBottom = document.getElementById('auditPageLabelBottom');
     const pageSize = Math.max(1, Math.min(100, Number(document.getElementById('auditPageSize').value) || 50));
     host.textContent = 'Carregando auditoria…';
     previous.disabled = true;
     next.disabled = true;
+    previousBottom.disabled = true;
+    nextBottom.disabled = true;
     try {
       let query = db.collection('admin_audit_logs').orderBy('created_at', 'desc').limit(pageSize + 1);
       const cursor = auditPageCursors[auditPageIndex];
@@ -4743,7 +4753,10 @@
       if (!snapshot.size && auditPageIndex > 0) host.textContent = 'Não há mais registros nesta página.';
       previous.disabled = auditPageIndex === 0;
       next.disabled = !auditHasNextPage;
+      previousBottom.disabled = previous.disabled;
+      nextBottom.disabled = next.disabled;
       label.textContent = 'Página ' + (auditPageIndex + 1) + ' · ' + pageDocs.length + ' registro(s)';
+      labelBottom.textContent = label.textContent;
       if (auditHasNextPage) auditPageCursors[auditPageIndex + 1] = pageDocs[pageDocs.length - 1];
     } catch (error) {
       host.textContent = 'Não foi possível carregar a auditoria. Confira se as regras do Firestore foram atualizadas.';
