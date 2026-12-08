@@ -25,11 +25,6 @@ ou superior. Se necessário, passe o caminho do JSON oficial como argumento.
 
 ## Catálogo de radares fixos
 
-O arquivo [dados/radares-prf.json](dados/radares-prf.json) reúne equipamentos
-ativos com coordenadas válidas, a partir do [mapa oficial de radares fixos da PRF](https://www.gov.br/prf/pt-br/assuntos/fiscalizacao-de-velocidade/radares-fixos).
-O limite publicado para veículos pesados é opcional. Para atualizar o catálogo,
-execute `node scripts/sincronizar-radares.mjs` com Node.js 22 ou superior.
+O arquivo [dados/radares-prf.json](dados/radares-prf.json) reúne os equipamentos ativos com coordenadas válidas do [mapa oficial de radares fixos da PRF](https://www.gov.br/prf/pt-br/assuntos/fiscalizacao-de-velocidade/radares-fixos). O catálogo é uma entrada para testes de importação da futura API. O campo `limite_pesado_kmh` é nulo quando a fonte não informa um limite para veículos pesados.
 
-No administrativo, **Usar dados da PRF** aparece ao editar um radar com uma
-correspondência única na base oficial. Revise os campos preenchidos antes de
-salvar. O fluxo atual de aprovação continua valendo.
+Para atualizar o arquivo manualmente, execute `node scripts/sincronizar-radares.mjs` com Node.js 22 ou superior.
