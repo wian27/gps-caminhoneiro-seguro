@@ -167,19 +167,22 @@
       align-items: center;
       margin-bottom: 6px;
     }
+    .route-field-with-clear { position:relative; min-width:0; }
+    .origin-search { width:100%; }
+    .route-field-with-clear > input { padding-right:48px; }
 
     .stop-row input {
       margin: 0;
     }
 
-    .stop-row button {
-      min-width: 42px;
-      padding: 10px;
+    .stop-row .stop-search { flex:1; }
+    .stop-row .remove-stop-button {
+      display:grid; flex:0 0 38px; width:38px; min-width:38px; height:42px;
+      place-items:center; padding:0;
       border: 0;
       border-radius: 8px;
       background: #b42318;
       color: #fff;
-      font-weight: 800;
       cursor: pointer;
     }
 
@@ -645,14 +648,14 @@
 
     .destination-search { position: relative; }
     .destination-search #destinationInput { padding-right: 48px; }
-    .destination-search-clear {
+    .route-field-clear {
       position:absolute; top:50%; right:10px; z-index:2; transform:translateY(-50%);
       display:grid; width:32px; height:32px; place-items:center; padding:0;
       border:0; border-radius:50%; background:#edf2ef; color:#53665d;
       font-size:22px; line-height:1; cursor:pointer;
     }
-    .destination-search-clear[hidden] { display:none !important; }
-    .destination-search-clear:hover { background:#dfe9e3; color:#20372e; }
+    .route-field-clear[hidden] { display:none !important; }
+    .route-field-clear:hover { background:#dfe9e3; color:#20372e; }
     .suggestion-list {
       display: none;
       position: absolute;
@@ -1186,7 +1189,7 @@
     html[data-theme="dark"] .route-preview-option.selected { background:#173e31; border-color:#36a77b; }
     html[data-theme="dark"] .route-preview-edit { background:#26372e; color:#e8f0eb; }
     html[data-theme="dark"] .route-preview-cancel,
-    html[data-theme="dark"] .destination-search-clear { background:#26372e; color:#d5e1d9; }
+    html[data-theme="dark"] .route-field-clear { background:#26372e; color:#d5e1d9; }
     @media (max-width:600px) {
       body.route-preview-mode .route-box { top:calc(64px + env(safe-area-inset-top)); }
       .route-preview-dock { left:10px; right:10px; bottom:calc(78px + env(safe-area-inset-bottom)); width:auto; padding:10px; }
@@ -1508,7 +1511,10 @@
   </nav>
 
   <section class="route-box">
-    <input id="originInput" placeholder="Meu local ou informe a origem" aria-label="Origem da viagem" />
+    <div class="route-field-with-clear origin-search">
+      <input id="originInput" placeholder="Meu local ou informe a origem" aria-label="Origem da viagem" />
+      <button id="clearOriginButton" class="route-field-clear" type="button" aria-label="Limpar origem" title="Limpar origem" onclick="limparCampoRota('originInput')" hidden>×</button>
+    </div>
 
     <p id="homeVoiceHelp" class="small" hidden>Fale o que deseja cadastrar. Se estiver no local, diga “aqui”. Depois confira os campos na Administração e salve.</p>
     <p id="homeVoiceStatus" class="small" aria-live="polite" hidden></p>
@@ -1519,9 +1525,9 @@
       + Adicionar parada
     </button>
 
-    <div class="destination-search">
+    <div class="destination-search route-field-with-clear">
       <input id="destinationInput" placeholder="Pesquisar destino" autocomplete="off" aria-label="Pesquisar destino" aria-autocomplete="list" aria-controls="destinationSuggestions" />
-      <button id="clearDestinationButton" class="destination-search-clear" type="button" aria-label="Limpar destino" title="Limpar pesquisa" onclick="limparPesquisaDestino()" hidden>×</button>
+      <button id="clearDestinationButton" class="route-field-clear" type="button" aria-label="Limpar destino" title="Limpar pesquisa" onclick="limparCampoRota('destinationInput')" hidden>×</button>
       <div class="suggestion-list" id="destinationSuggestions" role="listbox" aria-label="Sugestões de destino"></div>
     </div>
 
@@ -2095,6 +2101,8 @@
     let deferredInstallPrompt = null;
     let suggestionTimer = null;
     let suggestionController = null;
+    const stopSuggestionTimers = new Map();
+    const stopSuggestionControllers = new Map();
     let mapOverlayController = null;
     let mapOverlayTimer = null;
     let mapOverlayLastQuery = 0;
@@ -6204,9 +6212,11 @@
         const origin = [position.coords.latitude, position.coords.longitude];
         try { localStorage.setItem('gpsLastOrigin', JSON.stringify(origin)); } catch {}
         document.getElementById('originInput').value = 'Meu local';
+        sincronizarBotaoLimparCampo(document.getElementById('originInput'));
         document.getElementById('destinationInput').value = name;
         sincronizarBotaoLimparDestino();
         document.getElementById('destinationSuggestions').classList.remove('open');
+        cancelarSugestoesDeParadas();
         document.getElementById('stopsContainer').replaceChildren();
         selectedFixedRouteDestination = {name, coordinates:[Number(latitude), Number(longitude)]};
         expandirBuscaDeRota(); irParaMapa(document.querySelector('.bottom-nav button')); mapFollowEnabled = false;
@@ -6274,15 +6284,22 @@
         .catch(error => console.warn('Não foi possível atualizar o modo instalável:', error));
     }
 
-    async function carregarSugestoesDestino(consulta) {
-      const lista = document.getElementById('destinationSuggestions');
-      if (suggestionController) suggestionController.abort();
-      suggestionController = new AbortController();
+    async function carregarSugestoesDestino(consulta, inputId = 'destinationInput', listaId = 'destinationSuggestions') {
+      const campo = document.getElementById(inputId);
+      const lista = document.getElementById(listaId);
+      if (!campo || !lista) return;
+      const ehParada = inputId.startsWith('stopInput');
+      const controladorAnterior = ehParada ? stopSuggestionControllers.get(inputId) : suggestionController;
+      controladorAnterior?.abort();
+      const controlador = new AbortController();
+      if (ehParada) stopSuggestionControllers.set(inputId, controlador);
+      else suggestionController = controlador;
       try {
         const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=br&q=${encodeURIComponent(consulta)}`;
-        const resposta = await fetch(url, {headers: {'Accept-Language': 'pt-BR'}, signal: suggestionController.signal});
+        const resposta = await fetch(url, {headers: {'Accept-Language': 'pt-BR'}, signal: controlador.signal});
         if (!resposta.ok) throw new Error('Busca indisponível');
         const resultados = await resposta.json();
+        if (controlador.signal.aborted) return;
         lista.replaceChildren();
         for (const resultado of resultados) {
           const opcao = document.createElement('button');
@@ -6298,9 +6315,10 @@
           nome.textContent = resultado.display_name;
           opcao.append(icone, nome);
           opcao.addEventListener('click', () => {
-            document.getElementById('destinationInput').value = resultado.display_name;
-            sincronizarBotaoLimparDestino();
-            lista.classList.remove('open');
+            campo.value = resultado.display_name;
+            sincronizarBotaoLimparCampo(campo);
+            document.querySelectorAll('.destination-search .suggestion-list.open, .stop-search .suggestion-list.open')
+              .forEach(outraLista => outraLista.classList.remove('open'));
           });
           lista.append(opcao);
         }
@@ -6308,6 +6326,31 @@
       } catch (error) {
         if (error.name !== 'AbortError') lista.classList.remove('open');
       }
+    }
+
+    function agendarSugestoesParada(id, atraso = 700) {
+      const campo = document.getElementById(`stopInput${id}`);
+      const lista = document.getElementById(`stopSuggestions${id}`);
+      if (!campo || !lista) return;
+      document.querySelectorAll('.destination-search .suggestion-list.open, .stop-search .suggestion-list.open')
+        .forEach(outraLista => { if (outraLista !== lista) outraLista.classList.remove('open'); });
+      clearTimeout(stopSuggestionTimers.get(campo.id));
+      stopSuggestionControllers.get(campo.id)?.abort();
+      const consulta = campo.value.trim();
+      if (consulta.length < 3) {
+        lista.classList.remove('open');
+        return;
+      }
+      stopSuggestionTimers.set(campo.id, setTimeout(() => {
+        void carregarSugestoesDestino(consulta, campo.id, lista.id);
+      }, atraso));
+    }
+
+    function cancelarSugestoesDeParadas() {
+      for (const timer of stopSuggestionTimers.values()) clearTimeout(timer);
+      for (const controller of stopSuggestionControllers.values()) controller.abort();
+      stopSuggestionTimers.clear();
+      stopSuggestionControllers.clear();
     }
 
     function obterPerfilCaminhao() {
@@ -6589,22 +6632,30 @@
 
       const container = document.getElementById('stopsContainer');
       const linha = document.createElement('div');
+      const id = quantidadeParadas;
 
       linha.className = 'stop-row';
-      linha.id = `stopRow${quantidadeParadas}`;
+      linha.id = `stopRow${id}`;
 
       linha.innerHTML = `
-        <input
-          id="stopInput${quantidadeParadas}"
-          value="${textoSeguro(valor)}"
-          placeholder="Parada ${quantidadeParadas}: cidade, endereço ou ponto"
-        />
-        <button type="button" title="Remover parada" onclick="removerParada(${quantidadeParadas})">
-          ✕
+        <div class="stop-search route-field-with-clear">
+          <input id="stopInput${id}" value="${textoSeguro(valor)}" placeholder="Parada ${id}: cidade, endereço ou ponto" autocomplete="off" aria-label="Parada ${id}" aria-autocomplete="list" aria-controls="stopSuggestions${id}" />
+          <button type="button" class="route-field-clear" aria-label="Limpar parada ${id}" title="Limpar parada" onclick="limparCampoRota('stopInput${id}')" hidden>×</button>
+          <div class="suggestion-list" id="stopSuggestions${id}" role="listbox" aria-label="Sugestões para parada ${id}"></div>
+        </div>
+        <button type="button" class="remove-stop-button" title="Remover parada" aria-label="Remover parada ${id}" onclick="removerParada(${id})">
+          <span class="material-symbol" aria-hidden="true">delete</span>
         </button>
       `;
 
       container.appendChild(linha);
+      const campo = document.getElementById(`stopInput${id}`);
+      sincronizarBotaoLimparCampo(campo);
+      campo.addEventListener('input', () => {
+        sincronizarBotaoLimparCampo(campo);
+        agendarSugestoesParada(id);
+      });
+      campo.addEventListener('focus', () => agendarSugestoesParada(id, 250));
     }
 
     async function removerParada(id) {
@@ -6612,6 +6663,10 @@
 
       if (!linha) return;
 
+      clearTimeout(stopSuggestionTimers.get(`stopInput${id}`));
+      stopSuggestionControllers.get(`stopInput${id}`)?.abort();
+      stopSuggestionTimers.delete(`stopInput${id}`);
+      stopSuggestionControllers.delete(`stopInput${id}`);
       linha.remove();
 
       if (currentRoute) {
@@ -6720,6 +6775,7 @@
           mapFollowEnabled = true;
           iniciarAcompanhamentoMapa();
           document.getElementById('originInput').value = 'Meu local';
+          sincronizarBotaoLimparCampo(document.getElementById('originInput'));
           try { localStorage.setItem('gpsLastOrigin', JSON.stringify(ponto)); } catch {}
           const zoom = 16;
           const painel = document.querySelector('.route-box').getBoundingClientRect();
@@ -6910,7 +6966,10 @@
       document.querySelector('.route-box').classList.remove('mobile-expanded');
       document.getElementById('destinationSuggestions').classList.remove('open');
       clearTimeout(suggestionTimer);
+      suggestionController?.abort();
+      cancelarSugestoesDeParadas();
       document.getElementById('originInput').value = '';
+      sincronizarBotaoLimparCampo(document.getElementById('originInput'));
       document.getElementById('destinationInput').value = '';
       sincronizarBotaoLimparDestino();
       document.getElementById('routeDetails').textContent = '';
@@ -7061,6 +7120,7 @@
         return;
       }
       document.getElementById('originInput').value = pacote.origin || '';
+      sincronizarBotaoLimparCampo(document.getElementById('originInput'));
       document.getElementById('destinationInput').value = pacote.destination || '';
       sincronizarBotaoLimparDestino();
       routeAlternatives = [pacote.route];
@@ -7340,26 +7400,41 @@
     }
 
     function sincronizarBotaoLimparDestino() {
-      const campo = document.getElementById('destinationInput');
-      const botao = document.getElementById('clearDestinationButton');
-      if (campo && botao) botao.hidden = !campo.value;
+      sincronizarBotaoLimparCampo(document.getElementById('destinationInput'));
     }
 
-    function limparPesquisaDestino() {
-      const campo = document.getElementById('destinationInput');
+    function sincronizarBotaoLimparCampo(campo) {
+      const botao = campo?.closest('.route-field-with-clear')?.querySelector('.route-field-clear');
+      if (botao) botao.hidden = !campo.value;
+    }
+
+    function limparCampoRota(inputId) {
+      const campo = document.getElementById(inputId);
+      if (!campo) return;
       campo.value = '';
-      document.getElementById('destinationSuggestions').classList.remove('open');
-      clearTimeout(suggestionTimer);
-      sincronizarBotaoLimparDestino();
+      campo.closest('.route-field-with-clear')?.querySelector('.suggestion-list')?.classList.remove('open');
+      if (inputId === 'destinationInput') {
+        clearTimeout(suggestionTimer);
+        suggestionController?.abort();
+      } else if (inputId.startsWith('stopInput')) {
+        clearTimeout(stopSuggestionTimers.get(inputId));
+        stopSuggestionTimers.delete(inputId);
+        stopSuggestionControllers.get(inputId)?.abort();
+      }
+      sincronizarBotaoLimparCampo(campo);
       campo.focus();
     }
 
+    document.getElementById('originInput').addEventListener('input', evento => {
+      sincronizarBotaoLimparCampo(evento.target);
+    });
     document.getElementById('destinationInput').addEventListener('click', expandirBuscaDeRota);
     document.getElementById('destinationInput').addEventListener('focus', expandirBuscaDeRota);
     document.getElementById('destinationInput').addEventListener('input', evento => {
       sincronizarBotaoLimparDestino();
       const consulta = evento.target.value.trim();
       clearTimeout(suggestionTimer);
+      suggestionController?.abort();
       if (consulta.length < 3) {
         document.getElementById('destinationSuggestions').classList.remove('open');
         return;
@@ -7368,13 +7443,14 @@
     });
     document.getElementById('destinationInput').addEventListener('focus', evento => {
       if (evento.target.value.trim().length >= 3) {
+        clearTimeout(suggestionTimer);
         suggestionTimer = setTimeout(() => { void carregarSugestoesDestino(evento.target.value.trim()); }, 250);
       }
     });
     document.addEventListener('click', evento => {
-      if (!evento.target.closest('.destination-search')) {
-        document.getElementById('destinationSuggestions').classList.remove('open');
-      }
+      if (evento.target.closest('.destination-search, .stop-search')) return;
+      document.querySelectorAll('.destination-search .suggestion-list.open, .stop-search .suggestion-list.open')
+        .forEach(lista => lista.classList.remove('open'));
     });
 
     document.getElementById('panelBackdrop').addEventListener('click', evento => {
@@ -7425,6 +7501,7 @@
       atualizarBotaoNotificacoesNavegacao();
       const parametros = new URLSearchParams(location.search);
       if (parametros.has('origem')) document.getElementById('originInput').value = parametros.get('origem');
+      sincronizarBotaoLimparCampo(document.getElementById('originInput'));
       if (parametros.has('destino')) document.getElementById('destinationInput').value = parametros.get('destino');
       sincronizarBotaoLimparDestino();
       if (parametros.get('action') === 'route') setTimeout(() => document.getElementById('destinationInput').focus(), 250);
