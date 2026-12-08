@@ -3420,7 +3420,7 @@
       const primeira = primeiraBasePolicialAdiante();
       if (primeira) partes.push('Primeira base policial à frente: ' + formatarDistancia(primeira.distancia) + '.');
       else if (consultaBasesPoliciaisIncompleta) partes.push('Não foi possível confirmar a distância até a próxima base.');
-      else partes.push('Nenhuma base policial verificada à frente nesta rota.');
+      else partes.push('Nenhuma base policial mapeada à frente nesta rota.');
     }
     const texto = partes.filter(Boolean).join(' ');
     if (alerta.textContent !== texto) alerta.textContent = texto;
@@ -3436,7 +3436,7 @@
     } else if (consultaBasesPoliciaisIncompleta) {
       falar('Não foi possível confirmar a distância até uma base policial nesta rota.');
     } else {
-      falar('Não há base policial verificada à frente nesta rota.');
+      falar('Não há base policial mapeada à frente nesta rota.');
     }
   }
   async function loadRouteDetails(route) {
