@@ -2036,6 +2036,7 @@
           </div>
           <button id="saveUnpavedDraftButton" class="btn secondary full" type="button" onclick="salvarRascunhoTrecho()" hidden>Salvar início como rascunho e voltar ao mapa</button>
           <button class="btn full" type="submit">Salvar registro verificado</button>
+          <button type="button" class="btn" id="adminRadarPrf" hidden>Usar dados da PRF</button>
           <p class="small" id="adminFormStatus" aria-live="polite"></p>
         </form>
         </section>
@@ -4268,7 +4269,108 @@
     marker.on('click', () => map.setView(group.point, Math.min(16, map.getZoom() + 2), {animate:true})); return marker;
   }
 
+  const fonteRadaresPrf = 'https://www.gov.br/prf/pt-br/assuntos/fiscalizacao-de-velocidade/radares-fixos';
+  let catalogoRadaresPrf;
+
+  function carregarRadaresPrf() {
+    catalogoRadaresPrf ??= fetch('./dados/radares-prf.json', {signal: AbortSignal.timeout(5000)})
+      .then(resposta => {
+        if (!resposta.ok) throw new Error('Catálogo de radares indisponível');
+        return resposta.json();
+      })
+      .then(radares => radares.map(row => ({
+        id: `prf:${row.uf}:${row.rodovia}:${row.codigo}`,
+        name: `Radar ${row.codigo}`,
+        record_type: 'radar',
+        verification_status: 'official',
+        road_name: row.rodovia,
+        km: row.km,
+        city: row.municipio,
+        state_code: row.uf,
+        latitude: row.latitude,
+        longitude: row.longitude,
+        direction: row.sentido,
+        description: [row.concessionaria, row.sentido].filter(Boolean).join(' · '),
+        speed_limit_kmh: row.limite_pesado_kmh,
+        source_url: fonteRadaresPrf
+      })))
+      .catch(() => {
+        catalogoRadaresPrf = undefined;
+        return [];
+      });
+    return catalogoRadaresPrf;
+  }
+
+  function correspondenciasRadarPrf(registro, oficiais) {
+    const ponto = restrictionCoordinates(registro);
+    if (tipoAlertaFixo(registro) !== 'radar' || !ponto) return [];
+    const rodovia = /\bBR[\s-]*(\d{3})\b/i.exec(registro.road_name || '')?.[1];
+    const uf = String(registro.state_code || '').trim().toUpperCase();
+    const km = Number(String(registro.km ?? '').replace(',', '.'));
+    return oficiais.filter(row =>
+      (!uf || uf === row.state_code) &&
+      (!rodovia || 'BR-' + rodovia === row.road_name) &&
+      (registro.km == null || String(registro.km).trim() === '' || !Number.isFinite(km) ||
+        row.km == null || Math.abs(row.km - km) <= 0.15) &&
+      distanciaEntrePontos(...ponto, row.latitude, row.longitude) <= 50
+    );
+  }
+
+  function combinarRadaresPrf(cadastrados, oficiais) {
+    const associados = new Set();
+    const agora = Date.now();
+    const pontos = cadastrados.map(registro => {
+      if (!['official', 'verified', 'admin_verified'].includes(String(registro.verification_status || '').toLowerCase()) ||
+          (registro.valid_from && Date.parse(registro.valid_from) > agora) ||
+          (registro.valid_until && Date.parse(registro.valid_until) <= agora)) return registro;
+      const equivalentes = correspondenciasRadarPrf(registro, oficiais);
+      if (equivalentes.length !== 1) return registro;
+      const oficial = equivalentes[0];
+      associados.add(oficial.id);
+      return {
+        ...registro,
+        road_name: registro.road_name || oficial.road_name,
+        km: registro.km ?? oficial.km,
+        city: registro.city || oficial.city,
+        state_code: registro.state_code || oficial.state_code,
+        source_url: registro.source_url || oficial.source_url,
+        speed_limit_kmh: registro.speed_limit_kmh ?? oficial.speed_limit_kmh
+      };
+    });
+    return [...pontos, ...oficiais.filter(row => !associados.has(row.id))];
+  }
+
+  async function oferecerDadosRadarPrf(registro) {
+    const botao = document.getElementById('adminRadarPrf');
+    botao.hidden = true;
+    if (tipoAlertaFixo(registro) !== 'radar') return;
+    const edicao = adminRecordEdit;
+    const oficiais = await carregarRadaresPrf();
+    if (adminRecordEdit !== edicao) return;
+    const candidatos = correspondenciasRadarPrf(registro, oficiais);
+    if (candidatos.length !== 1) return;
+    const oficial = candidatos[0];
+    botao.hidden = false;
+    botao.onclick = () => {
+      if (adminRecordEdit !== edicao || document.getElementById('adminRecordType').value !== 'radar') return;
+      const campos = {
+        adminRoadName: oficial.road_name, adminKm: oficial.km, adminCity: oficial.city,
+        adminState: oficial.state_code, adminSource: oficial.source_url,
+        adminRadarSpeedLimit: oficial.speed_limit_kmh
+      };
+      for (const [id, valor] of Object.entries(campos)) {
+        if (valor != null && valor !== '') document.getElementById(id).value = valor;
+      }
+      setAdminFormStatus(document.getElementById('adminFormStatus'),
+        'Dados da PRF preenchidos para revisão. Salve para aplicar ou enviar ao master.');
+      botao.hidden = true;
+    };
+  }
+
+  let alertasFixosCadastrados = [];
+
   async function loadOfficialAlerts() {
+    const radaresPrf = carregarRadaresPrf();
     try {
       const snapshot = await db.collection("road_restrictions").limit(500).get();
       const roadRows = snapshot.docs.map(doc => {
@@ -4277,7 +4379,7 @@
           valid_from: row.valid_from?.toDate?.() ?? row.valid_from,
           valid_until: row.valid_until?.toDate?.() ?? row.valid_until};
       });
-      fixedRoadAlertRows = roadRows.filter(row => tipoAlertaFixo(row));
+      alertasFixosCadastrados = roadRows.filter(row => tipoAlertaFixo(row));
       roadTollRows = roadRows.filter(row => String(row.record_type || '').toLowerCase() === 'toll');
       policeBaseRows = roadRows.filter(row => String(row.record_type || '').toLowerCase() === 'police_base');
       roadsidePlaceRows = roadRows.filter(row => ['restaurant', 'snack_bar', 'cabana', 'dealership', 'tire_shop', 'truck_workshop', 'auto_electrician', 'truck_accessories', 'road_support_base', 'parking'].includes(String(row.record_type || '').toLowerCase()));
@@ -4287,6 +4389,7 @@
     } catch {
       officialRoadError = true;
     }
+    fixedRoadAlertRows = combinarRadaresPrf(alertasFixosCadastrados, await radaresPrf);
     renderRestrictionMarkers();
     renderFixedRoadAlerts();
     renderOfficialRoadAlerts();
@@ -4627,6 +4730,7 @@
     set('adminValidUntil', dataParaCampoAdmin(row.valid_until));
     set('adminDescription', row.description || '');
     set('adminSource', row.source_url || '');
+    void oferecerDadosRadarPrf(row);
     const submit = document.querySelector('#adminRoadForm button[type="submit"]');
     submit.textContent = currentAdminRole === 'master' ? 'Salvar alterações' : 'Enviar para aprovação do master';
     setAdminFormStatus(document.getElementById('adminFormStatus'),
@@ -5259,6 +5363,7 @@
     const namePlaceholders = {viaduto:'Ex.: Viaduto sobre a BR-163', restriction:'Ex.: Restrição de tráfego para carretas', dirt:'Ex.: Início de trecho sem pavimento', mountain_pass:'Ex.: Início da serra na rodovia', radar:'Ex.: Radar fixo na BR-163', speed_bump:'Ex.: Lombada na rodovia', toll:'Ex.: Praça de pedágio', police_base:'Ex.: Base da Polícia Rodoviária Federal', restaurant:'Ex.: Restaurante para caminhoneiros', snack_bar:'Ex.: Lanchonete na rodovia', cabana:'Ex.: Cabana ou hospedagem', dealership:'Ex.: Concessionária de caminhões', tire_shop:'Ex.: Borracharia para carretas', truck_workshop:'Ex.: Oficina mecânica para carreta', auto_electrician:'Ex.: Autoelétrico para caminhões', truck_accessories:'Ex.: Loja de acessórios para caminhões', road_support_base:'Ex.: Base de apoio na rodovia', parking:'Ex.: Estacionamento para caminhões'};
     if (nameInput) nameInput.placeholder = namePlaceholders[type] || 'Nome ou descrição do ponto';
     document.getElementById('adminRadarSpeedLimit').required = type === 'radar';
+    document.getElementById('adminRadarPrf').hidden = true;
     document.getElementById('adminSpeedBumpSpeed').required = false;
     document.getElementById('adminMaxHeight').required = false;
     document.getElementById('adminMaxWidth').required = false;
