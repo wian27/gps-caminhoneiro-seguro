@@ -636,6 +636,11 @@
     .route-preview-admin-add { margin:0 !important; min-height:48px; }
     .fixed-point-cluster { display:grid; place-items:center; border:0; background:transparent; }
     .fixed-point-cluster span { display:grid; width:42px; height:42px; place-items:center; border:3px solid #fff; border-radius:50%; background:#176b4b; color:#fff; box-shadow:0 2px 8px #0005; font-size:14px; font-weight:800; }
+    .fixed-place-reviews { max-height:230px; overflow:auto; margin-top:8px; padding:8px; border-radius:12px; background:#f3f7f4; }
+    .fixed-place-review { padding:7px 0; border-bottom:1px solid #dce5df; }
+    .fixed-place-review:last-child { border-bottom:0; }
+    .fixed-place-review-form { display:grid; gap:7px; margin-top:9px; }
+    .fixed-place-review-form select, .fixed-place-review-form textarea { width:100%; padding:8px; border:1px solid #cbd7cf; border-radius:9px; font:inherit; }
 
     .destination-search { position: relative; }
     .suggestion-list {
@@ -3703,14 +3708,54 @@
       title.textContent = row.name || item.label;
       const detail = document.createElement('p');
       detail.textContent = [row.road_name, row.km && 'KM ' + row.km, row.city, row.state_code, row.description].filter(Boolean).join(' · ');
+      const actions = document.createElement('div'); actions.className = 'map-place-actions';
+      const reviewsButton = document.createElement('button'); reviewsButton.type = 'button'; reviewsButton.className = 'btn secondary'; reviewsButton.textContent = 'Ver avaliações';
       const routeButton = document.createElement('button'); routeButton.type = 'button'; routeButton.className = 'btn secondary'; routeButton.textContent = 'Traçar rota até aqui';
+      const reviewsPanel = document.createElement('div'); reviewsPanel.className = 'fixed-place-reviews'; reviewsPanel.hidden = true;
+      const reviewSummary = document.createElement('strong'); reviewSummary.textContent = 'Avaliações';
+      const reviewList = document.createElement('div');
+      const reviewForm = document.createElement('form'); reviewForm.className = 'fixed-place-review-form';
+      const reviewRating = document.createElement('select'); reviewRating.setAttribute('aria-label','Sua nota');
+      for (const [value,label] of [['5','★★★★★ — Muito bom'],['4','★★★★ — Bom'],['3','★★★ — Regular'],['2','★★ — Ruim'],['1','★ — Muito ruim']]) { const option=document.createElement('option'); option.value=value; option.textContent=label; reviewRating.append(option); }
+      const reviewComment = document.createElement('textarea'); reviewComment.maxLength=300; reviewComment.rows=2; reviewComment.placeholder='Comentário opcional'; reviewComment.setAttribute('aria-label','Comentário opcional');
+      const reviewSave = document.createElement('button'); reviewSave.type='submit'; reviewSave.className='btn'; reviewSave.textContent='Salvar avaliação';
+      reviewForm.append(reviewRating, reviewComment, reviewSave); reviewsPanel.append(reviewSummary, reviewList, reviewForm);
+      reviewsButton.addEventListener('click', event => { event.stopPropagation(); reviewsPanel.hidden = !reviewsPanel.hidden; if (!reviewsPanel.hidden) void carregarAvaliacoesServico(row, reviewSummary, reviewList, reviewRating, reviewComment); });
       routeButton.addEventListener('click', event => { event.stopPropagation(); routeToFixedPoint(row.name || item.label, point[0], point[1]); });
-      popup.append(title, detail, routeButton);
+      reviewForm.addEventListener('submit', event => void salvarAvaliacaoServico(event, row, reviewSummary, reviewList, reviewRating, reviewComment));
+      actions.append(reviewsButton, routeButton);
+      popup.append(title, detail, actions, reviewsPanel);
       L.marker(point, {
         icon: L.divIcon({className: 'road-asset-marker road-asset-marker--' + type, html: '<span class="material-symbol" aria-hidden="true">' + item.icon + '</span>', iconSize: [36,36], iconAnchor: [18,18]}),
         title: row.name || item.label
       }).bindPopup(popup).addTo(targetLayer);
     }
+  }
+
+  async function carregarAvaliacoesServico(row, summary, list, ratingInput, commentInput) {
+    if (!currentUser || !db) { aviso('Entre na sua conta para consultar e avaliar este local.', 'warn'); abrirPainel('accountPanel'); return; }
+    summary.textContent = 'Carregando avaliações…'; list.replaceChildren();
+    try {
+      const snapshot = await db.collection('roadside_place_reviews').where('place_id', '==', row.id).limit(100).get();
+      const reviews = snapshot.docs.map(doc => doc.data());
+      const average = reviews.length ? reviews.reduce((sum, item) => sum + Number(item.rating || 0), 0) / reviews.length : 0;
+      summary.textContent = reviews.length ? '★ ' + average.toFixed(1).replace('.', ',') + ' de 5 · ' + reviews.length + (reviews.length === 1 ? ' avaliação' : ' avaliações') : 'Ainda sem avaliações';
+      reviews.sort((a,b) => (b.updated_at?.toMillis?.() || 0) - (a.updated_at?.toMillis?.() || 0));
+      for (const review of reviews) { const item=document.createElement('div'); item.className='fixed-place-review'; const score=document.createElement('strong'); score.textContent='★'.repeat(Math.max(1,Math.min(5,Number(review.rating)||1)))+' · '+Number(review.rating||0)+'/5'; item.append(score); if(review.comment){const comment=document.createElement('p');comment.className='small';comment.textContent=review.comment;item.append(comment);} list.append(item); }
+      const own = await db.collection('roadside_place_reviews').doc(row.id + '_' + currentUser.uid).get();
+      if (own.exists) { ratingInput.value=String(own.data().rating||5); commentInput.value=own.data().comment||''; }
+    } catch (error) { summary.textContent='Avaliações indisponíveis no momento.'; console.warn('Avaliações de serviços indisponíveis:',error.code||error.message); }
+  }
+
+  async function salvarAvaliacaoServico(event, row, summary, list, ratingInput, commentInput) {
+    event.preventDefault();
+    if (!currentUser || !db) return aviso('Entre na sua conta para avaliar este local.', 'warn');
+    const ref=db.collection('roadside_place_reviews').doc(row.id + '_' + currentUser.uid);
+    try {
+      const existing=await ref.get(); const now=firebase.firestore.FieldValue.serverTimestamp();
+      await ref.set({place_id:row.id,user_id:currentUser.uid,rating:Number(ratingInput.value),comment:commentInput.value.trim(),created_at:existing.exists?existing.data().created_at:now,updated_at:now});
+      aviso('Avaliação salva.', 'ok'); await carregarAvaliacoesServico(row,summary,list,ratingInput,commentInput);
+    } catch (error) { aviso('Não foi possível salvar a avaliação. Tente novamente.', 'error'); console.warn('Falha ao salvar avaliação do serviço:',error.code||error.message); }
   }
 
   function renderAdminPoliceBaseMarkers() {
