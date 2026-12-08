@@ -171,6 +171,7 @@
       background: #fff;
       box-shadow: 0 6px 24px rgba(0,0,0,.18);
     }
+    .route-box[hidden] { display:none !important; }
     .route-box-dismiss {
       display:flex; justify-content:flex-end; margin:-4px -2px 2px;
     }
@@ -756,7 +757,6 @@
       cursor: pointer;
     }
     .suggestion-item:last-child { border-bottom: 0; }
-    .suggestion-status { padding:10px 14px; color:#65766d; font-size:13px; }
     .suggestion-item:hover, .suggestion-item:focus { background: #f1f7f3; }
     .suggestion-item .material-symbol { flex: 0 0 auto; color: #176b4b; }
     .suggestion-label { min-width: 0; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
@@ -1165,16 +1165,10 @@
 
   
     .route-preview-dock[hidden] { display:none !important; }
-    body.route-preview-mode .route-box { display:none !important; }
-    .route-box #homeVoiceHelp,
-    .route-box #homeVoiceStatus,
-    .route-box #routeDetails,
-    .route-box #routeAlternatives,
-    .route-box #startTripButton { display:none !important; }
-    .route-preview-dock > p.small { display:none; }
-    .route-preview-dock #routePreviewDetails { max-height:52px; overflow:auto; }
-    .route-preview-actions { display:grid; grid-template-columns:minmax(0,1fr); }
-    body.route-preview-mode #routePreviewAdminAddPoint { display:none !important; }
+    body.route-preview-mode .route-box { max-height:none; overflow:visible; padding:6px; }
+    body.route-preview-mode .route-box > :not(.destination-search) { display:none !important; }
+    body.route-preview-mode .route-box .destination-search { margin:0; }
+    body.route-preview-mode .route-box #destinationInput { margin:0; }
     body.route-preview-mode .home-shortcuts,
     body.route-preview-mode .vehicle-peek { display:none !important; }
     .route-preview-dock {
@@ -1208,6 +1202,14 @@
     .route-preview-actions { display:flex; gap:8px; margin-top:5px; }
     .route-preview-actions > * { flex:1; }
     .route-preview-edit { border:0; border-radius:10px; padding:8px 11px; background:#e8f0fe; color:#174ea6; font-weight:700; }
+    .route-preview-restore {
+      position:fixed; z-index:1900; top:66px; right:12px;
+      display:inline-flex; align-items:center; gap:6px; min-height:42px; padding:0 13px;
+      border:1px solid #d4e1d9; border-radius:22px; background:#fff; color:#174ea6;
+      box-shadow:0 3px 12px rgba(0,0,0,.2); font-weight:700; cursor:pointer;
+    }
+    .route-preview-restore[hidden] { display:none !important; }
+    html[data-theme="dark"] .route-preview-restore { background:#18231d; color:#8ab4f8; border-color:#405047; }
     body.navigation-mode #routePreviewDock { display:none !important; }
     body.navigation-mode.route-options-open #routePreviewDock { display:block !important; }
     body.navigation-mode #routePreviewStartButton { display:none !important; }
@@ -1223,7 +1225,7 @@
     html[data-theme="dark"] .route-field-clear { background:#26372e; color:#d5e1d9; }
     @media (max-width:600px) {
       body.route-preview-mode .route-box { top:calc(64px + env(safe-area-inset-top)); }
-      .route-preview-dock { left:10px; right:10px; bottom:calc(78px + env(safe-area-inset-bottom)); width:auto; max-height:38dvh; overflow-y:auto; padding:10px; }
+      .route-preview-dock { left:10px; right:10px; bottom:calc(78px + env(safe-area-inset-bottom)); width:auto; padding:10px; }
       .route-preview-options { gap:7px; }
       .route-preview-option { flex:0 0 148px; min-height:56px; }
     }
@@ -1518,7 +1520,7 @@
   <header class="topbar">
     <div class="topbar-brand">
       <div class="destination-search route-field-with-clear topbar-search-slot">
-        <input id="destinationInput" class="topbar-search" placeholder="Pesquisar destino" autocomplete="off" autocapitalize="words" enterkeyhint="go" spellcheck="false" aria-label="Pesquisar destino" aria-autocomplete="list" aria-controls="destinationSuggestions" />
+        <input id="destinationInput" class="topbar-search" placeholder="Pesquisar destino" autocomplete="off" autocapitalize="words" enterkeyhint="search" aria-label="Pesquisar destino" aria-autocomplete="list" aria-controls="destinationSuggestions" />
         <button id="clearDestinationButton" class="route-field-clear" type="button" aria-label="Limpar destino" title="Limpar pesquisa" onclick="limparCampoRota('destinationInput')" hidden>×</button>
         <div class="suggestion-list" id="destinationSuggestions" role="listbox" aria-label="Sugestões de destino"></div>
       </div>
@@ -1531,6 +1533,10 @@
       </button>
     </div>
   </header>
+
+  <button id="restoreRoutePreviewButton" class="route-preview-restore" type="button" onclick="abrirPreviaDeRotas()" aria-label="Reabrir opções da rota" hidden>
+    <span class="material-symbol" aria-hidden="true">alt_route</span>Editar rota
+  </button>
 
   <nav class="menu" id="menu">
     <button id="adminMenuButton" onclick="abrirPainel('adminPanel')" hidden>🛠️ Administração</button>
@@ -1548,7 +1554,7 @@
   <section class="route-box">
     <div class="route-box-dismiss"><button type="button" onclick="sairDasRotas()" aria-label="Fechar rotas e voltar ao mapa" title="Fechar rotas">×</button></div>
     <div class="route-field-with-clear origin-search">
-      <input id="originInput" placeholder="Meu local ou informe a origem" autocomplete="off" autocapitalize="words" enterkeyhint="next" spellcheck="false" aria-label="Origem da viagem" aria-autocomplete="list" aria-controls="originSuggestions" />
+      <input id="originInput" placeholder="Meu local ou informe a origem" autocomplete="off" aria-label="Origem da viagem" aria-autocomplete="list" aria-controls="originSuggestions" />
       <button id="clearOriginButton" class="route-field-clear" type="button" aria-label="Limpar origem" title="Limpar origem" onclick="limparCampoRota('originInput')" hidden>×</button>
       <div class="suggestion-list" id="originSuggestions" role="listbox" aria-label="Sugestões de origem"></div>
     </div>
@@ -1564,7 +1570,7 @@
 
     <div class="route-actions">
       <button id="locateButton" type="button" class="btn secondary" onclick="usarLocalizacaoAtual()">
-        📍 Meu local
+        📍 Minha localização
       </button>
 
       <button class="btn" onclick="calcularRota()">
@@ -6855,43 +6861,42 @@
       for (const ponto of buscarPontosCadastrados(consulta)) {
         adicionarOpcaoDePesquisa(lista, campo, ponto, 'Cadastrado no GPS');
       }
-      const statusBusca = document.createElement('div');
-      statusBusca.className = 'suggestion-status';
-      statusBusca.setAttribute('role', 'status');
-      statusBusca.textContent = 'Buscando endereços e cidades…';
-      lista.append(statusBusca);
-      lista.classList.add('open');
+      lista.classList.toggle('open', lista.childElementCount > 0);
       try {
-        const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=br&q=${encodeURIComponent(consulta)}`;
+        const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&dedupe=1&limit=7&countrycodes=br&q=${encodeURIComponent(consulta)}`;
         const resposta = await fetch(url, {headers: {'Accept-Language': 'pt-BR'}, signal: controlador.signal});
         if (!resposta.ok) throw new Error('Busca indisponível');
         const resultados = await resposta.json();
         if (controlador.signal.aborted) return;
-        statusBusca.remove();
         for (const resultado of resultados) {
           const ponto = [Number(resultado.lat), Number(resultado.lon)];
           if (!ponto.every(Number.isFinite)) continue;
-          const nomeNormalizado = normalizarTextoDeBusca(resultado.display_name);
+          const endereco = resultado.address || {};
+          const cidade = endereco.city || endereco.town || endereco.village || endereco.municipality || endereco.hamlet || endereco.county || '';
+          const estado = endereco.state || endereco.state_district || '';
+          const tipoLocal = String(resultado.type || '').toLowerCase();
+          const classeLocal = String(resultado.class || '').toLowerCase();
+          const resultadoCidade = Boolean(cidade) && (
+            ['city','town','village','municipality','hamlet'].includes(tipoLocal) ||
+            (classeLocal === 'boundary' && tipoLocal === 'administrative')
+          );
+          const nomeCurto = resultado.name || String(resultado.display_name || '').split(',')[0].trim();
+          const localidadeCompleta = [cidade, estado].filter(Boolean).join(', ');
+          const nomeExibido = resultadoCidade ? localidadeCompleta : nomeCurto;
+          const valorSelecionado = resultadoCidade
+            ? localidadeCompleta
+            : [nomeCurto, localidadeCompleta].filter(Boolean).join(' — ');
+          const detalheLocal = resultadoCidade ? 'Cidade no Brasil' : [localidadeCompleta, 'Brasil'].filter(Boolean).join(' · ');
+          const nomeNormalizado = normalizarTextoDeBusca(nomeExibido);
           const duplicado = Array.from(lista.querySelectorAll('.suggestion-label')).some(rotulo =>
             normalizarTextoDeBusca(rotulo.textContent) === nomeNormalizado
           );
           if (duplicado) continue;
-          adicionarOpcaoDePesquisa(lista, campo, {name:resultado.display_name, type:'Endereço ou local', icon:'location_on', coordinates:ponto}, 'OpenStreetMap');
-        }
-        if (!lista.childElementCount) {
-          statusBusca.textContent = 'Nenhuma sugestão encontrada. Toque em Traçar rotas para tentar este destino.';
-          lista.append(statusBusca);
+          adicionarOpcaoDePesquisa(lista, campo, {name:nomeExibido, value:valorSelecionado || resultado.display_name, detail:detalheLocal, type:resultadoCidade ? 'Cidade' : 'Endereço ou local', icon:'location_on', coordinates:ponto}, 'OpenStreetMap');
         }
         lista.classList.toggle('open', lista.childElementCount > 0);
       } catch (error) {
-        if (error.name !== 'AbortError') {
-          statusBusca.remove();
-          if (!lista.querySelector('.suggestion-item')) {
-            statusBusca.textContent = 'Busca automática indisponível agora. Toque em Traçar rotas para tentar mesmo assim.';
-            lista.append(statusBusca);
-          }
-          lista.classList.toggle('open', lista.childElementCount > 0);
-        }
+        if (error.name !== 'AbortError') lista.classList.toggle('open', lista.childElementCount > 0);
       }
     }
 
@@ -7280,7 +7285,7 @@
 
       linha.innerHTML = `
         <div class="stop-search route-field-with-clear">
-          <input id="stopInput${id}" value="${textoSeguro(valor)}" placeholder="Parada ${id}: cidade, endereço ou ponto" autocomplete="off" autocapitalize="words" enterkeyhint="next" spellcheck="false" aria-label="Parada ${id}" aria-autocomplete="list" aria-controls="stopSuggestions${id}" />
+          <input id="stopInput${id}" value="${textoSeguro(valor)}" placeholder="Parada ${id}: cidade, endereço ou ponto" autocomplete="off" aria-label="Parada ${id}" aria-autocomplete="list" aria-controls="stopSuggestions${id}" />
           <button type="button" class="route-field-clear" aria-label="Limpar parada ${id}" title="Limpar parada" onclick="limparCampoRota('stopInput${id}')" hidden>×</button>
           <div class="suggestion-list" id="stopSuggestions${id}" role="listbox" aria-label="Sugestões para parada ${id}"></div>
         </div>
@@ -7617,6 +7622,7 @@
         document.getElementById('routePreviewOptions').innerHTML = '';
         document.getElementById('routePreviewDock').hidden = true;
         document.body.classList.remove('route-preview-mode');
+        sincronizarBotaoReabrirPrevia();
         return;
       }
 
@@ -7650,6 +7656,7 @@
         ? `Exibindo ${selectedRouteIndex === 0 ? 'rota principal' : `alternativa ${selectedRouteIndex}`} · ${formatarDistancia(rotaEscolhida.distance)}`
         : 'Toque em uma opção para ver no mapa';
       document.getElementById('routePreviewDock').hidden = false;
+      sincronizarBotaoReabrirPrevia();
     }
 
     function abrirOpcoesDeRotaNaNavegacao() {
@@ -7666,6 +7673,7 @@
     function fecharOpcoesDeRotaNaNavegacao() {
       document.body.classList.remove('route-options-open');
       document.getElementById('routePreviewDock').hidden = true;
+      sincronizarBotaoReabrirPrevia();
     }
 
     function recolherPainelDeRotasNoMapa() {
@@ -7674,6 +7682,7 @@
       const dock = document.getElementById('routePreviewDock');
       const painelAberto = body.classList.contains('route-preview-mode') ||
         body.classList.contains('route-options-open') ||
+        body.classList.contains('route-edit-open') ||
         body.classList.contains('mobile-route-expanded') ||
         routeBox?.classList.contains('mobile-expanded');
       if (!painelAberto) return false;
@@ -7681,12 +7690,13 @@
       if (body.classList.contains('route-options-open')) {
         fecharOpcoesDeRotaNaNavegacao();
       } else {
-        body.classList.remove('route-preview-mode');
+        body.classList.remove('route-preview-mode', 'route-edit-open');
         if (dock) dock.hidden = true;
       }
       body.classList.remove('mobile-route-expanded');
       routeBox?.classList.remove('mobile-expanded');
-      if (routeBox) routeBox.hidden = false;
+      if (routeBox && !body.classList.contains('navigation-mode')) routeBox.hidden = routeAlternatives.length > 0;
+      sincronizarBotaoReabrirPrevia();
       map?.invalidateSize({pan:false});
       return true;
     }
@@ -7694,10 +7704,11 @@
     function sairDasRotas() {
       if (document.body.classList.contains('navigation-mode')) encerrarViagem(true);
 
-      document.body.classList.remove('route-options-open', 'route-preview-mode', 'mobile-route-expanded');
+      document.body.classList.remove('route-options-open', 'route-preview-mode', 'route-edit-open', 'mobile-route-expanded');
       document.getElementById('routePreviewDock').hidden = true;
-      document.querySelector('.route-box').classList.remove('mobile-expanded');
-      document.querySelector('.route-box').hidden = false;
+      const routeBox = document.querySelector('.route-box');
+      routeBox.classList.remove('mobile-expanded');
+      routeBox.hidden = false;
       document.getElementById('destinationSuggestions').classList.remove('open');
       clearTimeout(suggestionTimer);
       suggestionController?.abort();
@@ -7723,6 +7734,7 @@
       if (typeof map?.setBearing === 'function') map.setBearing(0, {animate:true, duration:0.45});
       routeAlternatives = [];
       selectedRouteIndex = 0;
+      sincronizarBotaoReabrirPrevia();
       selectedFixedRouteDestination = null;
       tripStartedForCurrentRoute = false;
       map?.invalidateSize({pan:false});
@@ -8164,7 +8176,7 @@
       const origem = document.getElementById('routeDetails');
       const destino = document.getElementById('routePreviewDetails');
       if (!origem || !destino) return;
-      destino.textContent = origem.textContent.trim();
+      destino.textContent = origem.innerText.trim();
     }
 
     const routeDetailsObserver = new MutationObserver(sincronizarDetalhesPrevia);
@@ -8173,21 +8185,25 @@
     });
 
     function abrirPreviaDeRotas() {
+      if (!routeAlternatives.length) return;
       sincronizarDetalhesPrevia();
       const routeBox = document.querySelector('.route-box');
-      if (routeBox) routeBox.hidden = true;
+      routeBox.hidden = true;
+      routeBox.classList.remove('mobile-expanded');
       document.body.classList.add('route-preview-mode');
-      document.body.classList.remove('mobile-route-expanded');
-      document.querySelector('.route-box').classList.remove('mobile-expanded');
+      document.body.classList.remove('route-edit-open', 'mobile-route-expanded');
       document.getElementById('routePreviewDock').hidden = false;
+      sincronizarBotaoReabrirPrevia();
       map.invalidateSize({pan:false});
     }
 
     function editarRota() {
       document.body.classList.remove('route-preview-mode');
+      document.body.classList.add('route-edit-open');
       document.getElementById('routePreviewDock').hidden = true;
       const routeBox = document.querySelector('.route-box');
       routeBox.hidden = false;
+      sincronizarBotaoReabrirPrevia();
       if (!window.matchMedia('(max-width: 600px)').matches) return;
       routeBox.classList.add('mobile-expanded');
       document.body.classList.add('mobile-route-expanded');
@@ -8195,12 +8211,25 @@
 
     function expandirBuscaDeRota() {
       document.body.classList.remove('route-preview-mode');
+      if (routeAlternatives.length) document.body.classList.add('route-edit-open');
       document.getElementById('routePreviewDock').hidden = true;
       const caixa = document.querySelector('.route-box');
       caixa.hidden = false;
+      sincronizarBotaoReabrirPrevia();
       if (!window.matchMedia('(max-width: 600px)').matches) return;
       caixa.classList.add('mobile-expanded');
       document.body.classList.add('mobile-route-expanded');
+    }
+
+    function sincronizarBotaoReabrirPrevia() {
+      const botao = document.getElementById('restoreRoutePreviewButton');
+      if (!botao) return;
+      const body = document.body;
+      botao.hidden = !routeAlternatives.length ||
+        body.classList.contains('navigation-mode') ||
+        body.classList.contains('route-preview-mode') ||
+        body.classList.contains('route-edit-open') ||
+        body.classList.contains('route-options-open');
     }
 
     function sincronizarBotaoLimparDestino() {
@@ -8251,16 +8280,6 @@
     });
     document.getElementById('destinationInput').addEventListener('click', expandirBuscaDeRota);
     document.getElementById('destinationInput').addEventListener('focus', expandirBuscaDeRota);
-    document.getElementById('destinationInput').addEventListener('keydown', evento => {
-      if (evento.key !== 'Enter') return;
-      evento.preventDefault();
-      const sugestao = document.querySelector('#destinationSuggestions .suggestion-item');
-      if (sugestao) {
-        sugestao.click();
-        return;
-      }
-      if (document.getElementById('destinationInput').value.trim()) void calcularRota();
-    });
     document.getElementById('destinationInput').addEventListener('input', evento => {
       selectedRoutePointCoordinates.delete(evento.target.id);
       selectedFixedRouteDestination = null;
@@ -8272,7 +8291,7 @@
         document.getElementById('destinationSuggestions').classList.remove('open');
         return;
       }
-      suggestionTimer = setTimeout(() => { void carregarSugestoesDestino(consulta); }, 450);
+      suggestionTimer = setTimeout(() => { void carregarSugestoesDestino(consulta); }, 650);
     });
     document.getElementById('destinationInput').addEventListener('focus', evento => {
       if (evento.target.value.trim().length >= 3) {
