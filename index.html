@@ -1098,6 +1098,8 @@
       }
       .bottom-nav button.bottom-nav-alert { color:#b3261e; }
       .bottom-nav button.bottom-nav-alert .material-symbol { color:#b3261e; }
+      .bottom-nav button.bottom-nav-police,
+      .bottom-nav button.bottom-nav-police .material-symbol { color:#1967d2; }
       .leaflet-top { top: calc(138px + env(safe-area-inset-top)); }
       .leaflet-right { right: 8px; }
       #recenterButton { bottom: calc(162px + env(safe-area-inset-bottom)); }
@@ -1513,7 +1515,13 @@
     html[data-theme="dark"] .quick-alert-option[aria-pressed="true"] { background:#233a71; }
     html[data-theme="dark"] .quick-alert-more,
     html[data-theme="dark"] .official-road-notices { background:#18231d; color:#e8f0eb; }
-  </style>
+      .police-base-card { display:grid; gap:5px; }
+    .police-base-card > p { margin:0; }
+    .police-base-distance { color:#1967d2; font-weight:700; }
+    .police-base-pagination { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:12px 0 20px; }
+    .police-base-pagination[hidden] { display:none !important; }
+    .police-base-pagination button { min-width:90px; }
+    </style>
 </head>
 
 <body>
@@ -1625,7 +1633,7 @@
     <button class="active" type="button" onclick="irParaMapa(this)"><span class="material-symbol" aria-hidden="true">explore</span><span>Explorar</span></button>
     <button type="button" onclick="abrirPainel('savedPanel', this)"><span class="material-symbol" aria-hidden="true">bookmark</span><span>Salvos</span></button>
     <button type="button" onclick="abrirPainel('fuelPanel', this)"><span class="material-symbol" aria-hidden="true">local_gas_station</span><span>Postos</span></button>
-    <button class="bottom-nav-alert" type="button" onclick="abrirPainel('roadAlertPanel', this)" aria-label="Adicionar alerta na rodovia"><span class="material-symbol" aria-hidden="true">add_alert</span><span>Alertas</span></button>
+    <button class="bottom-nav-alert bottom-nav-police" type="button" onclick="abrirPainel('policePanel', this)" aria-label="Consultar bases policiais"><span class="material-symbol" aria-hidden="true">local_police</span><span>Polícia</span></button>
     <button type="button" onclick="abrirPainel('truckPanel', this)"><span class="material-symbol" aria-hidden="true">local_shipping</span><span>Caminhão</span></button>
   </nav>
 
@@ -1889,6 +1897,22 @@
       <div class="card">
         <strong>Perfis empresariais e promoções</strong>
         <p class="small">Estamos planejando perfis verificados para donos de postos e publicação de promoções. Essa parte ainda não está ativa nem tem cobrança; as avaliações dos motoristas continuam gratuitas.</p>
+      </div>
+    </section>
+
+    <section class="panel" id="policePanel" style="display:none">
+      <div class="panel-header">
+        <h2>Bases policiais</h2>
+        <button class="btn close-btn" type="button" onclick="fecharPaineis()" aria-label="Fechar">✕</button>
+      </div>
+      <p class="small">Bases cadastradas pela equipe no administrativo. A lista tenta mostrar primeiro as mais próximas da sua localização. Confirme as informações e a sinalização no local.</p>
+      <button class="btn secondary full" type="button" onclick="carregarBasesPoliciais()">Atualizar localização e lista</button>
+      <p class="small" id="policeBaseStatus" role="status" aria-live="polite">Buscando bases policiais cadastradas…</p>
+      <div id="policeBaseList"></div>
+      <div id="policeBasePagination" class="police-base-pagination" hidden>
+        <button id="policeBasePrevious" class="btn secondary" type="button" onclick="mudarPaginaBasesPoliciais(-1)">Anterior</button>
+        <span id="policeBasePageStatus" class="small" aria-live="polite"></span>
+        <button id="policeBaseNext" class="btn secondary" type="button" onclick="mudarPaginaBasesPoliciais(1)">Próxima</button>
       </div>
     </section>
 
@@ -3816,6 +3840,9 @@
   let officialRoadRows = [];
   let roadTollRows = [];
   let policeBaseRows = [];
+  let policeBasePage = 1;
+  let policeBaseCenter = null;
+  const POLICE_BASE_PAGE_SIZE = 10;
   let roadsidePlaceRows = [];
   let clearanceRows = [];
   const bridgeBulletin = [
@@ -6541,6 +6568,105 @@
         if (currentUser) void carregarPostosCombustivel();
         else document.getElementById('fuelStationStatus').textContent = 'Entre na sua conta para consultar e avaliar os postos.';
       }
+      if (id === 'policePanel') void carregarBasesPoliciais();
+    }
+
+    function distanciaBasesPoliciaisMetros(a, b) {
+      const rad = Math.PI / 180;
+      const dLat = (b[0] - a[0]) * rad;
+      const dLng = (b[1] - a[1]) * rad;
+      const lat1 = a[0] * rad;
+      const lat2 = b[0] * rad;
+      const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+      return 12742000 * Math.asin(Math.sqrt(Math.min(1, h)));
+    }
+
+    function mudarPaginaBasesPoliciais(delta) {
+      policeBasePage += delta;
+      renderizarBasesPoliciais();
+    }
+
+    function renderizarBasesPoliciais() {
+      const status = document.getElementById('policeBaseStatus');
+      const list = document.getElementById('policeBaseList');
+      const pagination = document.getElementById('policeBasePagination');
+      const rows = policeBaseRows
+        .filter(row => ['official', 'verified', 'admin_verified'].includes(String(row.verification_status || '').toLowerCase()))
+        .map(row => ({row, point:restrictionCoordinates(row)}))
+        .filter(item => item.point && item.point.every(Number.isFinite))
+        .map(item => ({...item, distance:policeBaseCenter ? distanciaBasesPoliciaisMetros(policeBaseCenter, item.point) : null}))
+        .sort((a,b) => policeBaseCenter
+          ? a.distance - b.distance || String(a.row.name || '').localeCompare(String(b.row.name || ''), 'pt-BR')
+          : String(a.row.name || '').localeCompare(String(b.row.name || ''), 'pt-BR'));
+
+      list.replaceChildren();
+      if (!rows.length) {
+        status.textContent = officialRoadError
+          ? 'Não foi possível carregar as bases agora. Confira a conexão e tente atualizar.'
+          : 'Nenhuma base policial cadastrada e verificada pela equipe ainda.';
+        pagination.hidden = true;
+        return;
+      }
+
+      const totalPages = Math.ceil(rows.length / POLICE_BASE_PAGE_SIZE);
+      policeBasePage = Math.max(1, Math.min(policeBasePage, totalPages));
+      const start = (policeBasePage - 1) * POLICE_BASE_PAGE_SIZE;
+      const pageRows = rows.slice(start, start + POLICE_BASE_PAGE_SIZE);
+      status.textContent = policeBaseCenter
+        ? rows.length + ' bases cadastradas · ordenadas pela distância da sua localização.'
+        : rows.length + ' bases cadastradas · localização indisponível; lista em ordem alfabética.';
+
+      for (const {row, point, distance} of pageRows) {
+        const card = document.createElement('article');
+        card.className = 'card police-base-card';
+        const title = document.createElement('strong');
+        title.textContent = row.name || 'Base policial cadastrada';
+        const detail = document.createElement('p');
+        detail.className = 'small';
+        detail.textContent = [row.road_name, row.km && 'KM ' + row.km, row.city, row.state_code, row.description]
+          .filter(Boolean).join(' · ') || 'Localização cadastrada pela equipe';
+        card.append(title, detail);
+        if (Number.isFinite(distance)) {
+          const distanceText = document.createElement('p');
+          distanceText.className = 'small police-base-distance';
+          distanceText.textContent = formatarDistancia(distance);
+          card.append(distanceText);
+        }
+        const routeButton = document.createElement('button');
+        routeButton.className = 'btn secondary full';
+        routeButton.type = 'button';
+        routeButton.textContent = 'Traçar rota até esta base';
+        routeButton.addEventListener('click', () => routeToFixedPoint(row.name || 'Base policial', point[0], point[1]));
+        card.append(routeButton);
+        list.append(card);
+      }
+
+      pagination.hidden = totalPages <= 1;
+      document.getElementById('policeBasePrevious').disabled = policeBasePage <= 1;
+      document.getElementById('policeBaseNext').disabled = policeBasePage >= totalPages;
+      document.getElementById('policeBasePageStatus').textContent = 'Página ' + policeBasePage + ' de ' + totalPages;
+    }
+
+    function carregarBasesPoliciais() {
+      const status = document.getElementById('policeBaseStatus');
+      status.textContent = 'Buscando sua localização para ordenar as bases…';
+      policeBaseCenter = null;
+      policeBasePage = 1;
+      if (!navigator.geolocation) {
+        renderizarBasesPoliciais();
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        position => {
+          policeBaseCenter = [Number(position.coords.latitude), Number(position.coords.longitude)];
+          renderizarBasesPoliciais();
+        },
+        error => {
+          console.warn('Não foi possível obter a localização para ordenar as bases:', error.code || error.message);
+          renderizarBasesPoliciais();
+        },
+        {enableHighAccuracy:true, maximumAge:60000, timeout:12000}
+      );
     }
 
     function fecharPaineis() {
