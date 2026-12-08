@@ -8,40 +8,50 @@ function trackAppErrors(page, errors) {
 }
 
 function cityResult() {
-  return [{
-    place_id: 1,
-    osm_type: 'relation',
-    osm_id: 1,
-    lat: '-19.6753',
-    lon: '-51.1908',
-    name: 'Paranaíba',
-    class: 'boundary',
-    type: 'administrative',
-    address: { city: 'Paranaíba', state: 'Mato Grosso do Sul', country: 'Brasil' },
-    display_name: 'Paranaíba, Mato Grosso do Sul, Brasil'
-  }];
+  return {
+    type: 'FeatureCollection',
+    features: [{
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [-51.1908, -19.6753] },
+      properties: {
+        name: 'Paranaíba',
+        city: 'Paranaíba',
+        state: 'Mato Grosso do Sul',
+        country: 'Brasil',
+        countrycode: 'BR',
+        type: 'city',
+        osm_key: 'place',
+        osm_value: 'city'
+      }
+    }]
+  };
 }
 
 function originResult() {
-  return [{
-    place_id: 2,
-    osm_type: 'relation',
-    osm_id: 2,
-    lat: '-23.89',
-    lon: '-46.42',
-    name: 'Cubatão',
-    class: 'boundary',
-    type: 'administrative',
-    address: { city: 'Cubatão', state: 'São Paulo', country: 'Brasil' },
-    display_name: 'Cubatão, São Paulo, Brasil'
-  }];
+  return {
+    type: 'FeatureCollection',
+    features: [{
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [-46.42, -23.89] },
+      properties: {
+        name: 'Cubatão',
+        city: 'Cubatão',
+        state: 'São Paulo',
+        country: 'Brasil',
+        countrycode: 'BR',
+        type: 'city',
+        osm_key: 'place',
+        osm_value: 'city'
+      }
+    }]
+  };
 }
 
 async function mockServices(page) {
-  await page.route(/https:\/\/nominatim\.openstreetmap\.org\/search/, async route => {
+  await page.route(/https:\/\/photon\.komoot\.io\/api\//, async route => {
     const query = new URL(route.request().url()).searchParams.get('q') || '';
     const result = /cubat/i.test(query) ? originResult() : cityResult();
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(result) });
+    await route.fulfill({ status: 200, contentType: 'application/geo+json', body: JSON.stringify(result) });
   });
   await page.route(/https:\/\/router\.project-osrm\.org\/route\/v1\/driving\//, async route => {
     const url = new URL(route.request().url());
