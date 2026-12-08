@@ -1164,10 +1164,16 @@
 
   
     .route-preview-dock[hidden] { display:none !important; }
-    body.route-preview-mode .route-box { max-height:none; overflow:visible; padding:6px; }
-    body.route-preview-mode .route-box > :not(.destination-search) { display:none !important; }
-    body.route-preview-mode .route-box .destination-search { margin:0; }
-    body.route-preview-mode .route-box #destinationInput { margin:0; }
+    body.route-preview-mode .route-box { display:none !important; }
+    .route-box #homeVoiceHelp,
+    .route-box #homeVoiceStatus,
+    .route-box #routeDetails,
+    .route-box #routeAlternatives,
+    .route-box #startTripButton { display:none !important; }
+    .route-preview-dock > p.small { display:none; }
+    .route-preview-dock #routePreviewDetails { max-height:52px; overflow:auto; }
+    .route-preview-actions { display:grid; grid-template-columns:minmax(0,1fr); }
+    body.route-preview-mode #routePreviewAdminAddPoint { display:none !important; }
     body.route-preview-mode .home-shortcuts,
     body.route-preview-mode .vehicle-peek { display:none !important; }
     .route-preview-dock {
@@ -1216,7 +1222,7 @@
     html[data-theme="dark"] .route-field-clear { background:#26372e; color:#d5e1d9; }
     @media (max-width:600px) {
       body.route-preview-mode .route-box { top:calc(64px + env(safe-area-inset-top)); }
-      .route-preview-dock { left:10px; right:10px; bottom:calc(78px + env(safe-area-inset-bottom)); width:auto; padding:10px; }
+      .route-preview-dock { left:10px; right:10px; bottom:calc(78px + env(safe-area-inset-bottom)); width:auto; max-height:38dvh; overflow-y:auto; padding:10px; }
       .route-preview-options { gap:7px; }
       .route-preview-option { flex:0 0 148px; min-height:56px; }
     }
@@ -1557,7 +1563,7 @@
 
     <div class="route-actions">
       <button id="locateButton" type="button" class="btn secondary" onclick="usarLocalizacaoAtual()">
-        📍 Minha localização
+        📍 Meu local
       </button>
 
       <button class="btn" onclick="calcularRota()">
@@ -7660,6 +7666,7 @@
       }
       body.classList.remove('mobile-route-expanded');
       routeBox?.classList.remove('mobile-expanded');
+      if (routeBox) routeBox.hidden = false;
       map?.invalidateSize({pan:false});
       return true;
     }
@@ -7670,6 +7677,7 @@
       document.body.classList.remove('route-options-open', 'route-preview-mode', 'mobile-route-expanded');
       document.getElementById('routePreviewDock').hidden = true;
       document.querySelector('.route-box').classList.remove('mobile-expanded');
+      document.querySelector('.route-box').hidden = false;
       document.getElementById('destinationSuggestions').classList.remove('open');
       clearTimeout(suggestionTimer);
       suggestionController?.abort();
@@ -8086,7 +8094,7 @@
       const origem = document.getElementById('routeDetails');
       const destino = document.getElementById('routePreviewDetails');
       if (!origem || !destino) return;
-      destino.textContent = origem.innerText.trim();
+      destino.textContent = origem.textContent.trim();
     }
 
     const routeDetailsObserver = new MutationObserver(sincronizarDetalhesPrevia);
@@ -8096,6 +8104,8 @@
 
     function abrirPreviaDeRotas() {
       sincronizarDetalhesPrevia();
+      const routeBox = document.querySelector('.route-box');
+      if (routeBox) routeBox.hidden = true;
       document.body.classList.add('route-preview-mode');
       document.body.classList.remove('mobile-route-expanded');
       document.querySelector('.route-box').classList.remove('mobile-expanded');
@@ -8106,16 +8116,19 @@
     function editarRota() {
       document.body.classList.remove('route-preview-mode');
       document.getElementById('routePreviewDock').hidden = true;
+      const routeBox = document.querySelector('.route-box');
+      routeBox.hidden = false;
       if (!window.matchMedia('(max-width: 600px)').matches) return;
-      document.querySelector('.route-box').classList.add('mobile-expanded');
+      routeBox.classList.add('mobile-expanded');
       document.body.classList.add('mobile-route-expanded');
     }
 
     function expandirBuscaDeRota() {
       document.body.classList.remove('route-preview-mode');
       document.getElementById('routePreviewDock').hidden = true;
-      if (!window.matchMedia('(max-width: 600px)').matches) return;
       const caixa = document.querySelector('.route-box');
+      caixa.hidden = false;
+      if (!window.matchMedia('(max-width: 600px)').matches) return;
       caixa.classList.add('mobile-expanded');
       document.body.classList.add('mobile-route-expanded');
     }
