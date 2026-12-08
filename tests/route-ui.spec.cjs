@@ -189,3 +189,22 @@ test('menu inferior e painel de alertas abrem sem erro de JavaScript', async ({ 
   await expect(page.locator('#panelBackdrop')).not.toHaveClass(/open/);
   expect(pageErrors).toEqual([]);
 });
+
+test('catálogo IBGE sugere municípios sem acento e distingue municípios homônimos', async ({ page }) => {
+  await page.route(/https:\/\/photon\.komoot\.io\/api\//, route => route.abort());
+  await page.goto('/');
+
+  const destino = page.locator('#destinationInput');
+  const sugestoes = page.locator('#destinationSuggestions');
+  await destino.fill('Paranaiba');
+  await sugestoes.getByRole('option', { name: /Paranaíba – MS.*IBGE/ }).click();
+  await expect(destino).toHaveValue('Paranaíba, MS, Brasil');
+
+  await destino.fill('Bom Jesus');
+  await expect(sugestoes.getByRole('option', { name: /Bom Jesus – PI.*IBGE/ })).toBeVisible();
+  await expect(sugestoes.getByRole('option', { name: /Bom Jesus – RS.*IBGE/ })).toBeVisible();
+
+  await destino.fill('Bom Jesus, RS');
+  await expect(sugestoes.getByRole('option', { name: /Bom Jesus – RS.*IBGE/ })).toBeVisible();
+  await expect(sugestoes.getByRole('option', { name: /Bom Jesus – PI.*IBGE/ })).toHaveCount(0);
+});
