@@ -663,7 +663,10 @@
       right: 0;
       left: 0;
       z-index: 4500;
-      overflow: hidden;
+      max-height: min(44vh, 360px);
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior: contain;
       border: 1px solid #dce5df;
       border-radius: 14px;
       background: #fff;
@@ -713,6 +716,8 @@
     .suggestion-item:hover, .suggestion-item:focus { background: #f1f7f3; }
     .suggestion-item .material-symbol { flex: 0 0 auto; color: #176b4b; }
     .suggestion-label { min-width: 0; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+    .suggestion-copy { display:grid; min-width:0; gap:3px; }
+    .suggestion-meta { overflow:hidden; color:#64736b; font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
     .alert-fab {
       position: fixed;
       right: 14px;
@@ -1115,6 +1120,7 @@
     html[data-theme="dark"] .suggestion-item {
       background:#18231d !important; color:#e8f0eb !important; border-color:#35463c !important;
     }
+    html[data-theme="dark"] .suggestion-meta { color:#a8b6ad; }
     html[data-theme="dark"] .menu button:hover,
     html[data-theme="dark"] .suggestion-item:hover { background:#26372e !important; }
     html[data-theme="dark"] .btn.secondary,
@@ -1512,8 +1518,9 @@
 
   <section class="route-box">
     <div class="route-field-with-clear origin-search">
-      <input id="originInput" placeholder="Meu local ou informe a origem" aria-label="Origem da viagem" />
+      <input id="originInput" placeholder="Meu local ou informe a origem" autocomplete="off" aria-label="Origem da viagem" aria-autocomplete="list" aria-controls="originSuggestions" />
       <button id="clearOriginButton" class="route-field-clear" type="button" aria-label="Limpar origem" title="Limpar origem" onclick="limparCampoRota('originInput')" hidden>×</button>
+      <div class="suggestion-list" id="originSuggestions" role="listbox" aria-label="Sugestões de origem"></div>
     </div>
 
     <p id="homeVoiceHelp" class="small" hidden>Fale o que deseja cadastrar. Se estiver no local, diga “aqui”. Depois confira os campos na Administração e salve.</p>
@@ -2101,6 +2108,7 @@
     let deferredInstallPrompt = null;
     let suggestionTimer = null;
     let suggestionController = null;
+    const selectedRoutePointCoordinates = new Map();
     const stopSuggestionTimers = new Map();
     const stopSuggestionControllers = new Map();
     let mapOverlayController = null;
@@ -3716,6 +3724,7 @@
     renderOfficialRoadAlerts();
     renderAdminPoliceBaseMarkers();
     renderRoadsidePlaceMarkers();
+    atualizarSugestoesAbertas();
   }
 
   function renderRoadsidePlaceMarkers(targetLayer = roadsidePlaceLayer) {
@@ -5558,6 +5567,7 @@
         fuelNameMarkers = [];
         fuelStationLayer?.clearLayers();
         renderFuelStationList();
+        atualizarSugestoesAbertas();
         return;
       }
       status.textContent = 'Carregando postos…';
@@ -5573,6 +5583,7 @@
           ? fuelStations.length + ' posto(s) verificado(s) no mapa.'
           : 'Ainda não há postos cadastrados nesta base.';
         renderFuelStationList();
+        atualizarSugestoesAbertas();
       } catch (error) {
         status.textContent = 'Não foi possível carregar os postos. Confira as regras do Firestore.';
         console.warn('Postos indisponíveis:', error.code || error.message);
@@ -6225,6 +6236,8 @@
         document.getElementById('originInput').value = 'Meu local';
         sincronizarBotaoLimparCampo(document.getElementById('originInput'));
         document.getElementById('destinationInput').value = name;
+        selectedRoutePointCoordinates.clear();
+        selectedRoutePointCoordinates.set('destinationInput', [Number(latitude), Number(longitude)]);
         sincronizarBotaoLimparDestino();
         document.getElementById('destinationSuggestions').classList.remove('open');
         cancelarSugestoesDeParadas();
@@ -6240,6 +6253,8 @@
       if (!endereco) return aviso('Salve esse endereço primeiro.', 'warn');
       expandirBuscaDeRota();
       document.getElementById('destinationInput').value = endereco;
+      selectedRoutePointCoordinates.delete('destinationInput');
+      selectedFixedRouteDestination = null;
       sincronizarBotaoLimparDestino();
       document.getElementById('destinationSuggestions').classList.remove('open');
       irParaMapa(document.querySelector('.bottom-nav button'));
@@ -6295,6 +6310,97 @@
         .catch(error => console.warn('Não foi possível atualizar o modo instalável:', error));
     }
 
+    function normalizarTextoDeBusca(valor) {
+      return String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    }
+
+    function buscarPontosCadastrados(consulta) {
+      const normalizada = normalizarTextoDeBusca(consulta);
+      const termos = normalizada.split(/\s+/).filter(Boolean);
+      if (!termos.length) return [];
+      const aprovados = new Set(['official', 'verified', 'admin_verified']);
+      const tiposServico = {
+        restaurant:'Restaurante', snack_bar:'Lanchonete', cabana:'Cabana', dealership:'Concessionária',
+        tire_shop:'Borracharia', truck_workshop:'Oficina mecânica', auto_electrician:'Autoelétrico',
+        truck_accessories:'Acessórios', road_support_base:'Base de apoio', parking:'Estacionamento'
+      };
+      const icones = {
+        'Base policial':'local_police', 'Posto de combustível':'local_gas_station', Pedágio:'toll', Viaduto:'alt_route',
+        Radar:'speed_camera', 'Lombada':'traffic_calming', Restrição:'warning', Restaurante:'restaurant',
+        Lanchonete:'fastfood', Cabana:'cabin', Concessionária:'store', Borracharia:'tire_repair',
+        'Oficina mecânica':'handyman', Autoelétrico:'electrical_services', Acessórios:'shopping_bag',
+        'Base de apoio':'support', Estacionamento:'local_parking'
+      };
+      const resultados = [];
+      const vistos = new Set();
+      const adicionar = (row, tipo, ponto, titulo = '') => {
+        if (!row || !aprovados.has(String(row.verification_status || '').toLowerCase()) || !ponto?.every(Number.isFinite)) return;
+        const nome = String(titulo || row.name || row.road_name || tipo).trim();
+        if (!nome) return;
+        const detalhe = [tipo, row.road_name, row.km && 'KM ' + row.km, row.city, row.state_code, row.description]
+          .filter(Boolean).join(' · ');
+        const pesquisa = normalizarTextoDeBusca([nome, detalhe, row.record_type, row.alert_type, row.hazard_type].filter(Boolean).join(' '));
+        if (!termos.every(termo => pesquisa.includes(termo))) return;
+        const coordenadaKey = ponto.map(valor => Number(valor).toFixed(4)).join(',');
+        const chave = `${tipo}:${row.id || `${normalizarTextoDeBusca(nome)}:${coordenadaKey}`}`;
+        if (vistos.has(chave)) return;
+        vistos.add(chave);
+        const nomeNormalizado = normalizarTextoDeBusca(nome);
+        const pontuacao = nomeNormalizado === normalizada ? 0 : nomeNormalizado.startsWith(normalizada) ? 1 : nomeNormalizado.includes(normalizada) ? 2 : 3;
+        resultados.push({name:nome, value:[nome,row.city,row.state_code].filter(Boolean).join(' — '), type:tipo, detail, coordinates:ponto.map(Number), icon:icones[tipo] || 'place', score:pontuacao});
+      };
+
+      for (const row of policeBaseRows) adicionar(row, 'Base policial', restrictionCoordinates(row));
+      for (const row of roadTollRows) adicionar(row, 'Pedágio', restrictionCoordinates(row));
+      for (const row of fixedRoadAlertRows) {
+        const radar = tipoAlertaFixo(row) === 'radar';
+        if (!radar && tipoAlertaFixo(row) !== 'speed_bump') continue;
+        if ((row.valid_from && Date.parse(row.valid_from) > Date.now()) || (row.valid_until && Date.parse(row.valid_until) <= Date.now())) continue;
+        adicionar(row, radar ? 'Radar' : 'Lombada', restrictionCoordinates(row));
+      }
+      for (const row of roadsidePlaceRows) {
+        const tipo = tiposServico[String(row.record_type || '').toLowerCase()];
+        if (tipo) adicionar(row, tipo, restrictionCoordinates(row));
+      }
+      for (const row of officialRoadRows) adicionar(row, 'Restrição', restrictionCoordinates(row), row.name || row.road_name || row.description || 'Restrição rodoviária');
+      for (const row of clearanceRows) adicionar(row, 'Viaduto', [Number(row.latitude), Number(row.longitude)]);
+      for (const row of fuelStations) {
+        const ponto = [Number(row.location?.latitude), Number(row.location?.longitude)];
+        adicionar(row, 'Posto de combustível', ponto);
+      }
+      return resultados.sort((a,b) => a.score - b.score || a.name.localeCompare(b.name, 'pt-BR')).slice(0, 6);
+    }
+
+    function adicionarOpcaoDePesquisa(lista, campo, item, fonte) {
+      const opcao = document.createElement('button');
+      opcao.type = 'button';
+      opcao.className = 'suggestion-item';
+      opcao.setAttribute('role', 'option');
+      const icone = document.createElement('span');
+      icone.className = 'material-symbol';
+      icone.setAttribute('aria-hidden', 'true');
+      icone.textContent = item.icon || 'location_on';
+      const texto = document.createElement('span');
+      texto.className = 'suggestion-copy';
+      const nome = document.createElement('span');
+      nome.className = 'suggestion-label';
+      nome.textContent = item.name;
+      const detalhe = document.createElement('span');
+      detalhe.className = 'suggestion-meta';
+      detalhe.textContent = [fonte, item.type, item.detail].filter(Boolean).join(' · ');
+      texto.append(nome, detalhe);
+      opcao.append(icone, texto);
+      opcao.addEventListener('click', () => {
+        campo.value = item.value || item.name;
+        selectedRoutePointCoordinates.set(campo.id, item.coordinates);
+        if (campo.id === 'destinationInput') selectedFixedRouteDestination = null;
+        sincronizarBotaoLimparCampo(campo);
+        document.querySelectorAll('.destination-search .suggestion-list.open, .stop-search .suggestion-list.open, .origin-search .suggestion-list.open')
+          .forEach(outraLista => outraLista.classList.remove('open'));
+      });
+      lista.append(opcao);
+    }
+
     async function carregarSugestoesDestino(consulta, inputId = 'destinationInput', listaId = 'destinationSuggestions') {
       const campo = document.getElementById(inputId);
       const lista = document.getElementById(listaId);
@@ -6305,37 +6411,48 @@
       const controlador = new AbortController();
       if (ehParada) stopSuggestionControllers.set(inputId, controlador);
       else suggestionController = controlador;
+      lista.replaceChildren();
+      for (const ponto of buscarPontosCadastrados(consulta)) {
+        adicionarOpcaoDePesquisa(lista, campo, ponto, 'Cadastrado no GPS');
+      }
+      lista.classList.toggle('open', lista.childElementCount > 0);
       try {
         const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=br&q=${encodeURIComponent(consulta)}`;
         const resposta = await fetch(url, {headers: {'Accept-Language': 'pt-BR'}, signal: controlador.signal});
         if (!resposta.ok) throw new Error('Busca indisponível');
         const resultados = await resposta.json();
         if (controlador.signal.aborted) return;
-        lista.replaceChildren();
         for (const resultado of resultados) {
-          const opcao = document.createElement('button');
-          opcao.type = 'button';
-          opcao.className = 'suggestion-item';
-          opcao.setAttribute('role', 'option');
-          const icone = document.createElement('span');
-          icone.className = 'material-symbol';
-          icone.setAttribute('aria-hidden', 'true');
-          icone.textContent = 'location_on';
-          const nome = document.createElement('span');
-          nome.className = 'suggestion-label';
-          nome.textContent = resultado.display_name;
-          opcao.append(icone, nome);
-          opcao.addEventListener('click', () => {
-            campo.value = resultado.display_name;
-            sincronizarBotaoLimparCampo(campo);
-            document.querySelectorAll('.destination-search .suggestion-list.open, .stop-search .suggestion-list.open')
-              .forEach(outraLista => outraLista.classList.remove('open'));
-          });
-          lista.append(opcao);
+          const ponto = [Number(resultado.lat), Number(resultado.lon)];
+          if (!ponto.every(Number.isFinite)) continue;
+          const nomeNormalizado = normalizarTextoDeBusca(resultado.display_name);
+          const duplicado = Array.from(lista.querySelectorAll('.suggestion-label')).some(rotulo =>
+            normalizarTextoDeBusca(rotulo.textContent) === nomeNormalizado
+          );
+          if (duplicado) continue;
+          adicionarOpcaoDePesquisa(lista, campo, {name:resultado.display_name, type:'Endereço ou local', icon:'location_on', coordinates:ponto}, 'OpenStreetMap');
         }
-        lista.classList.toggle('open', resultados.length > 0);
+        lista.classList.toggle('open', lista.childElementCount > 0);
       } catch (error) {
-        if (error.name !== 'AbortError') lista.classList.remove('open');
+        if (error.name !== 'AbortError') lista.classList.toggle('open', lista.childElementCount > 0);
+      }
+    }
+
+    function atualizarSugestoesAbertas() {
+      for (const [inputId, listaId] of [['originInput','originSuggestions'],['destinationInput','destinationSuggestions']]) {
+        const campo = document.getElementById(inputId);
+        const lista = document.getElementById(listaId);
+        const consulta = campo?.value.trim() || '';
+        if (campo && lista && consulta.length >= 3 && (document.activeElement === campo || lista.classList.contains('open'))) {
+          void carregarSugestoesDestino(consulta, inputId, listaId);
+        }
+      }
+      for (const campo of document.querySelectorAll('#stopsContainer input[id^="stopInput"]')) {
+        const lista = document.getElementById(`stopSuggestions${campo.id.slice('stopInput'.length)}`);
+        const consulta = campo.value.trim();
+        if (lista && consulta.length >= 3 && (document.activeElement === campo || lista.classList.contains('open'))) {
+          void carregarSugestoesDestino(consulta, campo.id, lista.id);
+        }
       }
     }
 
@@ -6343,7 +6460,7 @@
       const campo = document.getElementById(`stopInput${id}`);
       const lista = document.getElementById(`stopSuggestions${id}`);
       if (!campo || !lista) return;
-      document.querySelectorAll('.destination-search .suggestion-list.open, .stop-search .suggestion-list.open')
+      document.querySelectorAll('.origin-search .suggestion-list.open, .destination-search .suggestion-list.open, .stop-search .suggestion-list.open')
         .forEach(outraLista => { if (outraLista !== lista) outraLista.classList.remove('open'); });
       clearTimeout(stopSuggestionTimers.get(campo.id));
       stopSuggestionControllers.get(campo.id)?.abort();
@@ -6579,6 +6696,7 @@
         return;
       }
       renderizarViadutosOficiais();
+      atualizarSugestoesAbertas();
     }
 
     function renderizarViadutosOficiais() {
@@ -6669,6 +6787,7 @@
       const campo = document.getElementById(`stopInput${id}`);
       sincronizarBotaoLimparCampo(campo);
       campo.addEventListener('input', () => {
+        selectedRoutePointCoordinates.delete(campo.id);
         sincronizarBotaoLimparCampo(campo);
         agendarSugestoesParada(id);
       });
@@ -6684,6 +6803,7 @@
       stopSuggestionControllers.get(`stopInput${id}`)?.abort();
       stopSuggestionTimers.delete(`stopInput${id}`);
       stopSuggestionControllers.delete(`stopInput${id}`);
+      selectedRoutePointCoordinates.delete(`stopInput${id}`);
       linha.remove();
 
       if (currentRoute) {
@@ -6693,13 +6813,8 @@
     }
 
     function obterParadasInformadas() {
-      const campos = document.querySelectorAll(
-        '#stopsContainer input[id^="stopInput"]'
-      );
-
-      return Array.from(campos)
-        .map(campo => campo.value.trim())
-        .filter(valor => valor.length > 0);
+      return Array.from(document.querySelectorAll('#stopsContainer input[id^="stopInput"]'))
+        .filter(campo => campo.value.trim().length > 0);
     }
 
     function criarMarcadorParada(coordenadas, numero, nome) {
@@ -6854,6 +6969,7 @@
           mapFollowEnabled = true;
           iniciarAcompanhamentoMapa();
           document.getElementById('originInput').value = 'Meu local';
+          selectedRoutePointCoordinates.delete('originInput');
           sincronizarBotaoLimparCampo(document.getElementById('originInput'));
           try { localStorage.setItem('gpsLastOrigin', JSON.stringify(ponto)); } catch {}
           const zoom = 16;
@@ -6890,23 +7006,24 @@
           aviso('Procurando rotas disponíveis...', 'ok');
         }
 
-        const paradasTexto = obterParadasInformadas();
+        const camposParada = obterParadasInformadas();
+        const paradasTexto = camposParada.map(campo => campo.value.trim());
 
         let origemSalva = null;
         if (/^meu local$/i.test(origemTexto)) { try { origemSalva = JSON.parse(localStorage.getItem('gpsLastOrigin') || 'null'); } catch {} }
-        const origem = lerCoordenadas(origemTexto) ||
+        const origem = selectedRoutePointCoordinates.get('originInput') || lerCoordenadas(origemTexto) ||
           (Array.isArray(origemSalva) && origemSalva.length === 2 && origemSalva.every(Number.isFinite) ? origemSalva : null) ||
           await buscarEndereco(origemTexto, 'origin');
 
         const fixedDestination = selectedFixedRouteDestination?.name === destinoTexto ? selectedFixedRouteDestination.coordinates : null;
-        const destino = fixedDestination || lerCoordenadas(destinoTexto) || await buscarEndereco(destinoTexto, 'destination');
+        const destino = selectedRoutePointCoordinates.get('destinationInput') || fixedDestination || lerCoordenadas(destinoTexto) || await buscarEndereco(destinoTexto, 'destination');
 
         const paradasCoordenadas = [];
 
-        for (const parada of paradasTexto) {
-          const coordenada =
-            lerCoordenadas(parada) ||
-            await buscarEndereco(parada, 'stop');
+        for (let indice = 0; indice < paradasTexto.length; indice++) {
+          const parada = paradasTexto[indice];
+          const coordenada = selectedRoutePointCoordinates.get(camposParada[indice].id) ||
+            lerCoordenadas(parada) || await buscarEndereco(parada, 'stop');
 
           paradasCoordenadas.push(coordenada);
         }
@@ -7054,6 +7171,7 @@
       suggestionController?.abort();
       cancelarSugestoesDeParadas();
       document.getElementById('originInput').value = '';
+      selectedRoutePointCoordinates.clear();
       sincronizarBotaoLimparCampo(document.getElementById('originInput'));
       document.getElementById('destinationInput').value = '';
       sincronizarBotaoLimparDestino();
@@ -7205,6 +7323,8 @@
         return;
       }
       document.getElementById('originInput').value = pacote.origin || '';
+      selectedRoutePointCoordinates.clear();
+      selectedFixedRouteDestination = null;
       sincronizarBotaoLimparCampo(document.getElementById('originInput'));
       document.getElementById('destinationInput').value = pacote.destination || '';
       sincronizarBotaoLimparDestino();
@@ -7497,10 +7617,12 @@
       const campo = document.getElementById(inputId);
       if (!campo) return;
       campo.value = '';
+      selectedRoutePointCoordinates.delete(inputId);
       campo.closest('.route-field-with-clear')?.querySelector('.suggestion-list')?.classList.remove('open');
-      if (inputId === 'destinationInput') {
+      if (inputId === 'destinationInput' || inputId === 'originInput') {
         clearTimeout(suggestionTimer);
         suggestionController?.abort();
+        if (inputId === 'destinationInput') selectedFixedRouteDestination = null;
       } else if (inputId.startsWith('stopInput')) {
         clearTimeout(stopSuggestionTimers.get(inputId));
         stopSuggestionTimers.delete(inputId);
@@ -7511,11 +7633,28 @@
     }
 
     document.getElementById('originInput').addEventListener('input', evento => {
+      selectedRoutePointCoordinates.delete(evento.target.id);
       sincronizarBotaoLimparCampo(evento.target);
+      const consulta = evento.target.value.trim();
+      clearTimeout(suggestionTimer);
+      suggestionController?.abort();
+      if (consulta.length < 3 || /^meu local$/i.test(consulta)) {
+        document.getElementById('originSuggestions').classList.remove('open');
+        return;
+      }
+      suggestionTimer = setTimeout(() => { void carregarSugestoesDestino(consulta, 'originInput', 'originSuggestions'); }, 700);
+    });
+    document.getElementById('originInput').addEventListener('focus', evento => {
+      if (evento.target.value.trim().length >= 3 && !/^meu local$/i.test(evento.target.value.trim())) {
+        clearTimeout(suggestionTimer);
+        suggestionTimer = setTimeout(() => { void carregarSugestoesDestino(evento.target.value.trim(), 'originInput', 'originSuggestions'); }, 250);
+      }
     });
     document.getElementById('destinationInput').addEventListener('click', expandirBuscaDeRota);
     document.getElementById('destinationInput').addEventListener('focus', expandirBuscaDeRota);
     document.getElementById('destinationInput').addEventListener('input', evento => {
+      selectedRoutePointCoordinates.delete(evento.target.id);
+      selectedFixedRouteDestination = null;
       sincronizarBotaoLimparDestino();
       const consulta = evento.target.value.trim();
       clearTimeout(suggestionTimer);
@@ -7533,8 +7672,8 @@
       }
     });
     document.addEventListener('click', evento => {
-      if (evento.target.closest('.destination-search, .stop-search')) return;
-      document.querySelectorAll('.destination-search .suggestion-list.open, .stop-search .suggestion-list.open')
+      if (evento.target.closest('.origin-search, .destination-search, .stop-search')) return;
+      document.querySelectorAll('.origin-search .suggestion-list.open, .destination-search .suggestion-list.open, .stop-search .suggestion-list.open')
         .forEach(lista => lista.classList.remove('open'));
     });
 
@@ -7585,9 +7724,11 @@
       registrarPwa();
       atualizarBotaoNotificacoesNavegacao();
       const parametros = new URLSearchParams(location.search);
+      selectedRoutePointCoordinates.clear();
       if (parametros.has('origem')) document.getElementById('originInput').value = parametros.get('origem');
       sincronizarBotaoLimparCampo(document.getElementById('originInput'));
       if (parametros.has('destino')) document.getElementById('destinationInput').value = parametros.get('destino');
+      selectedFixedRouteDestination = null;
       sincronizarBotaoLimparDestino();
       if (parametros.get('action') === 'route') setTimeout(() => document.getElementById('destinationInput').focus(), 250);
       atualizarBotaoVoz();
