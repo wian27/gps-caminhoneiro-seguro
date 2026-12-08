@@ -2103,7 +2103,7 @@
         🛣️ Rotas
       </button>
 
-      <button id="navigationEndButton" class="btn danger" type="button" aria-label="Encerrar navegação" title="Encerrar navegação" onclick="encerrarViagem()">
+      <button id="navigationEndButton" class="btn danger" type="button" aria-label="Encerrar navegação" title="Encerrar navegação" onclick="encerrarViagem(true)">
         Encerrar
       </button>
     </div>
@@ -8082,32 +8082,54 @@
     function encerrarViagem(confirmado = false, peloHistorico = false) {
       if (!document.body.classList.contains('navigation-mode')) return;
       if (!confirmado && !window.confirm('Deseja realmente sair da navegação? A rota salva continuará neste aparelho, mas a navegação será encerrada.')) return;
+
+      // Finaliza primeiro a navegação visível; chamadas nativas e camadas do mapa
+      // não podem impedir que o botão encerre a viagem.
+      document.body.classList.remove('navigation-mode');
+      const navigationHud = document.getElementById('navigationHud');
+      if (navigationHud) navigationHud.style.display = 'none';
+
       if (navigationWatchId !== null) {
-        navigator.geolocation.clearWatch(navigationWatchId);
+        try { navigator.geolocation?.clearWatch?.(navigationWatchId); }
+        catch (error) { console.warn('Não foi possível parar o GPS do navegador:', error); }
         navigationWatchId = null;
       }
-      try { window.AndroidNavigation?.stopNavigation?.(); } catch (error) {
-        console.warn('Não foi possível encerrar o serviço de navegação do Android:', error);
-      }
+      try { window.AndroidNavigation?.stopNavigation?.(); }
+      catch (error) { console.warn('Não foi possível encerrar o serviço de navegação do Android:', error); }
 
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch {}
+      }
       try { window.AndroidNavigation?.stopSpeech?.(); } catch {}
 
-      document.body.classList.remove('navigation-mode');
-      restaurarCamadasDoMapaAposNavegacao();
       navigationStartedAt = null;
-      atualizarETAdeChegada();
-      document.getElementById('navigationHud').style.display = 'none';
-      if (mapFollowEnabled) iniciarAcompanhamentoMapa();
-      if (!peloHistorico && history.state?.gpsNavigation) history.back();
-
-      map.invalidateSize();
-      if (routeAlternatives.length) selecionarRota(selectedRouteIndex, true);
-
-      if (vozAtiva) {
-        falar('Viagem encerrada.', true);
+      try { atualizarETAdeChegada(); } catch (error) {
+        console.warn('Não foi possível atualizar o resumo da viagem:', error);
+      }
+      try { restaurarCamadasDoMapaAposNavegacao(); } catch (error) {
+        console.warn('Não foi possível restaurar todas as camadas do mapa:', error);
+      }
+      try { if (mapFollowEnabled) iniciarAcompanhamentoMapa(); } catch (error) {
+        console.warn('Não foi possível retomar o acompanhamento do mapa:', error);
+      }
+      if (!peloHistorico && history.state?.gpsNavigation) {
+        try { history.back(); } catch (error) {
+          console.warn('Não foi possível retornar ao histórico anterior:', error);
+        }
       }
 
+      try { map.invalidateSize(); } catch (error) {
+        console.warn('Não foi possível redimensionar o mapa após a viagem:', error);
+      }
+      try {
+        if (routeAlternatives.length) selecionarRota(selectedRouteIndex, true);
+      } catch (error) {
+        console.warn('Não foi possível restaurar a rota selecionada:', error);
+      }
+
+      if (vozAtiva) {
+        try { falar('Viagem encerrada.', true); } catch {}
+      }
       aviso('Viagem encerrada.', 'ok');
     }
 
