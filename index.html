@@ -233,7 +233,7 @@
       display: none;
       position: fixed;
       inset: 0;
-      z-index: 3000;
+      z-index: 6000;
       overflow: hidden;
       overscroll-behavior: contain;
       background: rgba(0,0,0,.38);
@@ -1425,20 +1425,33 @@
       body.navigation-mode .leaflet-bottom { bottom:calc(64px + env(safe-area-inset-bottom)); }
       body.navigation-mode .bottom-nav { display:none !important; }
     }
+    body.panel-open.navigation-mode .navigation-hud,
+    body.panel-open.navigation-mode .navigation-actions,
+    body.panel-open.navigation-mode .alert-fab,
+    body.panel-open.navigation-mode .navigation-admin-add-fab,
+    body.panel-open.navigation-mode .connection-badge,
+    body.panel-open.navigation-mode .leaflet-control-container {
+      display:none !important;
+    }
+    body.panel-open.navigation-mode .navigation-eta,
+    body.panel-open.navigation-mode .speed-indicator {
+      display:none !important;
+    }
+
     @media (max-width:600px) {
       #panelBackdrop.open { display:flex; align-items:flex-end; }
       #panelBackdrop.open #roadAlertPanel {
         position:absolute; top:auto; right:0; bottom:0; left:0;
-        display:flex !important; width:100%; height:auto; max-height:86dvh;
+        display:flex !important; width:100%; height:auto; max-height:calc(100dvh - env(safe-area-inset-top) - 8px);
         min-height:0; flex-direction:column; padding:14px 16px calc(20px + env(safe-area-inset-bottom));
         overflow-x:hidden; overflow-y:auto; border-radius:24px 24px 0 0;
       }
       #roadAlertPanel .panel-header {
-        margin:-14px -16px 12px;
-        padding:18px 16px 10px; background:#fff;
+        position:sticky; top:-14px; z-index:3;
+        margin:-14px -16px 12px; padding:18px 16px 10px; background:#fff;
       }
       #roadAlertPanel .panel-header h2 { margin:0; color:#202124; font-size:22px; }
-      #roadAlertPanel .close-btn { width:48px; height:48px; border-radius:50%; font-size:23px; }
+      #roadAlertPanel .close-btn { display:flex; width:auto; min-width:82px; height:48px; align-items:center; justify-content:center; gap:5px; padding:0 12px; border-radius:24px; font-size:15px; white-space:nowrap; }
       #reportForm { display:grid; gap:12px; margin:0; }
       .report-voice-prompt {
         display:flex; min-height:78px; align-items:center; justify-content:flex-start;
@@ -1635,7 +1648,7 @@
     <section class="panel" id="roadAlertPanel" style="display:none">
       <div class="panel-header">
         <h2>Adicionar um alerta</h2>
-        <button class="btn close-btn" onclick="fecharPaineis()">✕</button>
+        <button class="btn close-btn" type="button" aria-label="Fechar alertas e voltar ao mapa" title="Fechar alertas e voltar ao mapa" onclick="fecharPaineis()"><span class="material-symbol" aria-hidden="true">close</span><span>Voltar</span></button>
       </div>
       <form id="reportForm">
         <button id="reportVoiceButton" class="report-voice-prompt" type="button" onclick="iniciarRelatoVoz()">
@@ -6309,7 +6322,9 @@
         painel.style.display = 'none';
       });
 
-      document.getElementById(id).style.display = 'block';
+      const painelAtivo = document.getElementById(id);
+      painelAtivo.style.display = 'block';
+      painelAtivo.scrollTop = 0;
       salvarPainelAtivo();
       if (id === 'adminPanel') atualizarAcoesRascunhoTrecho();
 
