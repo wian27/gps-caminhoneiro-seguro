@@ -11,11 +11,12 @@
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
 
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-rotate@0.6.2/dist/leaflet-rotate.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0" rel="stylesheet" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://unpkg.com/@tomickigrzegorz/leaflet-rotate@0.3.0/dist/leaflet-rotate.umd.min.js"></script>
+  <script src="https://unpkg.com/leaflet-rotate@0.6.2/dist/leaflet-rotate.js"></script>
   <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore-compat.js"></script>
@@ -2189,6 +2190,33 @@
       return (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360;
     }
 
+    function rumoInicialDaRota(rota = currentRoute) {
+      const geometry = rota?.geometry;
+      const linha = geometry?.type === 'LineString' ? geometry.coordinates : geometry?.type === 'MultiLineString' ? geometry.coordinates.flat() : [];
+      if (linha.length < 2) return null;
+      const [lon1, lat1] = linha[0].map(Number);
+      const proximo = linha.slice(1).find(ponto => Number.isFinite(Number(ponto?.[0])) && Number.isFinite(Number(ponto?.[1])) && (Number(ponto[0]) !== lon1 || Number(ponto[1]) !== lat1));
+      if (!proximo || !Number.isFinite(lon1) || !Number.isFinite(lat1)) return null;
+      const phi1 = lat1 * Math.PI / 180;
+      const phi2 = Number(proximo[1]) * Math.PI / 180;
+      const deltaLambda = (Number(proximo[0]) - lon1) * Math.PI / 180;
+      const y = Math.sin(deltaLambda) * Math.cos(phi2);
+      const x = Math.cos(phi1) * Math.sin(phi2) - Math.sin(phi1) * Math.cos(phi2) * Math.cos(deltaLambda);
+      return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+    }
+
+    function atualizarVisao3DdaRota(coords = null) {
+      if (typeof map?.setPitch !== 'function' || typeof map?.setBearing !== 'function') return;
+      const pitchAlvo = 48;
+      if (Math.abs((map.getPitch?.() || 0) - pitchAlvo) > 1) map.setPitch(pitchAlvo, {animate:true, duration:0.6});
+      const rumo = (coords ? rumoDaRota(coords) ?? (Number.isFinite(coords.heading) ? coords.heading : null) : null) ?? rumoInicialDaRota();
+      if (!Number.isFinite(rumo)) return;
+      const bearingAlvo = (360 - rumo) % 360;
+      const bearingAtual = map.getBearing?.() || 0;
+      const diferenca = Math.abs(((bearingAlvo - bearingAtual + 540) % 360) - 180);
+      if (diferenca > 4) map.setBearing(bearingAlvo, {animate:true, duration:0.55});
+    }
+
     function mostrarPosicaoGps(posicao) {
       ultimaPosicaoGps = posicao;
       const coords = posicao.coords;
@@ -2200,12 +2228,13 @@
           iconAnchor: [19, 19],
           html: '<svg viewBox="0 0 38 38" aria-hidden="true"><path class="gps-position-arrow" d="M19 4 32 30 19 24 6 30Z"/><circle class="gps-position-dot" cx="19" cy="19" r="8"/></svg>'
         });
-        navigationMarker = L.marker(ponto, {icon, title:'Sua localização', zIndexOffset:1000})
+        navigationMarker = L.marker(ponto, {icon, title:'Sua localização', zIndexOffset:1000, rotateWithView:true})
           .bindPopup('Você está aqui').addTo(map);
       } else {
         navigationMarker.setLatLng(ponto);
       }
 
+      if (document.body.classList.contains('navigation-mode')) atualizarVisao3DdaRota(coords);
       const rumo = rumoDaRota(coords) ?? (Number.isFinite(coords.heading) ? coords.heading : null);
       const icone = navigationMarker.getElement();
       const seta = icone.querySelector('.gps-position-arrow');
@@ -5323,7 +5352,10 @@
         rotateClockwise: true,
         preventPageGestures: true,
         dragRotate: false,
-        shiftKeyRotate: false
+        shiftKeyRotate: false,
+        pitch: 0,
+        pitchDrag: false,
+        touchPitch: false
       }).setView([-14.235, -51.9253], 4);
 
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -6356,8 +6388,22 @@
       return limpo;
     }
 
+    function termoDeBuscaAproximado(termo, palavra) {
+      if (palavra.includes(termo) || termo.includes(palavra)) return true;
+      if (termo.length < 4 || palavra.length < 4 || Math.abs(termo.length - palavra.length) > 1) return false;
+      let linha = Array.from({length:palavra.length + 1}, (_, indice) => indice);
+      for (let i = 1; i <= termo.length; i++) {
+        const proxima = [i];
+        for (let j = 1; j <= palavra.length; j++) {
+          proxima[j] = Math.min(proxima[j-1] + 1, linha[j] + 1, linha[j-1] + (termo[i-1] === palavra[j-1] ? 0 : 1));
+        }
+        linha = proxima;
+      }
+      return linha[palavra.length] <= 1;
+    }
+
     function buscarPontosCadastrados(consulta) {
-      const termos = normalizarTextoDeBusca(consulta).split(/\s+/).map(normalizarTermoDePonto).filter(Boolean);
+      const termos = normalizarTextoDeBusca(consulta).split(/\s+/).map(normalizarTermoDePonto).filter(termo => termo && !['de','do','da','dos','das','em','no','na','nos','nas','e','para'].includes(termo));
       if (!termos.length) return [];
       const aprovados = new Set(['official', 'verified', 'admin_verified']);
       const tiposServico = {
@@ -6384,7 +6430,8 @@
           .filter(Boolean).join(' · ');
         const textoBusca = normalizarTextoDeBusca([nome, detalhe, row.record_type, row.alert_type, row.hazard_type].filter(Boolean).join(' '));
         const palavrasBusca = textoBusca.split(/[^a-z0-9]+/).map(normalizarTermoDePonto).filter(Boolean);
-        if (!termos.every(termo => palavrasBusca.some(palavra => palavra.includes(termo) || termo.includes(palavra)))) return;
+        const tipoEhPosto = tipo === 'Posto de combustível' || String(row.record_type || '').toLowerCase() === 'fuel_station';
+        if (!termos.every(termo => (termo === 'posto' && tipoEhPosto) || palavrasBusca.some(palavra => termoDeBuscaAproximado(termo, palavra)))) return;
         const coordenadaKey = ponto.map(valor => Number(valor).toFixed(4)).join(',');
         const chave = `${tipo}:${row.id || `${normalizarTextoDeBusca(nome)}:${coordenadaKey}`}`;
         if (vistos.has(chave)) return;
@@ -7263,6 +7310,8 @@
       if (routeDetailsLayer) routeDetailsLayer.clearLayers();
       if (stopsLayer) stopsLayer.clearLayers();
       currentRoute = null;
+      if (typeof map?.setPitch === 'function') map.setPitch(0, {animate:true, duration:0.45});
+      if (typeof map?.setBearing === 'function') map.setBearing(0, {animate:true, duration:0.45});
       routeAlternatives = [];
       selectedRouteIndex = 0;
       selectedFixedRouteDestination = null;
@@ -7353,6 +7402,7 @@
         });
       }
 
+      atualizarVisao3DdaRota(emNavegacao ? ultimaPosicaoGps?.coords || null : null);
       document.getElementById('saveOfflineRouteButton').hidden = false;
       const pack = JSON.parse(localStorage.getItem('gpsOfflineRoute') || 'null');
       document.getElementById('loadOfflineRouteButton').hidden = !pack;
@@ -7464,6 +7514,7 @@
       exibirBasesNaNavegacao();
 
       map.invalidateSize();
+      atualizarVisao3DdaRota(ultimaPosicaoGps?.coords || null);
       const coordenadasRota = currentRoute.geometry?.coordinates;
       const inicioRota = coordenadasRota?.length
         ? L.latLng(coordenadasRota[0][1], coordenadasRota[0][0])
