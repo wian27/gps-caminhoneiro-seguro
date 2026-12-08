@@ -22,3 +22,14 @@ tarifas cadastradas no aplicativo para a quantidade de eixos.
 
 Para atualizar, execute `node scripts/sincronizar-pedagios.mjs` com Node.js 22
 ou superior. Se necessário, passe o caminho do JSON oficial como argumento.
+
+## Catálogo de radares fixos
+
+O arquivo [dados/radares-prf.json](dados/radares-prf.json) reúne equipamentos
+ativos com coordenadas válidas, a partir do [mapa oficial de radares fixos da PRF](https://www.gov.br/prf/pt-br/assuntos/fiscalizacao-de-velocidade/radares-fixos).
+O limite publicado para veículos pesados é opcional. Para atualizar o catálogo,
+execute `node scripts/sincronizar-radares.mjs` com Node.js 22 ou superior.
+
+No administrativo, **Usar dados da PRF** aparece ao editar um radar com uma
+correspondência única na base oficial. Revise os campos preenchidos antes de
+salvar. O fluxo atual de aprovação continua valendo.
