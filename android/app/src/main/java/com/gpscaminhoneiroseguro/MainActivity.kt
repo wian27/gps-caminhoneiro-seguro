@@ -11,7 +11,11 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.media.AudioAttributes
+import android.speech.RecognizerIntent
+import android.speech.RecognitionListener
+import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
+import org.json.JSONObject
 import java.util.Locale
 import android.provider.Settings
 import android.util.Rational
@@ -39,6 +43,9 @@ class MainActivity : Activity() {
     private var pendingGeolocationOrigin: String? = null
     private var stopNavigationAfterLoad = false
     private var textToSpeech: TextToSpeech? = null
+    private var speechRecognizer: SpeechRecognizer? = null
+    private var pendingNativeSpeechPermission = false
+    private var nativeSpeechSessionId = 0
     @Volatile private var speechReady = false
     private var pendingSpeechText: String? = null
 
@@ -209,6 +216,23 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun startSpeechRecognition(sessionId: Int) {
+            mainHandler.post { startNativeSpeechRecognition(sessionId) }
+        }
+
+        @JavascriptInterface
+        fun stopSpeechRecognition(sessionId: Int) {
+            mainHandler.post {
+                if (sessionId == nativeSpeechSessionId) {
+                    speechRecognizer?.cancel()
+                    speechRecognizer?.destroy()
+                    speechRecognizer = null
+                    dispatchNativeSpeechEvent(sessionId, "end", "")
+                }
+            }
+        }
+
+        @JavascriptInterface
         fun openLocationSettings() {
             mainHandler.post {
                 runCatching { startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
@@ -282,7 +306,81 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun startNativeSpeechRecognition(sessionId: Int) {
+        nativeSpeechSessionId = sessionId
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            dispatchNativeSpeechEvent(sessionId, "error", "service-not-allowed")
+            return
+        }
+        if (!hasMicrophonePermission()) {
+            pendingNativeSpeechPermission = true
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_MICROPHONE_PERMISSION)
+            return
+        }
+        runCatching {
+            speechRecognizer?.cancel()
+            speechRecognizer?.destroy()
+            val recognizer = SpeechRecognizer.createSpeechRecognizer(this)
+            speechRecognizer = recognizer
+            recognizer.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) {
+                    dispatchNativeSpeechEvent(sessionId, "start", "")
+                }
+                override fun onResults(results: Bundle?) {
+                    val transcript = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                    if (transcript.isBlank()) dispatchNativeSpeechEvent(sessionId, "error", "no-speech")
+                    else dispatchNativeSpeechEvent(sessionId, "result", transcript)
+                    dispatchNativeSpeechEvent(sessionId, "end", "")
+                    recognizer.destroy()
+                    if (speechRecognizer === recognizer) speechRecognizer = null
+                }
+                override fun onError(error: Int) {
+                    val code = when (error) {
+                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "not-allowed"
+                        SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "network"
+                        SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "no-speech"
+                        SpeechRecognizer.ERROR_CLIENT -> "aborted"
+                        else -> "recognition-failed"
+                    }
+                    dispatchNativeSpeechEvent(sessionId, "error", code)
+                    dispatchNativeSpeechEvent(sessionId, "end", "")
+                    recognizer.destroy()
+                    if (speechRecognizer === recognizer) speechRecognizer = null
+                }
+                override fun onBeginningOfSpeech() = Unit
+                override fun onRmsChanged(rmsdB: Float) = Unit
+                override fun onBufferReceived(buffer: ByteArray?) = Unit
+                override fun onEndOfSpeech() = Unit
+                override fun onPartialResults(partialResults: Bundle?) = Unit
+                override fun onEvent(eventType: Int, params: Bundle?) = Unit
+            })
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR")
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "pt-BR")
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+            }
+            recognizer.startListening(intent)
+        }.onFailure {
+            dispatchNativeSpeechEvent(sessionId, "error", "recognition-failed")
+            dispatchNativeSpeechEvent(sessionId, "end", "")
+        }
+    }
+
+    private fun dispatchNativeSpeechEvent(sessionId: Int, type: String, value: String) {
+        mainHandler.post {
+            if (!::webView.isInitialized) return@post
+            webView.evaluateJavascript(
+                "window.__gpsNativeSpeechEvent?.($sessionId, ${JSONObject.quote(type)}, ${JSONObject.quote(value)})",
+                null
+            )
+        }
+    }
+
     override fun onDestroy() {
+        speechRecognizer?.destroy()
+        speechRecognizer = null
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         textToSpeech?.stop()
         textToSpeech?.shutdown()
@@ -328,6 +426,11 @@ class MainActivity : Activity() {
                 } else {
                     request.deny()
                 }
+            }
+            if (pendingNativeSpeechPermission) {
+                pendingNativeSpeechPermission = false
+                if (hasMicrophonePermission()) startNativeSpeechRecognition(nativeSpeechSessionId)
+                else dispatchNativeSpeechEvent(nativeSpeechSessionId, "error", "not-allowed")
             }
             return
         }
