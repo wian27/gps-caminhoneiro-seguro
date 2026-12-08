@@ -644,6 +644,15 @@
     .fixed-place-review-form select, .fixed-place-review-form textarea { width:100%; padding:8px; border:1px solid #cbd7cf; border-radius:9px; font:inherit; }
 
     .destination-search { position: relative; }
+    .destination-search #destinationInput { padding-right: 48px; }
+    .destination-search-clear {
+      position:absolute; top:50%; right:10px; z-index:2; transform:translateY(-50%);
+      display:grid; width:32px; height:32px; place-items:center; padding:0;
+      border:0; border-radius:50%; background:#edf2ef; color:#53665d;
+      font-size:22px; line-height:1; cursor:pointer;
+    }
+    .destination-search-clear[hidden] { display:none !important; }
+    .destination-search-clear:hover { background:#dfe9e3; color:#20372e; }
     .suggestion-list {
       display: none;
       position: absolute;
@@ -1143,6 +1152,13 @@
     }
     .route-preview-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
     .route-preview-heading strong { display:block; font-size:15px; }
+    .route-preview-heading-actions { display:flex; align-items:center; gap:7px; }
+    .route-preview-cancel {
+      display:grid; width:38px; height:38px; flex:0 0 38px; place-items:center;
+      border:0; border-radius:50%; background:#f0f3f1; color:#40534a;
+      font-size:24px; line-height:1; cursor:pointer;
+    }
+    .route-preview-cancel:hover { background:#e1e8e3; color:#173b27; }
     .route-preview-heading span { display:block; margin-top:3px; color:#65766d; font-size:12px; }
     .route-preview-dock .small { margin:6px 0; }
     #routePreviewDetails { max-height:70px; overflow:auto; }
@@ -1169,6 +1185,8 @@
     html[data-theme="dark"] .route-preview-option { background:#202d25; color:#e8f0eb; border-color:#405047; }
     html[data-theme="dark"] .route-preview-option.selected { background:#173e31; border-color:#36a77b; }
     html[data-theme="dark"] .route-preview-edit { background:#26372e; color:#e8f0eb; }
+    html[data-theme="dark"] .route-preview-cancel,
+    html[data-theme="dark"] .destination-search-clear { background:#26372e; color:#d5e1d9; }
     @media (max-width:600px) {
       body.route-preview-mode .route-box { top:calc(64px + env(safe-area-inset-top)); }
       .route-preview-dock { left:10px; right:10px; bottom:calc(78px + env(safe-area-inset-bottom)); width:auto; padding:10px; }
@@ -1392,7 +1410,7 @@
         overflow-x:hidden; overflow-y:auto; border-radius:24px 24px 0 0;
       }
       #roadAlertPanel .panel-header {
-        position:sticky; z-index:1; top:-14px; margin:-14px -16px 12px;
+        margin:-14px -16px 12px;
         padding:18px 16px 10px; background:#fff;
       }
       #roadAlertPanel .panel-header h2 { margin:0; color:#202124; font-size:22px; }
@@ -1503,6 +1521,7 @@
 
     <div class="destination-search">
       <input id="destinationInput" placeholder="Pesquisar destino" autocomplete="off" aria-label="Pesquisar destino" aria-autocomplete="list" aria-controls="destinationSuggestions" />
+      <button id="clearDestinationButton" class="destination-search-clear" type="button" aria-label="Limpar destino" title="Limpar pesquisa" onclick="limparPesquisaDestino()" hidden>×</button>
       <div class="suggestion-list" id="destinationSuggestions" role="listbox" aria-label="Sugestões de destino"></div>
     </div>
 
@@ -1534,7 +1553,10 @@
   <section id="routePreviewDock" class="route-preview-dock" aria-label="Visualização das opções de rota" hidden>
     <div class="route-preview-heading">
       <div><strong>Visualize as rotas no mapa</strong><span id="routePreviewSummary">Rota selecionada</span></div>
-      <button type="button" class="route-preview-edit" onclick="editarRota()">Editar rota</button>
+      <div class="route-preview-heading-actions">
+        <button type="button" class="route-preview-edit" onclick="editarRota()">Editar rota</button>
+        <button type="button" class="route-preview-cancel" aria-label="Sair das rotas e voltar ao mapa" title="Sair das rotas" onclick="sairDasRotas()">×</button>
+      </div>
     </div>
     <p class="small">Toque em cada opção para ver o traçado e comparar antes de iniciar.</p>
     <p id="routePreviewDetails" class="small" aria-live="polite"></p>
@@ -6183,6 +6205,7 @@
         try { localStorage.setItem('gpsLastOrigin', JSON.stringify(origin)); } catch {}
         document.getElementById('originInput').value = 'Meu local';
         document.getElementById('destinationInput').value = name;
+        sincronizarBotaoLimparDestino();
         document.getElementById('destinationSuggestions').classList.remove('open');
         document.getElementById('stopsContainer').replaceChildren();
         selectedFixedRouteDestination = {name, coordinates:[Number(latitude), Number(longitude)]};
@@ -6196,6 +6219,7 @@
       if (!endereco) return aviso('Salve esse endereço primeiro.', 'warn');
       expandirBuscaDeRota();
       document.getElementById('destinationInput').value = endereco;
+      sincronizarBotaoLimparDestino();
       document.getElementById('destinationSuggestions').classList.remove('open');
       irParaMapa(document.querySelector('.bottom-nav button'));
       if (!document.getElementById('originInput').value.trim()) usarLocalizacaoAtual();
@@ -6275,6 +6299,7 @@
           opcao.append(icone, nome);
           opcao.addEventListener('click', () => {
             document.getElementById('destinationInput').value = resultado.display_name;
+            sincronizarBotaoLimparDestino();
             lista.classList.remove('open');
           });
           lista.append(opcao);
@@ -6877,6 +6902,37 @@
       document.getElementById('routePreviewDock').hidden = true;
     }
 
+    function sairDasRotas() {
+      if (document.body.classList.contains('navigation-mode')) encerrarViagem(true);
+
+      document.body.classList.remove('route-options-open', 'route-preview-mode', 'mobile-route-expanded');
+      document.getElementById('routePreviewDock').hidden = true;
+      document.querySelector('.route-box').classList.remove('mobile-expanded');
+      document.getElementById('destinationSuggestions').classList.remove('open');
+      clearTimeout(suggestionTimer);
+      document.getElementById('originInput').value = '';
+      document.getElementById('destinationInput').value = '';
+      sincronizarBotaoLimparDestino();
+      document.getElementById('routeDetails').textContent = '';
+      document.getElementById('routeAlternatives').replaceChildren();
+      document.getElementById('routePreviewOptions').replaceChildren();
+      document.getElementById('startTripButton').style.display = 'none';
+
+      if (routeLayer && map?.hasLayer(routeLayer)) map.removeLayer(routeLayer);
+      if (alternativePreviewLayer && map?.hasLayer(alternativePreviewLayer)) map.removeLayer(alternativePreviewLayer);
+      routeLayer = null;
+      alternativePreviewLayer = null;
+      if (routeDetailsLayer) routeDetailsLayer.clearLayers();
+      if (stopsLayer) stopsLayer.clearLayers();
+      currentRoute = null;
+      routeAlternatives = [];
+      selectedRouteIndex = 0;
+      selectedFixedRouteDestination = null;
+      tripStartedForCurrentRoute = false;
+      map?.invalidateSize({pan:false});
+      aviso('Rotas encerradas. Você voltou ao mapa.', 'ok');
+    }
+
     function rotaTemTrechoDeTerra(route) {
       const samples = route?.geometry?.coordinates || [];
       const stride = Math.max(1, Math.floor(samples.length / 240));
@@ -7006,6 +7062,7 @@
       }
       document.getElementById('originInput').value = pacote.origin || '';
       document.getElementById('destinationInput').value = pacote.destination || '';
+      sincronizarBotaoLimparDestino();
       routeAlternatives = [pacote.route];
       selectedRouteIndex = 0;
       etapasFaladas = new Set();
@@ -7282,9 +7339,25 @@
       document.body.classList.add('mobile-route-expanded');
     }
 
+    function sincronizarBotaoLimparDestino() {
+      const campo = document.getElementById('destinationInput');
+      const botao = document.getElementById('clearDestinationButton');
+      if (campo && botao) botao.hidden = !campo.value;
+    }
+
+    function limparPesquisaDestino() {
+      const campo = document.getElementById('destinationInput');
+      campo.value = '';
+      document.getElementById('destinationSuggestions').classList.remove('open');
+      clearTimeout(suggestionTimer);
+      sincronizarBotaoLimparDestino();
+      campo.focus();
+    }
+
     document.getElementById('destinationInput').addEventListener('click', expandirBuscaDeRota);
     document.getElementById('destinationInput').addEventListener('focus', expandirBuscaDeRota);
     document.getElementById('destinationInput').addEventListener('input', evento => {
+      sincronizarBotaoLimparDestino();
       const consulta = evento.target.value.trim();
       clearTimeout(suggestionTimer);
       if (consulta.length < 3) {
@@ -7353,6 +7426,7 @@
       const parametros = new URLSearchParams(location.search);
       if (parametros.has('origem')) document.getElementById('originInput').value = parametros.get('origem');
       if (parametros.has('destino')) document.getElementById('destinationInput').value = parametros.get('destino');
+      sincronizarBotaoLimparDestino();
       if (parametros.get('action') === 'route') setTimeout(() => document.getElementById('destinationInput').focus(), 250);
       atualizarBotaoVoz();
 
