@@ -3797,7 +3797,11 @@
     let dirt = 0;
     const truck = obterPerfilCaminhao();
     const viadutosNaRota = clearanceRows.filter(row => routeNearby(row.latitude,row.longitude,500));
-    const pedagiosNaRota=roadTollRows.filter(row=>row.location&&routeNearby(row.location.latitude,row.location.longitude,450));
+    const pedagiosAntt = await carregarPedagiosAntt();
+    if (lookup.signal.aborted) return;
+    const pedagiosNaRota = combinarPedagios(pedagiosAntt).filter(row =>
+      pontosDeProgressoDaRota(restrictionCoordinates(row), 150).length > 0
+    );
     let acidentesNaRota=[];
     if(currentUser&&db){try{
       const cutoff=Date.now()-PENDING_REPORT_MAX_AGE;
@@ -3809,8 +3813,7 @@
       acidentesNaRota=relatosNaRota.filter(row=>row.kind==='acidente');
     }catch(error){console.warn('Acidentes recentes indisponíveis:',error.code||error.message);}}
     const axleCount=Number(truck.axles||0);
-    const tarifasConhecidas=axleCount>=2&&axleCount<=9&&pedagiosNaRota.length&&pedagiosNaRota.every(row=>Number.isFinite(Number(row.toll_price_by_axle?.[String(axleCount)])));
-    const custoPedagios=tarifasConhecidas?pedagiosNaRota.reduce((total,row)=>total+Number(row.toll_price_by_axle[String(axleCount)]),0):null;
+    const resumoPedagios = resumirTarifasPedagios(pedagiosNaRota, axleCount);
     let failures = 0;
     const atualizarResumoBases = () => {
       quantidadeBases = bases;
@@ -3896,11 +3899,79 @@
     consultaBasesPoliciaisConcluida = true;
     consultaBasesPoliciaisIncompleta = failures > 0;
     atualizarResumoBases();
-    details.textContent = bases + " base(s) policial(is), " + acidentesNaRota.length + " acidente(s) recente(s), " + viadutosNaRota.length + " viaduto(s), " + dirt + " trecho(s) sem pavimento e " + pedagiosNaRota.length + " praça(s) de pedágio no trajeto." +
-      (pedagiosNaRota.length ? (custoPedagios == null ? " Informe a quantidade de eixos no perfil e confira as tarifas para calcular o total." : ` Estimativa de pedágio: R$ ${custoPedagios.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})} (${axleCount} eixos).`) : "") +
+    details.textContent = bases + " base(s) policial(is), " + acidentesNaRota.length + " acidente(s) recente(s), " + viadutosNaRota.length + " viaduto(s), " + dirt + " trecho(s) sem pavimento e " + pedagiosNaRota.length + " ponto(s) de pedágio próximo(s) à rota." +
+      (resumoPedagios ? " " + resumoPedagios : "") +
       (failures ? " Parte da consulta de superfície está indisponível." : "") +
       (!routeEdges.size ? " O serviço de rota não forneceu dados para comparar o pavimento." : "");
     verificarRestricoesDaRota(route);
+  }
+
+  let catalogoPedagios;
+  let pedagiosAnttDisponiveis = [];
+
+  function carregarPedagiosAntt() {
+    catalogoPedagios ??= fetch('./dados/pedagios-antt.json', {signal: AbortSignal.timeout(4000)})
+      .then(resposta => {
+        if (!resposta.ok) throw new Error('Catálogo de pedágios indisponível');
+        return resposta.json();
+      })
+      .then(pracas => {
+        pedagiosAnttDisponiveis = pracas.map(row => ({
+          name: row.nome,
+          city: row.municipio,
+          state_code: row.uf,
+          road_name: row.rodovia,
+          km: row.km,
+          latitude: row.latitude,
+          longitude: row.longitude,
+          description: [row.concessionaria, row.sentido, 'ANTT'].filter(Boolean).join(' · '),
+          verification_status: 'official'
+        }));
+        return pedagiosAnttDisponiveis;
+      })
+      .catch(() => {
+        catalogoPedagios = undefined;
+        return pedagiosAnttDisponiveis;
+      });
+    return catalogoPedagios;
+  }
+
+  function combinarPedagios(pracasAntt) {
+    const cadastrados = roadTollRows.map(row => ({row, ponto: restrictionCoordinates(row)}))
+      .filter(item => item.ponto);
+    const pracas = [...roadTollRows];
+    for (const row of pracasAntt) {
+      const coincidente = cadastrados.some(({row: manual, ponto: [lat, lon]}) =>
+        (!manual.state_code || manual.state_code === row.state_code) &&
+        distanciaEntrePontos(lat, lon, row.latitude, row.longitude) <= 120
+      );
+      if (!coincidente) pracas.push(row);
+    }
+    return pracas;
+  }
+
+  function resumirTarifasPedagios(pracas, eixos) {
+    if (!pracas.length) return '';
+    if (!Number.isInteger(eixos) || eixos < 2 || eixos > 9) {
+      return 'Configure a quantidade de eixos no perfil para estimar o pedágio.';
+    }
+
+    let total = 0;
+    const faltantes = [];
+    for (const praca of pracas) {
+      const valor = praca.toll_price_by_axle?.[eixos];
+      if ((typeof valor === 'number' || typeof valor === 'string' && valor.trim()) &&
+          Number.isFinite(Number(valor)) && Number(valor) >= 0) {
+        total += Number(valor);
+      } else {
+        faltantes.push(praca.name || 'Praça sem nome');
+      }
+    }
+
+    const moeda = total.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+    if (!faltantes.length) return `Estimativa de pedágio: ${moeda} (${eixos} eixos).`;
+    const subtotal = faltantes.length < pracas.length ? `Total parcial: ${moeda} (${eixos} eixos). ` : '';
+    return `${subtotal}Sem tarifa para ${eixos} eixos: ${faltantes.join(', ')}.`;
   }
 
   let officialRoadRows = [];
@@ -6990,7 +7061,7 @@
       };
 
       for (const row of policeBaseRows) adicionar(row, 'Base policial', restrictionCoordinates(row));
-      for (const row of roadTollRows) adicionar(row, 'Pedágio', restrictionCoordinates(row));
+      for (const row of combinarPedagios(pedagiosAnttDisponiveis)) adicionar(row, 'Pedágio', restrictionCoordinates(row));
       for (const row of fixedRoadAlertRows) {
         const radar = tipoAlertaFixo(row) === 'radar';
         if (!radar && tipoAlertaFixo(row) !== 'speed_bump') continue;
@@ -8739,6 +8810,7 @@
             console.warn("Perfil indisponível:", error.code);
           }
         });
+        void carregarPedagiosAntt().then(atualizarSugestoesAbertas);
         void Promise.all([carregarViadutosOficiais(), loadOfficialAlerts(), carregarSegmentosAdministrativos()]);
         setInterval(() => { void refreshReports(); }, 60000);
       } catch {

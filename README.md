@@ -10,3 +10,15 @@ quando o código já existir.
 Para atualizar a cópia, execute `node scripts/sincronizar-municipios.mjs` com
 Node.js 22 ou superior e versione o JSON gerado. O script só substitui a cópia
 anterior depois de validar a resposta do IBGE.
+
+## Catálogo de pedágios
+
+O arquivo [dados/pedagios-antt.json](dados/pedagios-antt.json) contém os
+registros ativos da base [Praça de Pedágio da ANTT](https://dados.antt.gov.br/dataset/praca-de-pedagio),
+publicada sob licença Creative Commons Atribuição. Os dados foram filtrados e
+normalizados para uso na busca, na rota e na futura API. Coordenadas e sentido
+vêm da ANTT. O GPS indica pontos próximos ao traçado e estima o preço com as
+tarifas cadastradas no aplicativo para a quantidade de eixos.
+
+Para atualizar, execute `node scripts/sincronizar-pedagios.mjs` com Node.js 22
+ou superior. Se necessário, passe o caminho do JSON oficial como argumento.
