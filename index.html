@@ -3079,18 +3079,49 @@
     reportStatus.textContent = (reportLabels[kind] || "Alerta") + " selecionado. Toque em “Adicionar alerta” para publicar.";
   }
 
+  let nativeSpeechSession = 0;
+  let nativeSpeechRecognitionActive = null;
+  window.__gpsNativeSpeechEvent = (sessionId, type, value) => {
+    const recognition = nativeSpeechRecognitionActive;
+    if (!recognition || recognition.sessionId !== sessionId) return;
+    if (type === 'start') recognition.onstart?.();
+    if (type === 'result') recognition.onresult?.({results: [[{transcript: String(value || '')}]]});
+    if (type === 'error') recognition.onerror?.({error: String(value || 'recognition-failed')});
+    if (type === 'end') {
+      nativeSpeechRecognitionActive = null;
+      recognition.onend?.();
+    }
+  };
+  function criarReconhecimentoVoz() {
+    try {
+      if (window.AndroidNavigation?.isNativeAndroidApp?.() && window.AndroidNavigation?.startSpeechRecognition) {
+        const recognition = {sessionId: ++nativeSpeechSession, onstart: null, onresult: null, onerror: null, onend: null};
+        recognition.start = () => {
+          nativeSpeechRecognitionActive = recognition;
+          window.AndroidNavigation.startSpeechRecognition(recognition.sessionId);
+        };
+        recognition.abort = () => window.AndroidNavigation.stopSpeechRecognition?.(recognition.sessionId);
+        return recognition;
+      }
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      return SpeechRecognition ? new SpeechRecognition() : null;
+    } catch (error) {
+      console.warn('Falha ao preparar o reconhecimento de voz:', error);
+      return null;
+    }
+  }
+
   let reportVoiceRecognition = null;
   function iniciarRelatoVoz() {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     const button = document.getElementById("reportVoiceButton");
     const prompt = document.getElementById("reportVoicePromptText");
-    if (!SpeechRecognition) {
+    reportVoiceRecognition?.abort();
+    reportVoiceRecognition = criarReconhecimentoVoz();
+    if (!reportVoiceRecognition) {
       reportStatus.textContent = "O reconhecimento de voz não está disponível neste aparelho. Escolha uma categoria.";
       return;
     }
     try {
-      reportVoiceRecognition?.abort();
-      reportVoiceRecognition = new SpeechRecognition();
       reportVoiceRecognition.lang = "pt-BR";
       reportVoiceRecognition.interimResults = false;
       reportVoiceRecognition.maxAlternatives = 1;
@@ -4861,17 +4892,9 @@
       feedback('Não encontrei o botão de gravação. Atualize a tela e tente novamente.', 'error');
       return;
     }
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
+    const recognition = criarReconhecimentoVoz();
+    if (!recognition) {
       feedback('O reconhecimento de voz não está disponível neste navegador. Tente abrir o aplicativo atualizado ou digite os dados manualmente.', 'error');
-      return;
-    }
-    let recognition;
-    try {
-      recognition = new SpeechRecognition();
-    } catch (error) {
-      feedback('Não consegui abrir o gravador de voz neste navegador. Confira as permissões do microfone e tente novamente.', 'error');
-      console.warn('Falha ao criar o reconhecimento de voz:', error);
       return;
     }
     recognition.lang = 'pt-BR';
