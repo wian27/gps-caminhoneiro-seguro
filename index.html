@@ -2578,8 +2578,12 @@
     }
 
     function pausarAcompanhamentoPorGesto() {
+      // Durante a navegação, manter o veículo no centro mesmo após gestos no mapa.
+      if (document.body.classList.contains('navigation-mode')) {
+        acompanharPosicao = true;
+        return;
+      }
       mapFollowEnabled = false;
-      if (document.body.classList.contains('navigation-mode')) acompanharPosicao = false;
     }
 
     function mostrarSomenteBasesPoliciaisNaNavegacao() {
@@ -2698,11 +2702,9 @@
     }
 
     function centralizarPosicao(posicao, zoomEscolhido = null) {
-      // O zoom manual é preservado durante o acompanhamento; recentralizar volta ao zoom próximo.
+      // O marcador fica no centro exato do mapa em qualquer tamanho de janela.
       const zoom = Math.max(3, Math.min(zoomEscolhido ?? map.getZoom() ?? 17, 19));
-      const hudBottom = document.getElementById('navigationHud').getBoundingClientRect().bottom;
-      const centro = map.project(posicao, zoom).subtract([0, hudBottom / 2]);
-      map.setView(map.unproject(centro, zoom), zoom, {animate:true});
+      map.setView(posicao, zoom, {animate:false});
     }
 
     let restauracaoMapaAgendada = false;
@@ -2719,11 +2721,13 @@
             map.eachLayer(camada => {
               if (camada instanceof L.TileLayer) camada.redraw();
             });
+            if (document.body.classList.contains('navigation-mode')) acompanharPosicao = true;
             const coords = ultimaPosicaoGps?.coords;
-            if (acompanharPosicao && coords &&
-                Number.isFinite(coords.latitude) && Number.isFinite(coords.longitude)) {
-              centralizarPosicao(L.latLng(coords.latitude, coords.longitude));
-            }
+            const posicaoAtual = navigationMarker?.getLatLng() || (coords &&
+              Number.isFinite(coords.latitude) && Number.isFinite(coords.longitude)
+                ? L.latLng(coords.latitude, coords.longitude)
+                : null);
+            if (acompanharPosicao && posicaoAtual) centralizarPosicao(posicaoAtual);
           } catch (error) {
             console.warn('Não foi possível restaurar o mapa da navegação:', error);
           }
