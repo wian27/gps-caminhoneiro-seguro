@@ -2366,6 +2366,9 @@
     let auditHasNextPage = false;
     let adminRecordsPageIndex = 0;
     let adminRecordsRows = [];
+    let adminRecordsPageCache = [];
+    let adminRecordsSources = [];
+    let adminRecordsLoading = false;
     const opcoesGps = {enableHighAccuracy:true, maximumAge:0, timeout:15000};
     const MIN_ZOOM_PONTOS_MAPA = 13;
     const UID_MASTER_PRINCIPAL = 'r6RsZGKRB0gEbX3loOEyTaxgpZZ2';
@@ -4988,100 +4991,176 @@
     }
   }
 
-  async function carregarRegistrosAdmin() {
-    if (!currentAdminRole || !db) return;
-    const host = document.getElementById('adminRecordsList');
-    host.replaceChildren();
-    const collections = [
-      ['road_clearances', 'Viaduto'],
-      ['road_restrictions', 'Restrição'],
-      ['road_segments', 'Trecho sem pavimento']
-    ];
-    const records = [];
-    for (const [collection, label] of collections) {
+  const colecoesRegistrosAdmin = [
+    ['road_clearances', 'Viaduto'],
+    ['road_restrictions', 'Restrição'],
+    ['road_segments', 'Trecho sem pavimento']
+  ];
+
+  function reiniciarPaginacaoRegistrosAdmin() {
+    adminRecordsPageIndex = 0;
+    adminRecordsRows = [];
+    adminRecordsPageCache = [];
+    adminRecordsSources = colecoesRegistrosAdmin.map(([collection, label]) => ({
+      collection, label, cursor: null, done: false, items: []
+    }));
+  }
+
+  async function preencherFonteRegistrosAdmin(source, pageSize) {
+    while (source.items.length < pageSize && !source.done) {
       try {
-        const snapshot = await db.collection(collection).orderBy('created_at', 'desc').limit(500).get();
-        snapshot.docs.forEach(doc => {
+        let query = db.collection(source.collection).orderBy('created_at', 'desc').limit(pageSize);
+        if (source.cursor) query = query.startAfter(source.cursor);
+        const snapshot = await query.get();
+        const docs = snapshot.docs;
+        if (!docs.length) {
+          source.done = true;
+          break;
+        }
+        source.cursor = docs[docs.length - 1];
+        if (docs.length < pageSize) source.done = true;
+        docs.forEach(doc => {
           const row = doc.data();
-          if (collection !== 'road_restrictions' && !['official', 'verified'].includes(String(row.verification_status || '').toLowerCase())) return;
+          if (source.collection !== 'road_restrictions' &&
+              !['official', 'verified'].includes(String(row.verification_status || '').toLowerCase())) return;
           const placeLabels = {police_base:'Base policial', toll:'Pedágio', restaurant:'Restaurante', snack_bar:'Lanchonete', cabana:'Cabana', dealership:'Concessionária', tire_shop:'Borracharia', truck_workshop:'Oficina mecânica para carreta', auto_electrician:'Autoelétrico', truck_accessories:'Acessórios', road_support_base:'Base de apoio da rodovia', parking:'Estacionamento'};
-          records.push({id: doc.id, collection, label: collection === 'road_segments' && (row.surface === 'mountain' || row.record_type === 'mountain_pass') ? 'Trecho de serra' : placeLabels[row.record_type] || label, ...row});
+          source.items.push({
+            id: doc.id,
+            collection: source.collection,
+            label: source.collection === 'road_segments' && (row.surface === 'mountain' || row.record_type === 'mountain_pass')
+              ? 'Trecho de serra'
+              : placeLabels[row.record_type] || source.label,
+            ...row
+          });
         });
       } catch (error) {
-        console.warn('Lista administrativa indisponível:', collection, error.code);
+        source.done = true;
+        console.warn('Lista administrativa indisponível:', source.collection, error.code || error.message);
       }
     }
-    const criadoEm = value => value?.toMillis?.() ?? (value?.toDate?.().getTime() || (value ? Date.parse(value) : 0) || 0);
-    records.sort((a, b) => criadoEm(b.created_at) - criadoEm(a.created_at));
-    adminRecordsRows = records;
-    adminRecordsPageIndex = 0;
+  }
+
+  async function carregarRegistrosAdmin() {
+    if (!currentAdminRole || !db) return;
+    document.getElementById('adminRecordsList').replaceChildren();
+    reiniciarPaginacaoRegistrosAdmin();
     renderizarPaginaRegistrosAdmin();
+    await carregarProximaPaginaRegistrosAdmin();
     void carregarSolicitacoesEdicaoAdmin();
+  }
+
+  async function carregarProximaPaginaRegistrosAdmin() {
+    if (adminRecordsLoading || !adminRecordsSources.length) return;
+    adminRecordsLoading = true;
+    const pageSize = Math.max(25, Math.min(100, Number(document.getElementById('adminRecordsPageSize').value) || 25));
+    const nextButton = document.getElementById('adminRecordsNext');
+    const nextBottom = document.getElementById('adminRecordsNextBottom');
+    nextButton.disabled = true;
+    nextBottom.disabled = true;
+    document.getElementById('adminRecordsPageLabel').textContent = 'Carregando registros…';
+    document.getElementById('adminRecordsPageLabelBottom').textContent = 'Carregando registros…';
+    try {
+      await Promise.all(adminRecordsSources.map(source => preencherFonteRegistrosAdmin(source, pageSize)));
+      const criadoEm = value => value?.toMillis?.() ?? (value?.toDate?.().getTime() || (value ? Date.parse(value) : 0) || 0);
+      const candidates = adminRecordsSources.flatMap(source => source.items)
+        .sort((a, b) => criadoEm(b.created_at) - criadoEm(a.created_at) ||
+          String(a.collection + ':' + a.id).localeCompare(String(b.collection + ':' + b.id)));
+      const pageRows = candidates.slice(0, pageSize);
+      pageRows.forEach(row => {
+        const source = adminRecordsSources.find(item => item.collection === row.collection);
+        const index = source?.items.findIndex(item => item.id === row.id);
+        if (source && index >= 0) source.items.splice(index, 1);
+      });
+      if (pageRows.length) {
+        adminRecordsPageCache.push(pageRows);
+        adminRecordsPageIndex = adminRecordsPageCache.length - 1;
+        adminRecordsRows = pageRows;
+      }
+      renderizarPaginaRegistrosAdmin();
+    } finally {
+      adminRecordsLoading = false;
+      renderizarPaginaRegistrosAdmin();
+    }
   }
 
   function renderizarPaginaRegistrosAdmin() {
     const host = document.getElementById('adminRecordsList');
+    if (!host) return;
     const pageSize = Math.max(25, Math.min(100, Number(document.getElementById('adminRecordsPageSize').value) || 25));
-    const pageCount = Math.max(1, Math.ceil(adminRecordsRows.length / pageSize));
-    adminRecordsPageIndex = Math.max(0, Math.min(adminRecordsPageIndex, pageCount - 1));
     host.replaceChildren();
-    if (!adminRecordsRows.length) host.textContent = 'Nenhum registro disponível.';
-    const start = adminRecordsPageIndex * pageSize;
-    for (const row of adminRecordsRows.slice(start, start + pageSize)) {
-      const item = document.createElement('div');
-      item.className = 'card admin-record';
-      const copy = document.createElement('div');
-      const title = document.createElement('strong');
-      const adminAlertType = tipoAlertaFixo(row);
-      const adminLabel = adminAlertType === 'radar' ? 'Radar fixo' : adminAlertType === 'speed_bump' ? 'Lombada ou quebra-molas' : row.label;
-      title.textContent = `${adminLabel}: ${row.name || row.road_name || row.description || 'Registro sem nome'}`;
-      const detail = document.createElement('p');
-      detail.className = 'small';
-      detail.textContent = [row.road_name, row.km && 'KM ' + row.km, Number(row.speed_limit_kmh) > 0 && Number(row.speed_limit_kmh) + ' km/h', row.verification_status].filter(Boolean).join(' · ');
-      copy.append(title, detail);
-      const actions = document.createElement('div');
-      actions.className = 'admin-record-actions';
-      const edit = document.createElement('button');
-      edit.className = 'btn secondary';
-      edit.type = 'button';
-      edit.textContent = 'Editar';
-      edit.addEventListener('click', () => iniciarEdicaoRegistroAdmin(row));
-      const remove = document.createElement('button');
-      remove.className = 'btn danger';
-      remove.type = 'button';
-      remove.textContent = 'Excluir';
-      remove.addEventListener('click', () => excluirRegistroAdmin(row.collection, row.id, title.textContent));
-      actions.append(edit, remove);
-      item.append(copy, actions);
-      host.append(item);
+    if (!adminRecordsRows.length) {
+      host.textContent = 'Nenhum registro disponível.';
+    } else {
+      for (const row of adminRecordsRows) {
+        const item = document.createElement('div');
+        item.className = 'card admin-record';
+        const copy = document.createElement('div');
+        const title = document.createElement('strong');
+        const adminAlertType = tipoAlertaFixo(row);
+        const adminLabel = adminAlertType === 'radar' ? 'Radar fixo' : adminAlertType === 'speed_bump' ? 'Lombada ou quebra-molas' : row.label;
+        title.textContent = `${adminLabel}: ${row.name || row.road_name || row.description || 'Registro sem nome'}`;
+        const detail = document.createElement('p');
+        detail.className = 'small';
+        detail.textContent = [row.road_name, row.km && 'KM ' + row.km, Number(row.speed_limit_kmh) > 0 && Number(row.speed_limit_kmh) + ' km/h', row.verification_status].filter(Boolean).join(' · ');
+        copy.append(title, detail);
+        const actions = document.createElement('div');
+        actions.className = 'admin-record-actions';
+        const edit = document.createElement('button');
+        edit.className = 'btn secondary';
+        edit.type = 'button';
+        edit.textContent = 'Editar';
+        edit.addEventListener('click', () => iniciarEdicaoRegistroAdmin(row));
+        const remove = document.createElement('button');
+        remove.className = 'btn danger';
+        remove.type = 'button';
+        remove.textContent = 'Excluir';
+        remove.addEventListener('click', () => excluirRegistroAdmin(row.collection, row.id, title.textContent));
+        actions.append(edit, remove);
+        item.append(copy, actions);
+        host.append(item);
+      }
     }
-    const label = 'Página ' + (adminRecordsPageIndex + 1) + ' de ' + pageCount + ' · ' + adminRecordsRows.length + ' registro(s)';
+    const hasPrevious = adminRecordsPageIndex > 0;
+    const hasNext = adminRecordsPageCache.length > adminRecordsPageIndex + 1 ||
+      adminRecordsSources.some(source => source.items.length || !source.done);
+    const label = adminRecordsRows.length
+      ? 'Página ' + (adminRecordsPageIndex + 1) + ' · ' + adminRecordsRows.length + ' registro(s)'
+      : 'Sem registros';
     document.getElementById('adminRecordsPageLabel').textContent = label;
     document.getElementById('adminRecordsPageLabelBottom').textContent = label;
-    const previousDisabled = adminRecordsPageIndex === 0;
-    const nextDisabled = adminRecordsPageIndex >= pageCount - 1;
-    document.getElementById('adminRecordsPrevious').disabled = previousDisabled;
-    document.getElementById('adminRecordsPreviousBottom').disabled = previousDisabled;
-    document.getElementById('adminRecordsNext').disabled = nextDisabled;
-    document.getElementById('adminRecordsNextBottom').disabled = nextDisabled;
+    document.getElementById('adminRecordsPrevious').disabled = !hasPrevious || adminRecordsLoading;
+    document.getElementById('adminRecordsPreviousBottom').disabled = !hasPrevious || adminRecordsLoading;
+    document.getElementById('adminRecordsNext').disabled = !hasNext || adminRecordsLoading;
+    document.getElementById('adminRecordsNextBottom').disabled = !hasNext || adminRecordsLoading;
     document.getElementById('adminRecordsPageSizeBottom').value = String(pageSize);
   }
 
-  function mudarPaginaRegistrosAdmin(delta) {
-    const pageSize = Math.max(25, Math.min(100, Number(document.getElementById('adminRecordsPageSize').value) || 25));
-    const pageCount = Math.max(1, Math.ceil(adminRecordsRows.length / pageSize));
-    const nextIndex = adminRecordsPageIndex + delta;
-    if (nextIndex < 0 || nextIndex >= pageCount) return;
-    adminRecordsPageIndex = nextIndex;
-    renderizarPaginaRegistrosAdmin();
+  async function mudarPaginaRegistrosAdmin(delta) {
+    if (adminRecordsLoading) return;
+    if (delta < 0 && adminRecordsPageIndex > 0) {
+      adminRecordsPageIndex--;
+      adminRecordsRows = adminRecordsPageCache[adminRecordsPageIndex] || [];
+      renderizarPaginaRegistrosAdmin();
+      return;
+    }
+    if (delta > 0) {
+      if (adminRecordsPageCache[adminRecordsPageIndex + 1]) {
+        adminRecordsPageIndex++;
+        adminRecordsRows = adminRecordsPageCache[adminRecordsPageIndex];
+        renderizarPaginaRegistrosAdmin();
+        return;
+      }
+      await carregarProximaPaginaRegistrosAdmin();
+    }
   }
 
   function mudarTamanhoPaginaRegistrosAdmin(value) {
     const pageSize = String(Math.max(25, Math.min(100, Number(value) || 25)));
     document.getElementById('adminRecordsPageSize').value = pageSize;
     document.getElementById('adminRecordsPageSizeBottom').value = pageSize;
-    adminRecordsPageIndex = 0;
+    reiniciarPaginacaoRegistrosAdmin();
     renderizarPaginaRegistrosAdmin();
+    void carregarProximaPaginaRegistrosAdmin();
   }
 
   function pontoParaCampoAdmin(point) {
