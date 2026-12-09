@@ -7229,7 +7229,7 @@
       return linha[palavra.length] <= 1;
     }
 
-    function buscarPontosCadastrados(consulta) {
+    function buscarPontosCadastrados(consulta, incluirInfraestrutura) {
       const termos = normalizarTextoDeBusca(consulta).split(/\s+/).map(normalizarTermoDePonto).filter(termo => termo && !['de','do','da','dos','das','em','no','na','nos','nas','e','para'].includes(termo));
       if (!termos.length) return [];
       const aprovados = new Set(['official', 'verified', 'admin_verified']);
@@ -7248,6 +7248,7 @@
       const resultados = [];
       const vistos = new Set();
       const adicionar = (row, tipo, ponto, titulo = '') => {
+        if (!incluirInfraestrutura && ['Radar', 'Pedágio', 'Viaduto'].includes(tipo)) return;
         if (!row || !aprovados.has(String(row.verification_status || '').toLowerCase()) || !ponto?.every(Number.isFinite)) return;
         const nome = String(titulo || row.name || row.road_name || tipo).trim();
         if (!nome) return;
@@ -7372,7 +7373,7 @@
       if (ehParada) stopSuggestionControllers.set(inputId, controlador);
       else suggestionController = controlador;
       lista.replaceChildren();
-      for (const ponto of buscarPontosCadastrados(consulta)) {
+      for (const ponto of buscarPontosCadastrados(consulta, ehParada)) {
         adicionarOpcaoDePesquisa(lista, campo, ponto, 'Cadastrado no GPS');
       }
       lista.classList.toggle('open', lista.childElementCount > 0);
@@ -7409,6 +7410,10 @@
           const camada = String(propriedades.type || '').toLowerCase();
           const resultadoCidade = ['city','town','village','municipality','hamlet'].includes(tipoLocal)
             || ['city','locality'].includes(camada) && Boolean(cidade || estado);
+          const infraestrutura = ['speed_camera','fixed_speed_camera','toll_booth','toll_gantry','viaduct','bridge'].includes(tipoLocal)
+            || propriedades.osm_key === 'bridge'
+            || /^(?:radar|viaduto|pedagio|praca de pedagio|portico de pedagio)\b/.test(normalizarTextoDeBusca(nomeCurto));
+          if (!ehParada && !resultadoCidade && infraestrutura) continue;
           const localidadeCompleta = [cidade && cidade !== nomeCurto ? cidade : '', estado].filter(Boolean).join(', ');
           const nomeExibido = resultadoCidade
             ? [nomeCurto, estado].filter(Boolean).join(', ')
