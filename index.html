@@ -2669,6 +2669,32 @@
       map.setView(map.unproject(centro, zoom), zoom, {animate:true});
     }
 
+    let restauracaoMapaAgendada = false;
+    function restaurarMapaAposRetorno() {
+      if (!map || !document.body.classList.contains('navigation-mode')) return;
+      if (restauracaoMapaAgendada) return;
+      restauracaoMapaAgendada = true;
+      [0, 120, 360, 800].forEach(atraso => setTimeout(() => {
+        requestAnimationFrame(() => {
+          if (!map || !document.body.classList.contains('navigation-mode')) return;
+          try {
+            map.invalidateSize({pan:false, debounceMoveend:true});
+            map.eachLayer(camada => {
+              if (camada instanceof L.TileLayer) camada.redraw();
+            });
+            const coords = ultimaPosicaoGps?.coords;
+            if (acompanharPosicao && coords &&
+                Number.isFinite(coords.latitude) && Number.isFinite(coords.longitude)) {
+              centralizarPosicao(L.latLng(coords.latitude, coords.longitude));
+            }
+          } catch (error) {
+            console.warn('Não foi possível restaurar o mapa da navegação:', error);
+          }
+          if (atraso === 800) restauracaoMapaAgendada = false;
+        });
+      }, atraso));
+    }
+
     let quantidadeParadas = 0;
     let tripStartedForCurrentRoute = false;
 
@@ -9156,7 +9182,15 @@
         if (document.visibilityState === 'hidden') {
           // Alternar de aplicativo ou bloquear a tela não encerra a sessão nem a seção aberta.
           salvarPainelAtivo();
+        } else {
+          restaurarMapaAposRetorno();
         }
+      });
+      window.addEventListener('pageshow', restaurarMapaAposRetorno);
+      window.addEventListener('focus', restaurarMapaAposRetorno);
+      window.addEventListener('resize', restaurarMapaAposRetorno);
+      new MutationObserver(() => restaurarMapaAposRetorno()).observe(document.body, {
+        attributes:true, attributeFilter:['class']
       });
       window.addEventListener('pagehide', salvarPainelAtivo);
       renderizarAlertasPendentes();
