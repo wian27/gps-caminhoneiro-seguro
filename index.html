@@ -5009,7 +5009,7 @@
   async function preencherFonteRegistrosAdmin(source, pageSize) {
     while (source.items.length < pageSize && !source.done) {
       try {
-        let query = db.collection(source.collection).orderBy('created_at', 'desc').limit(pageSize);
+        let query = db.collection(source.collection).orderBy('created_at', 'desc').limit(pageSize + 1);
         if (source.cursor) query = query.startAfter(source.cursor);
         const snapshot = await query.get();
         const docs = snapshot.docs;
@@ -5428,7 +5428,7 @@
       next.disabled = !auditHasNextPage;
       previousBottom.disabled = previous.disabled;
       nextBottom.disabled = next.disabled;
-      label.textContent = 'Página ' + (auditPageIndex + 1) + ' · ' + pageDocs.length + ' registro(s)';
+      label.textContent = 'Página ' + (auditPageIndex + 1) + ' · ' + pageDocs.length + ' ação(ões)';
       labelBottom.textContent = label.textContent;
       if (auditHasNextPage) auditPageCursors[auditPageIndex + 1] = pageDocs[pageDocs.length - 1];
     } catch (error) {
