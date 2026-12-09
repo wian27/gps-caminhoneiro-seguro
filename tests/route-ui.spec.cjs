@@ -208,3 +208,29 @@ test('catálogo IBGE sugere municípios sem acento e distingue municípios homô
   await expect(sugestoes.getByRole('option', { name: /Bom Jesus – RS.*IBGE/ })).toBeVisible();
   await expect(sugestoes.getByRole('option', { name: /Bom Jesus – PI.*IBGE/ })).toHaveCount(0);
 });
+
+test('busca prioriza o nome exato antes de locais que apenas mencionam a cidade', async ({ page }) => {
+  await page.route(/https:\/\/photon\.komoot\.io\/api\//, route => route.abort());
+  await page.goto('/');
+  await page.evaluate(() => {
+    policeBaseRows = ['Paranaíba', 'Cubatão'].map((city, index) => ({
+      id: 'prf-teste-' + index,
+      name: 'PRF de ' + city,
+      city,
+      verification_status: 'official',
+      latitude: -20,
+      longitude: -50
+    }));
+  });
+
+  const destino = page.locator('#destinationInput');
+  const sugestoes = page.locator('#destinationSuggestions .suggestion-label');
+  for (const [consulta, cidade] of [['Paranaiba', 'Paranaíba – MS'], ['Cubatao', 'Cubatão – SP']]) {
+    await destino.fill(consulta);
+    await expect(sugestoes.first()).toHaveText(cidade);
+    await expect(sugestoes.nth(1)).toHaveText('PRF de ' + cidade.split(' – ')[0]);
+  }
+
+  await destino.fill('PRF Paranaíba');
+  await expect(sugestoes.first()).toHaveText('PRF de Paranaíba');
+});

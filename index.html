@@ -7229,6 +7229,19 @@
       return linha[palavra.length] <= 1;
     }
 
+    function prioridadeDaSugestao(consulta, item) {
+      const normalizar = valor => normalizarTextoDeBusca(valor).replace(/[,–—-]+/g, ' ').replace(/\s+/g, ' ').trim();
+      const busca = normalizar(consulta);
+      const nome = normalizar(item.nomeBusca || item.name);
+      const local = normalizar(item.regiaoBusca);
+      if (nome === busca || (local && `${nome} ${local}` === busca)) {
+        return ['Município', 'Cidade'].includes(item.type) ? 0 : 1;
+      }
+      if (nome.startsWith(busca)) return 2;
+      if (nome.startsWith(busca.split(' ')[0])) return 3;
+      return 4;
+    }
+
     function buscarPontosCadastrados(consulta, incluirInfraestrutura) {
       const termos = normalizarTextoDeBusca(consulta).split(/\s+/).map(normalizarTermoDePonto).filter(termo => termo && !['de','do','da','dos','das','em','no','na','nos','nas','e','para'].includes(termo));
       if (!termos.length) return [];
@@ -7290,7 +7303,8 @@
         const ponto = [Number(row.location?.latitude), Number(row.location?.longitude)];
         adicionar(row, 'Posto de combustível', ponto);
       }
-      return resultados.sort((a,b) => a.score - b.score || a.name.localeCompare(b.name, 'pt-BR')).slice(0, 6);
+      return resultados.sort((a,b) => prioridadeDaSugestao(consulta, a) - prioridadeDaSugestao(consulta, b)
+        || a.score - b.score || a.name.localeCompare(b.name, 'pt-BR')).slice(0, 6);
     }
 
     let catalogoMunicipios;
@@ -7324,7 +7338,7 @@
       return [...exatos, ...prefixos].slice(0, 6);
     }
 
-    function adicionarOpcaoDePesquisa(lista, campo, item, fonte) {
+    function adicionarOpcaoDePesquisa(lista, campo, item, fonte, consulta) {
       const opcao = document.createElement('button');
       opcao.type = 'button';
       opcao.className = 'suggestion-item';
@@ -7359,7 +7373,10 @@
         document.querySelectorAll('.destination-search .suggestion-list.open, .stop-search .suggestion-list.open, .origin-search .suggestion-list.open')
           .forEach(outraLista => outraLista.classList.remove('open'));
       });
-      lista.append(opcao);
+      const prioridade = prioridadeDaSugestao(consulta, item);
+      opcao.dataset.prioridade = prioridade;
+      const seguinte = Array.from(lista.children).find(elemento => Number(elemento.dataset.prioridade) > prioridade);
+      lista.insertBefore(opcao, seguinte || null);
     }
 
     async function carregarSugestoesDestino(consulta, inputId = 'destinationInput', listaId = 'destinationSuggestions') {
@@ -7374,7 +7391,7 @@
       else suggestionController = controlador;
       lista.replaceChildren();
       for (const ponto of buscarPontosCadastrados(consulta, ehParada)) {
-        adicionarOpcaoDePesquisa(lista, campo, ponto, 'Cadastrado no GPS');
+        adicionarOpcaoDePesquisa(lista, campo, ponto, 'Cadastrado no GPS', consulta);
       }
       lista.classList.toggle('open', lista.childElementCount > 0);
       void buscarMunicipios(consulta).then(municipios => {
@@ -7384,8 +7401,10 @@
             name: `${nome} – ${uf}`,
             value: `${nome}, ${uf}, Brasil`,
             type: 'Município',
+            nomeBusca: nome,
+            regiaoBusca: uf,
             icon: 'location_city'
-          }, 'IBGE');
+          }, 'IBGE', consulta);
         }
         lista.classList.toggle('open', lista.childElementCount > 0);
       });
@@ -7432,9 +7451,11 @@
             value:valorSelecionado || nomeCurto,
             detail:detalheLocal,
             type:resultadoCidade ? 'Cidade' : 'Endereço ou local',
+            nomeBusca:nomeCurto,
+            regiaoBusca:resultadoCidade ? estado : '',
             icon:'location_on',
             coordinates:ponto
-          }, 'OpenStreetMap · Photon');
+          }, 'OpenStreetMap · Photon', consulta);
         }
         lista.classList.toggle('open', lista.childElementCount > 0);
       } catch (error) {
