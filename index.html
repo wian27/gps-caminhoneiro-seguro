@@ -5018,7 +5018,7 @@
           break;
         }
         source.cursor = docs[docs.length - 1];
-        if (docs.length < pageSize) source.done = true;
+        if (docs.length < pageSize + 1) source.done = true;
         docs.forEach(doc => {
           const row = doc.data();
           if (source.collection !== 'road_restrictions' &&
