@@ -2691,6 +2691,10 @@
       tripStartedForCurrentRoute = true;
       selecionarRota(0, true);
       await iniciarViagem(true);
+      if (!document.body.classList.contains('navigation-mode')) {
+        tripStartedForCurrentRoute = false;
+        aviso('A rota foi recuperada. Ative a localização para retomar a navegação.', 'warn', 8000);
+      }
     }
 
     function centralizarPosicao(posicao, zoomEscolhido = null) {
@@ -8564,6 +8568,7 @@
       selectedRouteIndex = indice;
       currentRoute = routeAlternatives[indice];
       if (emNavegacao && rotaAlterada) navigationStartedAt = Date.now();
+      if (emNavegacao) salvarSessaoNavegacaoAtiva();
       atualizarETAdeChegada();
       if (ultimaPosicaoGps) mostrarPosicaoGps(ultimaPosicaoGps);
       etapasFaladas = new Set();
