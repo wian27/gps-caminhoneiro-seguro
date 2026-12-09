@@ -2617,23 +2617,64 @@
 
     function avisoLocalizacaoComAcao(erro) {
       const semPermissao = erro?.code === 1;
-      const mensagem = semPermissao
-        ? 'O aplicativo precisa de permissão para acessar sua localização.'
-        : 'Ative a localização/GPS do aparelho para encontrar sua posição.';
-      const metodo = semPermissao ? 'openAppLocationSettings' : 'openLocationSettings';
-      const rotulo = semPermissao ? 'Abrir permissões do app' : 'Ativar GPS do aparelho';
-      aviso(mensagem, 'error', 15000);
       const bridge = window.AndroidNavigation;
-      if (!bridge || typeof bridge[metodo] !== 'function') return;
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'notice-action';
-      button.textContent = rotulo;
-      button.addEventListener('click', () => {
-        try { bridge[metodo](); }
-        catch (error) { console.warn('Não foi possível abrir as configurações de localização:', error); }
-      }, {once:true});
-      document.getElementById('notice').appendChild(button);
+      const metodo = semPermissao ? 'openAppLocationSettings' : 'openLocationSettings';
+      const podeAbrirConfiguracao = bridge && typeof bridge[metodo] === 'function';
+      const mensagem = semPermissao
+        ? (podeAbrirConfiguracao
+          ? 'O aplicativo precisa de permissão para acessar sua localização.'
+          : 'O Chrome está bloqueando a localização deste site.')
+        : 'Ative a localização/GPS do aparelho para encontrar sua posição.';
+      aviso(mensagem, 'error', 30000);
+      const notice = document.getElementById('notice');
+
+      if (podeAbrirConfiguracao) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'notice-action';
+        button.textContent = semPermissao ? 'Abrir permissões do app' : 'Ativar GPS do aparelho';
+        button.addEventListener('click', () => {
+          try { bridge[metodo](); }
+          catch (error) { console.warn('Não foi possível abrir as configurações de localização:', error); }
+        }, {once:true});
+        notice.appendChild(button);
+        return;
+      }
+
+      if (semPermissao) {
+        const instructions = document.createElement('p');
+        instructions.textContent = 'No Chrome, clique no ícone à esquerda do endereço do site, abra Configurações do site, mude Localização para Permitir e recarregue a página. Confira também se a localização do notebook está ativada.';
+        notice.appendChild(instructions);
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'notice-action';
+        button.textContent = 'Tentar novamente';
+        button.addEventListener('click', localizarMinhaPosicao, {once:true});
+        notice.appendChild(button);
+      }
+    }
+
+    async function solicitarLocalizacaoAoAbrir() {
+      if (!navigator.geolocation) {
+        aviso('Este navegador não disponibiliza localização. Ative o GPS e confira as permissões do site.', 'error', 15000);
+        return;
+      }
+
+      if (navigator.permissions?.query) {
+        try {
+          const permissao = await navigator.permissions.query({name:'geolocation'});
+          if (permissao.state === 'denied') {
+            avisoLocalizacaoComAcao({code:1});
+            return;
+          }
+        } catch (error) {
+          console.debug('Não foi possível consultar a permissão de localização:', error.name || error.message);
+        }
+      }
+
+      // No estado "prompt", esta chamada faz o navegador apresentar o pedido de permissão.
+      localizarMinhaPosicao();
     }
 
     function isNativeAndroidApp() {
@@ -9012,7 +9053,7 @@
       void sincronizarBloqueioDeTela();
       iniciarMapa();
       void carregarAreasDeEscape().then(renderizarAreasDeEscape);
-      localizarMinhaPosicao();
+      void solicitarLocalizacaoAoAbrir();
       atualizarIndicadorConexao();
       let savedOfflinePack = null;
       try { savedOfflinePack = JSON.parse(localStorage.getItem('gpsOfflineRoute') || 'null'); } catch {}
