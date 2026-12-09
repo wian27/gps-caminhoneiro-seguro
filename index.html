@@ -594,7 +594,13 @@
     .route-box { border-radius:22px; }
     .btn:not(.danger):not(.secondary) { background:#1967d2; }
     .police-base-icon { display:grid; place-items:center; background:white; border:2px solid #174ea6; border-radius:50%; font-size:21px; box-shadow:0 2px 7px #0004; }
-    #routeDetails { margin:6px 0; }
+    .route-summary { margin: 6px 0; }
+    .route-summary:empty { margin: 0; }
+    .route-summary-section { padding: 4px 0; }
+    .route-summary-section + .route-summary-section { border-top: 1px solid rgba(108, 126, 119, .35); }
+    .route-summary-section p { margin: 1px 0; }
+    .route-summary-section summary { cursor: pointer; }
+    .route-summary-section ul { margin: 2px 0; padding-inline-start: 20px; }
     #reportType { width:100%; padding:10px; }
     .gps-position { background:transparent; border:0; }
     .gps-position svg { display:block; overflow:visible; filter:drop-shadow(0 2px 3px #0005); }
@@ -933,7 +939,6 @@
     .admin-record { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
     .admin-record-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
     .admin-record button { flex: 0 0 auto; }
-    #routeDetails { white-space: pre-line; }
 
     @media (max-width: 600px) {
       body { background: #dfe8e3; }
@@ -1586,7 +1591,7 @@
       </button>
     </div>
 
-    <p class="small" id="routeDetails" aria-live="polite"></p>
+    <div class="small route-summary" id="routeDetails" aria-live="polite"></div>
     <div id="routeAlternatives" class="route-alternatives"></div>
 
     <button id="startTripButton" class="btn full start-trip-button" onclick="iniciarViagem()">
@@ -1610,7 +1615,7 @@
       </div>
     </div>
     <p class="small">Toque em cada opção para ver o traçado e comparar antes de iniciar.</p>
-    <p id="routePreviewDetails" class="small" aria-live="polite"></p>
+    <div id="routePreviewDetails" class="small route-summary" aria-live="polite"></div>
     <div id="routePreviewOptions" class="route-preview-options"></div>
     <div class="route-preview-actions">
       <button id="routePreviewAdminAddPoint" class="btn secondary full route-preview-admin-add" type="button" onclick="iniciarAssistenteVozAdmin()" hidden>🎙️ Adicionar ponto</button>
@@ -3902,18 +3907,43 @@
     consultaBasesPoliciaisConcluida = true;
     consultaBasesPoliciaisIncompleta = failures > 0;
     atualizarResumoBases();
-    details.textContent = bases + " base(s) policial(is), " + acidentesNaRota.length + " acidente(s) recente(s), " + viadutosNaRota.length + " viaduto(s), " + dirt + " trecho(s) sem pavimento e " + pedagiosNaRota.length + " ponto(s) de pedágio próximo(s) à rota." +
-      (resumoPedagios ? " " + resumoPedagios : "") +
-      (failures ? " Parte da consulta de superfície está indisponível." : "") +
-      (!routeEdges.size ? " O serviço de rota não forneceu dados para comparar o pavimento." : "");
     const areasDeEscape = await catalogoEscape;
     if (lookup.signal.aborted) return;
     const proximas = areasDeEscape?.registros.filter(area =>
       pontosDeProgressoDaRota(restrictionCoordinates(area), 150).length > 0
     ) || [];
-    for (const area of proximas) {
-      details.textContent += `\nÁrea de escape próxima · ${descreverAreaDeEscape(area)}`;
+    const totais = [
+      rotuloContagem(bases, 'base policial', 'bases policiais'),
+      rotuloContagem(acidentesNaRota.length, 'acidente recente', 'acidentes recentes'),
+      rotuloContagem(viadutosNaRota.length, 'viaduto', 'viadutos'),
+      rotuloContagem(dirt, 'trecho sem pavimento', 'trechos sem pavimento')
+    ];
+    details.replaceChildren(criarSecaoResumoRota('No trajeto', [
+      totais.join(' · '),
+      failures ? 'Parte da consulta de superfície está indisponível.' : '',
+      !routeEdges.size ? 'O serviço de rota não forneceu dados para comparar o pavimento.' : ''
+    ]));
+    if (pedagiosNaRota.length) {
+      const secao = criarSecaoResumoRota('Pedágios', [
+        rotuloContagem(pedagiosNaRota.length, 'ponto próximo à rota', 'pontos próximos à rota'),
+        resumoPedagios.texto
+      ]);
+      if (resumoPedagios.faltantes.length) {
+        const tarifas = document.createElement('details');
+        const titulo = document.createElement('summary');
+        titulo.textContent = `${resumoPedagios.faltantes.length} sem tarifa para ${axleCount} eixos`;
+        const lista = document.createElement('ul');
+        for (const nome of resumoPedagios.faltantes) {
+          const praca = document.createElement('li');
+          praca.textContent = nome;
+          lista.append(praca);
+        }
+        tarifas.append(titulo, lista);
+        secao.append(tarifas);
+      }
+      details.append(secao);
     }
+    if (proximas.length) details.append(criarSecaoResumoRota('Áreas de escape', proximas.map(descreverAreaDeEscape)));
     verificarRestricoesDaRota(route);
   }
 
@@ -4002,10 +4032,28 @@
     return pracas;
   }
 
+  function rotuloContagem(total, singular, plural) {
+    return `${total} ${total === 1 ? singular : plural}`;
+  }
+
+  function criarSecaoResumoRota(titulo, linhas) {
+    const secao = document.createElement('div');
+    secao.className = 'route-summary-section';
+    const rotulo = document.createElement('strong');
+    rotulo.textContent = titulo;
+    secao.append(rotulo);
+    for (const texto of linhas.filter(Boolean)) {
+      const linha = document.createElement('p');
+      linha.textContent = texto;
+      secao.append(linha);
+    }
+    return secao;
+  }
+
   function resumirTarifasPedagios(pracas, eixos) {
-    if (!pracas.length) return '';
+    if (!pracas.length) return {texto: '', faltantes: []};
     if (!Number.isInteger(eixos) || eixos < 2 || eixos > 9) {
-      return 'Configure a quantidade de eixos no perfil para estimar o pedágio.';
+      return {texto: 'Configure a quantidade de eixos no perfil para estimar o pedágio.', faltantes: []};
     }
 
     let total = 0;
@@ -4021,9 +4069,10 @@
     }
 
     const moeda = total.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
-    if (!faltantes.length) return `Estimativa de pedágio: ${moeda} (${eixos} eixos).`;
-    const subtotal = faltantes.length < pracas.length ? `Total parcial: ${moeda} (${eixos} eixos). ` : '';
-    return `${subtotal}Sem tarifa para ${eixos} eixos: ${faltantes.join(', ')}.`;
+    let texto = '';
+    if (!faltantes.length) texto = `Estimativa: ${moeda} (${eixos} eixos).`;
+    else if (faltantes.length < pracas.length) texto = `Total parcial: ${moeda} (${eixos} eixos).`;
+    return {texto, faltantes};
   }
 
   let officialRoadRows = [];
@@ -4186,12 +4235,16 @@
       if (['unpaved', 'dirt', 'terra', 'ground'].includes(surface)) alerts.push(`Trecho sem pavimento cadastrado próximo de ${row.road_name || row.name || 'sua rota'}. Consulte a rota alternativa antes de seguir.`);
     }
     const details = document.getElementById('routeDetails');
-    const existing = details.textContent.split('\n').filter(line => !line.startsWith('⚠️') && !line.startsWith('ℹ️'));
-    if (alerts.length) details.textContent = [...existing, ...alerts.map(alert => '⚠️ ' + alert)].join('\n');
-    else details.textContent = [...existing, restrictionRows.length
-      ? 'ℹ️ Nenhuma restrição cadastrada foi detectada perto desta opção. A base de dados pode estar incompleta.'
-      : 'ℹ️ Não há restrições verificadas carregadas para comparar esta rota.',
-      'Rota calculada por serviço rodoviário genérico; confirme medidas e sinalização local antes de seguir.'].join('\n');
+    details.querySelector('[data-route-restrictions]')?.remove();
+    const mensagens = alerts.length ? alerts.map(alert => '⚠️ ' + alert) : [
+      restrictionRows.length
+        ? 'Nenhuma restrição cadastrada foi detectada perto desta opção. A base pode estar incompleta.'
+        : 'Não há restrições verificadas carregadas para comparar esta rota.',
+      'Rota calculada por serviço rodoviário genérico. Confirme medidas e sinalização local.'
+    ];
+    const secao = criarSecaoResumoRota('Restrições e avisos', mensagens);
+    secao.dataset.routeRestrictions = '';
+    details.append(secao);
   }
 
   function montarPopupRestricao(row) {
@@ -7176,7 +7229,7 @@
       return linha[palavra.length] <= 1;
     }
 
-    function buscarPontosCadastrados(consulta) {
+    function buscarPontosCadastrados(consulta, incluirInfraestrutura) {
       const termos = normalizarTextoDeBusca(consulta).split(/\s+/).map(normalizarTermoDePonto).filter(termo => termo && !['de','do','da','dos','das','em','no','na','nos','nas','e','para'].includes(termo));
       if (!termos.length) return [];
       const aprovados = new Set(['official', 'verified', 'admin_verified']);
@@ -7195,6 +7248,7 @@
       const resultados = [];
       const vistos = new Set();
       const adicionar = (row, tipo, ponto, titulo = '') => {
+        if (!incluirInfraestrutura && ['Radar', 'Pedágio', 'Viaduto'].includes(tipo)) return;
         if (!row || !aprovados.has(String(row.verification_status || '').toLowerCase()) || !ponto?.every(Number.isFinite)) return;
         const nome = String(titulo || row.name || row.road_name || tipo).trim();
         if (!nome) return;
@@ -7319,7 +7373,7 @@
       if (ehParada) stopSuggestionControllers.set(inputId, controlador);
       else suggestionController = controlador;
       lista.replaceChildren();
-      for (const ponto of buscarPontosCadastrados(consulta)) {
+      for (const ponto of buscarPontosCadastrados(consulta, ehParada)) {
         adicionarOpcaoDePesquisa(lista, campo, ponto, 'Cadastrado no GPS');
       }
       lista.classList.toggle('open', lista.childElementCount > 0);
@@ -7356,6 +7410,10 @@
           const camada = String(propriedades.type || '').toLowerCase();
           const resultadoCidade = ['city','town','village','municipality','hamlet'].includes(tipoLocal)
             || ['city','locality'].includes(camada) && Boolean(cidade || estado);
+          const infraestrutura = ['speed_camera','fixed_speed_camera','toll_booth','toll_gantry','viaduct','bridge'].includes(tipoLocal)
+            || propriedades.osm_key === 'bridge'
+            || /^(?:radar|viaduto|pedagio|praca de pedagio|portico de pedagio)\b/.test(normalizarTextoDeBusca(nomeCurto));
+          if (!ehParada && !resultadoCidade && infraestrutura) continue;
           const localidadeCompleta = [cidade && cidade !== nomeCurto ? cidade : '', estado].filter(Boolean).join(', ');
           const nomeExibido = resultadoCidade
             ? [nomeCurto, estado].filter(Boolean).join(', ')
@@ -8694,7 +8752,7 @@
       const origem = document.getElementById('routeDetails');
       const destino = document.getElementById('routePreviewDetails');
       if (!origem || !destino) return;
-      destino.textContent = origem.innerText.trim();
+      destino.replaceChildren(...Array.from(origem.childNodes, node => node.cloneNode(true)));
     }
 
     const routeDetailsObserver = new MutationObserver(sincronizarDetalhesPrevia);
