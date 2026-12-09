@@ -2315,6 +2315,7 @@
     let currentUser = null;
     let navigationWatchId = null;
     let navigationStartedAt = null;
+    let sessaoNavegacaoRestaurada = null;
     let mapWatchId = null;
     let mapFollowEnabled = false;
     let navigationMarker = null;
@@ -2661,6 +2662,37 @@
         localizarMinhaPosicao();
       }
     }
+    function salvarSessaoNavegacaoAtiva() {
+      if (!document.body.classList.contains('navigation-mode') || !currentRoute) return;
+      try {
+        localStorage.setItem('gpsActiveNavigation', JSON.stringify({
+          version:1,
+          origin:document.getElementById('originInput').value.trim(),
+          destination:document.getElementById('destinationInput').value.trim(),
+          route:currentRoute,
+          startedAt:navigationStartedAt || Date.now()
+        }));
+      } catch (error) {
+        console.warn('Não foi possível guardar a sessão de navegação:', error);
+      }
+    }
+
+    async function restaurarSessaoNavegacaoSalva() {
+      let sessao = null;
+      try { sessao = JSON.parse(localStorage.getItem('gpsActiveNavigation') || 'null'); } catch {}
+      if (!sessao?.route?.geometry?.coordinates?.length || document.body.classList.contains('navigation-mode')) return;
+      sessaoNavegacaoRestaurada = sessao;
+      document.getElementById('originInput').value = sessao.origin || '';
+      document.getElementById('destinationInput').value = sessao.destination || '';
+      sincronizarBotaoLimparCampo(document.getElementById('originInput'));
+      sincronizarBotaoLimparDestino();
+      routeAlternatives = [sessao.route];
+      selectedRouteIndex = 0;
+      tripStartedForCurrentRoute = true;
+      selecionarRota(0, true);
+      await iniciarViagem(true);
+    }
+
     function centralizarPosicao(posicao, zoomEscolhido = null) {
       // O zoom manual é preservado durante o acompanhamento; recentralizar volta ao zoom próximo.
       const zoom = Math.max(3, Math.min(zoomEscolhido ?? map.getZoom() ?? 17, 19));
@@ -8666,7 +8698,7 @@
       });
     }
 
-    async function iniciarViagem() {
+    async function iniciarViagem(restaurandoSessao = false) {
       if (!currentRoute) {
         aviso('Primeiro escolha e calcule uma rota.', 'warn');
         return;
@@ -8693,7 +8725,7 @@
         ? distanciaEntrePontos(coordenadasAtuais[0], coordenadasAtuais[1], Number(coordenadaInicioRota[1]), Number(coordenadaInicioRota[0]))
         : 0;
       const distanciaMaximaParaInicio = 10000;
-      if (distanciaAteOrigem > distanciaMaximaParaInicio) {
+      if (!restaurandoSessao && distanciaAteOrigem > distanciaMaximaParaInicio) {
         const confirmarRecalculo = window.confirm(
           'A origem escolhida fica a aproximadamente ' + formatarDistancia(distanciaAteOrigem) +
           ' da sua localização atual. A navegação passo a passo deve começar onde você está. Deseja trocar a origem para “Meu local” e recalcular a rota?'
@@ -8711,7 +8743,7 @@
         if (recalculada) aviso('Rota recalculada desde sua localização. Confira o trajeto e toque em “Iniciar viagem” para começar.', 'ok', 8000);
         return;
       }
-      if (!navigator.onLine) {
+      if (!restaurandoSessao && !navigator.onLine) {
         let pacote = null;
         try { pacote = JSON.parse(localStorage.getItem('gpsOfflineRoute') || 'null'); } catch {}
         if (!pacote?.route?.geometry?.coordinates?.length) {
@@ -8720,7 +8752,7 @@
         }
         if (!window.confirm('Você está sem internet. O traçado e o GPS funcionam, mas o fundo de ruas e atualizações ao vivo não estão disponíveis. Quer iniciar mesmo assim?')) return;
       }
-      if (window.AndroidNavigation && localStorage.getItem('gpsMinimizedNavigationDisclosure') !== 'accepted') {
+      if (!restaurandoSessao && window.AndroidNavigation && localStorage.getItem('gpsMinimizedNavigationDisclosure') !== 'accepted') {
         const accepted = window.confirm(
           'Durante a viagem, o GPS e os avisos de radares e lombadas continuam ativos se você minimizar ou sair da tela do aplicativo. Você também pode manter a navegação em uma janela pequena. O Android mostrará uma notificação fixa; ao encerrar a viagem, o acompanhamento para. Ativar esse recurso?'
         );
@@ -8734,7 +8766,9 @@
       policeApproachAlertStates = new Map();
       policeRouteMeasureCache = {route:null, points:[]};
       resumoFiscalizacaoPolicial = '';
-      navigationStartedAt = Date.now();
+      navigationStartedAt = restaurandoSessao && Number.isFinite(Number(sessaoNavegacaoRestaurada?.startedAt))
+        ? Number(sessaoNavegacaoRestaurada.startedAt)
+        : Date.now();
       atualizarETAdeChegada();
       pausarAcompanhamentoMapa();
       if (alternativePreviewLayer) {
@@ -8785,6 +8819,7 @@
 
         tripStartedForCurrentRoute = true;
       }
+      salvarSessaoNavegacaoAtiva();
 
       if (!navigator.geolocation) {
         aviso('Seu navegador não oferece geolocalização.', 'error');
@@ -8853,6 +8888,8 @@
       const navigationHud = document.getElementById('navigationHud');
       if (navigationHud) navigationHud.style.display = 'none';
 
+      localStorage.removeItem('gpsActiveNavigation');
+      sessaoNavegacaoRestaurada = null;
       if (navigationWatchId !== null) {
         try { navigator.geolocation?.clearWatch?.(navigationWatchId); }
         catch (error) { console.warn('Não foi possível parar o GPS do navegador:', error); }
@@ -9152,6 +9189,7 @@
       aplicarTema();
       void sincronizarBloqueioDeTela();
       iniciarMapa();
+      void restaurarSessaoNavegacaoSalva();
       void carregarAreasDeEscape().then(renderizarAreasDeEscape);
       void solicitarLocalizacaoAoAbrir();
       atualizarIndicadorConexao();
@@ -9174,6 +9212,7 @@
       });
       window.addEventListener('beforeunload', event => {
         salvarPainelAtivo();
+        salvarSessaoNavegacaoAtiva();
         if (!document.body.classList.contains('navigation-mode')) return;
         event.preventDefault();
         event.returnValue = '';
@@ -9183,6 +9222,7 @@
         if (document.visibilityState === 'hidden') {
           // Alternar de aplicativo ou bloquear a tela não encerra a sessão nem a seção aberta.
           salvarPainelAtivo();
+          salvarSessaoNavegacaoAtiva();
         } else {
           restaurarMapaAposRetorno();
         }
@@ -9193,7 +9233,10 @@
       new MutationObserver(() => restaurarMapaAposRetorno()).observe(document.body, {
         attributes:true, attributeFilter:['class']
       });
-      window.addEventListener('pagehide', salvarPainelAtivo);
+      window.addEventListener('pagehide', () => {
+        salvarPainelAtivo();
+        salvarSessaoNavegacaoAtiva();
+      });
       renderizarAlertasPendentes();
       carregarPerfilCaminhao();
       carregarLugaresSalvos();
