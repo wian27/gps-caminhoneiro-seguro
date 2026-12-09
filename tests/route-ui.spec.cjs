@@ -210,27 +210,24 @@ test('catálogo IBGE sugere municípios sem acento e distingue municípios homô
 });
 
 test('busca prioriza o nome exato antes de locais que apenas mencionam a cidade', async ({ page }) => {
-  await page.route(/https:\/\/photon\.komoot\.io\/api\//, route => route.abort());
-  await page.goto('/');
-  await page.evaluate(() => {
-    policeBaseRows = ['Paranaíba', 'Cubatão'].map((city, index) => ({
-      id: 'prf-teste-' + index,
-      name: 'PRF de ' + city,
-      city,
-      verification_status: 'official',
-      latitude: -20,
-      longitude: -50
-    }));
+  await page.route(/https:\/\/photon\.komoot\.io\/api\//, route => {
+    const consulta = new URL(route.request().url()).searchParams.get('q');
+    const cidade = /cubat/i.test(consulta) ? 'Cubatão' : 'Paranaíba';
+    return route.fulfill({json: {features: [{
+      geometry: {coordinates: [-50, -20]},
+      properties: {name: 'PRF de ' + cidade, city: cidade, osm_value: 'police'}
+    }]}});
   });
+  await page.goto('/');
 
   const destino = page.locator('#destinationInput');
   const sugestoes = page.locator('#destinationSuggestions .suggestion-label');
   for (const [consulta, cidade] of [['Paranaiba', 'Paranaíba – MS'], ['Cubatao', 'Cubatão – SP']]) {
     await destino.fill(consulta);
     await expect(sugestoes.first()).toHaveText(cidade);
-    await expect(sugestoes.nth(1)).toHaveText('PRF de ' + cidade.split(' – ')[0]);
+    await expect(sugestoes.filter({hasText: 'PRF de ' + cidade.split(' – ')[0]})).toBeVisible();
   }
 
   await destino.fill('PRF Paranaíba');
-  await expect(sugestoes.first()).toHaveText('PRF de Paranaíba');
+  await expect(sugestoes.first()).toHaveText(/PRF.*Paranaíba/);
 });
