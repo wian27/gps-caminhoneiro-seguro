@@ -1711,6 +1711,15 @@
       </form>
       <details class="official-road-notices">
         <summary>Comunicados oficiais</summary>
+        <details id="consultaRestricoesDnit">
+          <summary>Restrições definitivas DNIT (AET)</summary>
+          <label for="restricoesDnitUf">Estado</label>
+          <select id="restricoesDnitUf"></select>
+          <label for="restricoesDnitRodovia">Rodovia</label>
+          <select id="restricoesDnitRodovia"></select>
+          <p class="small" id="restricoesDnitStatus" aria-live="polite"></p>
+          <div id="restricoesDnitLista"></div>
+        </details>
         <div id="officialRoadList"></div>
       </details>
     </section>
@@ -2157,6 +2166,7 @@
     let clearanceLayer = null;
     let policeLayer = null;
     let dirtRoadLayer = null;
+    let serrasOficiaisLayer = null;
     let restrictionLayer = null;
     let roadAlertLayer = null;
     let stopsLayer = null;
@@ -2441,7 +2451,7 @@
 
     function mostrarSomenteBasesPoliciaisNaNavegacao() {
       if (!map) return;
-      const camadasPontos = [policeLayer, dirtRoadLayer, restrictionLayer, clearanceLayer, roadAlertLayer,
+      const camadasPontos = [policeLayer, dirtRoadLayer, serrasOficiaisLayer, restrictionLayer, clearanceLayer, roadAlertLayer,
         stopsLayer, fuelStationLayer, roadsidePlaceLayer, communityLayer, pendingReportsLayer];
       navigationMapLayersBeforeStart = new Map(camadasPontos.filter(Boolean).map(layer => [layer, map.hasLayer(layer)]));
       for (const layer of camadasPontos) if (layer && map.hasLayer(layer)) map.removeLayer(layer);
@@ -3798,7 +3808,7 @@
     let dirt = 0;
     const truck = obterPerfilCaminhao();
     const viadutosNaRota = clearanceRows.filter(row => routeNearby(row.latitude,row.longitude,500));
-    const pedagiosAntt = await carregarPedagiosAntt();
+    const [pedagiosAntt, catalogoSerras] = await Promise.all([carregarPedagiosAntt(), carregarSerrasOficiais()]);
     if (lookup.signal.aborted) return;
     const pedagiosNaRota = combinarPedagios(pedagiosAntt).filter(row =>
       pontosDeProgressoDaRota(restrictionCoordinates(row), 150).length > 0
@@ -3815,6 +3825,11 @@
     }catch(error){console.warn('Acidentes recentes indisponíveis:',error.code||error.message);}}
     const axleCount=Number(truck.axles||0);
     const resumoPedagios = resumirTarifasPedagios(pedagiosNaRota, axleCount);
+    const serrasNaRota = (catalogoSerras?.registros || []).filter(serra => {
+      const inicios = pontosDeProgressoDaRota(restrictionCoordinates(serra.inicio), 200);
+      const fins = pontosDeProgressoDaRota(restrictionCoordinates(serra.fim), 200);
+      return inicios.some(inicio => fins.some(fim => fim > inicio));
+    });
     let failures = 0;
     const atualizarResumoBases = () => {
       quantidadeBases = bases;
@@ -3902,6 +3917,7 @@
     atualizarResumoBases();
     details.textContent = bases + " base(s) policial(is), " + acidentesNaRota.length + " acidente(s) recente(s), " + viadutosNaRota.length + " viaduto(s), " + dirt + " trecho(s) sem pavimento e " + pedagiosNaRota.length + " ponto(s) de pedágio próximo(s) à rota." +
       (resumoPedagios ? " " + resumoPedagios : "") +
+      serrasNaRota.map(serra => `\n${serra.nome} (${serra.rodovia}, ${serra.sentido}) · km ${serra.km_inicio.toLocaleString('pt-BR')} a ${serra.km_fim.toLocaleString('pt-BR')}.`).join('') +
       (failures ? " Parte da consulta de superfície está indisponível." : "") +
       (!routeEdges.size ? " O serviço de rota não forneceu dados para comparar o pavimento." : "");
     verificarRestricoesDaRota(route);
@@ -4004,6 +4020,109 @@
     } catch {
       return null;
     }
+  }
+
+  let catalogoSerrasOficiais;
+  let catalogoRestricoesDnit;
+
+  async function lerCatalogoRodoviario(arquivo) {
+    const resposta = await fetch(arquivo, {signal: AbortSignal.timeout(5000)});
+    if (!resposta.ok) throw new Error('Catálogo rodoviário indisponível');
+    return resposta.json();
+  }
+
+  function carregarSerrasOficiais() {
+    catalogoSerrasOficiais ??= lerCatalogoRodoviario('./dados/serras-antt.json').catch(() => {
+      catalogoSerrasOficiais = undefined;
+      return null;
+    });
+    return catalogoSerrasOficiais;
+  }
+
+  function desenharSerrasOficiais(catalogo) {
+    if (!catalogo || !serrasOficiaisLayer) return;
+    serrasOficiaisLayer.clearLayers();
+    const pontos = new Map();
+    for (const trecho of catalogo.registros) {
+      for (const extremo of ['inicio', 'fim']) {
+        const ponto = restrictionCoordinates(trecho[extremo]);
+        const chave = ponto.join(',');
+        if (!pontos.has(chave)) pontos.set(chave, {ponto, descricoes: []});
+        const etapa = extremo === 'inicio' ? 'Início' : 'Fim';
+        const km = trecho[`km_${extremo}`].toLocaleString('pt-BR');
+        pontos.get(chave).descricoes.push(`${trecho.nome} · ${etapa} da ${trecho.sentido} · ${trecho.rodovia} km ${km}`);
+      }
+    }
+    for (const {ponto, descricoes} of pontos.values()) {
+      const popup = document.createElement('div');
+      for (const texto of descricoes) {
+        const linha = document.createElement('p');
+        linha.textContent = texto;
+        popup.append(linha);
+      }
+      const fonte = document.createElement('a');
+      fonte.href = catalogo.fonte;
+      fonte.target = '_blank';
+      fonte.rel = 'noopener noreferrer';
+      fonte.textContent = 'Fonte ANTT';
+      popup.append(fonte);
+      L.circleMarker(ponto, {radius: 7, color: '#6b46a8', fillOpacity: .85})
+        .bindPopup(popup).addTo(serrasOficiaisLayer);
+    }
+  }
+
+  async function mostrarRestricoesDnit(alterouUf = false) {
+    const uf = document.getElementById('restricoesDnitUf');
+    const rodovia = document.getElementById('restricoesDnitRodovia');
+    const status = document.getElementById('restricoesDnitStatus');
+    const lista = document.getElementById('restricoesDnitLista');
+    if (!catalogoRestricoesDnit) {
+      status.textContent = 'Carregando boletim do DNIT…';
+      try {
+        const catalogo = await lerCatalogoRodoviario('./dados/restricoes-dnit.json');
+        catalogoRestricoesDnit = catalogo;
+        uf.replaceChildren(...Object.keys(catalogo.fontes).map(sigla => new Option(sigla, sigla)));
+        alterouUf = true;
+      } catch {
+        status.textContent = 'Boletim do DNIT indisponível. Reabra a consulta para tentar novamente.';
+        return;
+      }
+    }
+    const catalogo = catalogoRestricoesDnit;
+    const registros = catalogo.registros.filter(row => row.uf === uf.value);
+    if (alterouUf) {
+      const rodovias = [...new Set(registros.map(row => row.rodovia))].sort();
+      rodovia.replaceChildren(...rodovias.map(br => new Option(br, br)));
+    }
+    const data = catalogo.atualizado_em.split('-').reverse().join('/');
+    const fonte = document.createElement('a');
+    fonte.href = catalogo.fontes[uf.value];
+    fonte.target = '_blank';
+    fonte.rel = 'noopener noreferrer';
+    fonte.textContent = 'Abrir boletim original';
+    status.replaceChildren(`Boletim de ${data} para veículos sujeitos a AET. Consulte os valores por pista. `, fonte);
+    const campos = {
+      altura_m: ['Altura', ' m'], largura_faixa_m: ['Largura da faixa', ' m'],
+      largura_total_m: ['Largura total', ' m'], peso: ['Peso publicado', ''],
+      raio_giro_m: ['Raio de giro', ' m'], comprimento_m: ['Comprimento', ' m']
+    };
+    const cards = registros.filter(row => row.rodovia === rodovia.value).map(row => {
+      const card = document.createElement('article');
+      card.className = 'card';
+      const titulo = document.createElement('strong');
+      titulo.textContent = `${row.rodovia} · km ${row.km_inicio.toLocaleString('pt-BR')} a ${row.km_fim.toLocaleString('pt-BR')} · ${row.pnv}`;
+      card.append(titulo);
+      for (const [pista, valores] of Object.entries(row.pistas)) {
+        const linha = document.createElement('div');
+        linha.textContent = `Pista ${pista} · ` + Object.entries(valores).map(([chave, valor]) => {
+          const [rotulo, unidade] = campos[chave];
+          return `${rotulo} ${valor.toLocaleString('pt-BR')}${unidade}`;
+        }).join(' · ');
+        card.append(linha);
+      }
+      return card;
+    });
+    lista.replaceChildren(...cards);
   }
 
   function renderOfficialRoadAlerts() {
@@ -5982,6 +6101,7 @@
       roadsidePlaceLayer = L.layerGroup().addTo(map);
       policeLayer = L.layerGroup().addTo(map);
       dirtRoadLayer = L.layerGroup().addTo(map);
+      serrasOficiaisLayer = L.layerGroup().addTo(map);
       restrictionLayer = L.layerGroup().addTo(map);
       clearanceLayer = L.layerGroup().addTo(map);
       roadAlertLayer = L.layerGroup().addTo(map);
@@ -5991,6 +6111,7 @@
       L.control.layers(null, {
         'Bases policiais': policeLayer,
         'Trechos sem pavimento e de serra': dirtRoadLayer,
+        'Serras documentadas pela ANTT': serrasOficiaisLayer,
         'Viadutos': clearanceLayer,
         'Restrições': restrictionLayer,
         'Postos de combustível': fuelStationLayer,
@@ -8816,6 +8937,13 @@
       aplicarTema();
       void sincronizarBloqueioDeTela();
       iniciarMapa();
+      void carregarSerrasOficiais().then(desenharSerrasOficiais);
+      const consultaDnit = document.getElementById('consultaRestricoesDnit');
+      consultaDnit.addEventListener('toggle', () => {
+        if (consultaDnit.open) void mostrarRestricoesDnit();
+      });
+      document.getElementById('restricoesDnitUf').addEventListener('change', () => void mostrarRestricoesDnit(true));
+      document.getElementById('restricoesDnitRodovia').addEventListener('change', () => void mostrarRestricoesDnit());
       localizarMinhaPosicao();
       atualizarIndicadorConexao();
       let savedOfflinePack = null;

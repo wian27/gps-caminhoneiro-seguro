@@ -33,3 +33,17 @@ execute `node scripts/sincronizar-radares.mjs` com Node.js 22 ou superior.
 No administrativo, **Usar dados da PRF** aparece ao editar um radar com uma
 correspondência única na base oficial. Revise os campos preenchidos antes de
 salvar. O fluxo atual de aprovação continua valendo.
+
+## Restrições e serras oficiais
+
+- [dados/restricoes-dnit.json](dados/restricoes-dnit.json) reúne os boletins
+  definitivos do SIAET/DNIT de dezembro de 2026 para PR e MS. Cada registro
+  mantém o PNV, o intervalo de quilômetros e os valores por pista. O campo
+  `peso` conserva o valor do boletim, que não explicita a unidade na tabela.
+  A consulta fica em **Comunicados oficiais**. Os registros não têm geometria
+  e o app não os usa para bloquear rotas.
+- [dados/serras-antt.json](dados/serras-antt.json) registra os dois sentidos da
+  Serra de São Luís do Purunã conforme o PER da Via Araucária. O catálogo
+  mantém a referência original de quilometragem por sentido e as coordenadas
+  das extremidades. O GPS usa os pontos para exibir marcadores e conferir se
+  a rota passa pelos dois extremos na ordem do sentido documentado.
