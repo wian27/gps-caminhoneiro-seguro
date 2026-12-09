@@ -1601,7 +1601,7 @@
     }
 
     @media (max-width: 600px) and (min-height: 521px) {
-      body:not(.navigation-mode) .route-box.mobile-expanded {
+      body:not(.navigation-mode):not(.route-edit-open) .route-box.mobile-expanded {
         position: fixed;
         top: calc(58px + env(safe-area-inset-top));
         right: 12px;
@@ -1623,11 +1623,11 @@
         box-shadow: 0 8px 24px rgba(25, 45, 35, .16);
         display: block !important;
       }
-      body:not(.navigation-mode) .route-box.mobile-expanded::before {
+      body:not(.navigation-mode):not(.route-edit-open) .route-box.mobile-expanded::before {
         display: none;
       }
-      body.mobile-route-expanded .topbar { z-index: 4000; }
-      body.mobile-route-expanded .topbar-search { border-radius: 18px 18px 0 0; box-shadow: 0 2px 10px rgba(20,40,32,.16); }
+      body.mobile-route-expanded:not(.route-edit-open) .topbar { z-index: 4000; }
+      body.mobile-route-expanded:not(.route-edit-open) .topbar-search { border-radius: 18px 18px 0 0; box-shadow: 0 2px 10px rgba(20,40,32,.16); }
       body.mobile-route-expanded .destination-search .suggestion-list { max-height: min(28dvh, 240px); }
       body.mobile-route-expanded .leaflet-top { top: calc(76px + env(safe-area-inset-top)); }
       body.mobile-route-expanded .home-shortcuts { display: none !important; }
