@@ -2157,6 +2157,7 @@
     let clearanceLayer = null;
     let policeLayer = null;
     let dirtRoadLayer = null;
+    let areasDeEscapeLayer = null;
     let restrictionLayer = null;
     let roadAlertLayer = null;
     let stopsLayer = null;
@@ -3798,6 +3799,7 @@
     let dirt = 0;
     const truck = obterPerfilCaminhao();
     const viadutosNaRota = clearanceRows.filter(row => routeNearby(row.latitude,row.longitude,500));
+    const catalogoEscape = carregarAreasDeEscape();
     const pedagiosAntt = await carregarPedagiosAntt();
     if (lookup.signal.aborted) return;
     const pedagiosNaRota = combinarPedagios(pedagiosAntt).filter(row =>
@@ -3904,7 +3906,56 @@
       (resumoPedagios ? " " + resumoPedagios : "") +
       (failures ? " Parte da consulta de superfície está indisponível." : "") +
       (!routeEdges.size ? " O serviço de rota não forneceu dados para comparar o pavimento." : "");
+    const areasDeEscape = await catalogoEscape;
+    if (lookup.signal.aborted) return;
+    const proximas = areasDeEscape?.registros.filter(area =>
+      pontosDeProgressoDaRota(restrictionCoordinates(area), 150).length > 0
+    ) || [];
+    for (const area of proximas) {
+      details.textContent += `\nÁrea de escape próxima · ${descreverAreaDeEscape(area)}`;
+    }
     verificarRestricoesDaRota(route);
+  }
+
+  let catalogoAreasDeEscape;
+
+  function carregarAreasDeEscape() {
+    catalogoAreasDeEscape ??= fetch('./dados/areas-de-escape-antt.json', {signal: AbortSignal.timeout(5000)})
+      .then(resposta => {
+        if (!resposta.ok) throw new Error('Catálogo de áreas de escape indisponível');
+        return resposta.json();
+      })
+      .catch(() => {
+        catalogoAreasDeEscape = undefined;
+        return null;
+      });
+    return catalogoAreasDeEscape;
+  }
+
+  function descreverAreaDeEscape(area) {
+    return `${area.rodovia}/${area.uf}, km ${area.km.toLocaleString('pt-BR')} · sentido ${area.sentido} · ${area.municipio}`;
+  }
+
+  function renderizarAreasDeEscape(catalogo) {
+    if (!catalogo || !areasDeEscapeLayer) return;
+    areasDeEscapeLayer.clearLayers();
+    for (const area of catalogo.registros) {
+      const ponto = restrictionCoordinates(area);
+      if (!ponto) continue;
+      const popup = document.createElement('div');
+      const titulo = document.createElement('strong');
+      titulo.textContent = 'Área de escape';
+      const local = document.createElement('p');
+      local.textContent = descreverAreaDeEscape(area);
+      const fonte = document.createElement('a');
+      fonte.href = catalogo.fonte;
+      fonte.target = '_blank';
+      fonte.rel = 'noopener noreferrer';
+      fonte.textContent = 'Fonte ANTT';
+      popup.append(titulo, local, fonte);
+      L.circleMarker(ponto, {radius: 7, color: '#b9450b', fillOpacity: .85})
+        .bindPopup(popup).addTo(areasDeEscapeLayer);
+    }
   }
 
   let catalogoPedagios;
@@ -5982,6 +6033,7 @@
       roadsidePlaceLayer = L.layerGroup().addTo(map);
       policeLayer = L.layerGroup().addTo(map);
       dirtRoadLayer = L.layerGroup().addTo(map);
+      areasDeEscapeLayer = L.layerGroup().addTo(map);
       restrictionLayer = L.layerGroup().addTo(map);
       clearanceLayer = L.layerGroup().addTo(map);
       roadAlertLayer = L.layerGroup().addTo(map);
@@ -5991,6 +6043,7 @@
       L.control.layers(null, {
         'Bases policiais': policeLayer,
         'Trechos sem pavimento e de serra': dirtRoadLayer,
+        'Áreas de escape': areasDeEscapeLayer,
         'Viadutos': clearanceLayer,
         'Restrições': restrictionLayer,
         'Postos de combustível': fuelStationLayer,
@@ -8816,6 +8869,7 @@
       aplicarTema();
       void sincronizarBloqueioDeTela();
       iniciarMapa();
+      void carregarAreasDeEscape().then(renderizarAreasDeEscape);
       localizarMinhaPosicao();
       atualizarIndicadorConexao();
       let savedOfflinePack = null;
