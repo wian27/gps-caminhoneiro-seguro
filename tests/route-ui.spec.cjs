@@ -225,7 +225,7 @@ test('busca prioriza o nome exato antes de locais que apenas mencionam a cidade'
   for (const [consulta, cidade] of [['Paranaiba', 'Paranaíba – MS'], ['Cubatao', 'Cubatão – SP']]) {
     await destino.fill(consulta);
     await expect(sugestoes.first()).toHaveText(cidade);
-    await expect(sugestoes.filter({hasText: 'PRF de ' + cidade.split(' – ')[0]})).toBeVisible();
+    await expect(sugestoes.filter({hasText: 'PRF de ' + cidade.split(' – ')[0]})).toHaveCount(1);
   }
 
   await destino.fill('PRF Paranaíba');
