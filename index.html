@@ -870,6 +870,10 @@
     .admin-audit-record { display: grid; gap: 5px; margin: 8px 0; padding: 12px; border: 1px solid rgba(130, 155, 142, .28); border-radius: 12px; background: rgba(255,255,255,.035); }
     .admin-audit-record p { margin: 0; overflow-wrap: anywhere; }
     .admin-audit-record .small { color: #b4c1b9; }
+    .admin-audit-point-title { margin:0 0 3px; }
+    .admin-audit-point-events { display:grid; gap:5px; }
+    .admin-audit-point-event { display:grid; gap:3px; padding:8px 0 0; border-top:1px solid rgba(130,155,142,.22); }
+    .admin-audit-point-event strong { font-size:13px; }
     .admin-form-status {
       display: block;
       margin: 8px 0 0;
@@ -2224,7 +2228,7 @@
         <div class="admin-section-heading"><span class="admin-section-icon material-symbol" aria-hidden="true">history</span><div><h3 id="adminAuditSectionTitle">Auditoria do mapa</h3><p class="small">Inclusões, alterações e exclusões com responsável, local e horário.</p></div></div>
         <div class="admin-audit-toolbar">
           <label for="auditPageSize">Registros por página</label>
-          <select id="auditPageSize" onchange="reiniciarAuditoriaAdmin()"><option value="50">50</option><option value="100">100</option></select>
+          <select id="auditPageSize" onchange="reiniciarAuditoriaAdmin()"><option value="25">25</option><option value="50">50</option><option value="75">75</option><option value="100">100</option></select>
           <button id="auditPrevious" class="btn secondary" type="button" onclick="mudarPaginaAuditoria(-1)" disabled>Anterior</button>
           <span id="auditPageLabel" class="small" aria-live="polite">Página 1</span>
           <button id="auditNext" class="btn secondary" type="button" onclick="mudarPaginaAuditoria(1)" disabled>Próxima</button>
@@ -2241,7 +2245,21 @@
         <h3 id="adminChangesHeading" hidden>Alterações aguardando aprovação</h3>
         <p id="adminChangesHelp" class="small" hidden>Somente masters podem aprovar alterações enviadas por administradores.</p>
         <div id="adminChangeRequests"></div>
+        <div class="admin-audit-toolbar" aria-label="Paginação dos registros do mapa">
+          <label for="adminRecordsPageSize">Registros por página</label>
+          <select id="adminRecordsPageSize" onchange="mudarTamanhoPaginaRegistrosAdmin(this.value)"><option value="25">25</option><option value="50">50</option><option value="75">75</option><option value="100">100</option></select>
+          <button id="adminRecordsPrevious" class="btn secondary" type="button" onclick="mudarPaginaRegistrosAdmin(-1)" disabled>Anterior</button>
+          <span id="adminRecordsPageLabel" class="small" aria-live="polite">Página 1</span>
+          <button id="adminRecordsNext" class="btn secondary" type="button" onclick="mudarPaginaRegistrosAdmin(1)" disabled>Próxima</button>
+        </div>
         <div id="adminRecordsList"></div>
+        <div class="admin-audit-toolbar admin-audit-toolbar-bottom" aria-label="Paginação ao final dos registros do mapa">
+          <button id="adminRecordsPreviousBottom" class="btn secondary" type="button" onclick="mudarPaginaRegistrosAdmin(-1)" disabled>Anterior</button>
+          <span id="adminRecordsPageLabelBottom" class="small" aria-live="polite">Página 1</span>
+          <button id="adminRecordsNextBottom" class="btn secondary" type="button" onclick="mudarPaginaRegistrosAdmin(1)" disabled>Próxima</button>
+          <label for="adminRecordsPageSizeBottom">Registros por página</label>
+          <select id="adminRecordsPageSizeBottom" onchange="mudarTamanhoPaginaRegistrosAdmin(this.value)"><option value="25">25</option><option value="50">50</option><option value="75">75</option><option value="100">100</option></select>
+        </div>
         </section>
       </div>
     </section>
@@ -2346,6 +2364,8 @@
     let auditPageIndex = 0;
     let auditPageCursors = [null];
     let auditHasNextPage = false;
+    let adminRecordsPageIndex = 0;
+    let adminRecordsRows = [];
     const opcoesGps = {enableHighAccuracy:true, maximumAge:0, timeout:15000};
     const MIN_ZOOM_PONTOS_MAPA = 13;
     const UID_MASTER_PRINCIPAL = 'r6RsZGKRB0gEbX3loOEyTaxgpZZ2';
@@ -4980,12 +5000,10 @@
     const records = [];
     for (const [collection, label] of collections) {
       try {
-        const ref = db.collection(collection);
-        const snapshot = collection === 'road_restrictions'
-          ? await ref.limit(80).get()
-          : await ref.where('verification_status', 'in', ['official', 'verified']).limit(80).get();
+        const snapshot = await db.collection(collection).orderBy('created_at', 'desc').limit(500).get();
         snapshot.docs.forEach(doc => {
           const row = doc.data();
+          if (collection !== 'road_restrictions' && !['official', 'verified'].includes(String(row.verification_status || '').toLowerCase())) return;
           const placeLabels = {police_base:'Base policial', toll:'Pedágio', restaurant:'Restaurante', snack_bar:'Lanchonete', cabana:'Cabana', dealership:'Concessionária', tire_shop:'Borracharia', truck_workshop:'Oficina mecânica para carreta', auto_electrician:'Autoelétrico', truck_accessories:'Acessórios', road_support_base:'Base de apoio da rodovia', parking:'Estacionamento'};
           records.push({id: doc.id, collection, label: collection === 'road_segments' && (row.surface === 'mountain' || row.record_type === 'mountain_pass') ? 'Trecho de serra' : placeLabels[row.record_type] || label, ...row});
         });
@@ -4993,13 +5011,23 @@
         console.warn('Lista administrativa indisponível:', collection, error.code);
       }
     }
-    records.sort((a, b) => (b.updated_at?.toMillis?.() || b.created_at?.toMillis?.() || 0) - (a.updated_at?.toMillis?.() || a.created_at?.toMillis?.() || 0));
-    if (!records.length) {
-      host.textContent = 'Nenhum registro disponível.';
-      void carregarSolicitacoesEdicaoAdmin();
-      return;
-    }
-    for (const row of records.slice(0, 60)) {
+    const criadoEm = value => value?.toMillis?.() ?? (value?.toDate?.().getTime() || (value ? Date.parse(value) : 0) || 0);
+    records.sort((a, b) => criadoEm(b.created_at) - criadoEm(a.created_at));
+    adminRecordsRows = records;
+    adminRecordsPageIndex = 0;
+    if (!records.length) host.textContent = 'Nenhum registro disponível.';
+    else renderizarPaginaRegistrosAdmin();
+    void carregarSolicitacoesEdicaoAdmin();
+  }
+
+  function renderizarPaginaRegistrosAdmin() {
+    const host = document.getElementById('adminRecordsList');
+    const pageSize = Math.max(25, Math.min(100, Number(document.getElementById('adminRecordsPageSize').value) || 25));
+    const pageCount = Math.max(1, Math.ceil(adminRecordsRows.length / pageSize));
+    adminRecordsPageIndex = Math.max(0, Math.min(adminRecordsPageIndex, pageCount - 1));
+    host.replaceChildren();
+    const start = adminRecordsPageIndex * pageSize;
+    for (const row of adminRecordsRows.slice(start, start + pageSize)) {
       const item = document.createElement('div');
       item.className = 'card admin-record';
       const copy = document.createElement('div');
@@ -5027,7 +5055,33 @@
       item.append(copy, actions);
       host.append(item);
     }
-    void carregarSolicitacoesEdicaoAdmin();
+    const label = 'Página ' + (adminRecordsPageIndex + 1) + ' de ' + pageCount + ' · ' + adminRecordsRows.length + ' registro(s)';
+    document.getElementById('adminRecordsPageLabel').textContent = label;
+    document.getElementById('adminRecordsPageLabelBottom').textContent = label;
+    const previousDisabled = adminRecordsPageIndex === 0;
+    const nextDisabled = adminRecordsPageIndex >= pageCount - 1;
+    document.getElementById('adminRecordsPrevious').disabled = previousDisabled;
+    document.getElementById('adminRecordsPreviousBottom').disabled = previousDisabled;
+    document.getElementById('adminRecordsNext').disabled = nextDisabled;
+    document.getElementById('adminRecordsNextBottom').disabled = nextDisabled;
+    document.getElementById('adminRecordsPageSizeBottom').value = String(pageSize);
+  }
+
+  function mudarPaginaRegistrosAdmin(delta) {
+    const pageSize = Math.max(25, Math.min(100, Number(document.getElementById('adminRecordsPageSize').value) || 25));
+    const pageCount = Math.max(1, Math.ceil(adminRecordsRows.length / pageSize));
+    const nextIndex = adminRecordsPageIndex + delta;
+    if (nextIndex < 0 || nextIndex >= pageCount) return;
+    adminRecordsPageIndex = nextIndex;
+    renderizarPaginaRegistrosAdmin();
+  }
+
+  function mudarTamanhoPaginaRegistrosAdmin(value) {
+    const pageSize = String(Math.max(25, Math.min(100, Number(value) || 25)));
+    document.getElementById('adminRecordsPageSize').value = pageSize;
+    document.getElementById('adminRecordsPageSizeBottom').value = pageSize;
+    adminRecordsPageIndex = 0;
+    renderizarPaginaRegistrosAdmin();
   }
 
   function pontoParaCampoAdmin(point) {
@@ -5245,32 +5299,48 @@
       host.replaceChildren();
       auditHasNextPage = snapshot.size > pageSize;
       const pageDocs = snapshot.docs.slice(0, pageSize);
+      const pointCards = new Map();
       pageDocs.forEach(doc => {
         const row = doc.data();
-        const item = document.createElement('article');
-        item.className = 'admin-audit-record';
-        const heading = document.createElement('strong');
+        const pointKey = String(row.entity_collection || '') + ':' + String(row.record_id || doc.id);
+        let card = pointCards.get(pointKey);
+        if (!card) {
+          card = document.createElement('article');
+          card.className = 'admin-audit-record admin-audit-point';
+          const heading = document.createElement('strong');
+          heading.className = 'admin-audit-point-title';
+          heading.textContent = row.record_name || 'Ponto do mapa';
+          const pointInfo = document.createElement('p');
+          pointInfo.className = 'small';
+          const lat = Number(row.location && row.location.latitude);
+          const lng = Number(row.location && row.location.longitude);
+          const coordinates = Number.isFinite(lat) && Number.isFinite(lng) ? lat.toFixed(6) + ', ' + lng.toFixed(6) : 'coordenadas indisponíveis';
+          const endLat = Number(row.end_location && row.end_location.latitude);
+          const endLng = Number(row.end_location && row.end_location.longitude);
+          const end = Number.isFinite(endLat) && Number.isFinite(endLng) ? ' · fim ' + endLat.toFixed(6) + ', ' + endLng.toFixed(6) : '';
+          pointInfo.textContent = 'Ponto: ' + [row.record_type || row.entity_collection, row.road_name, row.km && 'KM ' + row.km, row.city, row.state_code, coordinates + end].filter(Boolean).join(' · ');
+          const events = document.createElement('div');
+          events.className = 'admin-audit-point-events';
+          card.append(heading, pointInfo, events);
+          host.append(card);
+          pointCards.set(pointKey, {card, events});
+        }
         const actionLabel = {insert: 'Incluído', update: 'Alterado', delete: 'Excluído'}[row.action] || 'Ação';
-        heading.textContent = actionLabel + ': ' + (row.record_name || row.record_type || 'Registro do mapa');
+        const event = document.createElement('div');
+        event.className = 'admin-audit-point-event';
+        const heading = document.createElement('strong');
+        heading.textContent = actionLabel;
         const actor = document.createElement('p');
         actor.textContent = 'Responsável: ' + (row.actor_name || 'Nome não informado') + (row.actor_email ? ' · ' + row.actor_email : '');
-        const record = document.createElement('p');
-        record.textContent = 'Tipo: ' + (row.record_type || row.entity_collection || '—') + ' · UID: ' + (row.actor_uid || '—');
-        const lat = Number(row.location && row.location.latitude);
-        const lng = Number(row.location && row.location.longitude);
-        const location = document.createElement('p');
-        const coordinates = Number.isFinite(lat) && Number.isFinite(lng) ? lat.toFixed(6) + ', ' + lng.toFixed(6) : 'coordenadas indisponíveis';
-        const endLat = Number(row.end_location && row.end_location.latitude);
-        const endLng = Number(row.end_location && row.end_location.longitude);
-        const end = Number.isFinite(endLat) && Number.isFinite(endLng) ? ' · fim ' + endLat.toFixed(6) + ', ' + endLng.toFixed(6) : '';
-        location.textContent = 'Local: ' + [row.road_name, row.km && 'KM ' + row.km, row.city, row.state_code, coordinates + end].filter(Boolean).join(' · ');
-        location.className = 'small';
+        const uid = document.createElement('p');
+        uid.className = 'small';
+        uid.textContent = 'UID: ' + (row.actor_uid || '—');
         const time = document.createElement('p');
-        const date = row.created_at && row.created_at.toDate ? row.created_at.toDate() : null;
-        time.textContent = 'Horário: ' + (date ? date.toLocaleString('pt-BR') : 'aguardando sincronização');
         time.className = 'small';
-        item.append(heading, actor, record, location, time);
-        host.append(item);
+        const date = row.created_at?.toDate ? row.created_at.toDate() : null;
+        time.textContent = 'Horário: ' + (date ? date.toLocaleString('pt-BR') : 'aguardando sincronização');
+        event.append(heading, actor, uid, time);
+        card.events.append(event);
       });
       if (!snapshot.size && auditPageIndex === 0) host.textContent = 'Nenhuma ação registrada ainda.';
       if (!snapshot.size && auditPageIndex > 0) host.textContent = 'Não há mais registros nesta página.';
