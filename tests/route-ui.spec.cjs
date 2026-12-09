@@ -208,3 +208,26 @@ test('catálogo IBGE sugere municípios sem acento e distingue municípios homô
   await expect(sugestoes.getByRole('option', { name: /Bom Jesus – RS.*IBGE/ })).toBeVisible();
   await expect(sugestoes.getByRole('option', { name: /Bom Jesus – PI.*IBGE/ })).toHaveCount(0);
 });
+
+test('busca prioriza o nome exato antes de locais que apenas mencionam a cidade', async ({ page }) => {
+  await page.route(/https:\/\/photon\.komoot\.io\/api\//, route => {
+    const consulta = new URL(route.request().url()).searchParams.get('q');
+    const cidade = /cubat/i.test(consulta) ? 'Cubatão' : 'Paranaíba';
+    return route.fulfill({json: {features: [{
+      geometry: {coordinates: [-50, -20]},
+      properties: {name: 'PRF de ' + cidade, city: cidade, osm_value: 'police'}
+    }]}});
+  });
+  await page.goto('/');
+
+  const destino = page.locator('#destinationInput');
+  const sugestoes = page.locator('#destinationSuggestions .suggestion-label');
+  for (const [consulta, cidade] of [['Paranaiba', 'Paranaíba – MS'], ['Cubatao', 'Cubatão – SP']]) {
+    await destino.fill(consulta);
+    await expect(sugestoes.first()).toHaveText(cidade);
+    await expect(sugestoes.filter({hasText: 'PRF de ' + cidade.split(' – ')[0]})).toHaveCount(1);
+  }
+
+  await destino.fill('PRF Paranaíba');
+  await expect(sugestoes.first()).toHaveText(/PRF.*Paranaíba/);
+});
