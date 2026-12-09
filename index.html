@@ -5015,8 +5015,7 @@
     records.sort((a, b) => criadoEm(b.created_at) - criadoEm(a.created_at));
     adminRecordsRows = records;
     adminRecordsPageIndex = 0;
-    if (!records.length) host.textContent = 'Nenhum registro disponível.';
-    else renderizarPaginaRegistrosAdmin();
+    renderizarPaginaRegistrosAdmin();
     void carregarSolicitacoesEdicaoAdmin();
   }
 
@@ -5026,6 +5025,7 @@
     const pageCount = Math.max(1, Math.ceil(adminRecordsRows.length / pageSize));
     adminRecordsPageIndex = Math.max(0, Math.min(adminRecordsPageIndex, pageCount - 1));
     host.replaceChildren();
+    if (!adminRecordsRows.length) host.textContent = 'Nenhum registro disponível.';
     const start = adminRecordsPageIndex * pageSize;
     for (const row of adminRecordsRows.slice(start, start + pageSize)) {
       const item = document.createElement('div');
@@ -5303,9 +5303,9 @@
       pageDocs.forEach(doc => {
         const row = doc.data();
         const pointKey = String(row.entity_collection || '') + ':' + String(row.record_id || doc.id);
-        let card = pointCards.get(pointKey);
-        if (!card) {
-          card = document.createElement('article');
+        let pointCard = pointCards.get(pointKey);
+        if (!pointCard) {
+          const card = document.createElement('article');
           card.className = 'admin-audit-record admin-audit-point';
           const heading = document.createElement('strong');
           heading.className = 'admin-audit-point-title';
@@ -5323,7 +5323,8 @@
           events.className = 'admin-audit-point-events';
           card.append(heading, pointInfo, events);
           host.append(card);
-          pointCards.set(pointKey, {card, events});
+          pointCard = {card, events};
+          pointCards.set(pointKey, pointCard);
         }
         const actionLabel = {insert: 'Incluído', update: 'Alterado', delete: 'Excluído'}[row.action] || 'Ação';
         const event = document.createElement('div');
@@ -5340,7 +5341,7 @@
         const date = row.created_at?.toDate ? row.created_at.toDate() : null;
         time.textContent = 'Horário: ' + (date ? date.toLocaleString('pt-BR') : 'aguardando sincronização');
         event.append(heading, actor, uid, time);
-        card.events.append(event);
+        pointCard.events.append(event);
       });
       if (!snapshot.size && auditPageIndex === 0) host.textContent = 'Nenhuma ação registrada ainda.';
       if (!snapshot.size && auditPageIndex > 0) host.textContent = 'Não há mais registros nesta página.';
