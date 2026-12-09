@@ -1,0 +1,54 @@
+{
+  "orgao": "ANTT/SUROD",
+  "fonte": "https://dados.antt.gov.br/dataset/area-escape/resource/2228c62b-c0c9-47d4-869e-75cbdaa13004",
+  "registros": [
+    {
+      "id": "pr-br-376-671.7-crescente",
+      "rodovia": "BR-376",
+      "uf": "PR",
+      "km": 671.7,
+      "sentido": "crescente",
+      "municipio": "Guaratuba",
+      "concessionaria": "Autopista Litoral Sul",
+      "latitude": -25.8978,
+      "longitude": -48.9286,
+      "ano_implantacao": 2011
+    },
+    {
+      "id": "sp-br-116-353-crescente",
+      "rodovia": "BR-116",
+      "uf": "SP",
+      "km": 353,
+      "sentido": "crescente",
+      "municipio": "Miracatu",
+      "concessionaria": "Autopista Régis Bittencourt",
+      "latitude": -24.0708,
+      "longitude": -47.2447,
+      "ano_implantacao": 2018
+    },
+    {
+      "id": "pr-br-277-36-decrescente",
+      "rodovia": "BR-277",
+      "uf": "PR",
+      "km": 36,
+      "sentido": "decrescente",
+      "municipio": "Morretes",
+      "concessionaria": "Litoral Pioneiro",
+      "latitude": -25.5731,
+      "longitude": -48.8426,
+      "ano_implantacao": 2018
+    },
+    {
+      "id": "pr-br-376-667.3-crescente",
+      "rodovia": "BR-376",
+      "uf": "PR",
+      "km": 667.3,
+      "sentido": "crescente",
+      "municipio": "Guaratuba",
+      "concessionaria": "Autopista Litoral Sul",
+      "latitude": -25.8632,
+      "longitude": -48.9367,
+      "ano_implantacao": 2019
+    }
+  ]
+}

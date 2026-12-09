@@ -33,3 +33,10 @@ execute `node scripts/sincronizar-radares.mjs` com Node.js 22 ou superior.
 No administrativo, **Usar dados da PRF** aparece ao editar um radar com uma
 correspondência única na base oficial. Revise os campos preenchidos antes de
 salvar. O fluxo atual de aprovação continua valendo.
+
+## Áreas de escape
+
+[dados/areas-de-escape-antt.json](dados/areas-de-escape-antt.json) contém os
+pontos implantados publicados no [catálogo da ANTT](https://dados.antt.gov.br/dataset/area-escape),
+com rodovia, km, sentido e coordenadas. O mapa mostra os pontos e o resumo da
+rota indica as áreas próximas ao traçado, com o sentido de acesso publicado.
