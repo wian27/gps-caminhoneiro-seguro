@@ -1,0 +1,40 @@
+{
+  "orgao": "ANTT",
+  "fonte": "https://www.gov.br/antt/pt-br/assuntos/rodovias/concessionarias/lista-de-concessoes/via-araucaria/documentos-de-gestao/contrato-e-anexos/contrato-e-aditivos/contrato-assinado-99-200-vl-2.pdf#page=69",
+  "registros": [
+    {
+      "id": "br277-pr-puruna-descida",
+      "nome": "Serra de São Luís do Purunã",
+      "rodovia": "BR-277",
+      "uf": "PR",
+      "sentido": "descida",
+      "km_inicio": 0,
+      "km_fim": 8.7,
+      "inicio": {
+        "latitude": -25.4717,
+        "longitude": -49.6615694
+      },
+      "fim": {
+        "latitude": -25.4677222,
+        "longitude": -49.5947139
+      }
+    },
+    {
+      "id": "br277-pr-puruna-subida",
+      "nome": "Serra de São Luís do Purunã",
+      "rodovia": "BR-277",
+      "uf": "PR",
+      "sentido": "subida",
+      "km_inicio": 130,
+      "km_fim": 140.5,
+      "inicio": {
+        "latitude": -25.4464528,
+        "longitude": -49.5731944
+      },
+      "fim": {
+        "latitude": -25.4717,
+        "longitude": -49.6615694
+      }
+    }
+  ]
+}
