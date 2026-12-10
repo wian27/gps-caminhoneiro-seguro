@@ -34,7 +34,8 @@ import android.widget.Toast
 class MainActivity : Activity() {
     private lateinit var webView: WebView
     private val mainHandler = Handler(Looper.getMainLooper())
-    private var navigationActive = false
+    // This activity opens directly into the live map, so PiP is available while browsing too.
+    private var pictureInPictureEnabled = true
     private var pendingNavigationPayload: String? = null
     private var permissionRequestInProgress = false
     private var microphonePermissionRequestInProgress = false
@@ -172,7 +173,6 @@ class MainActivity : Activity() {
             return
         }
         stopNavigationAfterLoad = false
-        navigationActive = false
         updatePictureInPictureParams()
         webView.evaluateJavascript(
             "if (document.body.classList.contains('navigation-mode')) { encerrarViagem(true); } else if (typeof pararMonitoramentoSeguranca === 'function') { pararMonitoramentoSeguranca(); } else { AndroidNavigation.stopNavigation(); }",
@@ -291,7 +291,6 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun startNavigation(payload: String) {
             mainHandler.post {
-                navigationActive = true
                 pendingNavigationPayload = payload
                 updatePictureInPictureParams()
                 if (hasLocationPermission()) {
@@ -305,7 +304,6 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun startSafetyMonitoring(payload: String) {
             mainHandler.post {
-                navigationActive = false
                 pendingNavigationPayload = payload
                 updatePictureInPictureParams()
                 val settings = getSharedPreferences("safety_monitor", MODE_PRIVATE)
@@ -320,7 +318,6 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun stopNavigation() {
             mainHandler.post {
-                navigationActive = false
                 pendingNavigationPayload = null
                 updatePictureInPictureParams()
                 stopService(Intent(this@MainActivity, NavigationLocationService::class.java))
@@ -496,7 +493,6 @@ class MainActivity : Activity() {
         if (granted) {
             pendingNavigationPayload?.let(::startNavigationService)
         } else {
-            navigationActive = false
             updatePictureInPictureParams()
             Toast.makeText(this, "A localização é necessária para acompanhar a viagem.", Toast.LENGTH_LONG).show()
         }
@@ -511,7 +507,6 @@ class MainActivity : Activity() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent)
             else startService(intent)
         } catch (error: Exception) {
-            navigationActive = false
             updatePictureInPictureParams()
             Toast.makeText(this, "Não foi possível manter o GPS ativo: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
         }
@@ -521,7 +516,7 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val params = PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            params.setAutoEnterEnabled(navigationActive)
+            params.setAutoEnterEnabled(pictureInPictureEnabled)
         }
         setPictureInPictureParams(params.build())
     }
@@ -529,7 +524,7 @@ class MainActivity : Activity() {
     @Deprecated("Use the Android 12 auto-enter transition when available")
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (navigationActive && Build.VERSION.SDK_INT in Build.VERSION_CODES.O until Build.VERSION_CODES.S) {
+        if (pictureInPictureEnabled && Build.VERSION.SDK_INT in Build.VERSION_CODES.O until Build.VERSION_CODES.S) {
             enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build())
         }
     }
