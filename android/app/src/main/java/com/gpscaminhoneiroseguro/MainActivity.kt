@@ -173,7 +173,6 @@ class MainActivity : Activity() {
             return
         }
         stopNavigationAfterLoad = false
-        pictureInPictureEnabled = true
         updatePictureInPictureParams()
         webView.evaluateJavascript(
             "if (document.body.classList.contains('navigation-mode')) { encerrarViagem(true); } else if (typeof pararMonitoramentoSeguranca === 'function') { pararMonitoramentoSeguranca(); } else { AndroidNavigation.stopNavigation(); }",
@@ -292,7 +291,6 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun startNavigation(payload: String) {
             mainHandler.post {
-                pictureInPictureEnabled = true
                 pendingNavigationPayload = payload
                 updatePictureInPictureParams()
                 if (hasLocationPermission()) {
@@ -306,7 +304,6 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun startSafetyMonitoring(payload: String) {
             mainHandler.post {
-                pictureInPictureEnabled = true
                 pendingNavigationPayload = payload
                 updatePictureInPictureParams()
                 val settings = getSharedPreferences("safety_monitor", MODE_PRIVATE)
@@ -321,7 +318,6 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun stopNavigation() {
             mainHandler.post {
-                pictureInPictureEnabled = true
                 pendingNavigationPayload = null
                 updatePictureInPictureParams()
                 stopService(Intent(this@MainActivity, NavigationLocationService::class.java))
@@ -497,7 +493,6 @@ class MainActivity : Activity() {
         if (granted) {
             pendingNavigationPayload?.let(::startNavigationService)
         } else {
-            pictureInPictureEnabled = true
             updatePictureInPictureParams()
             Toast.makeText(this, "A localização é necessária para acompanhar a viagem.", Toast.LENGTH_LONG).show()
         }
@@ -512,7 +507,6 @@ class MainActivity : Activity() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent)
             else startService(intent)
         } catch (error: Exception) {
-            pictureInPictureEnabled = true
             updatePictureInPictureParams()
             Toast.makeText(this, "Não foi possível manter o GPS ativo: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
         }
