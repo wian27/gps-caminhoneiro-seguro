@@ -5196,7 +5196,7 @@
   async function carregarRegistrosAdmin() {
     if (!currentAdminRole || !db) return;
     renderizarCategoriasRegistrosAdmin();
-    await carregarRegistrosCategoriaAdmin(adminRecordCategories.find(state => state.details.open) || adminRecordCategories[0]);
+    await carregarRegistrosCategoriaAdmin(adminRecordCategories.find(state => state.details.open) || adminRecordCategories[0], true);
     void carregarSolicitacoesEdicaoAdmin();
   }
 
