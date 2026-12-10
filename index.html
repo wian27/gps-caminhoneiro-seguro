@@ -3139,7 +3139,7 @@
     function usaAlertasNativos() {
       return preferenciasAlertas().background && (document.body.classList.contains('navigation-mode')
         ? typeof window.AndroidNavigation?.openNotificationSettings === 'function'
-        : monitoramentoNativoAtivo);
+        : monitoramentoNativoAtivo && window.AndroidNavigation?.notificationsEnabled?.() !== false);
     }
     function atualizarBotaoNotificacoesNavegacao() {
       const botao = document.getElementById('navigationNotificationsButton');
@@ -3510,7 +3510,7 @@
       const profile = obterPerfilCaminhao();
       const preferences = preferenciasAlertas();
       const routePoints = emViagem ? obterRotaComMedidas(currentRoute) : [];
-      const policeAlerts = alertasPoliciaisAtivosNaRota(currentRoute, routePoints).map(a => ({id:String(a.id), alongMeters:a.target.alongMeters, validUntil:a.timestamp + PENDING_REPORT_MAX_AGE, timestamp:a.timestamp}));
+      const policeAlerts = (emViagem ? alertasPoliciaisAtivosNaRota(currentRoute, routePoints) : []).map(a => ({id:String(a.id), alongMeters:a.target.alongMeters, validUntil:a.timestamp + PENDING_REPORT_MAX_AGE, timestamp:a.timestamp}));
       const payload = {
         truckSpeedLimitKmh: Number(profile.speed_limit_kmh) || null,
         warningDistanceM: Number(profile.radar_warning_distance_m) || 1000,
@@ -9882,6 +9882,7 @@
             fuelStations = [];
             fuelStationLayer?.clearLayers();
             restaurarPainelAtivo(null);
+            sincronizarMonitoramentoNativo(true);
             return;
           }
           void carregarAcessoAdmin(user).then(() => restaurarPainelAtivo(user));
