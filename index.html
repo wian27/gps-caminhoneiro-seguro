@@ -526,6 +526,15 @@
       margin-top:4px; color:#e3f7f2; font-size:12px; font-weight:700;
       line-height:1.25;
     }
+    .navigation-turn {
+      margin-top:4px; color:#fff; font-size:14px; font-weight:800; line-height:1.25;
+    }
+    body.native-pip-mode .navigation-turn { display:block; margin:0; font-size:13px; }
+    body.native-pip-mode .navigation-eta { display:none; }
+    @media (max-height:520px) {
+      body.navigation-mode .navigation-turn { display:block; margin:0; font-size:13px; }
+      body.navigation-mode .navigation-eta { display:none; }
+    }
     .speed-indicator { padding:6px 9px; border-radius:12px; }
     .speed-indicator strong { font-size:19px; }
     .navigation-actions {
@@ -2321,6 +2330,7 @@
         <div id="navigationInfo" class="navigation-info">
           Aguardando localização...
         </div>
+        <div id="navigationTurn" class="navigation-turn" role="status" aria-live="polite">Aguardando próxima conversão…</div>
         <div id="navigationEta" class="navigation-eta" role="status" aria-live="polite"></div>
       </div>
       <div class="speed-indicator" role="status" aria-live="polite" aria-label="Velocidade atual">
@@ -2657,20 +2667,14 @@
       mapFollowEnabled = false;
     }
 
-    function mostrarSomenteBasesPoliciaisNaNavegacao() {
+    function manterCamadasVisiveisNaNavegacao() {
       if (!map) return;
-      const camadasPontos = [policeLayer, dirtRoadLayer, restrictionLayer, clearanceLayer, roadAlertLayer,
-        stopsLayer, fuelStationLayer, roadsidePlaceLayer, communityLayer, pendingReportsLayer];
+      const camadasPontos = [routeDetailsLayer, fuelStationLayer, roadsidePlaceLayer, policeLayer,
+        dirtRoadLayer, areasDeEscapeLayer, restrictionLayer, clearanceLayer, roadAlertLayer,
+        stopsLayer, communityLayer, pendingReportsLayer];
       navigationMapLayersBeforeStart = new Map(camadasPontos.filter(Boolean).map(layer => [layer, map.hasLayer(layer)]));
-      for (const layer of camadasPontos) if (layer && map.hasLayer(layer)) map.removeLayer(layer);
-      // A camada da rota recebe também destino e trechos especiais; durante a viagem, só as bases na rota permanecem.
-      if (routeDetailsLayer) {
-        const pontosQueNaoSaoPoliciais = [];
-        routeDetailsLayer.eachLayer(layer => {
-          if (!layer.options?.routePoliceBase) pontosQueNaoSaoPoliciais.push(layer);
-        });
-        for (const layer of pontosQueNaoSaoPoliciais) routeDetailsLayer.removeLayer(layer);
-      }
+      // Mantém todas as categorias de dados do mapa visíveis durante a navegação.
+      for (const layer of camadasPontos) if (layer && !map.hasLayer(layer)) map.addLayer(layer);
     }
 
     function restaurarCamadasDoMapaAposNavegacao() {
@@ -3585,32 +3589,79 @@
         + (Number.isFinite(Number(currentRoute.distance)) ? ' · ' + formatarDistancia(Number(currentRoute.distance)) : '');
     }
 
-    function verificarInstrucoesVoz(latitudeAtual, longitudeAtual) {
-      if (!vozAtiva || !currentRoute || !currentRoute.legs) return;
+    let rotaDosAvisosDeManobra = null;
+    let avisosDeManobra = new Map();
+    const distanciasAvisoManobra = [5000, 2000, 1000, 500, 200, 0];
 
-      const etapas = currentRoute.legs.flatMap(leg => leg.steps || []);
+    function textoCurtoDaManobra(etapa) {
+      const manobra = etapa?.maneuver || {};
+      const tipo = String(manobra.type || '');
+      const direcao = String(manobra.modifier || '');
+      if (tipo === 'turn' && direcao === 'left') return 'vire à esquerda';
+      if (tipo === 'turn' && direcao === 'right') return 'vire à direita';
+      if (['continue', 'new name', 'notification', 'fork'].includes(tipo) && direcao === 'left') return 'siga à esquerda';
+      if (['continue', 'new name', 'notification', 'fork'].includes(tipo) && direcao === 'right') return 'siga à direita';
+      return '';
+    }
+
+    function atualizarIndicacaoDeManobra(latitudeAtual, longitudeAtual) {
+      const faixa = document.getElementById('navigationTurn');
+      const etapas = currentRoute?.legs?.flatMap(leg => leg.steps || []) || [];
+      if (rotaDosAvisosDeManobra !== currentRoute) {
+        rotaDosAvisosDeManobra = currentRoute;
+        avisosDeManobra = new Map();
+      }
+      if (!faixa || !etapas.length) {
+        if (faixa) faixa.textContent = 'Aguardando próxima conversão…';
+        return;
+      }
 
       for (let indice = 0; indice < etapas.length; indice++) {
         const etapa = etapas[indice];
-        const localManobra = etapa.maneuver?.location;
+        const local = etapa.maneuver?.location;
+        const instrucaoCurta = textoCurtoDaManobra(etapa);
+        if (!local || !instrucaoCurta) continue;
+        const distancia = distanciaEntrePontos(latitudeAtual, longitudeAtual, local[1], local[0]);
+        const distanciaInteira = Math.max(0, Math.round(distancia));
+        const kmTexto = distancia >= 1000
+          ? (distancia / 1000).toLocaleString('pt-BR', {minimumFractionDigits:1, maximumFractionDigits:1}) + ' km'
+          : distanciaInteira + ' m';
+        faixa.textContent = distancia <= 20
+          ? 'Agora: ' + instrucaoCurta
+          : instrucaoCurta.charAt(0).toUpperCase() + instrucaoCurta.slice(1) + ' em ' + kmTexto;
 
-        if (!localManobra || etapasFaladas.has(indice)) continue;
-
-        const distancia = distanciaEntrePontos(
-          latitudeAtual,
-          longitudeAtual,
-          localManobra[1],
-          localManobra[0]
-        );
-
-        if (distancia <= 350) {
-          const distanciaFalada = Math.round(distancia / 10) * 10;
-          const instrucao = criarTextoDaManobra(etapa);
-          if (distanciaFalada <= 20) {
-            falar(`Agora, ${instrucao}.`);
-          } else {
-            falar(`Em aproximadamente ${distanciaFalada} metros, ${instrucao}.`);
+        const avisosEtapa = avisosDeManobra.get(indice) || new Set();
+        avisosDeManobra.set(indice, avisosEtapa);
+        const proximoAviso = distanciasAvisoManobra.find(valor => distancia <= valor && !avisosEtapa.has(valor));
+        if (proximoAviso !== undefined) {
+          distanciasAvisoManobra.forEach(valor => { if (valor > proximoAviso) avisosEtapa.add(valor); });
+          avisosEtapa.add(proximoAviso);
+          if (vozAtiva) {
+            const frase = proximoAviso === 0
+              ? 'Agora, ' + instrucaoCurta + '.'
+              : (proximoAviso >= 1000
+                ? 'Em ' + (proximoAviso / 1000).toLocaleString('pt-BR') + ' quilômetros, ' + instrucaoCurta + '.'
+                : 'Em ' + proximoAviso + ' metros, ' + instrucaoCurta + '.');
+            falar(frase, proximoAviso === 0);
           }
+        }
+        return;
+      }
+      faixa.textContent = 'Siga pela rota. Nenhuma conversão próxima.';
+    }
+
+    function verificarInstrucoesVoz(latitudeAtual, longitudeAtual) {
+      if (!currentRoute || !currentRoute.legs) return;
+      atualizarIndicacaoDeManobra(latitudeAtual, longitudeAtual);
+
+      if (!vozAtiva) return;
+      const etapas = currentRoute.legs.flatMap(leg => leg.steps || []);
+      for (let indice = 0; indice < etapas.length; indice++) {
+        const etapa = etapas[indice];
+        const localManobra = etapa.maneuver?.location;
+        if (!localManobra || etapasFaladas.has(indice)) continue;
+        const distancia = distanciaEntrePontos(latitudeAtual, longitudeAtual, localManobra[1], localManobra[0]);
+        if (distancia <= 350) {
           etapasFaladas.add(indice);
           break;
         }
@@ -9368,7 +9419,7 @@
 
       document.body.classList.add('navigation-mode');
       sincronizarBotaoReabrirPrevia();
-      mostrarSomenteBasesPoliciaisNaNavegacao();
+      manterCamadasVisiveisNaNavegacao();
       policeApproachAlertStates = new Map();
       policeRouteMeasureCache = {route:null, points:[]};
       resumoFiscalizacaoPolicial = '';
