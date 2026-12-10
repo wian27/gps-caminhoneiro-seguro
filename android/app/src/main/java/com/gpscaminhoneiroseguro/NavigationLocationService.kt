@@ -52,6 +52,10 @@ class NavigationLocationService : Service(), LocationListener {
     private var radarEnabled = true
     private var bumpEnabled = true
     private var policeEnabled = true
+    private var restrictionsEnabled = true
+    private var restrictionProfile = RestrictionRules.Profile()
+    private var restrictions = emptyList<RoadRestriction>()
+    private val restrictionNotified = mutableMapOf<String, Long>()
     private var levels = intArrayOf(25, 55, 85)
     private var routePoints = emptyList<RoutePoint>()
     private var policeAlerts = emptyList<PoliceAlert>()
@@ -140,6 +144,39 @@ class NavigationLocationService : Service(), LocationListener {
             radarEnabled = preferences?.optBoolean("radar", true) ?: true
             bumpEnabled = preferences?.optBoolean("speed_bump", true) ?: true
             policeEnabled = preferences?.optBoolean("policia", true) ?: true
+            restrictionsEnabled = preferences?.optBoolean("restriction", true) ?: true
+            val profile = root.optJSONObject("restrictionProfile")
+            restrictionProfile = RestrictionRules.Profile(
+                profile?.optString("vehicleType", "") ?: "",
+                profile?.optInt("axles", 0)?.takeIf { it > 0 },
+                profile?.optDouble("pbtc", Double.NaN)?.takeIf { it.isFinite() && it > 0 })
+            val restrictionRows = root.optJSONArray("restrictionAlerts")
+            restrictions = buildList {
+                if (restrictionRows != null) for (i in 0 until restrictionRows.length()) {
+                    val row = restrictionRows.optJSONObject(i) ?: continue
+                    val id = row.optString("id").takeIf { it.isNotBlank() } ?: continue
+                    val points = row.optJSONArray("points") ?: continue
+                    val locations = buildList<Location> {
+                        for (j in 0 until points.length()) {
+                            val p = points.optJSONObject(j) ?: continue
+                            val lat = p.optDouble("lat", Double.NaN)
+                            val lng = p.optDouble("lng", Double.NaN)
+                            if (lat in -90.0..90.0 && lng in -180.0..180.0)
+                                add(Location("restriction").apply { latitude = lat; longitude = lng })
+                        }
+                    }
+                    if (locations.isEmpty()) continue
+                    val rule = RestrictionRules.Rule(
+                        row.optString("vehicleType", ""), row.optInt("axles", 0).takeIf { it > 0 },
+                        row.optDouble("pbtcAbove", Double.NaN).takeIf { it.isFinite() && it > 0 },
+                        row.optString("start", ""), row.optString("end", ""),
+                        row.optLong("validFrom"), row.optLong("validUntil"))
+                    add(RoadRestriction(id, row.optString("name", "Restrição de rodovia"),
+                        row.optString("city"), row.optString("km"), row.optString("endKm"),
+                        row.optString("criteria"), row.optBoolean("isSegment"), locations, rule))
+                }
+            }
+            restrictionNotified.keys.retainAll(restrictions.map { it.id }.toSet())
             val volumeArray = preferences?.optJSONArray("volumes")
             levels = IntArray(3) { i -> (volumeArray?.optInt(i, intArrayOf(25,55,85)[i]) ?: intArrayOf(25,55,85)[i]).coerceIn(0,100) }
             val route = root.optJSONArray("routePoints")
@@ -184,6 +221,7 @@ class NavigationLocationService : Service(), LocationListener {
         } catch (error: Exception) {
             Log.w(TAG, "Não foi possível carregar os alertas da rota", error)
             hazards = emptyList()
+            restrictions = emptyList()
         }
     }
 
@@ -221,7 +259,8 @@ class NavigationLocationService : Service(), LocationListener {
         lastLocation = location
         // Approximate location keeps the background GPS service alive, but its uncertainty is too
         // large to make a dependable radar/lombada distance estimate.
-        val heading = if (safetyOnly) updateSafetyBearing(location) else null
+        val movementHeading = updateSafetyBearing(location)
+        val heading = if (safetyOnly) movementHeading else null
         val upcoming = if (location.accuracy <= 200f && (!safetyOnly || heading != null))
             findNearestHazard(location, heading) else null
         activeHazard = upcoming
@@ -245,6 +284,7 @@ class NavigationLocationService : Service(), LocationListener {
             }.map { it.id }.toSet()
             radarStages.keys.retainAll(activeIds)
             upcoming?.let { sendApproachAlertIfNeeded(it, location, speedKmh) }
+            if (restrictionsEnabled && movementHeading != null) sendRestrictionAlerts(location, movementHeading)
             if (policeEnabled) {
                 if (safetyOnly && heading != null) sendNearbyPolice(location, heading)
                 else if (!safetyOnly) sendPoliceAlerts(location)
@@ -270,6 +310,47 @@ class NavigationLocationService : Service(), LocationListener {
         if (location.hasSpeed() && location.speed < 2.2f) return null
         if (location.hasBearing() && location.hasSpeed() && location.speed >= 2.2f) return location.bearing
         return estimatedBearing?.takeIf { location.time - bearingTime <= 20000L }
+    }
+
+    private fun sendRestrictionAlerts(location: Location, heading: Float) {
+        if (location.accuracy > 80f || !NotificationManagerCompat.from(this).areNotificationsEnabled()) return
+        val now = System.currentTimeMillis()
+        for (restriction in restrictions) {
+            val nearest = restriction.points.minOf { location.distanceTo(it) }
+            if (nearest > 3000f) { restrictionNotified.remove(restriction.id); continue }
+            val match = RestrictionRules.matches(restriction.rule, restrictionProfile)
+            if (match == RestrictionRules.Match.NO) continue
+            val target = restriction.points.map { point ->
+                val distance = location.distanceTo(point)
+                val angle = abs(((location.bearingTo(point) - heading + 540f) % 360f) - 180f)
+                Triple(point, distance, angle)
+            }.filter { (_, distance, angle) ->
+                distance <= 2000f && (distance <= 100f || (angle <= 55f && distance * sin(angle * PI / 180) <= 500.0))
+            }.minByOrNull { it.second } ?: continue
+            val arrival = RestrictionRules.arrival(now, target.second.toDouble(),
+                location.speed.toDouble().takeIf { location.hasSpeed() })
+            val activeNow = RestrictionRules.active(restriction.rule, now)
+            val activeAtArrival = RestrictionRules.active(restriction.rule, arrival)
+            if (!activeNow && !activeAtArrival) continue
+            val previous = restrictionNotified[restriction.id]
+            if (previous != null && now - previous < 30*60000L) continue
+            val id = "restriction-" + restriction.id
+            val title = "Atenção: possível restrição de rodovia"
+            val distanceText = if (target.second < 1000f) "${target.second.toInt()} m" else
+                String.format(Locale("pt","BR"), "%.1f km", target.second/1000f)
+            val kmText = if (restriction.km.isNotBlank()) " · KM " + restriction.km else ""
+            val endText = if (restriction.endKm.isNotBlank()) " até " + restriction.endKm else ""
+            val schedule = if (restriction.rule.start.isNotBlank()) " · ${restriction.rule.start}–${restriction.rule.end}" else ""
+            val criteria = restriction.criteria.ifBlank { "restrição de horário" }
+            val profileNote = if (match == RestrictionRules.Match.UNKNOWN) " Complete o perfil do veículo." else ""
+            val timingNote = if (activeNow != activeAtArrival) " Confira o horário previsto de passagem." else ""
+            val message = "${restriction.name}$kmText$endText · $distanceText · $criteria$schedule. Confira a sinalização.$profileNote$timingNote"
+            notifications.notify(ALERT_NOTIFICATION_BASE + id.hashCode().ushr(1)%100000,
+                buildAlertNotification(title, message, id))
+            restrictionNotified[restriction.id] = now
+            if (ttsReady && voiceEnabled) tts?.speak("$title. ${restriction.name} a aproximadamente $distanceText. $criteria. Confira a sinalização.$profileNote",
+                TextToSpeech.QUEUE_ADD, null, id)
+        }
     }
 
     private fun sendNearbyPolice(location: Location, heading: Float) {
@@ -447,7 +528,7 @@ class NavigationLocationService : Service(), LocationListener {
         )
         notifications.createNotificationChannel(
             NotificationChannel(CHANNEL_ALERTS, "Avisos de estrada", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Avisos de radares, lombadas e fiscalização na rota durante a viagem."
+                description = "Avisos de radares, lombadas, restrições de rodovia e fiscalização durante o deslocamento."
                 enableVibration(true)
                 setSound(android.provider.Settings.System.DEFAULT_NOTIFICATION_URI, android.media.AudioAttributes.Builder()
                     .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION_EVENT)
@@ -517,6 +598,10 @@ class NavigationLocationService : Service(), LocationListener {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    private data class RoadRestriction(val id: String, val name: String, val city: String,
+        val km: String, val endKm: String, val criteria: String, val isSegment: Boolean,
+        val points: List<Location>, val rule: RestrictionRules.Rule)
 
     private data class NearbyPolice(val id: String, val lat: Double, val lng: Double, val name: String, val city: String, val type: String, val validUntil: Long)
     private data class RoutePoint(val lat: Double, val lng: Double, val along: Double)
