@@ -1731,6 +1731,7 @@
     </div>
     <div class="topbar-actions">
       <button id="headerInstallButton" type="button" onclick="instalarAplicativo()" aria-label="Instalar aplicativo"><span class="material-symbol" aria-hidden="true">install_mobile</span></button>
+      <button id="headerAdminButton" type="button" aria-label="Acessos administrativos" title="Acessos administrativos" onclick="abrirPainel('adminPanel')" hidden><span class="material-symbol" aria-hidden="true">admin_panel_settings</span></button>
       <button id="settingsButton" type="button" aria-label="Configurações" title="Configurações" onclick="abrirPainel('settingsPanel')"><span class="material-symbol" aria-hidden="true">settings</span></button>
       <button id="menuButton" type="button" aria-label="Abrir menu">
         <span id="menuAccountInitial" class="menu-account-initial" aria-hidden="true" hidden></span>
@@ -5301,6 +5302,7 @@
     currentAdminRole = null;
     currentAdminIsPrimary = false;
     const menuButton = document.getElementById('adminMenuButton');
+    const topAdminButton = document.getElementById('headerAdminButton');
     const status = document.getElementById('adminAccessStatus');
     const workspace = document.getElementById('adminWorkspace');
     const homeVoiceButton = document.getElementById('homeVoiceAssistant');
@@ -5318,6 +5320,7 @@
     }
     if (!user) {
       menuButton.hidden = true;
+      if (topAdminButton) topAdminButton.hidden = true;
       if (status) status.textContent = 'Entre com sua conta para verificar o acesso administrativo.';
       if (workspace) workspace.hidden = true;
       return;
@@ -5340,6 +5343,7 @@
       const role = adminData?.role || null;
       if (!['master', 'admin'].includes(role)) {
         menuButton.hidden = true;
+        if (topAdminButton) topAdminButton.hidden = true;
         if (status) status.textContent = 'Esta conta não tem acesso ao painel administrativo.';
         if (workspace) workspace.hidden = true;
         currentAdminRole = null;
@@ -5349,6 +5353,7 @@
       currentAdminRole = role;
       currentAdminIsPrimary = role === 'master' && adminData?.is_primary === true;
       menuButton.hidden = false;
+      if (topAdminButton) topAdminButton.hidden = false;
       if (homeVoiceButton) {
         homeVoiceButton.hidden = false;
         if (navigationAdminButton) navigationAdminButton.hidden = false;
@@ -5377,6 +5382,7 @@
       ]);
     } catch (error) {
       menuButton.hidden = true;
+      if (topAdminButton) topAdminButton.hidden = true;
       if (status) status.textContent = 'Não foi possível validar o acesso. Confira as regras do Firestore.';
       console.warn('Acesso administrativo indisponível:', error.code || error.message);
     }
