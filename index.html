@@ -1724,7 +1724,7 @@
   <header class="topbar">
     <div class="topbar-brand">
       <div class="destination-search route-field-with-clear topbar-search-slot">
-        <input id="destinationInput" class="topbar-search" placeholder="Pesquisar destino" autocomplete="off" autocapitalize="words" enterkeyhint="search" aria-label="Pesquisar destino" aria-autocomplete="list" aria-controls="destinationSuggestions" />
+        <input type="search" id="destinationInput" name="gps_destination_location" class="topbar-search" placeholder="Pesquisar destino" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" inputmode="search" enterkeyhint="search" aria-label="Pesquisar destino" aria-autocomplete="list" aria-controls="destinationSuggestions" />
         <button id="clearDestinationButton" class="route-field-clear" type="button" aria-label="Limpar destino" title="Limpar pesquisa" onclick="limparCampoRota('destinationInput')" hidden>×</button>
         <div class="suggestion-list" id="destinationSuggestions" role="listbox" aria-label="Sugestões de destino"></div>
       </div>
@@ -1760,7 +1760,7 @@
   <section class="route-box">
     <div class="route-box-dismiss"><button type="button" onclick="sairDasRotas()" aria-label="Fechar rotas e voltar ao mapa" title="Fechar rotas">×</button></div>
     <div class="route-field-with-clear origin-search">
-      <input id="originInput" placeholder="Meu local ou informe a origem" autocomplete="off" aria-label="Origem da viagem" aria-autocomplete="list" aria-controls="originSuggestions" />
+      <input type="search" id="originInput" name="gps_origin_location" inputmode="search" placeholder="Meu local ou informe a origem" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" aria-label="Origem da viagem" aria-autocomplete="list" aria-controls="originSuggestions" />
       <button id="clearOriginButton" class="route-field-clear" type="button" aria-label="Limpar origem" title="Limpar origem" onclick="limparCampoRota('originInput')" hidden>×</button>
       <div class="suggestion-list" id="originSuggestions" role="listbox" aria-label="Sugestões de origem"></div>
     </div>
@@ -8819,7 +8819,7 @@
 
       linha.innerHTML = `
         <div class="stop-search route-field-with-clear">
-          <input id="stopInput${id}" value="${textoSeguro(valor)}" placeholder="Parada ${id}: cidade, endereço ou ponto" autocomplete="off" aria-label="Parada ${id}" aria-autocomplete="list" aria-controls="stopSuggestions${id}" />
+          <input type="search" id="stopInput${id}" name="gps_stop_location_${id}" value="${textoSeguro(valor)}" placeholder="Parada ${id}: cidade, endereço ou ponto" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" inputmode="search" aria-label="Parada ${id}" aria-autocomplete="list" aria-controls="stopSuggestions${id}" />
           <button type="button" class="route-field-clear" aria-label="Limpar parada ${id}" title="Limpar parada" onclick="limparCampoRota('stopInput${id}')" hidden>×</button>
           <div class="suggestion-list" id="stopSuggestions${id}" role="listbox" aria-label="Sugestões para parada ${id}"></div>
         </div>
