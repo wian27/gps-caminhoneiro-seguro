@@ -45,7 +45,6 @@ class NavigationLocationService : Service(), LocationListener {
     private var audioEnabled = true
     private var lastLocation: Location? = null
     private var activeHazard: Hazard? = null
-    private var lastApproachNotificationAt = mutableMapOf<String, Long>()
     private var alertsEnabled = true
     private var backgroundEnabled = true
     private var radarEnabled = true
@@ -213,7 +212,6 @@ class NavigationLocationService : Service(), LocationListener {
                 location.distanceTo(target) <= warningDistanceM + 250
             }.map { it.id }.toSet()
             radarStages.keys.retainAll(activeIds)
-            lastApproachNotificationAt.keys.retainAll(activeIds)
             upcoming?.let { sendApproachAlertIfNeeded(it, location, speedKmh) }
             if (policeEnabled) sendPoliceAlerts(location)
         }
@@ -263,8 +261,10 @@ class NavigationLocationService : Service(), LocationListener {
         if (level <= previous) return
         radarStages[hazard.id] = level
         val limit = effectiveLimit(hazard)
-        val title = "${hazard.label} à frente"
-        val text = "$distance m" + (limit?.let { " · referência $it km/h" } ?: " · reduza a velocidade")
+        val speeding = limit != null && speedKmh != null && speedKmh > limit
+        val title = if (speeding) "Reduza a velocidade · ${hazard.label}" else "${hazard.label} à frente"
+        val text = "$distance m" + (limit?.let { " · referência $it km/h" } ?: " · reduza a velocidade") +
+            (if (speeding) " · velocidade atual $speedKmh km/h" else "")
         if (NotificationManagerCompat.from(this).areNotificationsEnabled()) {
             notifications.notify(ALERT_NOTIFICATION_BASE + hazard.id.hashCode().ushr(1) % 100000, buildAlertNotification(title, text, hazard.id, true))
             if (audioEnabled) playChime(level)
