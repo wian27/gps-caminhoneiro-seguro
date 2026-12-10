@@ -2667,20 +2667,14 @@
       mapFollowEnabled = false;
     }
 
-    function mostrarSomenteBasesPoliciaisNaNavegacao() {
+    function manterCamadasVisiveisNaNavegacao() {
       if (!map) return;
-      const camadasPontos = [policeLayer, dirtRoadLayer, restrictionLayer, clearanceLayer, roadAlertLayer,
-        stopsLayer, fuelStationLayer, roadsidePlaceLayer, communityLayer, pendingReportsLayer];
+      const camadasPontos = [routeDetailsLayer, fuelStationLayer, roadsidePlaceLayer, policeLayer,
+        dirtRoadLayer, areasDeEscapeLayer, restrictionLayer, clearanceLayer, roadAlertLayer,
+        stopsLayer, communityLayer, pendingReportsLayer];
       navigationMapLayersBeforeStart = new Map(camadasPontos.filter(Boolean).map(layer => [layer, map.hasLayer(layer)]));
-      for (const layer of camadasPontos) if (layer && map.hasLayer(layer)) map.removeLayer(layer);
-      // A camada da rota recebe também destino e trechos especiais; durante a viagem, só as bases na rota permanecem.
-      if (routeDetailsLayer) {
-        const pontosQueNaoSaoPoliciais = [];
-        routeDetailsLayer.eachLayer(layer => {
-          if (!layer.options?.routePoliceBase) pontosQueNaoSaoPoliciais.push(layer);
-        });
-        for (const layer of pontosQueNaoSaoPoliciais) routeDetailsLayer.removeLayer(layer);
-      }
+      // Mantém todas as categorias de dados do mapa visíveis durante a navegação.
+      for (const layer of camadasPontos) if (layer && !map.hasLayer(layer)) map.addLayer(layer);
     }
 
     function restaurarCamadasDoMapaAposNavegacao() {
@@ -9425,7 +9419,7 @@
 
       document.body.classList.add('navigation-mode');
       sincronizarBotaoReabrirPrevia();
-      mostrarSomenteBasesPoliciaisNaNavegacao();
+      manterCamadasVisiveisNaNavegacao();
       policeApproachAlertStates = new Map();
       policeRouteMeasureCache = {route:null, points:[]};
       resumoFiscalizacaoPolicial = '';
