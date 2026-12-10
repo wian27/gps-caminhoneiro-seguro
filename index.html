@@ -9349,7 +9349,7 @@
         });
       }
 
-      atualizarVisao3DdaRota(emNavegacao ? ultimaPosicaoGps?.coords || null : null);
+      atualizarOrientacaoMapa(emNavegacao ? ultimaPosicaoGps?.coords || null : null);
       document.getElementById('saveOfflineRouteButton').hidden = false;
       const pack = JSON.parse(localStorage.getItem('gpsOfflineRoute') || 'null');
       document.getElementById('loadOfflineRouteButton').hidden = !pack;
@@ -9521,7 +9521,7 @@
       exibirBasesNaNavegacao();
 
       map.invalidateSize({pan:false});
-      atualizarVisao3DdaRota(posicaoDeInicio.coords);
+      atualizarOrientacaoMapa(posicaoDeInicio.coords);
       const pontoInicial = L.latLng(coordenadasAtuais[0], coordenadasAtuais[1]);
       const centralizarInicio = () => {
         map.invalidateSize({pan:false});
