@@ -175,7 +175,7 @@ class MainActivity : Activity() {
         navigationActive = false
         updatePictureInPictureParams()
         webView.evaluateJavascript(
-            "if (document.body.classList.contains('navigation-mode')) { encerrarViagem(true); } else { AndroidNavigation.stopNavigation(); }",
+            "if (document.body.classList.contains('navigation-mode')) { encerrarViagem(true); } else if (typeof pararMonitoramentoSeguranca === 'function') { pararMonitoramentoSeguranca(); } else { AndroidNavigation.stopNavigation(); }",
             null
         )
     }
@@ -259,7 +259,7 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun showRoadAlert(title: String, body: String, tag: String, silent: Boolean) {
             mainHandler.post {
-                if (!navigationActive || !notificationsEnabled()) return@post
+                if (!notificationsEnabled()) return@post
                 val manager = getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.getNotificationChannel("road-alerts") == null) {
                     manager.createNotificationChannel(android.app.NotificationChannel("road-alerts", "Avisos de estrada", android.app.NotificationManager.IMPORTANCE_HIGH))
@@ -299,6 +299,21 @@ class MainActivity : Activity() {
                 } else {
                     requestNavigationPermissions()
                 }
+            }
+        }
+
+        @JavascriptInterface
+        fun startSafetyMonitoring(payload: String) {
+            mainHandler.post {
+                navigationActive = false
+                pendingNavigationPayload = payload
+                updatePictureInPictureParams()
+                val settings = getSharedPreferences("safety_monitor", MODE_PRIVATE)
+                val askNotifications = Build.VERSION.SDK_INT >= 33 && !notificationsEnabled() &&
+                    !settings.getBoolean("notificationAsked", false)
+                if (askNotifications) settings.edit().putBoolean("notificationAsked", true).apply()
+                if (hasLocationPermission() && !askNotifications) startNavigationService(payload)
+                else requestNavigationPermissions()
             }
         }
 
