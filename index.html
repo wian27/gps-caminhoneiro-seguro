@@ -5945,7 +5945,7 @@
       try {
         // Captura sempre a posição do início da fala para não depender de o usuário dizer “aqui”.
         const position = await positionAtRecordingStart;
-        if (!position) throw new Error('GPS não disponível.');
+        if (!position || !Number.isFinite(position.coords.latitude) || !Number.isFinite(position.coords.longitude) || position.coords.accuracy > 100) throw new Error('GPS preciso não disponível.');
         const prefix = activeTarget === 'fuel' ? 'adminFuel' : 'admin';
         const latitude = position.coords.latitude;
         const longitude = position.coords.longitude;
@@ -6005,7 +6005,7 @@
     const unidades = {zero:0,um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,quatorze:14,catorze:14,quinze:15,dezesseis:16,dezessete:17,dezoito:18,dezenove:19,vinte:20,trinta:30,quarenta:40,cinquenta:50,sessenta:60,setenta:70,oitenta:80,noventa:90};
     const palavras = Object.keys(unidades).sort((a,b)=>b.length-a.length).join('|');
     const inteiro = '(?:\\d{1,2}|(?:'+palavras+')(?:\\s+e\\s+(?:um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove))?)';
-    const numero = '(?:\\d{1,2}(?:[,.]\\d{1,2})?|'+inteiro+')';
+    const numero = '(?:\\d{1,2}(?:[,.]\\d{1,2})?|(?:'+palavras+'))';
     const ler = s => {
       if (/^\d/.test(s)) return Number(s.replace(',','.'));
       return s.split(/\s+e\s+/).reduce((sum,p)=>sum+(unidades[p]??NaN),0);
@@ -6062,7 +6062,7 @@
       [/\b(terra|estrada de terra|estrada de ch[aã]o|sem pavimento|sem pavimenta[cç][aã]o|n[aã]o pavimentad[oa]|trecho de ch[aã]o)\b/, 'dirt'],
       [/\b(restri[cç][aã]o|proibido|proibi[cç][aã]o|limite de altura|limite de peso)\b/, 'restriction']
     ];
-    const matchedType = typeRules.find(([pattern]) => pattern.test(normalized));
+    const matchedType = /\b(?:viaduto|passarela|ponte baixa)\b/.test(normalized) ? [null,'viaduto'] : typeRules.find(([pattern]) => pattern.test(normalized));
     if (matchedType) document.getElementById('adminRecordType').value = matchedType[1];
     atualizarCamposAdmin();
 
