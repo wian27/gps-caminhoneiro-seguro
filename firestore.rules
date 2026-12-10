@@ -151,7 +151,7 @@ service cloud.firestore {
     }
 
     match /road_clearances/{id} {
-      allow read: if resource.data.verification_status in ['official', 'verified'];
+      allow read: if adminAtivo() || resource.data.verification_status in ['official', 'verified'];
       allow create: if adminAtivo()
         && request.resource.data.keys().hasAll(['location', 'clearance_height_m'])
         && request.resource.data.location is latlng
@@ -182,7 +182,7 @@ service cloud.firestore {
     }
 
     match /road_segments/{id} {
-      allow read: if resource.data.verification_status in ['official', 'verified'];
+      allow read: if adminAtivo() || resource.data.verification_status in ['official', 'verified'];
       allow create: if adminAtivo()
         && request.resource.data.surface in ['unpaved', 'mountain']
         && request.resource.data.start_location is latlng
