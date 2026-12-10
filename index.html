@@ -3082,7 +3082,7 @@
     }
     function alertaHabilitado(tipo) {
       const p = preferenciasAlertas();
-      return p.enabled && p[tipo] !== false;
+      return p.enabled && p[tipo] !== false && (!document.hidden || p.background);
     }
     function distanciasToqueRadar(distance) {
       return [distance, Math.round(distance * .5), Math.round(distance * .2)];
@@ -3153,7 +3153,11 @@
     }
 
     async function notificarAlertaNavegacao(titulo, corpo, tag = 'gps-navigation-alert', renotify = false) {
-      if (usaAlertasNativos() || !('Notification' in window) || Notification.permission !== 'granted') return;
+      if (usaAlertasNativos() || document.hidden) return;
+      if (typeof window.AndroidNavigation?.showRoadAlert === 'function') {
+        window.AndroidNavigation.showRoadAlert(titulo, corpo, tag, tag.startsWith('gps-road-alert-')); return;
+      }
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
       const opcoes = {
         body: corpo,
         icon: './icons/icon-192.png',
@@ -3255,6 +3259,7 @@
       for (const item of candidatos) {
         const tipo = tipoAlertaFixo(item);
         if (!tipo || !alertaHabilitado(tipo)) continue;
+        if (item.alert_origin === 'community' && (!horarioDoRelato(item) || agora - horarioDoRelato(item) > PENDING_REPORT_MAX_AGE)) continue;
         if (item.alert_origin === 'admin') {
           if (!['official', 'verified', 'admin_verified'].includes(String(item.verification_status || '').toLowerCase())) continue;
           if (item.valid_from && Date.parse(item.valid_from) > agora) continue;
@@ -3318,7 +3323,7 @@
             : tipo === 'speed_bump'
               ? 'Reduza a velocidade ao se aproximar.'
               : 'O limite de velocidade deste radar não foi informado.';
-          falar(nomeAlerta + ' a ' + distanciaRedonda + ' metros. ' + limiteTexto);
+          if (!document.hidden) falar(nomeAlerta + ' a ' + distanciaRedonda + ' metros. ' + limiteTexto);
           notificarAlertaNavegacao(
             nomeAlerta + ' à frente',
             distanciaRedonda + ' m' + (limiteAlerta ? ' · referência ' + limiteAlerta + ' km/h' : ' · reduza a velocidade'),
@@ -3352,7 +3357,7 @@
       for (const row of candidates) {
         const type = tipoAlertaFixo(row);
         const point = restrictionCoordinates(row);
-        if (!type || !point) continue;
+        if (!type || !point || !alertaHabilitado(type)) continue;
         if (row.valid_from && Date.parse(row.valid_from) > agora) continue;
         if (row.valid_until && Date.parse(row.valid_until) <= agora) continue;
         let expiration = row.valid_until instanceof Date ? row.valid_until.getTime() : (Date.parse(row.valid_until || '') || null);
@@ -3382,9 +3387,9 @@
       const payload = {
         truckSpeedLimitKmh: Number(profile.speed_limit_kmh) || null,
         warningDistanceM: Number(profile.radar_warning_distance_m) || 1000,
-        audioEnabled: profile.radar_audio_enabled !== false,
+        audioEnabled: profile.radar_audio_enabled !== false && preferences.enabled && preferences.background,
         preferences, routePoints, policeAlerts,
-        alerts
+        alerts: preferences.background ? alerts : []
       };
       try {
         window.AndroidNavigation.startNavigation(JSON.stringify(payload));
@@ -4066,7 +4071,7 @@
           alerta.state.notified = true;
           const idadeFalado = textoTempoAlertaPolicial(alerta.timestamp, true);
           const mensagem = `Atenção. Fiscalização policial informada a aproximadamente ${km} quilômetros. Último alerta ${idadeFalado}.`;
-          if (vozAtiva) falar(mensagem);
+          if (vozAtiva && !document.hidden) falar(mensagem);
           const tagLocal = Math.round(Number(alerta.row.location.latitude) * 100) + '-' + Math.round(Number(alerta.row.location.longitude) * 100);
           void notificarAlertaNavegacao(
             'Fiscalização policial na rota',
