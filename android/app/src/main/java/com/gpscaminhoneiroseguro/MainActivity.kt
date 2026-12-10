@@ -253,6 +253,23 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun notificationsEnabled(): Boolean =
+            androidx.core.app.NotificationManagerCompat.from(this@MainActivity).areNotificationsEnabled()
+
+        @JavascriptInterface
+        fun openNotificationSettings() {
+            mainHandler.post {
+                val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                } else {
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+                }
+                runCatching { startActivity(intent) }
+            }
+        }
+
+        @JavascriptInterface
         fun startNavigation(payload: String) {
             mainHandler.post {
                 navigationActive = true
