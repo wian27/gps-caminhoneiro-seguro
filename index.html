@@ -3214,6 +3214,8 @@
       return raioTerra * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
     }
 
+    document.addEventListener('pointerdown', () => prepararAudioRadar(), {once:true, passive:true});
+
     function prepararAudioRadar() {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) return;
@@ -3400,8 +3402,9 @@
         const alertaLng = ponto[1];
         const id = alerta._alertKey;
         const distancia = distanciaEntrePontos(latitude, longitude, alertaLat, alertaLng);
+        const limiteDistanciaAlerta = tipo === 'radar' ? Math.max(distAviso, 1000) : distAviso;
 
-        if (distancia > distAviso + 250 || distancia < 15) {
+        if (distancia > limiteDistanciaAlerta + 250 || distancia < 15) {
           if (distancia > distAviso + 250) radarAlertStates.delete(id);
           continue;
         }
@@ -3413,11 +3416,11 @@
             continue;
           }
         }
-        if (distancia > distAviso) continue;
+        if (distancia > limiteDistanciaAlerta) continue;
 
         let estado = radarAlertStates.get(id);
         if (!estado) {
-          estado = {avisado: false, nivel: -1};
+          estado = {avisado: false, nivel: -1, voz1000m: false, voz500m: false};
           radarAlertStates.set(id, estado);
         }
 
@@ -3444,25 +3447,40 @@
             : tipo === 'speed_bump'
               ? 'Reduza a velocidade ao se aproximar.'
               : 'O limite de velocidade deste radar não foi informado.';
-          if (!document.hidden) {
+          if (tipo !== 'radar' && !document.hidden) {
             if (document.body.classList.contains('navigation-mode') || !usaAlertasNativos()) falar(nomeAlerta + ' a ' + distanciaRedonda + ' metros. ' + limiteTexto);
             if (!document.body.classList.contains('navigation-mode')) aviso(nomeAlerta+' a '+distanciaRedonda+' m. '+limiteTexto,'warn',10000);
           }
-          notificarAlertaNavegacao(
-            nomeAlerta + ' à frente',
-            distanciaRedonda + ' m' + (limiteAlerta ? ' · referência ' + limiteAlerta + ' km/h' : ' · reduza a velocidade'),
-            'gps-road-alert-' + id
-          );
-          document.getElementById('navigationInfo').textContent =
-            nomeAlerta + ' a ' + distanciaRedonda + ' m' + (limiteAlerta ? ' · referência ' + limiteAlerta + ' km/h' : '');
+          if (tipo !== 'radar' || document.hidden) {
+            notificarAlertaNavegacao(
+              nomeAlerta + ' à frente',
+              distanciaRedonda + ' m' + (limiteAlerta ? ' · referência ' + limiteAlerta + ' km/h' : ' · reduza a velocidade'),
+              'gps-road-alert-' + id
+            );
+          }
+          if (document.body.classList.contains('navigation-mode')) {
+            document.getElementById('navigationInfo').textContent =
+              nomeAlerta + ' a ' + distanciaRedonda + ' m' + (limiteAlerta ? ' · referência ' + limiteAlerta + ' km/h' : '');
+          }
+        }
+
+        if (tipo === 'radar' && !document.hidden && vozAtiva) {
+          if (distancia <= 500 && !estado.voz500m) {
+            estado.voz1000m = true;
+            estado.voz500m = true;
+            falar('Radar a 500 metros.', true);
+          } else if (distancia <= 1000 && !estado.voz1000m) {
+            estado.voz1000m = true;
+            falar('Radar a 1 quilômetro.', true);
+          }
         }
 
         const prefs = preferenciasAlertas();
-        const thresholds = distanciasToqueRadar(distAviso);
-        const nivel = distancia <= thresholds[2] ? 2 : distancia <= thresholds[1] ? 1 : 0;
+        const thresholds = tipo === 'radar' ? [500, 200, 100] : distanciasToqueRadar(distAviso);
+        const nivel = distancia <= thresholds[2] ? 2 : distancia <= thresholds[1] ? 1 : distancia <= thresholds[0] ? 0 : -1;
         if (nivel > estado.nivel) {
           estado.nivel = nivel;
-          if (prefs.audio && !usaAlertasNativos() && !document.hidden) tocarToqueRadar(nivel, prefs.volumes[nivel]);
+          if (prefs.audio && !document.hidden) tocarToqueRadar(nivel, prefs.volumes[nivel]);
         }
       }
     }
