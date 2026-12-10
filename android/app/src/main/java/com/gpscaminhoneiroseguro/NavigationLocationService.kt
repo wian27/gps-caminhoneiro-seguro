@@ -29,6 +29,8 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.util.Log
+import android.speech.tts.TextToSpeech
+import java.util.Locale
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -57,10 +59,24 @@ class NavigationLocationService : Service(), LocationListener {
     private val policeNotified = mutableSetOf<String>()
     private var audioTrack: AudioTrack? = null
     private var updatesRequested = false
+    private var safetyOnly = false
+    private var voiceEnabled = true
+    private var nearbyPolice = emptyList<NearbyPolice>()
+    private val nearbyNotified = mutableMapOf<String, Long>()
+    private var directionAnchor: Location? = null
+    private var estimatedBearing: Float? = null
+    private var bearingTime = 0L
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
 
     override fun onCreate() {
         super.onCreate()
         createNotificationChannels()
+        tts = TextToSpeech(this) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                ttsReady = (tts?.setLanguage(Locale("pt", "BR")) ?: TextToSpeech.ERROR) >= 0
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -104,6 +120,20 @@ class NavigationLocationService : Service(), LocationListener {
             truckSpeedLimitKmh = root.optInt("truckSpeedLimitKmh", 0).takeIf { it in 1..200 }
             warningDistanceM = root.optInt("warningDistanceM", 1000).coerceIn(250, 1500)
             audioEnabled = root.optBoolean("audioEnabled", true)
+            safetyOnly = root.optBoolean("safetyOnly", false)
+            voiceEnabled = root.optBoolean("voiceEnabled", true)
+            val nearby = root.optJSONArray("policeNearby")
+            nearbyPolice = buildList {
+                if (nearby != null) for (i in 0 until nearby.length()) {
+                    val row = nearby.optJSONObject(i) ?: continue
+                    val lat = row.optDouble("latitude", Double.NaN)
+                    val lng = row.optDouble("longitude", Double.NaN)
+                    if (!lat.isFinite() || !lng.isFinite()) continue
+                    add(NearbyPolice(row.optString("id"), lat, lng,
+                        row.optString("name", "Base policial"), row.optString("city", ""),
+                        row.optString("type"), row.optLong("validUntil")))
+                }
+            }
             val preferences = root.optJSONObject("preferences")
             alertsEnabled = preferences?.optBoolean("enabled", true) ?: true
             backgroundEnabled = preferences?.optBoolean("background", true) ?: true
@@ -191,7 +221,9 @@ class NavigationLocationService : Service(), LocationListener {
         lastLocation = location
         // Approximate location keeps the background GPS service alive, but its uncertainty is too
         // large to make a dependable radar/lombada distance estimate.
-        val upcoming = if (location.accuracy <= 200f) findNearestHazard(location) else null
+        val heading = if (safetyOnly) updateSafetyBearing(location) else null
+        val upcoming = if (location.accuracy <= 200f && (!safetyOnly || heading != null))
+            findNearestHazard(location, heading) else null
         activeHazard = upcoming
         val speedKmh = (location.speed * 3.6f).toInt().takeIf { location.hasSpeed() }
 
@@ -213,11 +245,61 @@ class NavigationLocationService : Service(), LocationListener {
             }.map { it.id }.toSet()
             radarStages.keys.retainAll(activeIds)
             upcoming?.let { sendApproachAlertIfNeeded(it, location, speedKmh) }
-            if (policeEnabled) sendPoliceAlerts(location)
+            if (policeEnabled) {
+                if (safetyOnly && heading != null) sendNearbyPolice(location, heading)
+                else if (!safetyOnly) sendPoliceAlerts(location)
+            }
         }
     }
 
-    private fun findNearestHazard(location: Location): Hazard? {
+    private fun updateSafetyBearing(location: Location): Float? {
+        if (location.accuracy > 80f) return null
+        val previous = directionAnchor
+        if (previous == null || location.time - previous.time > 60000L) {
+            directionAnchor = Location(location)
+            estimatedBearing = null
+        } else {
+            val distance = previous.distanceTo(location)
+            val dt = (location.time - previous.time) / 1000.0
+            if (distance >= maxOf(35f, location.accuracy) && dt > 0) {
+                estimatedBearing = if (distance / dt >= 2.2) previous.bearingTo(location) else null
+                bearingTime = location.time
+                directionAnchor = Location(location)
+            }
+        }
+        if (location.hasSpeed() && location.speed < 2.2f) return null
+        if (location.hasBearing() && location.hasSpeed() && location.speed >= 2.2f) return location.bearing
+        return estimatedBearing?.takeIf { location.time - bearingTime <= 20000L }
+    }
+
+    private fun sendNearbyPolice(location: Location, heading: Float) {
+        if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) return
+        val now = System.currentTimeMillis()
+        nearbyNotified.entries.removeAll { now - it.value > 6*3600000L }
+        val candidate = nearbyPolice.asSequence()
+            .filter { it.validUntil == 0L || it.validUntil > now }
+            .map { point ->
+                val target = Location("police").apply { latitude = point.lat; longitude = point.lng }
+                val distance = location.distanceTo(target)
+                val angle = abs(((location.bearingTo(target) - heading + 540f) % 360f) - 180f)
+                if (distance > 15000f) nearbyNotified.remove(point.id)
+                Triple(point, distance, angle)
+            }
+            .filter { (point,distance,angle) -> distance in 150f..10000f && angle <= 25f &&
+                distance * sin(angle * PI / 180) <= 1000.0 && point.id !in nearbyNotified }
+            .minByOrNull { it.second } ?: return
+        val point = candidate.first
+        val km = String.format(Locale("pt", "BR"), "%.1f", candidate.second / 1000f)
+        val title = if (point.type == "police_base") "Base policial próxima" else "Fiscalização policial informada"
+        val local = point.city.ifBlank { point.name }
+        val message = "$local, aproximadamente $km km no sentido do deslocamento."
+        notifications.notify(ALERT_NOTIFICATION_BASE + point.id.hashCode().ushr(1)%100000,
+            buildAlertNotification(title, message, point.id))
+        nearbyNotified[point.id] = now
+        if (ttsReady && voiceEnabled) tts?.speak("$title. $message", TextToSpeech.QUEUE_ADD, null, point.id)
+    }
+
+    private fun findNearestHazard(location: Location, safetyHeading: Float? = null): Hazard? {
         val now = System.currentTimeMillis()
         return hazards.asSequence()
             .filter { alertsEnabled && (if (it.type == "radar") radarEnabled else bumpEnabled) && (it.validUntilMillis == null || it.validUntilMillis > now) }
@@ -230,9 +312,10 @@ class NavigationLocationService : Service(), LocationListener {
             }
             .filter { (_, measurements) ->
                 val (distance, bearingToHazard) = measurements
-                val headingDifference = abs(((bearingToHazard - location.bearing + 540f) % 360f) - 180f)
+                val headingDifference = abs(((bearingToHazard - (safetyHeading ?: location.bearing) + 540f) % 360f) - 180f)
                 distance <= warningDistanceM && distance >= 15 &&
-                    (!location.hasBearing() || location.speed <= 2.2f || headingDifference <= 100f)
+                    (if (safetyOnly) safetyHeading != null && headingDifference <= 65f
+                     else !location.hasBearing() || location.speed <= 2.2f || headingDifference <= 100f)
             }
             .minByOrNull { it.second.first }
             ?.first
@@ -268,6 +351,11 @@ class NavigationLocationService : Service(), LocationListener {
         if (NotificationManagerCompat.from(this).areNotificationsEnabled()) {
             notifications.notify(ALERT_NOTIFICATION_BASE + hazard.id.hashCode().ushr(1) % 100000, buildAlertNotification(title, text, hazard.id, true))
             if (audioEnabled) playChime(level)
+            if (safetyOnly && previous < 0 && ttsReady && voiceEnabled) {
+                tts?.speak("${hazard.label} a $distance metros." +
+                    (limit?.let { " Referência de velocidade: $it quilômetros por hora." } ?: ""),
+                    TextToSpeech.QUEUE_ADD, null, hazard.id)
+            }
         }
     }
 
@@ -381,11 +469,11 @@ class NavigationLocationService : Service(), LocationListener {
         )
         return NotificationCompat.Builder(this, CHANNEL_NAVIGATION)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("GPS Caminhoneiro Seguro · viagem ativa")
+            .setContentTitle(if (safetyOnly) "GPS Caminhoneiro Seguro · monitoramento ativo" else "GPS Caminhoneiro Seguro · viagem ativa")
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(openIntent)
-            .addAction(android.R.drawable.ic_media_pause, "Encerrar viagem", stopIntent)
+            .addAction(android.R.drawable.ic_media_pause, if (safetyOnly) "Parar monitoramento" else "Encerrar viagem", stopIntent)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -424,11 +512,13 @@ class NavigationLocationService : Service(), LocationListener {
             @Suppress("DEPRECATION")
             stopForeground(true)
         }
+        tts?.stop(); tts?.shutdown(); tts = null; ttsReady = false
         super.onDestroy()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    private data class NearbyPolice(val id: String, val lat: Double, val lng: Double, val name: String, val city: String, val type: String, val validUntil: Long)
     private data class RoutePoint(val lat: Double, val lng: Double, val along: Double)
     private data class PoliceAlert(val id: String, val along: Double, val validUntil: Long, val timestamp: Long)
 
