@@ -1968,6 +1968,7 @@
       <div class="settings-toggle"><label for="settingsBackground">Receber com o app minimizado ou tela apagada (Android)</label><input type="checkbox" id="settingsBackground" onchange="salvarPreferenciasAlertas()"></div>
       <div class="settings-toggle"><label for="settingsRadar">Radares fixos e comunitários</label><input type="checkbox" id="settingsRadar" onchange="salvarPreferenciasAlertas()"></div>
       <div class="settings-toggle"><label for="settingsBump">Lombadas e quebra-molas</label><input type="checkbox" id="settingsBump" onchange="salvarPreferenciasAlertas()"></div>
+      <div class="settings-toggle"><label for="settingsRestriction">Restrições de rodovia (veículo, eixos, PBTC e horário)</label><input type="checkbox" id="settingsRestriction" onchange="salvarPreferenciasAlertas()"></div>
       <div class="settings-toggle"><label for="settingsPolice">Bases policiais e relatos de fiscalização</label><input type="checkbox" id="settingsPolice" onchange="salvarPreferenciasAlertas()"></div>
       <button class="btn secondary full" type="button" onclick="ativarNotificacoesNavegacao()">Permissão de notificações do aparelho</button>
       <p class="small" id="settingsPermissionStatus" aria-live="polite"></p>
@@ -3091,7 +3092,7 @@
       const profile = obterPerfilCaminhao();
       let saved = {};
       try { saved = JSON.parse(localStorage.getItem('gpsAlertSettings') || '{}') || {}; } catch {}
-      return { enabled:true, background:true, radar:true, speed_bump:true, policia:true,
+      return { enabled:true, background:true, radar:true, speed_bump:true, policia:true, restriction:true,
         volumes:[25,55,85], ...saved,
         audio:profile.radar_audio_enabled !== false,
         distance:Number(profile.radar_warning_distance_m) || 1000 };
@@ -3112,7 +3113,7 @@
     }
     function carregarPreferenciasAlertas() {
       const p = preferenciasAlertas();
-      for (const [id,key] of Object.entries({settingsAlerts:'enabled',settingsBackground:'background',settingsRadar:'radar',settingsBump:'speed_bump',settingsPolice:'policia',settingsRadarAudio:'audio'})) {
+      for (const [id,key] of Object.entries({settingsAlerts:'enabled',settingsBackground:'background',settingsRadar:'radar',settingsBump:'speed_bump',settingsPolice:'policia',settingsRestriction:'restriction',settingsRadarAudio:'audio'})) {
         document.getElementById(id).checked = p[key] !== false;
       }
       document.getElementById('settingsRadarDistance').value = String(p.distance);
@@ -3124,7 +3125,7 @@
     function salvarPreferenciasAlertas() {
       const checked = id => document.getElementById(id).checked;
       const p = {enabled:checked('settingsAlerts'),background:checked('settingsBackground'),
-        radar:checked('settingsRadar'),speed_bump:checked('settingsBump'),policia:checked('settingsPolice'),
+        radar:checked('settingsRadar'),speed_bump:checked('settingsBump'),policia:checked('settingsPolice'),restriction:checked('settingsRestriction'),
         volumes:[0,1,2].map(i => Number(document.getElementById('settingsLevel'+i).value))};
       localStorage.setItem('gpsAlertSettings', JSON.stringify(p));
       const profile = obterPerfilCaminhao();
@@ -3522,7 +3523,23 @@
       const preferences = preferenciasAlertas();
       const routePoints = emViagem ? obterRotaComMedidas(currentRoute) : [];
       const policeAlerts = (emViagem ? alertasPoliciaisAtivosNaRota(currentRoute, routePoints) : []).map(a => ({id:String(a.id), alongMeters:a.target.alongMeters, validUntil:a.timestamp + PENDING_REPORT_MAX_AGE, timestamp:a.timestamp}));
+      const restrictionAlerts = officialRoadRows.filter(row =>
+        ['official','verified','admin_verified'].includes(String(row.verification_status || '').toLowerCase()) &&
+        (row.restricted_vehicle_type || row.restricted_axles != null || row.restricted_pbtc_above_t != null ||
+          (row.blocked_hours_start && row.blocked_hours_end))
+      ).map(row => {
+        const points = localizacoesRestricao(row).filter(p => Math.abs(p[0])<=90 && Math.abs(p[1])<=180);
+        const time = value => { const n = value instanceof Date ? value.getTime() : Date.parse(value || ''); return Number.isFinite(n) ? n : 0; };
+        return {id:String(row.id), name:row.road_name || row.name || 'Restrição de rodovia',
+          city:[row.city,row.state_code].filter(Boolean).join('/'), km:row.km || '', endKm:row.end_km || '',
+          vehicleType:row.restricted_vehicle_type || '', axles:row.restricted_axles ?? null,
+          pbtcAbove:row.restricted_pbtc_above_t ?? null, start:row.blocked_hours_start || '', end:row.blocked_hours_end || '',
+          validFrom:time(row.valid_from), validUntil:time(row.valid_until), points:points.map(p=>({lat:p[0],lng:p[1]})),
+          criteria:descricaoCriteriosRestricao(row), isSegment:!!row.end_location || points.length>1};
+      }).filter(row=>row.points.length && (!row.validUntil || row.validUntil>=agora));
       const payload = {
+        restrictionAlerts:preferences.background && preferences.restriction ? restrictionAlerts : [],
+        restrictionProfile:{vehicleType:profile.vehicle_type || '',axles:profile.axles ?? null,pbtc:profile.pbtc_t ?? null},
         truckSpeedLimitKmh: Number(profile.speed_limit_kmh) || null,
         warningDistanceM: Number(profile.radar_warning_distance_m) || 1000,
         audioEnabled: profile.radar_audio_enabled !== false && preferences.enabled && preferences.background,
@@ -5021,7 +5038,8 @@
       officialRoadError = true;
     }
     fixedRoadAlertRows = combinarRadaresPrf(alertasFixosCadastrados, await radaresPrf);
-    sincronizarMonitoramentoNativo(true);
+    if (document.body.classList.contains('navigation-mode')) iniciarServicoNativoDeNavegacao();
+    else sincronizarMonitoramentoNativo(true);
     renderRestrictionMarkers();
     renderFixedRoadAlerts();
     renderOfficialRoadAlerts();
@@ -8471,6 +8489,7 @@
       localStorage.setItem('truckProfile', JSON.stringify(perfil));
       carregarPerfilCaminhao();
       if (document.body.classList.contains('navigation-mode')) iniciarServicoNativoDeNavegacao();
+      else sincronizarMonitoramentoNativo(true);
 
       if (currentUser) {
         try {
@@ -9977,6 +9996,8 @@
               radar_audio_enabled: profile.radar_audio_enabled !== undefined ? profile.radar_audio_enabled : localProfile.radar_audio_enabled
             }));
             carregarPerfilCaminhao();
+            if (document.body.classList.contains('navigation-mode')) iniciarServicoNativoDeNavegacao();
+            else sincronizarMonitoramentoNativo(true);
             void carregarViadutosOficiais();
           } catch (error) {
             console.warn("Perfil indisponível:", error.code);
