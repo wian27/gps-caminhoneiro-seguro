@@ -2492,13 +2492,18 @@
       return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
     }
 
-    function atualizarVisao3DdaRota(coords = null) {
-      if (typeof map?.setPitch !== 'function' || typeof map?.setBearing !== 'function') return;
-      const pitchAlvo = 48;
-      if (Math.abs((map.getPitch?.() || 0) - pitchAlvo) > 1) map.setPitch(pitchAlvo, {animate:true, duration:0.6});
-      const rumo = (coords ? rumoDaRota(coords) ?? (Number.isFinite(coords.heading) ? coords.heading : null) : null) ?? rumoInicialDaRota();
+    function atualizarOrientacaoMapa(coords = null) {
+      if (typeof map?.setBearing !== 'function') return;
+      const navegando = document.body.classList.contains('navigation-mode');
+      const pitchAlvo = navegando ? 48 : 0;
+      if (typeof map.setPitch === 'function' && Math.abs((map.getPitch?.() || 0) - pitchAlvo) > 1) {
+        map.setPitch(pitchAlvo, {animate:true, duration:0.6});
+      }
+      const rumo = navegando
+        ? (coords ? rumoDaRota(coords) ?? (Number.isFinite(coords.heading) ? coords.heading : null) : null) ?? rumoInicialDaRota()
+        : (coords && Number.isFinite(coords.heading) ? coords.heading : rumoMonitoramento);
       if (!Number.isFinite(rumo)) return;
-      const bearingAlvo = (360 - rumo) % 360;
+      const bearingAlvo = (360 - rumo + 360) % 360;
       const bearingAtual = map.getBearing?.() || 0;
       const diferenca = Math.abs(((bearingAlvo - bearingAtual + 540) % 360) - 180);
       if (diferenca > 4) map.setBearing(bearingAlvo, {animate:true, duration:0.55});
@@ -2579,7 +2584,7 @@
         navigationMarker.setLatLng(ponto);
       }
 
-      if (document.body.classList.contains('navigation-mode')) atualizarVisao3DdaRota(coords);
+      atualizarOrientacaoMapa(coords);
       const rumo = rumoDaRota(coords) ?? (Number.isFinite(coords.heading) ? coords.heading : null);
       const icone = navigationMarker.getElement();
       const seta = icone.querySelector('.gps-position-arrow');
@@ -7012,7 +7017,7 @@
     function iniciarMapa() {
       map = L.map('map', {
         rotate: true,
-        touchRotate: true,
+        touchRotate: false,
         touchZoom: true,
         bounceAtZoomLimits: false,
         rotateClockwise: true,
