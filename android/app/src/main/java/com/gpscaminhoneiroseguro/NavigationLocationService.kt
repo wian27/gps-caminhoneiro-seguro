@@ -13,7 +13,15 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.media.AudioManager
-import android.media.ToneGenerator
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
+import androidx.core.app.NotificationManagerCompat
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.exp
+import kotlin.math.sqrt
+import kotlin.math.PI
 import android.os.Build
 import android.os.IBinder
 import android.os.Looper
@@ -37,14 +45,22 @@ class NavigationLocationService : Service(), LocationListener {
     private var audioEnabled = true
     private var lastLocation: Location? = null
     private var activeHazard: Hazard? = null
-    private var lastApproachNotificationAt = mutableMapOf<String, Long>()
-    private var lastSpeedBeepAt = 0L
-    private var toneGenerator: ToneGenerator? = null
+    private var alertsEnabled = true
+    private var backgroundEnabled = true
+    private var radarEnabled = true
+    private var bumpEnabled = true
+    private var policeEnabled = true
+    private var levels = intArrayOf(25, 55, 85)
+    private var routePoints = emptyList<RoutePoint>()
+    private var policeAlerts = emptyList<PoliceAlert>()
+    private val radarStages = mutableMapOf<String, Int>()
+    private val policeNotified = mutableSetOf<String>()
+    private var audioTrack: AudioTrack? = null
+    private var updatesRequested = false
 
     override fun onCreate() {
         super.onCreate()
         createNotificationChannels()
-        toneGenerator = runCatching { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 75) }.getOrNull()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -86,8 +102,35 @@ class NavigationLocationService : Service(), LocationListener {
         try {
             val root = JSONObject(payload)
             truckSpeedLimitKmh = root.optInt("truckSpeedLimitKmh", 0).takeIf { it in 1..200 }
-            warningDistanceM = root.optInt("warningDistanceM", 1000).coerceIn(300, 3000)
+            warningDistanceM = root.optInt("warningDistanceM", 1000).coerceIn(250, 1500)
             audioEnabled = root.optBoolean("audioEnabled", true)
+            val preferences = root.optJSONObject("preferences")
+            alertsEnabled = preferences?.optBoolean("enabled", true) ?: true
+            backgroundEnabled = preferences?.optBoolean("background", true) ?: true
+            radarEnabled = preferences?.optBoolean("radar", true) ?: true
+            bumpEnabled = preferences?.optBoolean("speed_bump", true) ?: true
+            policeEnabled = preferences?.optBoolean("policia", true) ?: true
+            val volumeArray = preferences?.optJSONArray("volumes")
+            levels = IntArray(3) { i -> (volumeArray?.optInt(i, intArrayOf(25,55,85)[i]) ?: intArrayOf(25,55,85)[i]).coerceIn(0,100) }
+            val route = root.optJSONArray("routePoints")
+            routePoints = buildList {
+                if (route != null) for (i in 0 until route.length()) {
+                    val row = route.optJSONObject(i) ?: continue
+                    val lat = row.optDouble("lat", Double.NaN)
+                    val lng = row.optDouble("lng", Double.NaN)
+                    val along = row.optDouble("cumulativeMeters", Double.NaN)
+                    if (lat.isFinite() && lng.isFinite() && along.isFinite()) add(RoutePoint(lat,lng,along))
+                }
+            }
+            val police = root.optJSONArray("policeAlerts")
+            policeAlerts = buildList {
+                if (police != null) for (i in 0 until police.length()) {
+                    val row = police.optJSONObject(i) ?: continue
+                    val along = row.optDouble("alongMeters", Double.NaN)
+                    if (along.isFinite()) add(PoliceAlert(row.optString("id"), along, row.optLong("validUntil"), row.optLong("timestamp")))
+                }
+            }
+            policeNotified.retainAll(policeAlerts.map { it.id }.toSet())
             val rows = root.optJSONArray("alerts") ?: return
             hazards = buildList {
                 for (index in 0 until rows.length()) {
@@ -115,7 +158,7 @@ class NavigationLocationService : Service(), LocationListener {
     }
 
     private fun requestLocationUpdates() {
-        if (!hasLocationPermission()) return
+        if (!hasLocationPermission() || updatesRequested) return
         try {
             val hasFineLocation = hasFineLocationPermission()
             if (hasFineLocation && manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
@@ -124,6 +167,7 @@ class NavigationLocationService : Service(), LocationListener {
             if (manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
                 manager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 3000L, 0f, this, Looper.getMainLooper())
             }
+            updatesRequested = true
             val lastKnownProvider = if (hasFineLocation) LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER
             manager.getLastKnownLocation(lastKnownProvider)?.let(::onLocationChanged)
         } catch (error: SecurityException) {
@@ -162,13 +206,21 @@ class NavigationLocationService : Service(), LocationListener {
             "${upcoming.label} a ${distance} m" + (limit?.let { " · ref. ${it} km/h" } ?: " · reduza a velocidade")
         }
         notifications.notify(ONGOING_NOTIFICATION_ID, buildOngoingNotification(summary))
-        upcoming?.let { sendApproachAlertIfNeeded(it, location, speedKmh) }
+        if (alertsEnabled && backgroundEnabled && location.accuracy <= 200f) {
+            val activeIds = hazards.filter { hazard ->
+                val target = Location("hazard").apply { latitude = hazard.latitude; longitude = hazard.longitude }
+                location.distanceTo(target) <= warningDistanceM + 250
+            }.map { it.id }.toSet()
+            radarStages.keys.retainAll(activeIds)
+            upcoming?.let { sendApproachAlertIfNeeded(it, location, speedKmh) }
+            if (policeEnabled) sendPoliceAlerts(location)
+        }
     }
 
     private fun findNearestHazard(location: Location): Hazard? {
         val now = System.currentTimeMillis()
         return hazards.asSequence()
-            .filter { it.validUntilMillis == null || it.validUntilMillis > now }
+            .filter { alertsEnabled && (if (it.type == "radar") radarEnabled else bumpEnabled) && (it.validUntilMillis == null || it.validUntilMillis > now) }
             .map { hazard ->
                 val target = Location("hazard").apply {
                     latitude = hazard.latitude
@@ -179,7 +231,7 @@ class NavigationLocationService : Service(), LocationListener {
             .filter { (_, measurements) ->
                 val (distance, bearingToHazard) = measurements
                 val headingDifference = abs(((bearingToHazard - location.bearing + 540f) % 360f) - 180f)
-                distance <= warningDistanceM + 250 && distance >= 15 &&
+                distance <= warningDistanceM && distance >= 15 &&
                     (!location.hasBearing() || location.speed <= 2.2f || headingDifference <= 100f)
             }
             .minByOrNull { it.second.first }
@@ -198,48 +250,93 @@ class NavigationLocationService : Service(), LocationListener {
     }
 
     private fun sendApproachAlertIfNeeded(hazard: Hazard, location: Location, speedKmh: Int?) {
-        val target = Location("hazard").apply {
-            latitude = hazard.latitude
-            longitude = hazard.longitude
-        }
+        val target = Location("hazard").apply { latitude = hazard.latitude; longitude = hazard.longitude }
         val distance = location.distanceTo(target).toInt()
-        val now = System.currentTimeMillis()
+        val level = when {
+            distance <= warningDistanceM * .2 -> 2
+            distance <= warningDistanceM * .5 -> 1
+            else -> 0
+        }
+        val previous = radarStages[hazard.id] ?: -1
+        if (level <= previous) return
+        radarStages[hazard.id] = level
         val limit = effectiveLimit(hazard)
-        val speedingBy = if (limit != null && speedKmh != null) speedKmh - limit else 0
-        val previous = lastApproachNotificationAt[hazard.id] ?: 0L
-        val interval = when {
-            distance <= 500 && speedingBy >= 20 -> 4_000L
-            distance <= 500 && speedingBy >= 10 -> 7_000L
-            distance <= 500 && speedingBy > 0 -> 10_000L
-            previous == 0L -> Long.MAX_VALUE
-            else -> Long.MAX_VALUE
-        }
-
-        if (previous == 0L || (interval != Long.MAX_VALUE && now - previous >= interval)) {
-            val speedText = limit?.let { "Referência para seu caminhão: $it km/h." } ?: "Reduza a velocidade ao se aproximar."
-            val title = if (speedingBy > 0 && distance <= 500) "Reduza a velocidade" else "${hazard.label} à frente"
-            val body = "${distance} m. $speedText" + (if (speedingBy > 0) " Você está cerca de $speedingBy km/h acima." else "")
-            notifications.notify(alertNotificationId(hazard.id, now, interval), buildAlertNotification(title, body, hazard.id))
-            lastApproachNotificationAt[hazard.id] = now
-        }
-
-        if (audioEnabled && distance <= 500 && speedingBy > 0) {
-            val beepInterval = when {
-                speedingBy >= 20 -> 900L
-                speedingBy >= 10 -> 1400L
-                else -> 2000L
-            }
-            if (now - lastSpeedBeepAt >= beepInterval) {
-                toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 180)
-                vibrateBriefly()
-                lastSpeedBeepAt = now
-            }
+        val speeding = limit != null && speedKmh != null && speedKmh > limit
+        val title = if (speeding) "Reduza a velocidade · ${hazard.label}" else "${hazard.label} à frente"
+        val text = "$distance m" + (limit?.let { " · referência $it km/h" } ?: " · reduza a velocidade") +
+            (if (speeding) " · velocidade atual $speedKmh km/h" else "")
+        if (NotificationManagerCompat.from(this).areNotificationsEnabled()) {
+            notifications.notify(ALERT_NOTIFICATION_BASE + hazard.id.hashCode().ushr(1) % 100000, buildAlertNotification(title, text, hazard.id, true))
+            if (audioEnabled) playChime(level)
         }
     }
 
-    private fun alertNotificationId(id: String, now: Long, interval: Long): Int {
-        val bucket = if (interval == Long.MAX_VALUE) 0 else (now / interval).toInt()
-        return ALERT_NOTIFICATION_BASE + (id.hashCode() xor bucket).ushr(1) % 100000
+    private fun playChime(level: Int) {
+        val volume = levels[level]
+        if (volume <= 0) return
+        val manager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        if (manager.ringerMode != AudioManager.RINGER_MODE_NORMAL ||
+            manager.getStreamVolume(AudioManager.STREAM_NOTIFICATION) == 0) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+            notifications.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            notifications.getNotificationChannel(CHANNEL_ALERTS)?.importance == NotificationManager.IMPORTANCE_NONE) return
+        runCatching {
+            audioTrack?.let { runCatching { it.stop() }; it.release() }
+            val notes = arrayOf(intArrayOf(523,659,784), intArrayOf(659,784,988), intArrayOf(784,988,1175,988))[level]
+            val rate = 22050
+            val duration = .26
+            val step = .19
+            val pcm = ShortArray((rate * ((notes.size-1)*step + duration)).toInt())
+            for (i in pcm.indices) {
+                var sample = 0.0
+                val time = i.toDouble()/rate
+                for (n in notes.indices) {
+                    val t = time - n*step
+                    if (t >= 0 && t < duration) {
+                        val envelope = min(t/.025,1.0) * exp(-12*t) * min((duration-t)/.03,1.0)
+                        sample += sin(2*PI*notes[n]*t)*envelope
+                    }
+                }
+                pcm[i] = (sample * 10000 * volume/100).toInt().coerceIn(-32767,32767).toShort()
+            }
+            val track = AudioTrack.Builder()
+                .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                .setAudioFormat(AudioFormat.Builder().setSampleRate(rate).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                .setTransferMode(AudioTrack.MODE_STATIC)
+                .setBufferSizeInBytes(pcm.size*2)
+                .build()
+            audioTrack = track
+            track.write(pcm, 0, pcm.size)
+            track.play()
+        }.onFailure { Log.w(TAG, "Não foi possível reproduzir o toque", it) }
+    }
+
+    private fun sendPoliceAlerts(location: Location) {
+        if (routePoints.size < 2 || policeAlerts.isEmpty() || !NotificationManagerCompat.from(this).areNotificationsEnabled()) return
+        val now = System.currentTimeMillis()
+        var nearest = Double.POSITIVE_INFINITY
+        var along = 0.0
+        for (i in 0 until routePoints.lastIndex) {
+            val a = routePoints[i]; val b = routePoints[i+1]
+            val scale = 111320*cos((a.lat+b.lat+location.latitude)/3*PI/180)
+            val dx = (b.lng-a.lng)*scale; val dy = (b.lat-a.lat)*111320
+            val px = (location.longitude-a.lng)*scale; val py = (location.latitude-a.lat)*111320
+            val denominator = dx*dx+dy*dy
+            val fraction = if (denominator > 0) ((px*dx+py*dy)/denominator).coerceIn(0.0,1.0) else 0.0
+            val distance = sqrt((px-dx*fraction)*(px-dx*fraction)+(py-dy*fraction)*(py-dy*fraction))
+            if (distance < nearest) { nearest = distance; along = a.along+(b.along-a.along)*fraction }
+        }
+        if (nearest > 5000) return
+        for (alert in policeAlerts) {
+            val remaining = alert.along-along
+            if (alert.validUntil <= now || remaining <= 0 || remaining > 100000 || alert.id in policeNotified) continue
+            val km = kotlin.math.ceil(remaining/1000).toInt()
+            val age = ((now-alert.timestamp)/60000).coerceAtLeast(0)
+            notifications.notify(ALERT_NOTIFICATION_BASE + alert.id.hashCode().ushr(1)%100000,
+                buildAlertNotification("Fiscalização policial na rota", "Aproximadamente $km km à frente · último alerta há $age min.", alert.id))
+            policeNotified.add(alert.id)
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -262,7 +359,7 @@ class NavigationLocationService : Service(), LocationListener {
         )
         notifications.createNotificationChannel(
             NotificationChannel(CHANNEL_ALERTS, "Avisos de estrada", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Avisos próximos de radares e lombadas durante a viagem."
+                description = "Avisos de radares, lombadas e fiscalização na rota durante a viagem."
                 enableVibration(true)
                 setSound(android.provider.Settings.System.DEFAULT_NOTIFICATION_URI, android.media.AudioAttributes.Builder()
                     .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION_EVENT)
@@ -295,7 +392,7 @@ class NavigationLocationService : Service(), LocationListener {
             .build()
     }
 
-    private fun buildAlertNotification(title: String, text: String, alertId: String): Notification {
+    private fun buildAlertNotification(title: String, text: String, alertId: String, silent: Boolean = false): Notification {
         val openIntent = PendingIntent.getActivity(
             this, alertId.hashCode(),
             Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
@@ -310,6 +407,7 @@ class NavigationLocationService : Service(), LocationListener {
             .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
+            .setSilent(silent)
             .build()
     }
 
@@ -318,8 +416,8 @@ class NavigationLocationService : Service(), LocationListener {
 
     override fun onDestroy() {
         runCatching { manager.removeUpdates(this) }
-        toneGenerator?.release()
-        toneGenerator = null
+        audioTrack?.let { runCatching { it.stop() }; it.release() }
+        audioTrack = null
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             stopForeground(STOP_FOREGROUND_REMOVE)
         } else {
@@ -330,6 +428,9 @@ class NavigationLocationService : Service(), LocationListener {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    private data class RoutePoint(val lat: Double, val lng: Double, val along: Double)
+    private data class PoliceAlert(val id: String, val along: Double, val validUntil: Long, val timestamp: Long)
 
     private data class Hazard(
         val id: String,

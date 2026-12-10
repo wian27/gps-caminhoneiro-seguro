@@ -253,6 +253,42 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun notificationsEnabled(): Boolean =
+            androidx.core.app.NotificationManagerCompat.from(this@MainActivity).areNotificationsEnabled()
+
+        @JavascriptInterface
+        fun showRoadAlert(title: String, body: String, tag: String, silent: Boolean) {
+            mainHandler.post {
+                if (!navigationActive || !notificationsEnabled()) return@post
+                val manager = getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.getNotificationChannel("road-alerts") == null) {
+                    manager.createNotificationChannel(android.app.NotificationChannel("road-alerts", "Avisos de estrada", android.app.NotificationManager.IMPORTANCE_HIGH))
+                }
+                val open = android.app.PendingIntent.getActivity(this@MainActivity, 5303,
+                    Intent(this@MainActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                    android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
+                val alert = androidx.core.app.NotificationCompat.Builder(this@MainActivity, "road-alerts")
+                    .setSmallIcon(R.drawable.ic_notification).setContentTitle(title.take(150))
+                    .setContentText(body.take(500)).setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(body.take(500)))
+                    .setContentIntent(open).setAutoCancel(true).setSilent(silent).build()
+                runCatching { manager.notify(tag.take(120), 5401, alert) }
+            }
+        }
+
+        @JavascriptInterface
+        fun openNotificationSettings() {
+            mainHandler.post {
+                val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                } else {
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+                }
+                runCatching { startActivity(intent) }
+            }
+        }
+
+        @JavascriptInterface
         fun startNavigation(payload: String) {
             mainHandler.post {
                 navigationActive = true

@@ -153,17 +153,17 @@ service cloud.firestore {
     match /road_clearances/{id} {
       allow read: if resource.data.verification_status in ['official', 'verified'];
       allow create: if adminAtivo()
-        && request.resource.data.keys().hasAll(['location', 'clearance_height_m', 'clearance_width_m'])
+        && request.resource.data.keys().hasAll(['location', 'clearance_height_m'])
         && request.resource.data.location is latlng
         && request.resource.data.clearance_height_m is number
         && request.resource.data.clearance_height_m > 0
-        && request.resource.data.clearance_width_m is number
-        && request.resource.data.clearance_width_m > 0
+        && (!('clearance_width_m' in request.resource.data) || request.resource.data.clearance_width_m == null || (request.resource.data.clearance_width_m is number && request.resource.data.clearance_width_m > 0))
         && registroVerificado();
       allow update: if masterAtivo()
         && request.resource.data.location is latlng
         && request.resource.data.clearance_height_m is number
-        && request.resource.data.clearance_width_m is number
+        && request.resource.data.clearance_height_m > 0
+        && (!('clearance_width_m' in request.resource.data) || request.resource.data.clearance_width_m == null || (request.resource.data.clearance_width_m is number && request.resource.data.clearance_width_m > 0))
         && request.resource.data.verification_status == 'verified'
         && request.resource.data.updated_at == request.time;
       allow delete: if adminAtivo();
