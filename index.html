@@ -1962,13 +1962,13 @@
 
     <section class="panel" id="settingsPanel" style="display:none">
       <div class="panel-header"><h2>Configurações</h2><button class="btn close-btn" onclick="fecharPaineis()" aria-label="Fechar">✕</button></div>
-      <h3>Notificações de navegação</h3>
-      <p class="small">Escolha quais avisos deseja receber durante uma viagem ativa.</p>
+      <h3>Monitoramento de segurança</h3>
+      <p class="small">Receba avisos de estrada mesmo sem traçar uma rota. Sem rota, a direção e as distâncias são estimadas pelo GPS.</p>
       <div class="settings-toggle"><label for="settingsAlerts">Notificações de estrada</label><input type="checkbox" id="settingsAlerts" onchange="salvarPreferenciasAlertas()"></div>
       <div class="settings-toggle"><label for="settingsBackground">Receber com o app minimizado ou tela apagada (Android)</label><input type="checkbox" id="settingsBackground" onchange="salvarPreferenciasAlertas()"></div>
       <div class="settings-toggle"><label for="settingsRadar">Radares fixos e comunitários</label><input type="checkbox" id="settingsRadar" onchange="salvarPreferenciasAlertas()"></div>
       <div class="settings-toggle"><label for="settingsBump">Lombadas e quebra-molas</label><input type="checkbox" id="settingsBump" onchange="salvarPreferenciasAlertas()"></div>
-      <div class="settings-toggle"><label for="settingsPolice">Fiscalização policial na rota</label><input type="checkbox" id="settingsPolice" onchange="salvarPreferenciasAlertas()"></div>
+      <div class="settings-toggle"><label for="settingsPolice">Bases policiais e relatos de fiscalização</label><input type="checkbox" id="settingsPolice" onchange="salvarPreferenciasAlertas()"></div>
       <button class="btn secondary full" type="button" onclick="ativarNotificacoesNavegacao()">Permissão de notificações do aparelho</button>
       <p class="small" id="settingsPermissionStatus" aria-live="polite"></p>
       <h3>Toque progressivo de radar</h3>
@@ -2629,6 +2629,7 @@
         posicao => {
           if (document.body.classList.contains('navigation-mode')) return;
           const ponto = mostrarPosicaoGps(posicao);
+          verificarMonitoramentoSeguranca(posicao);
           if (mapFollowEnabled) {
             map.setView(ponto, Math.max(map.getZoom(), 16), {animate: true});
           }
@@ -3122,13 +3123,23 @@
       carregarPerfilCaminhao();
       atualizarIndicadoresSom();
       document.getElementById('settingsSavedStatus').textContent = 'Preferências salvas neste aparelho.';
+      if (p.enabled && p.background && window.AndroidNavigation?.startSafetyMonitoring) {
+        if (localStorage.getItem('gpsSafetyBackgroundConsent') !== 'yes') {
+          localStorage.removeItem('gpsSafetyBackgroundConsent');
+          confirmarMonitoramentoSegundoPlano();
+          carregarPreferenciasAlertas();
+        }
+      }
       if (document.body.classList.contains('navigation-mode')) iniciarServicoNativoDeNavegacao();
+      else { if (p.enabled) iniciarAcompanhamentoMapa(); sincronizarMonitoramentoNativo(true); }
       if (currentUser && db) void db.collection('vehicle_profiles').doc(currentUser.uid).set({
         radar_audio_enabled:profile.radar_audio_enabled, radar_warning_distance_m:profile.radar_warning_distance_m
       }, {merge:true}).catch(() => {});
     }
     function usaAlertasNativos() {
-      return typeof window.AndroidNavigation?.openNotificationSettings === 'function' && preferenciasAlertas().background;
+      return preferenciasAlertas().background && (document.body.classList.contains('navigation-mode')
+        ? typeof window.AndroidNavigation?.openNotificationSettings === 'function'
+        : monitoramentoNativoAtivo);
     }
     function atualizarBotaoNotificacoesNavegacao() {
       const botao = document.getElementById('navigationNotificationsButton');
@@ -3242,8 +3253,110 @@
       return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
     }
 
+    let monitoramentoNativoAtivo = false;
+    let ultimoEnvioMonitoramentoEm = 0;
+    let ultimoEnvioMonitoramento = null;
+    let ultimoPontoDirecao = null;
+    let rumoMonitoramento = null;
+    const avisosSemRota = new Map();
+
+    function confirmarMonitoramentoSegundoPlano() {
+      if (!window.AndroidNavigation?.startSafetyMonitoring || !preferenciasAlertas().background ||
+          localStorage.getItem('gpsSafetyBackgroundConsent') !== null) return;
+      const consentiu = window.confirm('Ativar monitoramento de segurança em segundo plano? O GPS usa a localização precisa mesmo com a tela apagada ou outro aplicativo aberto para avisar sobre riscos na estrada, sem iniciar uma rota. Você pode desativar em Configurações ou na notificação permanente.');
+      localStorage.setItem('gpsSafetyBackgroundConsent', consentiu ? 'yes' : 'no');
+      if (!consentiu) {
+        const p = preferenciasAlertas(); p.background = false;
+        localStorage.setItem('gpsAlertSettings', JSON.stringify(p));
+      }
+    }
+    function pararMonitoramentoSeguranca() {
+      const p = preferenciasAlertas(); p.enabled = false;
+      localStorage.setItem('gpsAlertSettings', JSON.stringify(p));
+      monitoramentoNativoAtivo = false; ultimoEnvioMonitoramento = null;
+      window.AndroidNavigation?.stopNavigation?.();
+      carregarPreferenciasAlertas();
+      aviso('Monitoramento desativado. Reative em Configurações.');
+    }
+    function sincronizarMonitoramentoNativo(forcar = false) {
+      if (document.body.classList.contains('navigation-mode') || !window.AndroidNavigation?.startSafetyMonitoring) return;
+      const p = preferenciasAlertas();
+      if (!p.enabled || !p.background || localStorage.getItem('gpsSafetyBackgroundConsent') !== 'yes') {
+        if (monitoramentoNativoAtivo) window.AndroidNavigation?.stopNavigation?.();
+        monitoramentoNativoAtivo = false; ultimoEnvioMonitoramento = null; return;
+      }
+      const c = ultimaPosicaoGps?.coords;
+      if (!c || !Number.isFinite(c.latitude) || !Number.isFinite(c.longitude) || document.hidden) return;
+      if (!forcar && ultimoEnvioMonitoramento && Date.now() - ultimoEnvioMonitoramentoEm < 120000 &&
+          distanciaEntrePontos(c.latitude,c.longitude,...ultimoEnvioMonitoramento) < 5000) return;
+      ultimoEnvioMonitoramento = [c.latitude,c.longitude];
+      ultimoEnvioMonitoramentoEm = Date.now();
+      iniciarServicoNativoDeNavegacao();
+      monitoramentoNativoAtivo = true;
+    }
+    function pontosPoliciaisMonitoramento() {
+      const bases = policeBaseRows
+        .filter(row => ['official','verified','admin_verified'].includes(String(row.verification_status || '').toLowerCase()))
+        .map(row => ({id:'base-'+row.id,point:restrictionCoordinates(row),name:row.name || 'Base policial',
+          city:[row.city,row.state_code].filter(Boolean).join(' - '),type:'police_base'}));
+      const agora = Date.now();
+      const relatos = communityRoadReports.filter(row => row.kind === 'policia' && horarioDoRelato(row) >= agora-PENDING_REPORT_MAX_AGE)
+        .map(row => ({id:'relato-'+row.id,point:restrictionCoordinates(row),name:'Fiscalização policial informada',
+          type:'police_report',timestamp:horarioDoRelato(row),validUntil:horarioDoRelato(row)+PENDING_REPORT_MAX_AGE}));
+      return [...bases,...relatos].filter(row => row.point?.every(Number.isFinite));
+    }
+    function direcaoMonitoramento(posicao) {
+      const c = posicao.coords, agora = Number(posicao.timestamp) || Date.now();
+      if (!Number.isFinite(c.latitude) || !Number.isFinite(c.longitude) || c.accuracy > 80) return null;
+      const anterior = ultimoPontoDirecao;
+      if (!anterior || agora-anterior.time > 60000) {
+        ultimoPontoDirecao = {lat:c.latitude,lng:c.longitude,time:agora};
+        rumoMonitoramento = null;
+      } else {
+        const d = distanciaEntrePontos(anterior.lat,anterior.lng,c.latitude,c.longitude);
+        if (d >= Math.max(35,c.accuracy || 0) && agora > anterior.time) {
+          const v = d / ((agora-anterior.time)/1000);
+          rumoMonitoramento = v >= 2.2 ? rumoEntrePontos(anterior.lat,anterior.lng,c.latitude,c.longitude) : null;
+          ultimoPontoDirecao = {lat:c.latitude,lng:c.longitude,time:agora};
+        }
+      }
+      if (Number.isFinite(c.speed) && c.speed < 2.2) return null;
+      if (Number.isFinite(c.heading) && Number.isFinite(c.speed) && c.speed >= 2.2) return c.heading;
+      return agora-(ultimoPontoDirecao?.time || 0) <= 20000 ? rumoMonitoramento : null;
+    }
+    function verificarPoliciaSemRota(posicao, rumo) {
+      const c = posicao.coords;
+      if (!alertaHabilitado('policia') || rumo === null || usaAlertasNativos()) return;
+      const candidatos = pontosPoliciaisMonitoramento().map(row => {
+        const d = distanciaEntrePontos(c.latitude,c.longitude,...row.point);
+        const a = Math.abs(((rumoEntrePontos(c.latitude,c.longitude,...row.point)-rumo+540)%360)-180);
+        return {...row,d,a};
+      });
+      for (const row of candidatos) if (row.d > 15000) avisosSemRota.delete(row.id);
+      for (const [id,ts] of avisosSemRota) if (Date.now()-ts > 6*3600000) avisosSemRota.delete(id);
+      const proximo = candidatos.filter(row => row.d >= 150 && row.d <= 10000 && row.a <= 25 &&
+        row.d*Math.sin(row.a*Math.PI/180) <= 1000 && !avisosSemRota.has(row.id)).sort((a,b)=>a.d-b.d)[0];
+      if (!proximo) return;
+      avisosSemRota.set(proximo.id,Date.now());
+      const km = Math.max(0.1,Math.round(proximo.d/100)/10).toLocaleString('pt-BR');
+      const titulo = proximo.type === 'police_base' ? 'Base policial próxima' : 'Fiscalização policial informada';
+      const local = proximo.city ? proximo.city : proximo.name;
+      const mensagem = local + ', aproximadamente '+km+' km no sentido do deslocamento.';
+      if (!document.hidden) { falar(titulo+'. '+mensagem); aviso(titulo+' · '+mensagem,'warn',10000); }
+      void notificarAlertaNavegacao(titulo,mensagem,'gps-safety-'+proximo.id);
+    }
+    function verificarMonitoramentoSeguranca(posicao) {
+      if (!preferenciasAlertas().enabled) return;
+      confirmarMonitoramentoSegundoPlano();
+      sincronizarMonitoramentoNativo();
+      const rumo = direcaoMonitoramento(posicao);
+      if (rumo === null) return;
+      const coords = posicao.coords;
+      verificarAlertasRadar({coords:{latitude:coords.latitude,longitude:coords.longitude,accuracy:coords.accuracy,
+        speed:Number.isFinite(coords.speed)?coords.speed:3,heading:rumo}});
+      verificarPoliciaSemRota(posicao,rumo);
+    }
     function verificarAlertasRadar(posicao) {
-      if (!document.body.classList.contains('navigation-mode')) return;
       const coords = posicao.coords;
       const latitude = Number(coords.latitude);
       const longitude = Number(coords.longitude);
@@ -3327,7 +3440,10 @@
             : tipo === 'speed_bump'
               ? 'Reduza a velocidade ao se aproximar.'
               : 'O limite de velocidade deste radar não foi informado.';
-          if (!document.hidden) falar(nomeAlerta + ' a ' + distanciaRedonda + ' metros. ' + limiteTexto);
+          if (!document.hidden) {
+            if (document.body.classList.contains('navigation-mode') || !usaAlertasNativos()) falar(nomeAlerta + ' a ' + distanciaRedonda + ' metros. ' + limiteTexto);
+            if (!document.body.classList.contains('navigation-mode')) aviso(nomeAlerta+' a '+distanciaRedonda+' m. '+limiteTexto,'warn',10000);
+          }
           notificarAlertaNavegacao(
             nomeAlerta + ' à frente',
             distanciaRedonda + ' m' + (limiteAlerta ? ' · referência ' + limiteAlerta + ' km/h' : ' · reduza a velocidade'),
@@ -3356,6 +3472,13 @@
           .map(row => ({...row, alert_origin: 'admin'})),
         ...communityRadarReports.map(row => ({...row, alert_origin: 'community'}))
       ];
+      const emViagem = document.body.classList.contains('navigation-mode');
+      const local = ultimaPosicaoGps?.coords;
+      if (!emViagem && local) candidates.sort((a,b) => {
+        const pa=restrictionCoordinates(a),pb=restrictionCoordinates(b);
+        return (pa?distanciaEntrePontos(local.latitude,local.longitude,...pa):Infinity) -
+          (pb?distanciaEntrePontos(local.latitude,local.longitude,...pb):Infinity);
+      });
       const alerts = [];
       const seen = new Set();
       for (const row of candidates) {
@@ -3386,17 +3509,22 @@
 
       const profile = obterPerfilCaminhao();
       const preferences = preferenciasAlertas();
-      const routePoints = obterRotaComMedidas(currentRoute);
+      const routePoints = emViagem ? obterRotaComMedidas(currentRoute) : [];
       const policeAlerts = alertasPoliciaisAtivosNaRota(currentRoute, routePoints).map(a => ({id:String(a.id), alongMeters:a.target.alongMeters, validUntil:a.timestamp + PENDING_REPORT_MAX_AGE, timestamp:a.timestamp}));
       const payload = {
         truckSpeedLimitKmh: Number(profile.speed_limit_kmh) || null,
         warningDistanceM: Number(profile.radar_warning_distance_m) || 1000,
         audioEnabled: profile.radar_audio_enabled !== false && preferences.enabled && preferences.background,
-        preferences, routePoints, policeAlerts,
+        preferences, routePoints, policeAlerts, safetyOnly:!emViagem, voiceEnabled:vozAtiva,
+        policeNearby:!emViagem ? pontosPoliciaisMonitoramento().map(row => ({
+          id:row.id,latitude:row.point[0],longitude:row.point[1],name:row.name,city:row.city,
+          type:row.type,validUntil:row.validUntil||0,timestamp:row.timestamp||0
+        })) : [],
         alerts: preferences.background ? alerts : []
       };
       try {
-        window.AndroidNavigation.startNavigation(JSON.stringify(payload));
+        if (emViagem) { monitoramentoNativoAtivo = false; window.AndroidNavigation.startNavigation(JSON.stringify(payload)); }
+        else window.AndroidNavigation.startSafetyMonitoring?.(JSON.stringify(payload));
       } catch (error) {
         console.warn('Não foi possível iniciar o serviço de navegação do Android:', error);
         aviso('Não foi possível ativar a navegação minimizada neste aparelho.', 'error');
@@ -3792,7 +3920,7 @@
       if (ultimaPosicaoGps) verificarAlertasPoliciaisNaRota(ultimaPosicaoGps);
       else exibirBasesNaNavegacao();
       iniciarServicoNativoDeNavegacao();
-    }
+    } else sincronizarMonitoramentoNativo(true);
   }
 
   async function submitReport(lat, lng, kind = document.getElementById("reportType").value) {
@@ -4851,6 +4979,7 @@
       officialRoadError = true;
     }
     fixedRoadAlertRows = combinarRadaresPrf(alertasFixosCadastrados, await radaresPrf);
+    sincronizarMonitoramentoNativo(true);
     renderRestrictionMarkers();
     renderFixedRoadAlerts();
     renderOfficialRoadAlerts();
@@ -9367,7 +9496,7 @@
         catch (error) { console.warn('Não foi possível parar o GPS do navegador:', error); }
         navigationWatchId = null;
       }
-      try { window.AndroidNavigation?.stopNavigation?.(); }
+      try { window.AndroidNavigation?.stopNavigation?.(); monitoramentoNativoAtivo = false; }
       catch (error) { console.warn('Não foi possível encerrar o serviço de navegação do Android:', error); }
 
       if ('speechSynthesis' in window) {
@@ -9383,7 +9512,7 @@
       try { restaurarCamadasDoMapaAposNavegacao(); } catch (error) {
         console.warn('Não foi possível restaurar todas as camadas do mapa:', error);
       }
-      try { if (mapFollowEnabled) iniciarAcompanhamentoMapa(); } catch (error) {
+      try { if (mapFollowEnabled || preferenciasAlertas().enabled) iniciarAcompanhamentoMapa(); ultimoEnvioMonitoramento = null; sincronizarMonitoramentoNativo(true); } catch (error) {
         console.warn('Não foi possível retomar o acompanhamento do mapa:', error);
       }
       if (!peloHistorico && history.state?.gpsNavigation) {
@@ -9697,6 +9826,9 @@
           salvarSessaoNavegacaoAtiva();
         } else {
           restaurarMapaAposRetorno();
+          if (!document.body.classList.contains('navigation-mode') && preferenciasAlertas().enabled) {
+            iniciarAcompanhamentoMapa(); sincronizarMonitoramentoNativo(true);
+          }
         }
       });
       window.addEventListener('pageshow', restaurarMapaAposRetorno);
