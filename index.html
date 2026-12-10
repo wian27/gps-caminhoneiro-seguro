@@ -3604,6 +3604,49 @@
       return '';
     }
 
+    function distanciaNaRotaAteManobra(latitudeAtual, longitudeAtual, longitudeManobra, latitudeManobra) {
+      const geometria = currentRoute?.geometry;
+      const linha = geometria?.type === 'LineString'
+        ? geometria.coordinates
+        : geometria?.type === 'MultiLineString'
+          ? geometria.coordinates.flat()
+          : [];
+      if (linha.length < 2) return null;
+
+      const projetarNaLinha = (longitude, latitude, medidaMinima = 0) => {
+        const escalaLongitude = Math.cos(latitude * Math.PI / 180) * 111320;
+        let medidaAcumulada = 0;
+        let melhor = null;
+        for (let i = 1; i < linha.length; i++) {
+          const [lonA, latA] = linha[i - 1];
+          const [lonB, latB] = linha[i];
+          const ax = (lonA - longitude) * escalaLongitude;
+          const ay = (latA - latitude) * 111320;
+          const bx = (lonB - longitude) * escalaLongitude;
+          const by = (latB - latitude) * 111320;
+          const dx = bx - ax;
+          const dy = by - ay;
+          const comprimento = distanciaEntrePontos(latA, lonA, latB, lonB);
+          const fracao = dx * dx + dy * dy
+            ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy)))
+            : 0;
+          const medida = medidaAcumulada + comprimento * fracao;
+          const distancia = Math.hypot(ax + fracao * dx, ay + fracao * dy);
+          if (medida >= medidaMinima && (!melhor || distancia < melhor.distancia)) {
+            melhor = {medida, distancia};
+          }
+          medidaAcumulada += comprimento;
+        }
+        return melhor;
+      };
+
+      const posicaoAtual = projetarNaLinha(longitudeAtual, latitudeAtual);
+      if (!posicaoAtual) return null;
+      const manobra = projetarNaLinha(longitudeManobra, latitudeManobra, Math.max(0, posicaoAtual.medida - 20));
+      if (!manobra) return null;
+      return Math.max(0, manobra.medida - posicaoAtual.medida);
+    }
+
     function atualizarIndicacaoDeManobra(latitudeAtual, longitudeAtual) {
       const faixa = document.getElementById('navigationTurn');
       const etapas = currentRoute?.legs?.flatMap(leg => leg.steps || []) || [];
@@ -3621,7 +3664,8 @@
         const local = etapa.maneuver?.location;
         const instrucaoCurta = textoCurtoDaManobra(etapa);
         if (!local || !instrucaoCurta) continue;
-        const distancia = distanciaEntrePontos(latitudeAtual, longitudeAtual, local[1], local[0]);
+        const distancia = distanciaNaRotaAteManobra(latitudeAtual, longitudeAtual, local[0], local[1])
+          ?? distanciaEntrePontos(latitudeAtual, longitudeAtual, local[1], local[0]);
         const distanciaInteira = Math.max(0, Math.round(distancia));
         const kmTexto = distancia >= 1000
           ? (distancia / 1000).toLocaleString('pt-BR', {minimumFractionDigits:1, maximumFractionDigits:1}) + ' km'
