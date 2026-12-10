@@ -5366,7 +5366,12 @@
     state.error = false;
     renderizarRegistrosCategoriaAdmin(state);
     try {
-      const snapshots = await Promise.all(colecoesRegistrosAdmin.map(([collection]) => db.collection(collection).get()));
+      const snapshots = await Promise.all(colecoesRegistrosAdmin.map(([collection]) => {
+        const ref = db.collection(collection);
+        return ['road_clearances', 'road_segments'].includes(collection)
+          ? ref.where('verification_status', 'in', ['official', 'verified']).get()
+          : ref.get();
+      }));
       const rows = [];
       snapshots.forEach((snapshot, sourceIndex) => {
         const [collection, defaultLabel] = colecoesRegistrosAdmin[sourceIndex];
