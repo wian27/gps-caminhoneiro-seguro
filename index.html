@@ -2495,6 +2495,7 @@
     function atualizarOrientacaoMapa(coords = null) {
       if (typeof map?.setBearing !== 'function') return;
       const navegando = document.body.classList.contains('navigation-mode');
+      if (!navegando && !mapFollowEnabled) return;
       const pitchAlvo = navegando ? 48 : 0;
       if (typeof map.setPitch === 'function' && Math.abs((map.getPitch?.() || 0) - pitchAlvo) > 1) {
         map.setPitch(pitchAlvo, {animate:true, duration:0.6});
@@ -7017,7 +7018,7 @@
     function iniciarMapa() {
       map = L.map('map', {
         rotate: true,
-        touchRotate: false,
+        touchRotate: true,
         touchZoom: true,
         bounceAtZoomLimits: false,
         rotateClockwise: true,
