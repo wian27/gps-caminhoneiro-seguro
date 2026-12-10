@@ -9964,18 +9964,12 @@
         const painelAberto = document.getElementById('panelBackdrop').classList.contains('open');
 
         if (estadoAnterior.gpsView === 'panel' && estadoAnterior.panelId) {
+          menu.classList.remove('open');
           abrirPainel(estadoAnterior.panelId, null, false);
           return;
         }
-        if (estadoAnterior.gpsView === 'routePreview' && routeAlternatives.length) {
-          abrirPreviaDeRotas(false);
-          return;
-        }
-        if (estadoAnterior.gpsView === 'routeEdit' && routeAlternatives.length) {
-          editarRota(false);
-          return;
-        }
         if (estadoAnterior.gpsView === 'menu') {
+          if (painelAberto) fecharPaineis(true);
           menu.classList.add('open');
           return;
         }
@@ -9986,8 +9980,22 @@
         if (sugestoesAbertas) { sugestoesAbertas.classList.remove('open'); return; }
 
         if (document.body.classList.contains('navigation-mode')) {
-          if (window.confirm('Deseja realmente sair da navegação?')) encerrarViagem(true, true);
-          else history.pushState({gpsNavigation:true, gpsApp:true}, '', location.href);
+          if (!window.confirm('Deseja realmente sair da navegação?')) {
+            history.pushState({gpsNavigation:true, gpsApp:true}, '', location.href);
+            return;
+          }
+          encerrarViagem(true, true);
+          if (estadoAnterior.gpsView === 'routeEdit' && routeAlternatives.length) editarRota(false);
+          else if (estadoAnterior.gpsView === 'routePreview' && routeAlternatives.length) abrirPreviaDeRotas(false);
+          return;
+        }
+
+        if (estadoAnterior.gpsView === 'routePreview' && routeAlternatives.length) {
+          abrirPreviaDeRotas(false);
+          return;
+        }
+        if (estadoAnterior.gpsView === 'routeEdit' && routeAlternatives.length) {
+          editarRota(false);
           return;
         }
 
