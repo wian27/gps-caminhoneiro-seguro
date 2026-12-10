@@ -5474,15 +5474,17 @@
       grouped.get(key).push(row);
     });
     for (const events of grouped.values()) state.list.append(criarCartaoAuditoriaPonto(events[0], events));
-    if (state.loaded && !state.rows.length) state.list.textContent = 'Nenhuma ação registrada nesta categoria.';
-    state.count.textContent = state.loaded ? state.rows.length + ' ação(ões)' : state.loading ? 'Carregando…' : 'Abra para carregar';
+    if (state.error) state.list.textContent = 'Não foi possível carregar esta auditoria. Confira a conexão e tente novamente.';
+    else if (state.loaded && !state.rows.length) state.list.textContent = 'Nenhuma ação registrada nesta categoria.';
+    state.count.textContent = state.error ? 'Falha ao carregar' : state.loaded ? state.rows.length + ' ação(ões)' : state.loading ? 'Carregando…' : 'Abra para carregar';
     state.controls.forEach(control => {
+      control.select.value = String(state.pageSize);
       control.label.textContent = state.rows.length
         ? 'Página ' + (state.page + 1) + ' de ' + pageCount + ' · ' + pageRows.length + ' ação(ões)'
         : 'Sem ações';
-      control.previous.disabled = state.loading || state.page === 0;
-      control.next.disabled = state.loading || state.page >= pageCount - 1;
-      control.select.disabled = state.loading;
+      control.previous.disabled = state.loading || state.error || state.page === 0;
+      control.next.disabled = state.loading || state.error || state.page >= pageCount - 1;
+      control.select.disabled = state.loading || state.error;
     });
   }
 
@@ -5490,6 +5492,7 @@
     if (state.loading || (state.loaded && !forcar)) return;
     state.loading = true;
     state.loaded = false;
+    state.error = false;
     state.rows = [];
     state.page = 0;
     renderizarAuditoriaCategoriaAdmin(state);
@@ -5501,7 +5504,7 @@
       state.loaded = true;
     } catch (error) {
       state.loaded = false;
-      state.list.textContent = 'Não foi possível carregar esta auditoria. Confira as regras e a conexão.';
+      state.error = true;
       console.warn('Auditoria da categoria indisponível:', state.definition.id, error.code || error.message);
     } finally {
       state.loading = false;
@@ -5527,7 +5530,7 @@
       content.className = 'admin-audit-category-content';
       const list = document.createElement('div');
       list.setAttribute('aria-live', 'polite');
-      const state = {definition, details, count, list, rows:[], page:0, pageSize:25, loaded:false, loading:false, controls:[]};
+      const state = {definition, details, count, list, rows:[], page:0, pageSize:25, loaded:false, loading:false, error:false, controls:[]};
       content.append(criarToolbarAuditoriaCategoria(state), list, criarToolbarAuditoriaCategoria(state));
       details.append(summary, content);
       details.addEventListener('toggle', () => {
