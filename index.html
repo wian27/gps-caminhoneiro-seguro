@@ -1442,7 +1442,7 @@
       body.navigation-mode .navigation-actions > button:first-child { display:none; }
       body.navigation-mode #voiceButton::before { content:"volume_up"; }
       body.navigation-mode #voiceButton.voice-off::before { content:"volume_off"; }
-      body.navigation-mode #navigationNotificationsButton::before { content:"notifications_active"; }
+      body.navigation-mode #navigationNotificationsButton::before { content:"settings"; }
       body.navigation-mode #navigationRoutesButton::before { content:"alt_route"; }
       body.navigation-mode #navigationEndButton::before { content:"close"; }
       body.navigation-mode #navigationEndButton {
@@ -1693,6 +1693,14 @@
         background: rgba(24, 35, 29, .99);
       }
     }
+    .settings-toggle { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid #83938940; }
+    .settings-toggle label { flex:1; margin:0; }
+    .settings-toggle input[type=checkbox] { width:22px; height:22px; flex:none; accent-color:#16834b; }
+    .settings-level { padding:10px 0; }
+    .settings-level-controls { display:flex; align-items:center; gap:8px; }
+    .settings-level-controls input[type=range] { flex:1; min-width:0; width:auto; }
+    .settings-level-controls output { min-width:42px; text-align:right; }
+    .settings-level-controls button { flex:none; }
   </style>
 </head>
 
@@ -1707,6 +1715,7 @@
     </div>
     <div class="topbar-actions">
       <button id="headerInstallButton" type="button" onclick="instalarAplicativo()" aria-label="Instalar aplicativo"><span class="material-symbol" aria-hidden="true">install_mobile</span></button>
+      <button id="settingsButton" type="button" aria-label="Configurações" title="Configurações" onclick="abrirPainel('settingsPanel')"><span class="material-symbol" aria-hidden="true">settings</span></button>
       <button id="menuButton" type="button" aria-label="Abrir menu">
         <span id="menuAccountInitial" class="menu-account-initial" aria-hidden="true" hidden></span>
         <span class="material-symbol" aria-hidden="true">menu</span><span class="visually-hidden">Menu da conta</span>
@@ -1722,7 +1731,8 @@
     <button id="adminMenuButton" onclick="abrirPainel('adminPanel')" hidden>🛠️ Administração</button>
     <button id="themeMenuButton" type="button" onclick="alternarTema()">🌗 Tema: automático</button>
     <button onclick="abrirPainel('savedPanel')">⭐ Lugares salvos</button>
-    <button onclick="abrirPainel('accountPanel')">👤 Entrar / Minha conta</button>
+    <button id="accountMenuButton" onclick="abrirPainel('accountPanel')">👤 Entrar / Criar conta</button>
+    <button onclick="abrirPainel('settingsPanel')">⚙️ Configurações</button>
     <button onclick="abrirPainel('truckPanel')">🚛 Meu caminhão</button>
     <button onclick="abrirPainel('historyPanel')">🕘 Histórico de viagens</button>
     <button onclick="abrirPainel('sourcesPanel')">🏗️ Alturas e fontes</button>
@@ -1950,6 +1960,30 @@
       </div>
     </section>
 
+    <section class="panel" id="settingsPanel" style="display:none">
+      <div class="panel-header"><h2>Configurações</h2><button class="btn close-btn" onclick="fecharPaineis()" aria-label="Fechar">✕</button></div>
+      <h3>Notificações de navegação</h3>
+      <p class="small">Escolha quais avisos deseja receber durante uma viagem ativa.</p>
+      <div class="settings-toggle"><label for="settingsAlerts">Notificações de estrada</label><input type="checkbox" id="settingsAlerts" onchange="salvarPreferenciasAlertas()"></div>
+      <div class="settings-toggle"><label for="settingsBackground">Receber com o app minimizado ou tela apagada (Android)</label><input type="checkbox" id="settingsBackground" onchange="salvarPreferenciasAlertas()"></div>
+      <div class="settings-toggle"><label for="settingsRadar">Radares fixos e comunitários</label><input type="checkbox" id="settingsRadar" onchange="salvarPreferenciasAlertas()"></div>
+      <div class="settings-toggle"><label for="settingsBump">Lombadas e quebra-molas</label><input type="checkbox" id="settingsBump" onchange="salvarPreferenciasAlertas()"></div>
+      <div class="settings-toggle"><label for="settingsPolice">Fiscalização policial na rota</label><input type="checkbox" id="settingsPolice" onchange="salvarPreferenciasAlertas()"></div>
+      <button class="btn secondary full" type="button" onclick="ativarNotificacoesNavegacao()">Permissão de notificações do aparelho</button>
+      <p class="small" id="settingsPermissionStatus" aria-live="polite"></p>
+      <h3>Toque progressivo de radar</h3>
+      <div class="settings-toggle"><label for="settingsRadarAudio">Ativar toque de aproximação</label><input type="checkbox" id="settingsRadarAudio" onchange="salvarPreferenciasAlertas()"></div>
+      <label for="settingsRadarDistance">Antecedência do primeiro aviso</label>
+      <select id="settingsRadarDistance" onchange="salvarPreferenciasAlertas()"><option value="250">250 m</option><option value="500">500 m</option><option value="750">750 m</option><option value="1000">1.000 m</option><option value="1500">1.500 m</option></select>
+      <div class="settings-level"><label for="settingsLevel0">Baixo · <span id="settingsLevelDistance0"></span></label><div class="settings-level-controls"><input id="settingsLevel0" type="range" min="0" max="100" step="5" onchange="salvarPreferenciasAlertas()" oninput="atualizarIndicadoresSom()"><output id="settingsLevelValue0"></output><button class="btn secondary" type="button" onclick="testarToqueRadar(0)">Testar</button></div></div><div class="settings-level"><label for="settingsLevel1">Médio · <span id="settingsLevelDistance1"></span></label><div class="settings-level-controls"><input id="settingsLevel1" type="range" min="0" max="100" step="5" onchange="salvarPreferenciasAlertas()" oninput="atualizarIndicadoresSom()"><output id="settingsLevelValue1"></output><button class="btn secondary" type="button" onclick="testarToqueRadar(1)">Testar</button></div></div><div class="settings-level"><label for="settingsLevel2">Alto · <span id="settingsLevelDistance2"></span></label><div class="settings-level-controls"><input id="settingsLevel2" type="range" min="0" max="100" step="5" onchange="salvarPreferenciasAlertas()" oninput="atualizarIndicadoresSom()"><output id="settingsLevelValue2"></output><button class="btn secondary" type="button" onclick="testarToqueRadar(2)">Testar</button></div></div>
+      <p class="small">Cada nível toca uma melodia curta uma vez por aproximação. Ajuste o volume de cada nível. O volume geral e o modo silencioso do aparelho também se aplicam.</p>
+      <h3>Outras configurações</h3>
+      <div class="settings-toggle"><label for="settingsVoice">Orientação por voz</label><input id="settingsVoice" type="checkbox" onchange="alternarVoz(); carregarPreferenciasAlertas()"></div>
+      <button class="btn secondary full" onclick="alternarTema(); carregarPreferenciasAlertas()">Alterar tema</button>
+      <button class="btn secondary full" onclick="abrirPainel('truckPanel')">Meu caminhão</button>
+      <p class="small" id="settingsSavedStatus" aria-live="polite"></p>
+    </section>
+
     <section class="panel" id="truckPanel" style="display:none">
       <div class="panel-header">
         <h2>Meu caminhão</h2>
@@ -1991,7 +2025,7 @@
         <option value="1000" selected>1.000 metros</option>
         <option value="1500">1.500 metros</option>
       </select>
-      <label for="radarSoundEnabled">Bipes sonoros ao se aproximar de radar</label>
+      <label for="radarSoundEnabled">Toque sonoro ao se aproximar de radar</label>
       <input id="radarSoundEnabled" type="checkbox" checked />
 
       <button class="btn full" onclick="salvarCaminhao()">Salvar caminhão</button>
@@ -2296,8 +2330,8 @@
       <button id="voiceButton" class="btn secondary" type="button" aria-label="Alternar orientação por voz" title="Alternar orientação por voz" onclick="alternarVoz()">
         🔊 Voz ativa
       </button>
-      <button id="navigationNotificationsButton" class="btn secondary" type="button" aria-label="Ativar avisos" title="Ativar avisos" onclick="ativarNotificacoesNavegacao()">
-        🔔 Ativar avisos
+      <button id="navigationNotificationsButton" class="btn secondary" type="button" aria-label="Configurações" title="Configurações" onclick="abrirPainel('settingsPanel')">
+        ⚙️ Configurações
       </button>
       <button id="navigationRoutesButton" class="btn secondary" type="button" aria-label="Alternar rota" title="Alternar rota" onclick="abrirOpcoesDeRotaNaNavegacao()">
         🛣️ Rotas
@@ -3037,53 +3071,89 @@
       ultimoAvisoVozEm = agora;
     }
 
+    function preferenciasAlertas() {
+      const profile = obterPerfilCaminhao();
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem('gpsAlertSettings') || '{}') || {}; } catch {}
+      return { enabled:true, background:true, radar:true, speed_bump:true, policia:true,
+        volumes:[25,55,85], ...saved,
+        audio:profile.radar_audio_enabled !== false,
+        distance:Number(profile.radar_warning_distance_m) || 1000 };
+    }
+    function alertaHabilitado(tipo) {
+      const p = preferenciasAlertas();
+      return p.enabled && p[tipo] !== false;
+    }
+    function distanciasToqueRadar(distance) {
+      return [distance, Math.round(distance * .5), Math.round(distance * .2)];
+    }
+    function atualizarIndicadoresSom() {
+      const distance = Number(document.getElementById('settingsRadarDistance').value) || 1000;
+      distanciasToqueRadar(distance).forEach((d,i) => {
+        document.getElementById('settingsLevelDistance'+i).textContent = d+' m';
+        document.getElementById('settingsLevelValue'+i).textContent = document.getElementById('settingsLevel'+i).value+'%';
+      });
+    }
+    function carregarPreferenciasAlertas() {
+      const p = preferenciasAlertas();
+      for (const [id,key] of Object.entries({settingsAlerts:'enabled',settingsBackground:'background',settingsRadar:'radar',settingsBump:'speed_bump',settingsPolice:'policia',settingsRadarAudio:'audio'})) {
+        document.getElementById(id).checked = p[key] !== false;
+      }
+      document.getElementById('settingsRadarDistance').value = String(p.distance);
+      p.volumes.forEach((v,i) => { document.getElementById('settingsLevel'+i).value = v; });
+      document.getElementById('settingsVoice').checked = vozAtiva;
+      atualizarIndicadoresSom();
+      atualizarBotaoNotificacoesNavegacao();
+    }
+    function salvarPreferenciasAlertas() {
+      const checked = id => document.getElementById(id).checked;
+      const p = {enabled:checked('settingsAlerts'),background:checked('settingsBackground'),
+        radar:checked('settingsRadar'),speed_bump:checked('settingsBump'),policia:checked('settingsPolice'),
+        volumes:[0,1,2].map(i => Number(document.getElementById('settingsLevel'+i).value))};
+      localStorage.setItem('gpsAlertSettings', JSON.stringify(p));
+      const profile = obterPerfilCaminhao();
+      profile.radar_audio_enabled = checked('settingsRadarAudio');
+      profile.radar_warning_distance_m = Number(document.getElementById('settingsRadarDistance').value) || 1000;
+      localStorage.setItem('truckProfile', JSON.stringify(profile));
+      carregarPerfilCaminhao();
+      atualizarIndicadoresSom();
+      document.getElementById('settingsSavedStatus').textContent = 'Preferências salvas neste aparelho.';
+      if (document.body.classList.contains('navigation-mode')) iniciarServicoNativoDeNavegacao();
+      if (currentUser && db) void db.collection('vehicle_profiles').doc(currentUser.uid).set({
+        radar_audio_enabled:profile.radar_audio_enabled, radar_warning_distance_m:profile.radar_warning_distance_m
+      }, {merge:true}).catch(() => {});
+    }
+    function usaAlertasNativos() {
+      return typeof window.AndroidNavigation?.openNotificationSettings === 'function' && preferenciasAlertas().background;
+    }
     function atualizarBotaoNotificacoesNavegacao() {
       const botao = document.getElementById('navigationNotificationsButton');
-      if (!botao) return;
-      if (!('Notification' in window)) {
-        botao.textContent = 'Avisos indisponíveis';
-        botao.disabled = true;
-        botao.title = 'Este navegador não oferece notificações do sistema.';
-        return;
+      if (botao) { botao.disabled = false; botao.textContent = '⚙️ Configurações'; }
+      const status = document.getElementById('settingsPermissionStatus');
+      if (!status) return;
+      if (typeof window.AndroidNavigation?.notificationsEnabled === 'function') {
+        status.textContent = window.AndroidNavigation.notificationsEnabled() ? 'Notificações permitidas pelo Android.' : 'Notificações bloqueadas pelo Android.';
+      } else if (window.AndroidNavigation) {
+        status.textContent = 'Atualize o APK para controlar os avisos em segundo plano.';
+      } else {
+        status.textContent = ('Notification' in window && Notification.permission === 'granted')
+          ? 'Notificações permitidas no navegador. Avisos com o app fechado exigem o APK Android.'
+          : 'Permita notificações no navegador. Avisos com o app fechado exigem o APK Android.';
       }
-      botao.disabled = false;
-      botao.textContent = Notification.permission === 'granted'
-        ? '🔔 Avisos ativos'
-        : Notification.permission === 'denied'
-          ? '🔕 Permissão bloqueada'
-          : '🔔 Ativar avisos';
     }
-
     async function ativarNotificacoesNavegacao() {
-      if (!('Notification' in window)) {
-        aviso('Este navegador não oferece notificações do sistema.', 'warn');
-        atualizarBotaoNotificacoesNavegacao();
-        return;
+      if (typeof window.AndroidNavigation?.openNotificationSettings === 'function') {
+        window.AndroidNavigation.openNotificationSettings(); return;
       }
-      if (Notification.permission === 'denied') {
-        aviso('As notificações estão bloqueadas nas configurações do aparelho.', 'warn');
-        atualizarBotaoNotificacoesNavegacao();
-        return;
-      }
-      try {
-        const permissao = Notification.permission === 'granted'
-          ? 'granted'
-          : await Notification.requestPermission();
-        atualizarBotaoNotificacoesNavegacao();
-        if (permissao === 'granted') {
-          aviso('Avisos de polícia, radar e lombada ativados neste aparelho.', 'ok');
-          notificarAlertaNavegacao('Avisos de navegação ativados', 'Você receberá alertas de polícia, radares e lombadas durante a navegação.');
-        } else {
-          aviso('Permissão de notificações não concedida. A voz e os bipes continuam disponíveis com o app aberto.', 'warn');
-        }
-      } catch (error) {
-        console.warn('Não foi possível ativar as notificações:', error);
-        aviso('Não foi possível ativar as notificações neste aparelho.', 'error');
-      }
+      if (!('Notification' in window)) { aviso('Notificações indisponíveis neste navegador.', 'warn'); return; }
+      try { if (Notification.permission === 'default') await Notification.requestPermission();
+        if (Notification.permission !== 'granted') aviso('Permita notificações nas configurações do aparelho.', 'warn');
+      } catch { aviso('Não foi possível solicitar a permissão.', 'warn'); }
+      atualizarBotaoNotificacoesNavegacao();
     }
 
     async function notificarAlertaNavegacao(titulo, corpo, tag = 'gps-navigation-alert', renotify = false) {
-      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      if (usaAlertasNativos() || !('Notification' in window) || Notification.permission !== 'granted') return;
       const opcoes = {
         body: corpo,
         icon: './icons/icon-192.png',
@@ -3132,25 +3202,26 @@
       }
     }
 
-    function tocarBipRadar() {
-      if (obterPerfilCaminhao().radar_audio_enabled === false) return;
-      try {
-        navigator.vibrate?.(100);
-        if (!radarAudioContext || radarAudioContext.state !== 'running') return;
-        const oscillator = radarAudioContext.createOscillator();
+    function tocarToqueRadar(level, volume) {
+      if (!volume || !radarAudioContext || radarAudioContext.state !== 'running') return;
+      const melodies = [[523,659,784],[659,784,988],[784,988,1175,988]];
+      const now = radarAudioContext.currentTime;
+      melodies[level].forEach((frequency,i) => {
+        const osc = radarAudioContext.createOscillator();
         const gain = radarAudioContext.createGain();
-        oscillator.type = 'sine';
-        oscillator.frequency.value = 880;
-        gain.gain.setValueAtTime(0.0001, radarAudioContext.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.16, radarAudioContext.currentTime + 0.025);
-        gain.gain.exponentialRampToValueAtTime(0.0001, radarAudioContext.currentTime + 0.2);
-        oscillator.connect(gain);
-        gain.connect(radarAudioContext.destination);
-        oscillator.start();
-        oscillator.stop(radarAudioContext.currentTime + 0.21);
-      } catch (error) {
-        console.warn('Não foi possível reproduzir o bip de radar:', error);
-      }
+        const start = now + i*.19;
+        osc.type = 'sine'; osc.frequency.value = frequency;
+        gain.gain.setValueAtTime(.0001,start);
+        gain.gain.exponentialRampToValueAtTime(Math.max(.001,volume/100*.24),start+.025);
+        gain.gain.exponentialRampToValueAtTime(.0001,start+.26);
+        osc.connect(gain); gain.connect(radarAudioContext.destination);
+        osc.start(start); osc.stop(start+.27);
+      });
+    }
+    async function testarToqueRadar(level) {
+      prepararAudioRadar();
+      try { await radarAudioContext?.resume(); } catch {}
+      tocarToqueRadar(level, Number(document.getElementById('settingsLevel'+level).value));
     }
 
     function rumoEntrePontos(lat1, lon1, lat2, lon2) {
@@ -3183,7 +3254,7 @@
 
       for (const item of candidatos) {
         const tipo = tipoAlertaFixo(item);
-        if (!tipo) continue;
+        if (!tipo || !alertaHabilitado(tipo)) continue;
         if (item.alert_origin === 'admin') {
           if (!['official', 'verified', 'admin_verified'].includes(String(item.verification_status || '').toLowerCase())) continue;
           if (item.valid_from && Date.parse(item.valid_from) > agora) continue;
@@ -3213,7 +3284,6 @@
           const rumoAlerta = rumoEntrePontos(latitude, longitude, alertaLat, alertaLng);
           const diferencaRumo = Math.abs(((rumoAlerta - coords.heading + 540) % 360) - 180);
           if (diferencaRumo > 85) {
-            radarAlertStates.delete(id);
             continue;
           }
         }
@@ -3221,7 +3291,7 @@
 
         let estado = radarAlertStates.get(id);
         if (!estado) {
-          estado = {avisado: false, ultimoBip: 0};
+          estado = {avisado: false, nivel: -1};
           radarAlertStates.set(id, estado);
         }
 
@@ -3258,17 +3328,12 @@
             nomeAlerta + ' a ' + distanciaRedonda + ' m' + (limiteAlerta ? ' · referência ' + limiteAlerta + ' km/h' : '');
         }
 
-        if (distancia <= 500) {
-          const excesso = velocidadeKmh != null && limiteAlerta ? velocidadeKmh - limiteAlerta : 0;
-          const intervaloBase = tipo === 'speed_bump'
-            ? distancia <= 100 ? 800 : distancia <= 250 ? 1300 : 2200
-            : 2600;
-          const intervaloExcesso = excesso >= 20 ? 800 : excesso >= 10 ? 1300 : excesso > 0 ? 1800 : intervaloBase;
-          const intervaloBip = Math.min(intervaloBase, intervaloExcesso);
-          if (agora - estado.ultimoBip >= intervaloBip) {
-            tocarBipRadar();
-            estado.ultimoBip = agora;
-          }
+        const prefs = preferenciasAlertas();
+        const thresholds = distanciasToqueRadar(distAviso);
+        const nivel = distancia <= thresholds[2] ? 2 : distancia <= thresholds[1] ? 1 : 0;
+        if (nivel > estado.nivel) {
+          estado.nivel = nivel;
+          if (prefs.audio && !usaAlertasNativos() && !document.hidden) tocarToqueRadar(nivel, prefs.volumes[nivel]);
         }
       }
     }
@@ -3290,9 +3355,11 @@
         if (!type || !point) continue;
         if (row.valid_from && Date.parse(row.valid_from) > agora) continue;
         if (row.valid_until && Date.parse(row.valid_until) <= agora) continue;
+        let expiration = row.valid_until instanceof Date ? row.valid_until.getTime() : (Date.parse(row.valid_until || '') || null);
         if (row.alert_origin === 'community') {
           const createdAt = horarioDoRelato(row);
           if (!createdAt || agora - createdAt > PENDING_REPORT_MAX_AGE) continue;
+          expiration = createdAt + PENDING_REPORT_MAX_AGE;
         }
         const id = String(row.id || `${type}-${point[0]}-${point[1]}`);
         if (seen.has(id)) continue;
@@ -3303,16 +3370,20 @@
           latitude: point[0],
           longitude: point[1],
           speedLimitKmh: Number(row.speed_limit_kmh) || null,
-          validUntil: row.valid_until instanceof Date ? row.valid_until.getTime() : (Date.parse(row.valid_until || '') || null)
+          validUntil: expiration
         });
         if (alerts.length >= 1000) break;
       }
 
       const profile = obterPerfilCaminhao();
+      const preferences = preferenciasAlertas();
+      const routePoints = obterRotaComMedidas(currentRoute);
+      const policeAlerts = alertasPoliciaisAtivosNaRota(currentRoute, routePoints).map(a => ({id:String(a.id), alongMeters:a.target.alongMeters, validUntil:a.timestamp + PENDING_REPORT_MAX_AGE, timestamp:a.timestamp}));
       const payload = {
         truckSpeedLimitKmh: Number(profile.speed_limit_kmh) || null,
         warningDistanceM: Number(profile.radar_warning_distance_m) || 1000,
         audioEnabled: profile.radar_audio_enabled !== false,
+        preferences, routePoints, policeAlerts,
         alerts
       };
       try {
@@ -3711,6 +3782,7 @@
     if (document.body.classList.contains('navigation-mode')) {
       if (ultimaPosicaoGps) verificarAlertasPoliciaisNaRota(ultimaPosicaoGps);
       else exibirBasesNaNavegacao();
+      iniciarServicoNativoDeNavegacao();
     }
   }
 
@@ -3990,7 +4062,7 @@
       if (restante <= 100000) {
         const km = Math.ceil(restante / 1000);
         proximas.push({alerta, restante, km});
-        if (!alerta.state.notified) {
+        if (alertaHabilitado('policia') && !alerta.state.notified) {
           alerta.state.notified = true;
           const idadeFalado = textoTempoAlertaPolicial(alerta.timestamp, true);
           const mensagem = `Atenção. Fiscalização policial informada a aproximadamente ${km} quilômetros. Último alerta ${idadeFalado}.`;
@@ -7441,6 +7513,7 @@
       if (id === 'historyPanel') mostrarHistorico();
       if (id === 'accountPanel') { atualizarConta(); void carregarPreferenciaWhatsAppBusiness(); }
       if (id === 'truckPanel') carregarPerfilCaminhao();
+      if (id === 'settingsPanel') carregarPreferenciasAlertas();
       if (id === 'savedPanel') carregarLugaresSalvos();
       if (id === 'fuelPanel') {
         document.getElementById('fuelStationDetail').hidden = true;
@@ -8087,6 +8160,7 @@
       }
       localStorage.setItem('truckProfile', JSON.stringify(perfil));
       carregarPerfilCaminhao();
+      if (document.body.classList.contains('navigation-mode')) iniciarServicoNativoDeNavegacao();
 
       if (currentUser) {
         try {
@@ -8235,6 +8309,7 @@
       const logged = document.getElementById('loggedArea');
       const login = document.getElementById('loginArea');
       const accountInitial = document.getElementById('menuAccountInitial');
+      document.getElementById('accountMenuButton').textContent = currentUser ? '👤 Minha conta' : '👤 Entrar / Criar conta';
       const menuButton = document.getElementById('menuButton');
 
       if (currentUser) {
