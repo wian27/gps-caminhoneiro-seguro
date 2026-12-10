@@ -231,3 +231,39 @@ test('busca prioriza o nome exato antes de locais que apenas mencionam a cidade'
   await destino.fill('PRF Paranaíba');
   await expect(sugestoes.first()).toHaveText(/PRF.*Paranaíba/);
 });
+
+test('regras rodoviárias combinam veículo, eixos e PBTC sem presumir dados ausentes', () => {
+  const fs = require('node:fs');
+  const vm = require('node:vm');
+  const path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  // Compila todo o JavaScript da página sem executar dependências externas.
+  new vm.Script(script);
+  const start = script.indexOf('  function criteriosRestricaoVeiculo(');
+  const end = script.indexOf('  function verificarRestricoesDaRota(', start);
+  expect(start).toBeGreaterThanOrEqual(0);
+  expect(end).toBeGreaterThan(start);
+  const ctx = vm.createContext({});
+  vm.runInContext(script.slice(start, end), ctx);
+  const match = ctx.criteriosRestricaoVeiculo;
+  const truck = {vehicle_type:'articulated', axles:9, pbtc_t:74};
+  expect(match({restricted_vehicle_type:'all'}, {})).toBe('yes');
+  expect(match({restricted_vehicle_type:'articulated'}, truck)).toBe('yes');
+  expect(match({restricted_vehicle_type:'articulated'}, {vehicle_type:'rigid'})).toBe('no');
+  expect(match({restricted_axles:9}, {axles:6})).toBe('no');
+  expect(match({restricted_axles:9}, {axles:9})).toBe('yes');
+  expect(match({restricted_pbtc_above_t:57}, {pbtc_t:57})).toBe('no');
+  expect(match({restricted_pbtc_above_t:57}, {pbtc_t:57.01})).toBe('yes');
+  expect(match({restricted_pbtc_above_t:57}, {})).toBe('unknown');
+  expect(match({restricted_vehicle_type:'articulated', restricted_axles:9, restricted_pbtc_above_t:57}, truck)).toBe('yes');
+  expect(match({restricted_vehicle_type:'articulated', restricted_axles:9, restricted_pbtc_above_t:57}, {...truck, axles:6})).toBe('no');
+  expect(match({}, truck)).toBe('unspecified');
+  const scheduled = {blocked_hours_start:'22:00',blocked_hours_end:'06:00'};
+  ctx.estimarChegadaRestricao = () => new Date(2026,11,10,23,0);
+  expect(ctx.horarioDentroDaRestricao(scheduled, {})).toBe(true);
+  ctx.estimarChegadaRestricao = () => new Date(2026,11,11,3,0);
+  expect(ctx.horarioDentroDaRestricao(scheduled, {})).toBe(true);
+  ctx.estimarChegadaRestricao = () => new Date(2026,11,11,12,0);
+  expect(ctx.horarioDentroDaRestricao(scheduled, {})).toBe(false);
+});

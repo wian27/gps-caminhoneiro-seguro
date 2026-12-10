@@ -1977,6 +1977,7 @@
       <div class="settings-toggle"><label for="settingsBackground">Receber com o app minimizado ou tela apagada (Android)</label><input type="checkbox" id="settingsBackground" onchange="salvarPreferenciasAlertas()"></div>
       <div class="settings-toggle"><label for="settingsRadar">Radares fixos e comunitários</label><input type="checkbox" id="settingsRadar" onchange="salvarPreferenciasAlertas()"></div>
       <div class="settings-toggle"><label for="settingsBump">Lombadas e quebra-molas</label><input type="checkbox" id="settingsBump" onchange="salvarPreferenciasAlertas()"></div>
+      <div class="settings-toggle"><label for="settingsRestriction">Restrições de rodovia (veículo, eixos, PBTC e horário)</label><input type="checkbox" id="settingsRestriction" onchange="salvarPreferenciasAlertas()"></div>
       <div class="settings-toggle"><label for="settingsPolice">Bases policiais e relatos de fiscalização</label><input type="checkbox" id="settingsPolice" onchange="salvarPreferenciasAlertas()"></div>
       <button class="btn secondary full" type="button" onclick="ativarNotificacoesNavegacao()">Permissão de notificações do aparelho</button>
       <p class="small" id="settingsPermissionStatus" aria-live="polite"></p>
@@ -2017,6 +2018,9 @@
       <input id="truckLength" type="number" min="0" step="0.01" placeholder="Ex.: 25 ou 30" />
       <label for="truckAxles">Quantidade de eixos do veículo carregado</label>
       <input id="truckAxles" type="number" min="2" max="9" step="1" placeholder="Ex.: 6" />
+      <label for="truckVehicleType">Tipo de veículo</label><select id="truckVehicleType"><option value="">Não informado</option><option value="articulated">Carreta / combinação articulada</option><option value="rigid">Caminhão rígido</option></select>
+      <label for="truckPbtc">PBTC do conjunto (t) — opcional</label><input id="truckPbtc" type="number" min="0.01" step="0.01" placeholder="Ex.: 57 ou 74" />
+      <p class="small">Informe o PBTC do veículo para comparar restrições por peso combinado.</p>
       <p class="small">Usado para estimar pedágios com as tarifas cadastradas por configuração de eixos.</p>
 
       <label>Margem de segurança em metros</label>
@@ -2161,7 +2165,7 @@
           <select id="adminRecordType" required>
             <option value="">Selecione o tipo de registro</option>
             <option value="viaduto">Viaduto: altura e largura</option>
-            <option value="restriction">Restrição: veículo e horário</option>
+            <option value="restriction">Restrição de rodovia: veículo, peso, eixos e horário</option>
             <option value="dirt">Trecho sem pavimento</option>
             <option value="mountain_pass">Trecho de serra (início e fim)</option>
             <option value="radar">Radar fixo</option>
@@ -2238,6 +2242,14 @@
             <p class="small">Informe somente se houver uma velocidade recomendada confirmada.</p>
           </div>
           <div id="adminRestrictionFields" hidden>
+            <label for="adminRestrictedVehicle">Veículo com circulação proibida</label>
+            <select id="adminRestrictedVehicle"><option value="">Não especificado / apenas limites abaixo</option><option value="all">Todos os caminhões</option><option value="articulated">Carretas e combinações articuladas</option><option value="rigid">Caminhões rígidos</option></select>
+            <div class="field-grid">
+              <div><label for="adminRestrictedAxles">Quantidade exata de eixos proibida</label><input id="adminRestrictedAxles" type="number" min="2" max="20" step="1" placeholder="Ex.: 9" /></div>
+              <div><label for="adminRestrictedWeight">PBTC acima de (t)</label><input id="adminRestrictedWeight" type="number" min="0.01" step="0.01" placeholder="Ex.: 57" /></div>
+            </div>
+            <p class="small">Veículo, eixos e PBTC preenchidos na mesma regra devem coincidir. Para proibir 9 eixos OU PBTC acima de 57 t, cadastre duas regras. Deixe os horários vazios para restrição permanente durante a vigência. PBTC é o peso bruto total combinado, não apenas o peso da carga.</p>
+            <label for="adminRestrictionEndKm">KM final do trecho — opcional</label><input id="adminRestrictionEndKm" maxlength="24" placeholder="Ex.: 760" />
             <div class="field-grid">
               <div><label for="adminMaxHeight">Altura máxima (m)</label><input id="adminMaxHeight" type="number" min="0" step="0.01" placeholder="Opcional" /></div>
               <div><label for="adminMaxWidth">Largura máxima (m)</label><input id="adminMaxWidth" type="number" min="0" step="0.01" placeholder="Opcional" /></div>
@@ -3090,7 +3102,7 @@
       const profile = obterPerfilCaminhao();
       let saved = {};
       try { saved = JSON.parse(localStorage.getItem('gpsAlertSettings') || '{}') || {}; } catch {}
-      return { enabled:true, background:true, radar:true, speed_bump:true, policia:true,
+      return { enabled:true, background:true, radar:true, speed_bump:true, policia:true, restriction:true,
         volumes:[25,55,85], ...saved,
         audio:profile.radar_audio_enabled !== false,
         distance:Number(profile.radar_warning_distance_m) || 1000 };
@@ -3111,7 +3123,7 @@
     }
     function carregarPreferenciasAlertas() {
       const p = preferenciasAlertas();
-      for (const [id,key] of Object.entries({settingsAlerts:'enabled',settingsBackground:'background',settingsRadar:'radar',settingsBump:'speed_bump',settingsPolice:'policia',settingsRadarAudio:'audio'})) {
+      for (const [id,key] of Object.entries({settingsAlerts:'enabled',settingsBackground:'background',settingsRadar:'radar',settingsBump:'speed_bump',settingsPolice:'policia',settingsRestriction:'restriction',settingsRadarAudio:'audio'})) {
         document.getElementById(id).checked = p[key] !== false;
       }
       document.getElementById('settingsRadarDistance').value = String(p.distance);
@@ -3123,7 +3135,7 @@
     function salvarPreferenciasAlertas() {
       const checked = id => document.getElementById(id).checked;
       const p = {enabled:checked('settingsAlerts'),background:checked('settingsBackground'),
-        radar:checked('settingsRadar'),speed_bump:checked('settingsBump'),policia:checked('settingsPolice'),
+        radar:checked('settingsRadar'),speed_bump:checked('settingsBump'),policia:checked('settingsPolice'),restriction:checked('settingsRestriction'),
         volumes:[0,1,2].map(i => Number(document.getElementById('settingsLevel'+i).value))};
       localStorage.setItem('gpsAlertSettings', JSON.stringify(p));
       const profile = obterPerfilCaminhao();
@@ -3539,7 +3551,23 @@
       const preferences = preferenciasAlertas();
       const routePoints = emViagem ? obterRotaComMedidas(currentRoute) : [];
       const policeAlerts = (emViagem ? alertasPoliciaisAtivosNaRota(currentRoute, routePoints) : []).map(a => ({id:String(a.id), alongMeters:a.target.alongMeters, validUntil:a.timestamp + PENDING_REPORT_MAX_AGE, timestamp:a.timestamp}));
+      const restrictionAlerts = officialRoadRows.filter(row =>
+        ['official','verified','admin_verified'].includes(String(row.verification_status || '').toLowerCase()) &&
+        (row.restricted_vehicle_type || row.restricted_axles != null || row.restricted_pbtc_above_t != null ||
+          (row.blocked_hours_start && row.blocked_hours_end))
+      ).map(row => {
+        const points = localizacoesRestricao(row).filter(p => Math.abs(p[0])<=90 && Math.abs(p[1])<=180);
+        const time = value => { const n = value instanceof Date ? value.getTime() : Date.parse(value || ''); return Number.isFinite(n) ? n : 0; };
+        return {id:String(row.id), name:row.road_name || row.name || 'Restrição de rodovia',
+          city:[row.city,row.state_code].filter(Boolean).join('/'), km:row.km || '', endKm:row.end_km || '',
+          vehicleType:row.restricted_vehicle_type || '', axles:row.restricted_axles ?? null,
+          pbtcAbove:row.restricted_pbtc_above_t ?? null, start:row.blocked_hours_start || '', end:row.blocked_hours_end || '',
+          validFrom:time(row.valid_from), validUntil:time(row.valid_until), points:points.map(p=>({lat:p[0],lng:p[1]})),
+          criteria:descricaoCriteriosRestricao(row), isSegment:!!row.end_location || points.length>1};
+      }).filter(row=>row.points.length && (!row.validUntil || row.validUntil>=agora));
       const payload = {
+        restrictionAlerts:preferences.background && preferences.restriction ? restrictionAlerts : [],
+        restrictionProfile:{vehicleType:profile.vehicle_type || '',axles:profile.axles ?? null,pbtc:profile.pbtc_t ?? null},
         truckSpeedLimitKmh: Number(profile.speed_limit_kmh) || null,
         warningDistanceM: Number(profile.radar_warning_distance_m) || 1000,
         audioEnabled: profile.radar_audio_enabled !== false && preferences.enabled && preferences.background,
@@ -4761,47 +4789,76 @@
     return Number.isFinite(latitude) && Number.isFinite(longitude) ? [latitude, longitude] : null;
   }
 
-  function horarioDentroDaRestricao(row, route) {
-    if (!row.blocked_hours_start || !row.blocked_hours_end || !route?.geometry?.coordinates?.length) return false;
-    const toMinutes = value => {
-      const [hours, minutes] = String(value).split(':').map(Number);
-      return Number.isFinite(hours) && Number.isFinite(minutes) ? hours * 60 + minutes : null;
-    };
-    const inicioBloqueio = toMinutes(row.blocked_hours_start);
-    const fimBloqueio = toMinutes(row.blocked_hours_end);
-    if (inicioBloqueio == null || fimBloqueio == null) return false;
-    const point = restrictionCoordinates(row);
+  function criteriosRestricaoVeiculo(row, truck) {
+    const checks = [];
+    if (row.restricted_vehicle_type === 'all') checks.push(true);
+    else if (row.restricted_vehicle_type) checks.push(truck.vehicle_type ? truck.vehicle_type === row.restricted_vehicle_type : null);
+    if (row.restricted_axles != null) checks.push(Number(truck.axles) > 0 ? Number(truck.axles) === Number(row.restricted_axles) : null);
+    if (row.restricted_pbtc_above_t != null) checks.push(Number(truck.pbtc_t) > 0 ? Number(truck.pbtc_t) > Number(row.restricted_pbtc_above_t) : null);
+    if (!checks.length) return 'unspecified';
+    if (checks.includes(false)) return 'no';
+    return checks.includes(null) ? 'unknown' : 'yes';
+  }
+
+  function descricaoCriteriosRestricao(row) {
+    const parts = [];
+    if (row.restricted_vehicle_type) parts.push(({all:'todos os caminhões',articulated:'carretas e combinações articuladas',rigid:'caminhões rígidos'})[row.restricted_vehicle_type] || row.restricted_vehicle_type);
+    if (row.restricted_axles != null) parts.push(row.restricted_axles + ' eixos');
+    if (row.restricted_pbtc_above_t != null) parts.push('PBTC acima de ' + row.restricted_pbtc_above_t + ' t');
+    return parts.join(' + ');
+  }
+
+  function localizacoesRestricao(row) {
+    const locations = [];
+    const start = restrictionCoordinates(row);
+    if (start) locations.push(start);
+    const end = row.end_location;
+    if (end) locations.push([Number(end.latitude ?? end.lat), Number(end.longitude ?? end.lng)]);
     const geometry = row.geometry || row.path;
-    const candidates = point ? [point] : Array.isArray(geometry)
-      ? geometry.map(value => [Number(value.latitude ?? value.lat), Number(value.longitude ?? value.lng)])
-      : [];
-    const routePoints = route.geometry.coordinates;
-    let nearestIndex = -1;
-    let nearestDistance = Infinity;
-    for (let i = 0; i < routePoints.length; i++) {
-      for (const candidate of candidates) {
-        if (!candidate.every(Number.isFinite)) continue;
-        const distance = map.distance([routePoints[i][1], routePoints[i][0]], candidate);
-        if (distance < nearestDistance) { nearestDistance = distance; nearestIndex = i; }
+    if (Array.isArray(geometry)) locations.push(...geometry.map(value => [Number(value.latitude ?? value.lat), Number(value.longitude ?? value.lng)]));
+    return locations.filter(point => point.every(Number.isFinite));
+  }
+
+  function estimarChegadaRestricao(row, route) {
+    const points = route?.geometry?.coordinates || [];
+    const candidates = localizacoesRestricao(row);
+    if (!points.length || !candidates.length) return null;
+    const zoom = 16;
+    const projected = candidates.map(p => map.project(L.latLng(p[0], p[1]), zoom));
+    let best = {distance: Infinity, meters: 0};
+    let total = 0;
+    for (let i=1; i<points.length; i++) {
+      const a = L.latLng(points[i-1][1],points[i-1][0]), b = L.latLng(points[i][1],points[i][0]);
+      const pa = map.project(a,zoom), pb = map.project(b,zoom);
+      const dx=pb.x-pa.x, dy=pb.y-pa.y, length=map.distance(a,b), square=dx*dx+dy*dy;
+      for (let j=0;j<projected.length;j++) {
+        const p=projected[j], fraction=square ? Math.max(0,Math.min(1,((p.x-pa.x)*dx+(p.y-pa.y)*dy)/square)) : 0;
+        const nearest=map.unproject(L.point(pa.x+fraction*dx,pa.y+fraction*dy),zoom);
+        const distance=map.distance(L.latLng(candidates[j][0],candidates[j][1]),nearest);
+        if (distance<best.distance) best={distance,meters:total+length*fraction};
       }
+      total+=length;
     }
-    if (nearestIndex < 0 || nearestDistance > 350) return false;
-    let metersFromStart = 0;
-    for (let i = 1; i <= nearestIndex; i++) {
-      metersFromStart += map.distance([routePoints[i - 1][1], routePoints[i - 1][0]], [routePoints[i][1], routePoints[i][0]]);
-    }
-    const routeMinutes = Math.max(1, Math.round((route.duration || 0) / 60));
-    const totalMeters = Math.max(1, Number(route.distance) || metersFromStart);
-    const estimatedArrival = new Date(Date.now() + routeMinutes * 60000 * (metersFromStart / totalMeters));
-    const arrivalMinutes = estimatedArrival.getHours() * 60 + estimatedArrival.getMinutes();
-    const matchesWindow = inicioBloqueio <= fimBloqueio
-      ? arrivalMinutes >= inicioBloqueio && arrivalMinutes <= fimBloqueio
-      : arrivalMinutes >= inicioBloqueio || arrivalMinutes <= fimBloqueio;
-    const validFrom = row.valid_from instanceof Date ? row.valid_from.getTime() : Date.parse(row.valid_from || '');
-    const validUntil = row.valid_until instanceof Date ? row.valid_until.getTime() : Date.parse(row.valid_until || '');
-    const validDate = (!Number.isFinite(validFrom) || estimatedArrival.getTime() >= validFrom) &&
-      (!Number.isFinite(validUntil) || estimatedArrival.getTime() <= validUntil);
-    return matchesWindow && validDate;
+    if (best.distance>350) return null;
+    return new Date(Date.now() + Math.max(0,Number(route.duration)||0)*1000*(best.meters/Math.max(1,total)));
+  }
+
+  function restricaoVigente(row, arrival) {
+    if (!arrival) return false;
+    const from = row.valid_from instanceof Date ? row.valid_from.getTime() : Date.parse(row.valid_from || '');
+    const until = row.valid_until instanceof Date ? row.valid_until.getTime() : Date.parse(row.valid_until || '');
+    return (!Number.isFinite(from) || arrival.getTime() >= from) && (!Number.isFinite(until) || arrival.getTime() <= until);
+  }
+
+  function horarioDentroDaRestricao(row, route) {
+    if (!row.blocked_hours_start || !row.blocked_hours_end) return false;
+    const arrival = estimarChegadaRestricao(row, route);
+    if (!restricaoVigente(row, arrival)) return false;
+    const minutes = value => { const [h,m] = String(value).split(':').map(Number); return h*60+m; };
+    const start=minutes(row.blocked_hours_start), end=minutes(row.blocked_hours_end);
+    const current=arrival.getHours()*60+arrival.getMinutes();
+    if (!Number.isFinite(start) || !Number.isFinite(end)) return false;
+    return start<=end ? current>=start && current<=end : current>=start || current<=end;
   }
 
   function verificarRestricoesDaRota(route) {
@@ -4809,32 +4866,26 @@
     const neededHeight = Number(truck.height_m || 0) + Number(truck.margin_m || 0.15);
     const truckWidth = Number(truck.width_m || 0);
     const truckLength = Number(truck.length_m || 0);
-    const routePoints = route?.geometry?.coordinates || [];
-    const nearestRouteDistance = row => {
-      const point = restrictionCoordinates(row);
-      const geometry = row.geometry || row.path;
-      const locations = point ? [point] : Array.isArray(geometry)
-        ? geometry.map(value => [Number(value.latitude ?? value.lat), Number(value.longitude ?? value.lng)])
-        : [];
-      let min = Infinity;
-      for (const location of locations) {
-        if (!location.every(Number.isFinite)) continue;
-        for (let i = 0; i < routePoints.length; i += Math.max(1, Math.floor(routePoints.length / 160))) {
-          min = Math.min(min, map.distance([routePoints[i][1], routePoints[i][0]], location));
-        }
-      }
-      return min;
-    };
     const alerts = [];
     for (const row of restrictionRows) {
       if (!['official', 'verified', 'admin_verified'].includes(String(row.verification_status || '').toLowerCase())) continue;
-      if (nearestRouteDistance(row) > 350) continue;
+      const arrival = estimarChegadaRestricao(row, route);
+      if (!arrival || !restricaoVigente(row, arrival)) continue;
       const mismatches = [];
       if (row.max_height_m != null && neededHeight > Number(row.max_height_m)) mismatches.push(`altura ${neededHeight.toFixed(2)} m > limite ${Number(row.max_height_m).toFixed(2)} m`);
       if (row.max_width_m != null && truckWidth && truckWidth > Number(row.max_width_m)) mismatches.push(`largura ${truckWidth.toFixed(2)} m > limite ${Number(row.max_width_m).toFixed(2)} m`);
       if (row.max_length_m != null && truckLength && truckLength > Number(row.max_length_m)) mismatches.push(`comprimento ${truckLength.toFixed(2)} m > limite ${Number(row.max_length_m).toFixed(2)} m`);
       if (mismatches.length) alerts.push(`Restrição próxima (${row.road_name || row.name || 'trecho'}): ${mismatches.join(', ')}.`);
-      if (horarioDentroDaRestricao(row, route)) alerts.push(`Horário restrito previsto para ${row.road_name || row.name || 'este trecho'}: ${row.blocked_hours_start}–${row.blocked_hours_end}.`);
+      const criteria = criteriosRestricaoVeiculo(row, truck);
+      const scheduled = !!(row.blocked_hours_start && row.blocked_hours_end);
+      const active = !scheduled || horarioDentroDaRestricao(row, route);
+      const target = row.road_name || row.name || 'este trecho';
+      const scheduleText = scheduled ? ' (' + row.blocked_hours_start + '–' + row.blocked_hours_end + ')' : '';
+      const segmentNote = row.end_location ? ' Confira a sinalização e todo o trecho cadastrado.' : '';
+      if (criteria === 'yes' && active) alerts.push('Circulação restrita em ' + target + ': ' + descricaoCriteriosRestricao(row) + scheduleText + '.' + segmentNote);
+      else if (criteria === 'unknown' && active) alerts.push('Possível restrição em ' + target + ': ' + descricaoCriteriosRestricao(row) + scheduleText + '. Complete o perfil do veículo.' + segmentNote);
+      else if (scheduled && row.end_location && ['yes','unknown'].includes(criteria)) alerts.push('Restrição por horário em ' + target + ': ' + descricaoCriteriosRestricao(row) + scheduleText + '. Confira se estará no trecho durante o bloqueio.');
+      else if (criteria === 'unspecified' && scheduled && active) alerts.push('Horário restrito previsto para ' + target + scheduleText + '.');
       const surface = String(row.surface || '').toLowerCase();
       if (['unpaved', 'dirt', 'terra', 'ground'].includes(surface)) alerts.push(`Trecho sem pavimento cadastrado próximo de ${row.road_name || row.name || 'sua rota'}. Consulte a rota alternativa antes de seguir.`);
     }
@@ -4863,6 +4914,10 @@
     if (row.max_height_m != null) limits.push(`Altura máxima: ${row.max_height_m} m`);
     if (row.max_width_m != null) limits.push(`Largura máxima: ${row.max_width_m} m`);
     if (row.max_length_m != null) limits.push(`Comprimento máximo: ${row.max_length_m} m`);
+    const criteria = descricaoCriteriosRestricao(row);
+    if (criteria) limits.push('Circulação proibida: ' + criteria);
+    if (row.end_km) limits.push('KM final: ' + row.end_km);
+    if (row.end_city) limits.push('Fim: ' + [row.end_city,row.end_state_code].filter(Boolean).join('/'));
     if (limits.length) {
       const limitsLine = document.createElement('p');
       limitsLine.textContent = limits.join(' · ');
@@ -4901,6 +4956,10 @@
           icon: L.divIcon({className: 'road-asset-marker road-asset-marker--restriction', html: '<span class="material-symbol" aria-hidden="true">warning</span>', iconSize: [36,36], iconAnchor: [18,18]}),
           title: row.description || row.road_name || 'Restrição de rodovia'
         }).bindPopup(montarPopupRestricao(row)).addTo(restrictionLayer);
+      }
+      if (row.end_location) {
+        const end = [Number(row.end_location.latitude ?? row.end_location.lat),Number(row.end_location.longitude ?? row.end_location.lng)];
+        if (end.every(Number.isFinite)) L.marker(end, {icon:L.divIcon({className:'road-asset-marker road-asset-marker--restriction',html:'<span class="material-symbol" aria-hidden="true">warning</span>',iconSize:[36,36],iconAnchor:[18,18]}),title:'Fim da restrição'}).bindPopup(montarPopupRestricao(row)).addTo(restrictionLayer);
       }
       const line = row.geometry || row.path;
       if (Array.isArray(line) && line.length > 1) {
@@ -5098,7 +5157,8 @@
       officialRoadError = true;
     }
     fixedRoadAlertRows = combinarRadaresPrf(alertasFixosCadastrados, await radaresPrf);
-    sincronizarMonitoramentoNativo(true);
+    if (document.body.classList.contains('navigation-mode')) iniciarServicoNativoDeNavegacao();
+    else sincronizarMonitoramentoNativo(true);
     renderRestrictionMarkers();
     renderFixedRoadAlerts();
     renderOfficialRoadAlerts();
@@ -5563,6 +5623,10 @@
     for (let axle = 2; axle <= 9; axle++) set('adminTollAxle' + axle, row.toll_price_by_axle?.[String(axle)]);
     atualizarTarifasPorEixo();
     set(type === 'radar' ? 'adminRadarSpeedLimit' : 'adminSpeedBumpSpeed', row.speed_limit_kmh);
+    set('adminRestrictedVehicle', row.restricted_vehicle_type);
+    set('adminRestrictedAxles', row.restricted_axles);
+    set('adminRestrictedWeight', row.restricted_pbtc_above_t);
+    set('adminRestrictionEndKm', row.end_km);
     set('adminMaxHeight', row.max_height_m);
     set('adminMaxWidth', row.max_width_m);
     set('adminMaxLength', row.max_length_m);
@@ -6407,9 +6471,9 @@
     document.getElementById('adminRadarFields').hidden = type !== 'radar';
     document.getElementById('adminSpeedBumpFields').hidden = type !== 'speed_bump';
     const isSegmentType = ['dirt', 'mountain_pass'].includes(type);
-    document.getElementById('adminEndPointGroup').hidden = !isSegmentType;
+    document.getElementById('adminEndPointGroup').hidden = !isSegmentType && type !== 'restriction';
     const endPointLabel = document.getElementById('adminEndPointLabel');
-    if (endPointLabel) endPointLabel.textContent = type === 'mountain_pass' ? 'Fim da serra' : 'Fim do trecho sem pavimento';
+    if (endPointLabel) endPointLabel.textContent = type === 'restriction' ? 'Fim da restrição (opcional)' : type === 'mountain_pass' ? 'Fim da serra' : 'Fim do trecho sem pavimento';
     const nameInput = document.getElementById('adminName');
     const namePlaceholders = {viaduto:'Ex.: Viaduto sobre a BR-163', restriction:'Ex.: Restrição de tráfego para carretas', dirt:'Ex.: Início de trecho sem pavimento', mountain_pass:'Ex.: Início da serra na rodovia', radar:'Ex.: Radar fixo na BR-163', speed_bump:'Ex.: Lombada na rodovia', toll:'Ex.: Praça de pedágio', police_base:'Ex.: Base da Polícia Rodoviária Federal', restaurant:'Ex.: Restaurante para caminhoneiros', snack_bar:'Ex.: Lanchonete na rodovia', cabana:'Ex.: Cabana ou hospedagem', dealership:'Ex.: Concessionária de caminhões', tire_shop:'Ex.: Borracharia para carretas', truck_workshop:'Ex.: Oficina mecânica para carreta', auto_electrician:'Ex.: Autoelétrico para caminhões', truck_accessories:'Ex.: Loja de acessórios para caminhões', road_support_base:'Ex.: Base de apoio na rodovia', parking:'Ex.: Estacionamento para caminhões'};
     if (nameInput) nameInput.placeholder = namePlaceholders[type] || 'Nome ou descrição do ponto';
@@ -6770,6 +6834,25 @@
     } else if (type === 'restriction') {
       collection = 'road_restrictions';
       record = {...record, location: new firebase.firestore.GeoPoint(lat, lng)};
+      const vehicle = document.getElementById('adminRestrictedVehicle').value;
+      const axles = optionalNumber('adminRestrictedAxles');
+      const weight = optionalNumber('adminRestrictedWeight');
+      if (vehicle && !['all','articulated','rigid'].includes(vehicle)) { setAdminFormStatus(status, 'Selecione um veículo válido.', 'error'); return; }
+      if (axles != null && (!Number.isInteger(axles) || axles < 2 || axles > 20)) { setAdminFormStatus(status, 'Informe de 2 a 20 eixos.', 'error'); return; }
+      if (weight != null && (!Number.isFinite(weight) || weight <= 0)) { setAdminFormStatus(status, 'Informe um PBTC positivo em toneladas.', 'error'); return; }
+      if (vehicle) record.restricted_vehicle_type = vehicle;
+      if (axles != null) record.restricted_axles = axles;
+      if (weight != null) record.restricted_pbtc_above_t = weight;
+      const finalKm = document.getElementById('adminRestrictionEndKm').value.trim();
+      if (finalKm) record.end_km = finalKm;
+      const endLat = document.getElementById('adminEndLat').value.trim();
+      const endLng = document.getElementById('adminEndLng').value.trim();
+      if (endLat || endLng) {
+        if (!endLat || !endLng || !Number.isFinite(Number(endLat)) || !Number.isFinite(Number(endLng)) || Math.abs(Number(endLat)) > 90 || Math.abs(Number(endLng)) > 180) { setAdminFormStatus(status, 'Marque um ponto final válido ou deixe as duas coordenadas vazias.', 'error'); return; }
+        record.end_location = new firebase.firestore.GeoPoint(Number(endLat), Number(endLng));
+        record.end_city = document.getElementById('adminEndCity').value.trim();
+        record.end_state_code = document.getElementById('adminEndState').value.trim().toUpperCase();
+      }
       for (const [field, id] of [['max_height_m','adminMaxHeight'], ['max_width_m','adminMaxWidth'], ['max_length_m','adminMaxLength']]) {
         const value = optionalNumber(id); if (value != null) record[field] = value;
       }
@@ -6779,6 +6862,9 @@
       const end = document.getElementById('adminBlockedEnd').value;
       if (!!start !== !!end) { setAdminFormStatus(status, 'Preencha os dois horários ou deixe ambos vazios.', 'error'); return; }
       if (start) { record.blocked_hours_start = start; record.blocked_hours_end = end; }
+      const validFrom = document.getElementById('adminValidFrom').value;
+      const validUntil = document.getElementById('adminValidUntil').value;
+      if (validFrom && validUntil && new Date(validFrom) > new Date(validUntil)) { setAdminFormStatus(status, 'O fim da vigência deve ser posterior ao início.', 'error'); return; }
       for (const [field, id] of [['valid_from','adminValidFrom'], ['valid_until','adminValidUntil']]) {
         const value = document.getElementById(id).value;
         if (value) record[field] = firebase.firestore.Timestamp.fromDate(new Date(value));
@@ -6849,7 +6935,7 @@
         if (collection !== adminRecordEdit.collection) throw new Error('O tipo do registro não pode ser alterado durante a edição.');
         const editedRecord = {...record};
         if (type === 'restriction') {
-          for (const field of ['max_height_m', 'max_width_m', 'max_length_m', 'surface', 'blocked_hours_start', 'blocked_hours_end', 'valid_from', 'valid_until']) {
+          for (const field of ['max_height_m', 'max_width_m', 'max_length_m', 'surface', 'blocked_hours_start', 'blocked_hours_end', 'valid_from', 'valid_until', 'restricted_vehicle_type', 'restricted_axles', 'restricted_pbtc_above_t', 'end_km', 'end_location', 'end_city', 'end_state_code']) {
             if (!(field in editedRecord)) editedRecord[field] = null;
           }
         }
@@ -8479,6 +8565,8 @@
       document.getElementById('truckWidth').value = perfil.width_m || '';
       document.getElementById('truckLength').value = perfil.length_m || '';
       document.getElementById('truckAxles').value = perfil.axles || '';
+      document.getElementById('truckVehicleType').value = perfil.vehicle_type || '';
+      document.getElementById('truckPbtc').value = perfil.pbtc_t ?? '';
       document.getElementById('truckMargin').value = perfil.margin_m ?? 0.15;
       document.getElementById('truckSpeedLimit').value = perfil.speed_limit_kmh ?? '';
       document.getElementById('radarWarningDistance').value = String(perfil.radar_warning_distance_m || 1000);
@@ -8502,12 +8590,15 @@
         width_m: Number(document.getElementById('truckWidth').value),
         length_m: Number(document.getElementById('truckLength').value) || null,
         axles: Number(document.getElementById('truckAxles').value) || null,
+        vehicle_type: document.getElementById('truckVehicleType').value || null,
+        pbtc_t: document.getElementById('truckPbtc').value === '' ? null : Number(document.getElementById('truckPbtc').value),
         margin_m: Number(document.getElementById('truckMargin').value || 0.15),
         speed_limit_kmh: Number(document.getElementById('truckSpeedLimit').value) || null,
         radar_warning_distance_m: Number(document.getElementById('radarWarningDistance').value) || 1000,
         radar_audio_enabled: document.getElementById('radarSoundEnabled').checked
       };
 
+      if (perfil.pbtc_t != null && (!Number.isFinite(perfil.pbtc_t) || perfil.pbtc_t <= 0)) { aviso('Informe um PBTC positivo em toneladas ou deixe em branco.', 'warn'); return; }
       if (perfil.axles != null && (!Number.isInteger(perfil.axles) || perfil.axles < 2 || perfil.axles > 9)) { aviso('Informe de 2 a 9 eixos para calcular pedágios.', 'warn'); return; }
       if (!perfil.height_m || perfil.height_m <= 0) {
         aviso('Informe uma altura válida para o caminhão.', 'warn');
@@ -8522,12 +8613,14 @@
       localStorage.setItem('truckProfile', JSON.stringify(perfil));
       carregarPerfilCaminhao();
       if (document.body.classList.contains('navigation-mode')) iniciarServicoNativoDeNavegacao();
+      else sincronizarMonitoramentoNativo(true);
 
       if (currentUser) {
         try {
           await db.collection("vehicle_profiles").doc(currentUser.uid).set({
             name: perfil.name, height_m: perfil.height_m, width_m: perfil.width_m,
             length_m: perfil.length_m, axles: perfil.axles, safety_margin_m: perfil.margin_m,
+            vehicle_type: perfil.vehicle_type, pbtc_t: perfil.pbtc_t,
             speed_limit_kmh: perfil.speed_limit_kmh,
             radar_warning_distance_m: perfil.radar_warning_distance_m,
             radar_audio_enabled: perfil.radar_audio_enabled,
@@ -10027,6 +10120,8 @@
               radar_audio_enabled: profile.radar_audio_enabled !== undefined ? profile.radar_audio_enabled : localProfile.radar_audio_enabled
             }));
             carregarPerfilCaminhao();
+            if (document.body.classList.contains('navigation-mode')) iniciarServicoNativoDeNavegacao();
+            else sincronizarMonitoramentoNativo(true);
             void carregarViadutosOficiais();
           } catch (error) {
             console.warn("Perfil indisponível:", error.code);

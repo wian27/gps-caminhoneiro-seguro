@@ -11,8 +11,8 @@ android {
         applicationId = "com.gpscaminhoneiroseguro"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.3.0"
     }
 
     compileOptions {
@@ -29,4 +29,5 @@ android {
 
 dependencies {
     implementation("androidx.core:core-ktx:1.16.0")
+    testImplementation("junit:junit:4.13.2")
 }
