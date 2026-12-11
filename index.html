@@ -2190,7 +2190,10 @@
       </div>
       <p id="adminAccessStatus" class="small">Verificando acesso administrativo…</p>
       <div id="adminWorkspace" hidden>
-        <div id="adminQuickLinks" class="admin-quick-links" aria-label="Acessos administrativos">
+        <div id="adminQuickLinks" class="admin-quick-links" aria-label="Formulários e ferramentas administrativas">
+          <button class="admin-quick-link" type="button" onclick="abrirSecaoAdmin('road')"><span class="material-symbol" aria-hidden="true">add_location_alt</span><span><strong>Cadastro de rodovia</strong><small>Restrições, terra, radares, pedágios e mais</small></span></button>
+          <button class="admin-quick-link" type="button" onclick="abrirSecaoAdmin('fuel')"><span class="material-symbol" aria-hidden="true">local_gas_station</span><span><strong>Postos de combustível</strong><small>Cadastrar e conferir postos</small></span></button>
+          <button class="admin-quick-link" type="button" onclick="abrirSecaoAdmin('users')"><span class="material-symbol" aria-hidden="true">manage_accounts</span><span><strong>Acessos administrativos</strong><small>Gerenciar usuários e permissões</small></span></button>
           <button class="admin-quick-link" type="button" onclick="abrirSecaoAdmin('audit')"><span class="material-symbol" aria-hidden="true">history</span><span><strong>Auditoria</strong><small>Ver alterações separadas por categoria</small></span></button>
           <button class="admin-quick-link" type="button" onclick="abrirSecaoAdmin('points')"><span class="material-symbol" aria-hidden="true">edit_location_alt</span><span><strong>Gerenciar pontos</strong><small>Editar, excluir e revisar cadastros</small></span></button>
         </div>
@@ -2199,7 +2202,7 @@
           <h3 id="adminSubpageTitle"></h3>
         </div>
         <p id="adminMainNote" class="admin-note">Cadastre dados com fonte confiável e confira as medidas antes de salvar. O sistema mostra avisos de segurança; a rota ainda precisa ser conferida com a sinalização local.</p>
-        <section class="admin-section-card" aria-labelledby="adminRoadSectionTitle">
+        <section id="adminRoadSection" class="admin-section-card" aria-labelledby="adminRoadSectionTitle">
           <div class="admin-section-heading"><span class="admin-section-icon material-symbol" aria-hidden="true">add_location_alt</span><div><h3 id="adminRoadSectionTitle">Cadastro de rodovia</h3><p class="small">Viadutos, restrições, trechos sem pavimento, radares, lombadas e pedágios.</p></div></div>
         <div id="unpavedDraftCard" class="card" hidden>
           <h4>Rascunho: trecho sem pavimentação</h4>
@@ -2336,7 +2339,7 @@
           <p class="small" id="adminFormStatus" aria-live="polite"></p>
         </form>
         </section>
-        <section class="admin-section-card" aria-labelledby="adminFuelSectionTitle">
+        <section id="adminFuelSection" class="admin-section-card" aria-labelledby="adminFuelSectionTitle">
         <div class="admin-section-heading"><span class="admin-section-icon material-symbol" aria-hidden="true">local_gas_station</span><div><h3 id="adminFuelSectionTitle">Postos de combustível</h3><p class="small">Marque o ponto no mapa, confira cidade e UF e confirme o cadastro.</p></div></div>
         <form id="adminFuelStationForm" class="admin-form">
           <label for="adminFuelName">Nome do posto (opcional)</label>
@@ -2357,7 +2360,7 @@
           <p id="adminFuelStatus" class="small" aria-live="polite"></p>
         </form>
         </section>
-        <section class="admin-section-card" aria-labelledby="adminUsersSectionTitle">
+        <section id="adminUsersSection" class="admin-section-card" aria-labelledby="adminUsersSectionTitle">
         <div class="admin-section-heading"><span class="admin-section-icon material-symbol" aria-hidden="true">manage_accounts</span><div><h3 id="adminUsersSectionTitle">Acessos administrativos</h3><p class="small">Gerencie quem pode cadastrar e revisar informações.</p></div></div>
         <div id="adminUsersArea" hidden>
           <p id="adminUsersPolicy" class="small">Selecione uma conta cadastrada para conceder acesso administrativo.</p>
@@ -6022,22 +6025,35 @@
     renderizarCategoriasAuditoriaAdmin();
   }
 
-  function abrirSecaoAdmin(page) {
+  function abrirSecaoAdmin(page, registrarHistorico = true) {
     const workspace = document.getElementById('adminWorkspace');
     if (!workspace) return;
+    if (page === 'home' && registrarHistorico && history.state?.gpsView === 'adminSubpage') {
+      history.back();
+      return;
+    }
+    if (page !== 'home' && registrarHistorico
+        && !(history.state?.gpsView === 'adminSubpage' && history.state?.adminPage === page)) {
+      history.pushState({...(history.state || {}), gpsApp:true, gpsView:'adminSubpage', adminPage:page}, '', location.href);
+    }
     const home = page === 'home';
-    const targetId = page === 'audit' ? 'adminAuditSection' : page === 'points' ? 'adminRecordsSection' : null;
+    const pageInfo = {
+      road:['adminRoadSection','Cadastro de rodovia'],
+      fuel:['adminFuelSection','Postos de combustível'],
+      users:['adminUsersSection','Acessos administrativos'],
+      audit:['adminAuditSection','Auditoria por categoria'],
+      points:['adminRecordsSection','Gerenciar pontos']
+    };
+    const [targetId, title] = pageInfo[page] || [null,''];
     document.getElementById('adminQuickLinks').hidden = !home;
     document.getElementById('adminMainNote').hidden = !home;
     document.getElementById('adminSubpageHeader').hidden = home;
-    document.getElementById('adminSubpageTitle').textContent = page === 'audit'
-      ? 'Auditoria por categoria' : page === 'points' ? 'Gerenciar pontos' : '';
+    document.getElementById('adminSubpageTitle').textContent = title;
     Array.from(workspace.children).filter(node => node.classList?.contains('admin-section-card'))
-      .forEach(section => { section.hidden = home
-        ? ['adminAuditSection', 'adminRecordsSection'].includes(section.id)
-        : section.id !== targetId; });
+      .forEach(section => { section.hidden = home || section.id !== targetId; });
     if (page === 'audit') void atualizarAuditoriasAdmin();
     if (page === 'points') { renderizarCategoriasRegistrosAdmin(); void carregarRegistrosAdmin(); }
+    if (page === 'users') { void carregarListaUsuariosCadastrados(); void carregarListaAdministradores(); }
   }
 
   async function carregarListaUsuariosCadastrados() {
@@ -6343,6 +6359,7 @@
       }
       if (fromHome) {
         abrirPainel('adminPanel');
+        abrirSecaoAdmin(activeTarget === 'fuel' ? 'fuel' : 'road');
         const panelStatus = document.getElementById(activeTarget === 'fuel' ? 'adminFuelVoiceStatus' : 'adminVoiceStatus');
         if (panelStatus) panelStatus.textContent = resultMessage;
         form.scrollIntoView({behavior: 'smooth', block: 'start'});
@@ -8194,7 +8211,8 @@
         painel.style.display = 'none';
         painel.classList.remove('is-active');
       });
-      if (!peloHistorico && history.state?.gpsView === 'panel') history.back();
+      if (!peloHistorico && history.state?.gpsView === 'adminSubpage') history.go(-2);
+      else if (!peloHistorico && history.state?.gpsView === 'panel') history.back();
     }
 
     function irParaMapa(botao) {
