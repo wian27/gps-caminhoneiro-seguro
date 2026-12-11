@@ -2191,6 +2191,10 @@
       </div>
       <p id="adminAccessStatus" class="small">Verificando acesso administrativo…</p>
       <div id="adminWorkspace" hidden>
+        <div id="pendingAdminPointsCard" class="card" hidden>
+          <p id="pendingAdminPointsSummary" class="small" aria-live="polite"></p>
+          <button id="syncAdminPointsButton" class="btn secondary" type="button" onclick="sincronizarPontosAdminPendentes()">Sincronizar pontos agora</button>
+        </div>
         <div id="adminQuickLinks" class="admin-quick-links" aria-label="Formulários e ferramentas administrativas">
           <button class="admin-quick-link" type="button" onclick="abrirSecaoAdmin('road')"><span class="material-symbol" aria-hidden="true">add_location_alt</span><span><strong>Cadastro de rodovia</strong><small>Restrições, terra, radares, pedágios e mais</small></span></button>
           <button class="admin-quick-link" type="button" onclick="abrirSecaoAdmin('fuel')"><span class="material-symbol" aria-hidden="true">local_gas_station</span><span><strong>Postos de combustível</strong><small>Cadastrar e conferir postos</small></span></button>
@@ -4088,7 +4092,7 @@
     if (!badge) return;
     badge.hidden = navigator.onLine;
     if (!navigator.onLine) {
-      badge.textContent = "Sem internet. A rota salva e o GPS continuam disponíveis; alertas ficam neste aparelho até a conexão voltar. O fundo do mapa não foi baixado.";
+      badge.textContent = "Sem internet. O GPS, alertas e pontos administrativos ficam salvos neste aparelho e serão sincronizados quando a conexão voltar. O fundo do mapa não foi baixado.";
       document.body.classList.add("offline-mode");
     } else {
       document.body.classList.remove("offline-mode");
@@ -5393,6 +5397,150 @@
     }
   }
 
+  const ADMIN_POINTS_QUEUE_PREFIX = 'gpsAdminPendingPoints:';
+
+  function chaveFilaPontosAdmin(uid = currentUser?.uid) {
+    return uid ? ADMIN_POINTS_QUEUE_PREFIX + uid : null;
+  }
+
+  function lerFilaPontosAdmin(uid = currentUser?.uid) {
+    const key = chaveFilaPontosAdmin(uid);
+    if (!key) return [];
+    try {
+      const rows = JSON.parse(localStorage.getItem(key) || '[]');
+      return Array.isArray(rows) ? rows.filter(row => row && row.uid === uid) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function salvarFilaPontosAdmin(rows, uid = currentUser?.uid) {
+    const key = chaveFilaPontosAdmin(uid);
+    if (!key) throw new Error('Não há usuário conectado para guardar o cadastro.');
+    localStorage.setItem(key, JSON.stringify(rows));
+    atualizarResumoPontosAdminPendentes();
+  }
+
+  function serializarPontoOffline(value) {
+    if (value == null || typeof value !== 'object') return value;
+    if (value instanceof firebase.firestore.GeoPoint) {
+      return {__gpsOfflineType:'GeoPoint', latitude:value.latitude, longitude:value.longitude};
+    }
+    if (value instanceof firebase.firestore.Timestamp) {
+      return {__gpsOfflineType:'Timestamp', seconds:value.seconds, nanoseconds:value.nanoseconds};
+    }
+    if (value instanceof Date) return {__gpsOfflineType:'Date', value:value.toISOString()};
+    if (Array.isArray(value)) return value.map(serializarPontoOffline);
+    const result = {};
+    for (const [key, item] of Object.entries(value)) {
+      if (item !== undefined) result[key] = serializarPontoOffline(item);
+    }
+    return result;
+  }
+
+  function restaurarPontoOffline(value) {
+    if (value == null || typeof value !== 'object') return value;
+    if (value.__gpsOfflineType === 'GeoPoint') {
+      return new firebase.firestore.GeoPoint(Number(value.latitude), Number(value.longitude));
+    }
+    if (value.__gpsOfflineType === 'Timestamp') {
+      return new firebase.firestore.Timestamp(Number(value.seconds), Number(value.nanoseconds) || 0);
+    }
+    if (value.__gpsOfflineType === 'Date') return new Date(value.value);
+    if (Array.isArray(value)) return value.map(restaurarPontoOffline);
+    const result = {};
+    for (const [key, item] of Object.entries(value)) result[key] = restaurarPontoOffline(item);
+    return result;
+  }
+
+  function enfileirarPontoAdmin(entry) {
+    const uid = currentUser?.uid;
+    if (!uid) throw new Error('Entre com a conta administrativa para guardar o ponto.');
+    const rows = lerFilaPontosAdmin(uid);
+    rows.push({...entry, id:criarIdLocal(), uid, queuedAt:Date.now()});
+    salvarFilaPontosAdmin(rows, uid);
+  }
+
+  function atualizarResumoPontosAdminPendentes() {
+    const card = document.getElementById('pendingAdminPointsCard');
+    const summary = document.getElementById('pendingAdminPointsSummary');
+    const button = document.getElementById('syncAdminPointsButton');
+    if (!card || !summary || !button) return;
+    const rows = lerFilaPontosAdmin();
+    card.hidden = rows.length === 0;
+    if (!rows.length) return;
+    const online = navigator.onLine;
+    summary.textContent = online
+      ? rows.length + (rows.length === 1 ? ' ponto aguardando sincronização.' : ' pontos aguardando sincronização.')
+      : rows.length + (rows.length === 1 ? ' ponto guardado neste aparelho.' : ' pontos guardados neste aparelho.') + ' Serão enviados quando a internet voltar.';
+    button.disabled = !online || !currentUser;
+    button.textContent = online ? 'Sincronizar pontos agora' : 'Aguardando internet…';
+  }
+
+  let sincronizacaoPontosAdminEmAndamento = false;
+  async function sincronizarPontosAdminPendentes() {
+    if (!currentUser || !db || !navigator.onLine || sincronizacaoPontosAdminEmAndamento) {
+      atualizarResumoPontosAdminPendentes();
+      return;
+    }
+    const uid = currentUser.uid;
+    const rows = lerFilaPontosAdmin(uid);
+    if (!rows.length) {
+      atualizarResumoPontosAdminPendentes();
+      return;
+    }
+    sincronizacaoPontosAdminEmAndamento = true;
+    const concluidos = new Set();
+    try {
+      for (const row of rows) {
+        if (currentUser?.uid !== uid || !navigator.onLine) break;
+        try {
+          if (row.kind === 'create' || row.kind === 'update') {
+            const record = restaurarPontoOffline(row.record);
+            record.updated_at = firebase.firestore.FieldValue.serverTimestamp();
+            if (row.kind === 'create') record.created_at = firebase.firestore.FieldValue.serverTimestamp();
+            const audit = restaurarPontoOffline(row.audit);
+            audit.created_at = firebase.firestore.FieldValue.serverTimestamp();
+            const batch = db.batch();
+            batch.set(db.collection(row.collection).doc(row.documentId), record, row.kind === 'update' ? {merge:true} : undefined);
+            batch.set(db.collection('admin_audit_logs').doc(row.auditId), audit);
+            await batch.commit();
+          } else if (row.kind === 'admin_update_request') {
+            const request = restaurarPontoOffline(row.request);
+            request.created_at = firebase.firestore.FieldValue.serverTimestamp();
+            if (request.proposed_data) request.proposed_data.updated_at = firebase.firestore.FieldValue.serverTimestamp();
+            await db.collection('admin_update_requests').doc(row.requestId).set(request);
+          } else {
+            throw new Error('Tipo de cadastro offline desconhecido.');
+          }
+          concluidos.add(row.id);
+        } catch (error) {
+          console.warn('Ponto administrativo aguardando sincronização:', error.code || error.message);
+          break;
+        }
+      }
+    } finally {
+      if (currentUser?.uid === uid && concluidos.size) {
+        salvarFilaPontosAdmin(rows.filter(row => !concluidos.has(row.id)), uid);
+      }
+      sincronizacaoPontosAdminEmAndamento = false;
+      atualizarResumoPontosAdminPendentes();
+    }
+    if (concluidos.size && currentUser?.uid === uid) {
+      aviso(concluidos.size + (concluidos.size === 1
+        ? ' ponto sincronizado com sucesso.'
+        : ' pontos sincronizados com sucesso.'), 'ok', 7000);
+      const colecoes = new Set(rows.filter(row => concluidos.has(row.id)).map(row => row.collection));
+      if (colecoes.has('road_restrictions')) await loadOfficialAlerts();
+      if (colecoes.has('road_clearances')) await carregarViadutosOficiais();
+      if (colecoes.has('road_segments')) await carregarSegmentosAdministrativos();
+      await carregarRegistrosAdmin();
+    } else if (rows.length) {
+      const summary = document.getElementById('pendingAdminPointsSummary');
+      if (summary) summary.textContent = 'Os pontos continuam guardados neste aparelho. A sincronização será tentada novamente quando a conexão ou a autorização estiver disponível.';
+    }
+  }
+
   async function carregarAcessoAdmin(user) {
     currentAdminUid = user?.uid || null;
     currentAdminRole = null;
@@ -5448,6 +5596,11 @@
       }
       currentAdminRole = role;
       currentAdminIsPrimary = role === 'master' && adminData?.is_primary === true;
+      try {
+        localStorage.setItem('gpsAdminAccess:' + user.uid, JSON.stringify({
+          role, isPrimary:currentAdminIsPrimary, savedAt:Date.now()
+        }));
+      } catch {}
       menuButton.hidden = false;
       if (topAdminButton) topAdminButton.hidden = false;
       if (homeVoiceButton) {
@@ -5477,6 +5630,26 @@
         role === 'master' ? Promise.all([carregarListaAdministradores(), carregarListaUsuariosCadastrados()]) : Promise.resolve()
       ]);
     } catch (error) {
+      let cached = null;
+      if (!navigator.onLine) {
+        try { cached = JSON.parse(localStorage.getItem('gpsAdminAccess:' + user.uid) || 'null'); } catch {}
+      }
+      if (!navigator.onLine && ['master','admin'].includes(cached?.role)) {
+        currentAdminRole = cached.role;
+        currentAdminIsPrimary = cached.role === 'master' && cached.isPrimary === true;
+        menuButton.hidden = false;
+        if (topAdminButton) topAdminButton.hidden = false;
+        if (homeVoiceButton) homeVoiceButton.hidden = false;
+        if (homeVoiceHelp) homeVoiceHelp.hidden = false;
+        if (navigationAdminButton) navigationAdminButton.hidden = false;
+        if (previewAdminButton) previewAdminButton.hidden = false;
+        if (workspace) workspace.hidden = false;
+        const userArea = document.getElementById('adminUsersArea');
+        if (userArea) userArea.hidden = cached.role !== 'master';
+        if (status) status.textContent = 'Acesso administrativo deste aparelho carregado. Sem internet, os novos pontos ficarão pendentes até sincronizar.';
+        atualizarResumoPontosAdminPendentes();
+        return;
+      }
       menuButton.hidden = true;
       if (topAdminButton) topAdminButton.hidden = true;
       if (status) status.textContent = 'Não foi possível validar o acesso. Confira as regras do Firestore.';
@@ -7103,6 +7276,7 @@
     }
     setAdminFormStatus(status, 'Salvando registro…');
     let registroGravado = false;
+    let pontoEnfileiradoOffline = false;
     try {
       if (adminRecordEdit) {
         if (collection !== adminRecordEdit.collection) throw new Error('O tipo do registro não pode ser alterado durante a edição.');
@@ -7115,7 +7289,7 @@
         if (type === 'radar' || type === 'speed_bump') editedRecord.speed_limit_kmh = record.speed_limit_kmh ?? null;
         if (currentAdminRole === 'admin') {
           const requestRef = db.collection('admin_update_requests').doc();
-          await requestRef.set({
+          const requestData = {
             target_collection: collection,
             target_id: adminRecordEdit.id,
             proposed_data: editedRecord,
@@ -7125,31 +7299,70 @@
             created_by: currentUser.uid,
             status: 'pending',
             created_at: firebase.firestore.FieldValue.serverTimestamp()
-          });
+          };
+          if (!navigator.onLine) {
+            const savedRequest = {...requestData, proposed_data:{...requestData.proposed_data}};
+            delete savedRequest.created_at;
+            delete savedRequest.proposed_data.updated_at;
+            enfileirarPontoAdmin({kind:'admin_update_request', requestId:requestRef.id, request:serializarPontoOffline(savedRequest)});
+            pontoEnfileiradoOffline = true;
+            setAdminFormStatus(status, 'Alteração guardada neste aparelho. Será enviada para aprovação quando a internet voltar.', 'success');
+          } else {
+            await requestRef.set(requestData);
+            setAdminFormStatus(status, 'Alteração enviada. Ela será aplicada após aprovação de um master.', 'success');
+          }
           registroGravado = true;
-          setAdminFormStatus(status, 'Alteração enviada. Ela será aplicada após aprovação de um master.', 'success');
         } else {
           const ref = db.collection(collection).doc(adminRecordEdit.id);
           const auditRef = db.collection('admin_audit_logs').doc();
           const updated = {...editedRecord, updated_at: firebase.firestore.FieldValue.serverTimestamp()};
-          const batch = db.batch();
-          batch.set(ref, updated, {merge: true});
-          batch.set(auditRef, criarRegistroAuditoria('update', collection, adminRecordEdit.id, updated, type));
-          await batch.commit();
+          const auditRecord = criarRegistroAuditoria('update', collection, adminRecordEdit.id, updated, type);
+          if (!navigator.onLine) {
+            const savedRecord = {...updated};
+            delete savedRecord.updated_at;
+            const savedAudit = {...auditRecord};
+            delete savedAudit.created_at;
+            enfileirarPontoAdmin({
+              kind:'update', collection, documentId:ref.id, auditId:auditRef.id,
+              record:serializarPontoOffline(savedRecord), audit:serializarPontoOffline(savedAudit)
+            });
+            pontoEnfileiradoOffline = true;
+            setAdminFormStatus(status, 'Alteração guardada neste aparelho e aguardando sincronização.', 'success');
+          } else {
+            const batch = db.batch();
+            batch.set(ref, updated, {merge: true});
+            batch.set(auditRef, auditRecord);
+            await batch.commit();
+            setAdminFormStatus(status, 'Alteração aplicada e registrada na auditoria.', 'success');
+          }
           registroGravado = true;
-          setAdminFormStatus(status, 'Alteração aplicada e registrada na auditoria.', 'success');
         }
       } else {
         const recordRef = db.collection(collection).doc();
         const auditRef = db.collection('admin_audit_logs').doc();
-        const batch = db.batch();
-        batch.set(recordRef, record);
-        batch.set(auditRef, criarRegistroAuditoria('insert', collection, recordRef.id, record, type));
-        await batch.commit();
+        const auditRecord = criarRegistroAuditoria('insert', collection, recordRef.id, record, type);
+        if (!navigator.onLine) {
+          const savedRecord = {...record};
+          delete savedRecord.created_at;
+          delete savedRecord.updated_at;
+          const savedAudit = {...auditRecord};
+          delete savedAudit.created_at;
+          enfileirarPontoAdmin({
+            kind:'create', collection, documentId:recordRef.id, auditId:auditRef.id,
+            record:serializarPontoOffline(savedRecord), audit:serializarPontoOffline(savedAudit)
+          });
+          pontoEnfileiradoOffline = true;
+          setAdminFormStatus(status, 'Ponto guardado neste aparelho e aguardando sincronização.', 'success');
+        } else {
+          const batch = db.batch();
+          batch.set(recordRef, record);
+          batch.set(auditRef, auditRecord);
+          await batch.commit();
+          setAdminFormStatus(status, type === 'toll'
+            ? 'Pedágio salvo com sucesso e registro incluído na auditoria.'
+            : 'Registro salvo e a inclusão foi registrada na auditoria.', 'success');
+        }
         registroGravado = true;
-        setAdminFormStatus(status, type === 'toll'
-          ? 'Pedágio salvo com sucesso e registro incluído na auditoria.'
-          : 'Registro salvo e a inclusão foi registrada na auditoria.', 'success');
       }
       event.target.reset();
       encerrarEdicaoRegistroAdmin();
@@ -7165,10 +7378,13 @@
       }
       atualizarAcoesRascunhoTrecho();
       atualizarCamposAdmin();
-      if (collection === 'road_clearances') await carregarViadutosOficiais();
-      if (collection === 'road_restrictions') await loadOfficialAlerts();
-      if (collection === 'road_segments') await carregarSegmentosAdministrativos();
-      await carregarRegistrosAdmin();
+      atualizarResumoPontosAdminPendentes();
+      if (!pontoEnfileiradoOffline) {
+        if (collection === 'road_clearances') await carregarViadutosOficiais();
+        if (collection === 'road_restrictions') await loadOfficialAlerts();
+        if (collection === 'road_segments') await carregarSegmentosAdministrativos();
+        await carregarRegistrosAdmin();
+      }
     } catch (error) {
       const codigoErro = String(error.code || 'erro-desconhecido').replace(/^firestore\//, '');
       const nomeRegistro = type === 'toll' ? 'pedágio' : 'registro';
@@ -8134,6 +8350,7 @@
       if (id === 'adminPanel') {
         abrirSecaoAdmin('home');
         atualizarAcoesRascunhoTrecho();
+        atualizarResumoPontosAdminPendentes();
       }
 
       if (id === 'roadAlertPanel') renderOfficialRoadAlerts();
@@ -10214,13 +10431,18 @@
       document.getElementById('loadOfflineRouteButton').hidden = !savedOfflinePack;
       window.addEventListener('online', () => {
         atualizarIndicadorConexao();
+        atualizarResumoPontosAdminPendentes();
         if (currentUser) {
           void sincronizarAlertasPendentes();
+          void sincronizarPontosAdminPendentes();
           void refreshReports();
           void carregarPostosCombustivel();
         }
       });
-      window.addEventListener('offline', atualizarIndicadorConexao);
+      window.addEventListener('offline', () => {
+        atualizarIndicadorConexao();
+        atualizarResumoPontosAdminPendentes();
+      });
       history.replaceState({...(history.state || {}), gpsApp:true, gpsHome:true}, '', location.href);
       window.addEventListener('popstate', evento => {
         const estadoAnterior = evento.state || {};
@@ -10363,7 +10585,11 @@
         }
         auth.onAuthStateChanged(async user => {
           currentUser = user;
-          if (user) void registrarUsuarioNoDiretorio(user);
+          atualizarResumoPontosAdminPendentes();
+          if (user) {
+            void registrarUsuarioNoDiretorio(user);
+            if (navigator.onLine) void sincronizarPontosAdminPendentes();
+          }
           communityRadarReports = [];
           communityRoadReports = [];
           radarAlertStates.clear();
