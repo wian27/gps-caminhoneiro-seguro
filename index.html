@@ -5502,7 +5502,9 @@
             const audit = restaurarPontoOffline(row.audit);
             audit.created_at = firebase.firestore.FieldValue.serverTimestamp();
             const batch = db.batch();
-            batch.set(db.collection(row.collection).doc(row.documentId), record, row.kind === 'update' ? {merge:true} : undefined);
+            const recordRef = db.collection(row.collection).doc(row.documentId);
+            if (row.kind === 'update') batch.set(recordRef, record, {merge:true});
+            else batch.set(recordRef, record);
             batch.set(db.collection('admin_audit_logs').doc(row.auditId), audit);
             await batch.commit();
           } else if (row.kind === 'admin_update_request') {
@@ -5630,11 +5632,13 @@
         role === 'master' ? Promise.all([carregarListaAdministradores(), carregarListaUsuariosCadastrados()]) : Promise.resolve()
       ]);
     } catch (error) {
+      const errorCode = String(error.code || '').replace(/^firestore\//, '');
+      const falhaDeConexao = !navigator.onLine || ['unavailable','deadline-exceeded','network-request-failed'].includes(errorCode);
       let cached = null;
-      if (!navigator.onLine) {
+      if (falhaDeConexao) {
         try { cached = JSON.parse(localStorage.getItem('gpsAdminAccess:' + user.uid) || 'null'); } catch {}
       }
-      if (!navigator.onLine && ['master','admin'].includes(cached?.role)) {
+      if (falhaDeConexao && ['master','admin'].includes(cached?.role)) {
         currentAdminRole = cached.role;
         currentAdminIsPrimary = cached.role === 'master' && cached.isPrimary === true;
         menuButton.hidden = false;
