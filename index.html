@@ -10230,6 +10230,35 @@
         }
         history.pushState({gpsApp:true, gpsHome:true}, '', location.href);
       });
+      window.__gpsHandleAndroidBack = () => {
+        const menu = document.getElementById('menu');
+        const panelOpen = document.getElementById('panelBackdrop').classList.contains('open');
+        const menuOpen = menu.classList.contains('open');
+        const suggestions = document.querySelector('.suggestion-list.open');
+        const view = history.state?.gpsView;
+        const routeViewOpen = document.body.classList.contains('navigation-mode')
+          || document.body.classList.contains('route-preview-mode')
+          || document.body.classList.contains('route-edit-open');
+        if (['adminSubpage','panel','menu','routePreview','routeEdit'].includes(view) || routeViewOpen) {
+          if (history.length > 1) {
+            history.back();
+            return true;
+          }
+        }
+        if (suggestions) {
+          suggestions.classList.remove('open');
+          return true;
+        }
+        if (panelOpen) {
+          fecharPaineis(true);
+          return true;
+        }
+        if (menuOpen) {
+          menu.classList.remove('open');
+          return true;
+        }
+        return false;
+      };
       window.addEventListener('beforeunload', event => {
         salvarPainelAtivo();
         salvarSessaoNavegacaoAtiva();
