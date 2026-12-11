@@ -2202,10 +2202,19 @@
         <section class="admin-section-card" aria-labelledby="adminRoadSectionTitle">
           <div class="admin-section-heading"><span class="admin-section-icon material-symbol" aria-hidden="true">add_location_alt</span><div><h3 id="adminRoadSectionTitle">Cadastro de rodovia</h3><p class="small">Viadutos, restrições, trechos sem pavimento, radares, lombadas e pedágios.</p></div></div>
         <div id="unpavedDraftCard" class="card" hidden>
+          <h4>Rascunho: trecho sem pavimentação</h4>
           <p id="unpavedDraftSummary" class="small"></p>
           <div class="unpaved-draft-actions">
             <button id="resumeUnpavedDraftButton" class="btn" type="button" onclick="retomarRascunhoTrecho()">Retomar rascunho</button>
             <button class="btn secondary" type="button" onclick="excluirRascunhoTrecho()">Excluir rascunho</button>
+          </div>
+        </div>
+        <div id="restrictionDraftCard" class="card" hidden>
+          <h4>Rascunho: restrição para carreta</h4>
+          <p id="restrictionDraftSummary" class="small"></p>
+          <div class="unpaved-draft-actions">
+            <button id="resumeRestrictionDraftButton" class="btn" type="button" onclick="retomarRascunhoRestricao()">Retomar rascunho</button>
+            <button class="btn secondary" type="button" onclick="excluirRascunhoRestricao()">Excluir rascunho</button>
           </div>
         </div>
         <form id="adminRoadForm" class="admin-form">
@@ -6297,15 +6306,9 @@
       if (fromHome) {
         const hasDraft = Array.from(form.querySelectorAll('input, textarea')).some(field => String(field.value || '').trim());
         const isEditing = activeTarget === 'road' && Boolean(adminRecordEdit);
-        const hasSavedUnpavedDraft = activeTarget === 'road' && Boolean(obterRascunhoTrecho());
-        if ((hasDraft || isEditing || hasSavedUnpavedDraft) && !window.confirm('Há informações ou um rascunho ainda não salvo. Substituir pelos novos dados falados?')) {
+        if ((hasDraft || isEditing) && !window.confirm('Há informações ainda não salvas no formulário. Substituí-las pelos novos dados falados?')) {
           status.textContent = 'Captura cancelada. As informações anteriores foram mantidas.';
           return;
-        }
-        if (hasSavedUnpavedDraft) {
-          const key = chaveRascunhoTrecho();
-          if (key) localStorage.removeItem(key);
-          rascunhoTrechoCarregado = false;
         }
         form.reset();
         if (activeTarget === 'road') {
@@ -6569,14 +6572,20 @@
     'adminName','adminRoadName','adminKm','adminCity','adminState','adminLat','adminLng',
     'adminEndLat','adminEndLng','adminEndCity','adminEndState','adminDescription','adminSource','adminSurface'
   ];
-  let rascunhoTrechoCarregado = false;
+  const CAMPOS_RASCUNHO_RESTRICAO = [
+    ...CAMPOS_RASCUNHO_TRECHO,'adminRestrictedVehicle','adminRestrictedAxles','adminRestrictedWeight',
+    'adminRestrictionEndKm','adminMaxHeight','adminMaxWidth','adminMaxLength',
+    'adminBlockedStart','adminBlockedEnd','adminValidFrom','adminValidUntil'
+  ];
+  let rascunhoTrechoCarregado = null;
 
-  function chaveRascunhoTrecho() {
-    return currentUser?.uid ? 'gpsUnpavedDraft:' + currentUser.uid : null;
+  function chaveRascunhoTrecho(type = 'dirt') {
+    if (!currentUser?.uid) return null;
+    return type === 'restriction' ? 'gpsRestrictionDraft:' + currentUser.uid : 'gpsUnpavedDraft:' + currentUser.uid;
   }
 
-  function obterRascunhoTrecho() {
-    const key = chaveRascunhoTrecho();
+  function obterRascunhoTrecho(type = 'dirt') {
+    const key = chaveRascunhoTrecho(type);
     if (!key) return null;
     try {
       const draft = JSON.parse(localStorage.getItem(key) || 'null');
@@ -6588,29 +6597,41 @@
 
   function atualizarAcoesRascunhoTrecho() {
     const saveButton = document.getElementById('saveUnpavedDraftButton');
-    const draftCard = document.getElementById('unpavedDraftCard');
-    const summary = document.getElementById('unpavedDraftSummary');
-    const resumeButton = document.getElementById('resumeUnpavedDraftButton');
-    if (!saveButton || !draftCard || !summary || !resumeButton) return;
+    const dirtCard = document.getElementById('unpavedDraftCard');
+    const dirtSummary = document.getElementById('unpavedDraftSummary');
+    const dirtResume = document.getElementById('resumeUnpavedDraftButton');
+    const restrictionCard = document.getElementById('restrictionDraftCard');
+    const restrictionSummary = document.getElementById('restrictionDraftSummary');
+    const restrictionResume = document.getElementById('resumeRestrictionDraftButton');
+    if (!saveButton || !dirtCard || !dirtSummary || !dirtResume || !restrictionCard || !restrictionSummary || !restrictionResume) return;
 
     const type = document.getElementById('adminRecordType')?.value;
-    const isNewDirtRecord = type === 'dirt' && !adminRecordEdit;
-    saveButton.hidden = !isNewDirtRecord;
-    saveButton.textContent = rascunhoTrechoCarregado
-      ? 'Salvar progresso e voltar ao mapa'
-      : 'Salvar início como rascunho e voltar ao mapa';
+    saveButton.hidden = !(['dirt','restriction'].includes(type) && !adminRecordEdit);
+    saveButton.textContent = rascunhoTrechoCarregado === type
+      ? 'Salvar progresso no rascunho e liberar o formulário'
+      : type === 'restriction'
+        ? 'Guardar início da restrição e liberar o formulário'
+        : 'Guardar início do trecho e liberar o formulário';
 
-    const draft = obterRascunhoTrecho();
-    draftCard.hidden = !draft;
-    if (!draft) {
-      rascunhoTrechoCarregado = false;
-      return;
-    }
-    const savedAt = new Date(Number(draft.savedAt) || Date.now()).toLocaleString('pt-BR');
-    summary.textContent = rascunhoTrechoCarregado
-      ? 'Rascunho carregado (' + savedAt + '). Preencha o ponto final e salve o trecho quando chegar ao fim.'
-      : 'Você tem um trecho sem pavimentação salvo em rascunho (' + savedAt + '). Retome para adicionar o ponto final.';
-    resumeButton.hidden = rascunhoTrechoCarregado;
+    const dirtDraft = obterRascunhoTrecho('dirt');
+    dirtCard.hidden = !dirtDraft;
+    if (dirtDraft) {
+      const savedAt = new Date(Number(dirtDraft.savedAt) || Date.now()).toLocaleString('pt-BR');
+      dirtSummary.textContent = rascunhoTrechoCarregado === 'dirt'
+        ? 'Rascunho aberto (' + savedAt + '). Informe o ponto final e salve o trecho quando chegar ao fim.'
+        : 'Início salvo em rascunho (' + savedAt + '). Você pode continuar outros cadastros e retomar depois para informar o ponto final.';
+      dirtResume.hidden = rascunhoTrechoCarregado === 'dirt';
+    } else dirtResume.hidden = true;
+
+    const restrictionDraft = obterRascunhoTrecho('restriction');
+    restrictionCard.hidden = !restrictionDraft;
+    if (restrictionDraft) {
+      const savedAt = new Date(Number(restrictionDraft.savedAt) || Date.now()).toLocaleString('pt-BR');
+      restrictionSummary.textContent = rascunhoTrechoCarregado === 'restriction'
+        ? 'Rascunho aberto (' + savedAt + '). Confira os critérios e informe o fim da restrição, se houver, antes de salvar.'
+        : 'Início e critérios salvos em rascunho (' + savedAt + '). Você pode continuar outros cadastros e retomar depois.';
+      restrictionResume.hidden = rascunhoTrechoCarregado === 'restriction';
+    } else restrictionResume.hidden = true;
   }
 
   async function salvarRascunhoTrecho() {
@@ -6618,8 +6639,9 @@
       aviso('Acesso administrativo necessário para salvar o rascunho.', 'error');
       return;
     }
-    if (document.getElementById('adminRecordType').value !== 'dirt' || adminRecordEdit) {
-      aviso('Selecione um novo trecho sem pavimentação para salvar o rascunho.', 'error');
+    const type = document.getElementById('adminRecordType').value;
+    if (!['dirt','restriction'].includes(type) || adminRecordEdit) {
+      aviso('Selecione um novo trecho sem pavimento ou uma nova restrição para salvar o rascunho.', 'error');
       return;
     }
     const status = document.getElementById('adminFormStatus');
@@ -6628,15 +6650,15 @@
     const lat = latText === '' ? NaN : Number(latText);
     const lng = lngText === '' ? NaN : Number(lngText);
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
-      setAdminFormStatus(status, 'Marque o início do trecho antes de salvar o rascunho.', 'error');
+      setAdminFormStatus(status, 'Marque o ponto inicial antes de guardar o rascunho.', 'error');
       return;
     }
-    const existingDraft = obterRascunhoTrecho();
-    if (existingDraft && !rascunhoTrechoCarregado
-        && !window.confirm('Já existe outro rascunho de trecho neste aparelho. Substituí-lo pelo atual?')) return;
+    const existingDraft = obterRascunhoTrecho(type);
+    if (existingDraft && rascunhoTrechoCarregado !== type
+        && !window.confirm('Já existe um rascunho deste tipo neste aparelho. Substituir esse rascunho pelo atual?')) return;
     const saveButton = document.getElementById('saveUnpavedDraftButton');
     saveButton.disabled = true;
-    setAdminFormStatus(status, 'Salvando o início do trecho neste aparelho…');
+    setAdminFormStatus(status, 'Guardando o início e os dados deste rascunho no aparelho…');
     try {
       if (!document.getElementById('adminCity').value || !document.getElementById('adminState').value) {
         await preencherCidadeUfPorCoordenadas(lat, lng, 'road');
@@ -6650,29 +6672,33 @@
         await preencherCidadeUfPorCoordenadas(endLat, endLng, 'end');
       }
       const fields = {};
-      for (const id of CAMPOS_RASCUNHO_TRECHO) fields[id] = document.getElementById(id)?.value || '';
-      const key = chaveRascunhoTrecho();
-      localStorage.setItem(key, JSON.stringify({version:1, owner:currentUser.uid, savedAt:Date.now(), fields}));
+      const fieldIds = type === 'restriction' ? CAMPOS_RASCUNHO_RESTRICAO : CAMPOS_RASCUNHO_TRECHO;
+      for (const id of fieldIds) fields[id] = document.getElementById(id)?.value || '';
+      localStorage.setItem(chaveRascunhoTrecho(type), JSON.stringify({version:1, kind:type, owner:currentUser.uid, savedAt:Date.now(), fields}));
       document.getElementById('adminRoadForm').reset();
       encerrarEdicaoRegistroAdmin();
+      rascunhoTrechoCarregado = null;
       atualizarCamposAdmin();
-      setAdminFormStatus(status, 'Início do trecho salvo como rascunho neste aparelho. Você pode voltar ao mapa e acompanhar o GPS.');
-      fecharPaineis();
-      aviso('Início do trecho salvo em rascunho. Pode voltar à navegação e retomá-lo pela Administração.', 'ok', 8000);
+      setAdminFormStatus(status, type === 'restriction'
+        ? 'Início e critérios da restrição guardados em rascunho. O formulário está livre para outro cadastro.'
+        : 'Início do trecho guardado em rascunho. O formulário está livre para outro cadastro.');
+      aviso(type === 'restriction'
+        ? 'Restrição guardada separadamente. Você pode fazer outro cadastro e retomá-la depois.'
+        : 'Trecho sem pavimento guardado separadamente. Você pode fazer outro cadastro e retomá-lo depois.', 'ok', 8000);
     } catch (error) {
-      setAdminFormStatus(status, 'Não consegui salvar o rascunho neste aparelho. Verifique o espaço disponível.', 'error');
-      console.warn('Falha ao salvar rascunho do trecho:', error);
+      setAdminFormStatus(status, 'Não consegui guardar o rascunho neste aparelho. Verifique o espaço disponível.', 'error');
+      console.warn('Falha ao salvar rascunho da rodovia:', error);
     } finally {
       saveButton.disabled = false;
       atualizarAcoesRascunhoTrecho();
     }
   }
 
-  function retomarRascunhoTrecho() {
-    const draft = obterRascunhoTrecho();
+  function retomarRascunhoRodovia(type) {
+    const draft = obterRascunhoTrecho(type);
     if (!draft) {
       atualizarAcoesRascunhoTrecho();
-      aviso('Não há rascunho de trecho salvo neste aparelho.', 'warn');
+      aviso('Não há rascunho deste tipo salvo neste aparelho.', 'warn');
       return;
     }
     const form = document.getElementById('adminRoadForm');
@@ -6680,26 +6706,37 @@
       .some(field => String(field.value || '').trim());
     if (hasCurrentData && !window.confirm('Retomar o rascunho vai substituir os dados que estão no formulário. Continuar?')) return;
     form.reset();
-    document.getElementById('adminRecordType').value = 'dirt';
-    for (const id of CAMPOS_RASCUNHO_TRECHO) {
+    encerrarEdicaoRegistroAdmin();
+    document.getElementById('adminRecordType').value = type;
+    const fieldIds = type === 'restriction' ? CAMPOS_RASCUNHO_RESTRICAO : CAMPOS_RASCUNHO_TRECHO;
+    for (const id of fieldIds) {
       const field = document.getElementById(id);
       if (field) field.value = String(draft.fields[id] || '');
     }
-    rascunhoTrechoCarregado = true;
+    rascunhoTrechoCarregado = type;
     atualizarCamposAdmin();
-    setAdminFormStatus(document.getElementById('adminFormStatus'), 'Rascunho retomado. Marque o ponto final quando chegar ao fim do trecho; nada foi enviado ao banco ainda.');
+    setAdminFormStatus(document.getElementById('adminFormStatus'), type === 'restriction'
+      ? 'Rascunho da restrição retomado. Confira os critérios e informe o fim, se necessário; nada foi enviado ao banco.'
+      : 'Rascunho do trecho retomado. Marque o ponto final quando chegar ao fim; nada foi enviado ao banco ainda.');
     form.scrollIntoView({behavior:'smooth', block:'start'});
+    atualizarAcoesRascunhoTrecho();
   }
 
-  function excluirRascunhoTrecho() {
-    const key = chaveRascunhoTrecho();
-    if (!key || !obterRascunhoTrecho()) return;
+  function retomarRascunhoTrecho() { retomarRascunhoRodovia('dirt'); }
+  function retomarRascunhoRestricao() { retomarRascunhoRodovia('restriction'); }
+
+  function excluirRascunhoRodovia(type) {
+    const key = chaveRascunhoTrecho(type);
+    if (!key || !obterRascunhoTrecho(type)) return;
     if (!window.confirm('Excluir o rascunho salvo deste aparelho?')) return;
     localStorage.removeItem(key);
-    rascunhoTrechoCarregado = false;
+    if (rascunhoTrechoCarregado === type) rascunhoTrechoCarregado = null;
     atualizarAcoesRascunhoTrecho();
     aviso('Rascunho excluído deste aparelho.', 'ok');
   }
+
+  function excluirRascunhoTrecho() { excluirRascunhoRodovia('dirt'); }
+  function excluirRascunhoRestricao() { excluirRascunhoRodovia('restriction'); }
 
   function setAdminFormStatus(element, message, type = 'info') {
     if (!element) return;
@@ -7060,11 +7097,12 @@
       document.getElementById('adminMaxLength').value = '';
       document.getElementById('adminRadarSpeedLimit').value = '';
       document.getElementById('adminSpeedBumpSpeed').value = '';
-      if (type === 'dirt' && submittedAsNewRecord) {
-        const draftKey = chaveRascunhoTrecho();
+      if (['dirt','restriction'].includes(type) && submittedAsNewRecord) {
+        const draftKey = chaveRascunhoTrecho(type);
         if (draftKey) localStorage.removeItem(draftKey);
-        rascunhoTrechoCarregado = false;
+        if (rascunhoTrechoCarregado === type) rascunhoTrechoCarregado = null;
       }
+      atualizarAcoesRascunhoTrecho();
       atualizarCamposAdmin();
       if (collection === 'road_clearances') await carregarViadutosOficiais();
       if (collection === 'road_restrictions') await loadOfficialAlerts();
