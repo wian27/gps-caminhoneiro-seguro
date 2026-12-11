@@ -746,6 +746,7 @@
     .road-asset-marker--radar .material-symbol { background:#b3261e; outline:2px solid #7f1d1d; outline-offset:1px; }
     .road-asset-marker--speed_bump .material-symbol { background:#a65b00; outline:2px solid #704000; outline-offset:1px; }
     .road-asset-marker--restriction .material-symbol { background:#7e57c2; outline:2px solid #543494; outline-offset:1px; }
+    .road-asset-marker--toll .material-symbol { background:#7b4e00; outline:2px solid #d39a16; outline-offset:1px; }
     .road-asset-marker--restaurant .material-symbol { background:#c2410c; outline:2px solid #7c2d12; outline-offset:1px; }
     .road-asset-marker--snack_bar .material-symbol { background:#d97706; outline:2px solid #92400e; outline-offset:1px; }
     .road-asset-marker--cabana .material-symbol { background:#15803d; outline:2px solid #14532d; outline-offset:1px; }
@@ -2445,6 +2446,7 @@
     let lastRouteTracePosition = null;
     let alternativePreviewLayer = null;
     let clearanceLayer = null;
+    let tollLayer = null;
     let policeLayer = null;
     let dirtRoadLayer = null;
     let areasDeEscapeLayer = null;
@@ -5074,6 +5076,46 @@
     }
   }
 
+  function renderTollMarkers(targetLayer = tollLayer) {
+    if (!targetLayer) return;
+    targetLayer.clearLayers();
+    if (!map || map.getZoom() < MIN_ZOOM_PONTOS_MAPA) return;
+    const validRows = combinarPedagios(pedagiosAnttDisponiveis).filter(row =>
+      ['official','verified','admin_verified'].includes(String(row.verification_status || '').toLowerCase()) &&
+      restrictionCoordinates(row)?.every(Number.isFinite)
+    );
+    for (const group of agruparPontosFixos(validRows, restrictionCoordinates)) {
+      const groupedMarker = criarMarcadorGrupoFixo(group, 'pedágios');
+      if (groupedMarker) { groupedMarker.addTo(targetLayer); continue; }
+      const row = group.rows[0];
+      const point = restrictionCoordinates(row);
+      if (!point?.every(Number.isFinite)) continue;
+      const popup = document.createElement('div');
+      const title = document.createElement('strong');
+      title.textContent = row.name || 'Praça de pedágio';
+      const detail = document.createElement('p');
+      detail.textContent = [row.road_name, row.km && 'KM ' + row.km, row.city, row.state_code,
+        row.description].filter(Boolean).join(' · ');
+      popup.append(title, detail);
+      const axles = Number(obterPerfilCaminhao().axles || 0);
+      let tariff = row.toll_price_by_axle?.[String(axles)];
+      if ((tariff == null || tariff === '') && Number.isFinite(Number(row.toll_price_per_axle)) && axles > 0) {
+        tariff = Number(row.toll_price_per_axle) * axles;
+      }
+      if (tariff != null && tariff !== '' && Number.isFinite(Number(tariff))) {
+        const price = document.createElement('p');
+        price.textContent = 'Estimativa para ' + axles + ' eixos: ' +
+          Number(tariff).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+        popup.append(price);
+      }
+      const marker = L.marker(point, {
+        icon: L.divIcon({className:'road-asset-marker road-asset-marker--toll', html:'<span class="material-symbol" aria-hidden="true">toll</span>', iconSize:[36,36], iconAnchor:[18,18]}),
+        title: row.name || 'Praça de pedágio'
+      }).bindPopup(popup);
+      marker.addTo(targetLayer);
+    }
+  }
+
   function agruparPontosFixos(rows, getPoint) {
     if (!map) return [];
     const zoom = map.getZoom(); const groups = new Map();
@@ -5220,6 +5262,8 @@
     if (document.body.classList.contains('navigation-mode')) iniciarServicoNativoDeNavegacao();
     else sincronizarMonitoramentoNativo(true);
     renderRestrictionMarkers();
+    renderTollMarkers();
+    void carregarPedagiosAntt().then(() => renderTollMarkers());
     renderFixedRoadAlerts();
     renderOfficialRoadAlerts();
     renderAdminPoliceBaseMarkers();
@@ -7252,6 +7296,7 @@
       }).addTo(map);
 
       routeDetailsLayer = L.layerGroup().addTo(map);
+      tollLayer = L.layerGroup().addTo(map);
       fuelStationLayer = L.layerGroup().addTo(map);
       roadsidePlaceLayer = L.layerGroup().addTo(map);
       policeLayer = L.layerGroup().addTo(map);
@@ -7268,6 +7313,7 @@
         'Trechos sem pavimento e de serra': dirtRoadLayer,
         'Áreas de escape': areasDeEscapeLayer,
         'Viadutos': clearanceLayer,
+        'Pedágios': tollLayer,
         'Restrições': restrictionLayer,
         'Postos de combustível': fuelStationLayer,
         'Serviços para caminhoneiros': roadsidePlaceLayer,
@@ -7280,6 +7326,7 @@
         renderRoadsidePlaceMarkers();
         renderFixedRoadAlerts();
         renderRestrictionMarkers();
+        renderTollMarkers();
         renderAdminPoliceBaseMarkers();
         renderizarViadutosOficiais();
         renderizarAlertasPendentes();
