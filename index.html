@@ -6461,7 +6461,7 @@
       [/\b(lombada|quebra[- ]molas?)\b/, 'speed_bump'],
       [/\b(viaduto|passarela|ponte baixa)\b/, 'viaduto'],
       [/\b(serra|serras|trecho de serra|in[ií]cio da serra|in[ií]cio de serra|fim da serra|fim de serra)\b/, 'mountain_pass'],
-      [/\b(terra|estrada de terra|estrada de ch[aã]o|sem pavimento|sem pavimenta[cç][aã]o|n[aã]o pavimentad[oa]|trecho de ch[aã]o)\b/, 'dirt'],
+      [/\b(in[ií]cio|come[cç]o)?\s*(?:da?\s+)?estrada\s+de\s+terra\b|\b(terra|estrada de ch[aã]o|sem pavimento|sem pavimenta[cç][aã]o|n[aã]o pavimentad[oa]|trecho de ch[aã]o)\b/, 'dirt'],
       [/\b(restri[cç][aã]o|proibido|proibi[cç][aã]o|limite de altura|limite de peso)\b/, 'restriction']
     ];
     const matchedType = detectarPedagioPorVoz(transcript) ? [null,'toll'] : /\b(?:viaduto|passarela|ponte baixa)\b/.test(normalized) ? [null,'viaduto'] : typeRules.find(([pattern]) => pattern.test(normalized));
@@ -6510,6 +6510,28 @@
     if (maxLength) document.getElementById('adminMaxLength').value = maxLength.replace(',', '.');
     const surface = /\b(asfalto|pavimentad[oa])\b/i.test(transcript) ? 'paved' : /\b(terra|ch[aã]o|sem pavimento|sem pavimenta[cç][aã]o|n[aã]o pavimentad[oa])\b/i.test(transcript) ? 'unpaved' : '';
     if (surface) document.getElementById('adminSurface').value = surface;
+    const inicioTrecho = /\b(?:in[ií]cio|come[cç]o|come[cç]ando)\b/i.test(transcript);
+    let restrictedAxles = null;
+    if (type === 'restriction') {
+      const axleWords = {dois:2, duas:2, tres:3, três:3, quatro:4, cinco:5, seis:6, sete:7, oito:8, nove:9, dez:10};
+      const axleMatch = normalized.match(/\b(\d{1,2}|dois|duas|tres|três|quatro|cinco|seis|sete|oito|nove|dez)\s+eixos?\b/i);
+      if (axleMatch) {
+        restrictedAxles = Number(axleMatch[1]) || axleWords[axleMatch[1].toLocaleLowerCase('pt-BR')] || null;
+        if (restrictedAxles != null) document.getElementById('adminRestrictedAxles').value = String(restrictedAxles);
+      }
+      if (/\bcarretas?|cavalo mec[aâ]nico|combina[cç][aã]o articulada\b/i.test(normalized)) {
+        document.getElementById('adminRestrictedVehicle').value = 'articulated';
+      } else if (/\bcaminh[aã]o(?:s)? r[ií]gido(?:s)?\b/i.test(normalized)) {
+        document.getElementById('adminRestrictedVehicle').value = 'rigid';
+      }
+    }
+    if (inicioTrecho && type === 'dirt') {
+      document.getElementById('adminName').value = 'Início do trecho sem pavimento';
+    } else if (inicioTrecho && type === 'restriction') {
+      document.getElementById('adminName').value = restrictedAxles
+        ? 'Início da restrição para carreta — ' + restrictedAxles + ' eixos'
+        : 'Início da restrição para carreta';
+    }
     if (!type) return 'Não identifiquei o tipo de ponto. Selecione o tipo antes de salvar.';
     if (type === 'toll') return 'Pedágio identificado. Confira as tarifas antes de salvar.';
     return type === 'viaduto' ? (height != null ? 'Altura reconhecida: '+height.toFixed(2).replace('.', ',')+' m. Confira a medida na sinalização.' : 'Não identifiquei a altura. Informe a medida antes de salvar.') : 'Campos sugeridos a partir da fala. Confira tipo, medidas e descrição.';
