@@ -10,6 +10,9 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import android.media.AudioAttributes
 import android.speech.RecognizerIntent
 import android.speech.RecognitionListener
@@ -34,6 +37,8 @@ import android.widget.Toast
 class MainActivity : Activity() {
     private lateinit var webView: WebView
     private val mainHandler = Handler(Looper.getMainLooper())
+    private var lastBackPressElapsed = 0L
+    private val backInvokedCallback = OnBackInvokedCallback { handleBackPress() }
     // This activity opens directly into the live map, so PiP is available while browsing too.
     private var pictureInPictureEnabled = true
     private var pendingNavigationPayload: String? = null
@@ -56,6 +61,12 @@ class MainActivity : Activity() {
         window.statusBarColor = android.graphics.Color.rgb(18, 63, 50)
         window.navigationBarColor = android.graphics.Color.rgb(18, 63, 50)
         initializeSpeechEngine()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                backInvokedCallback
+            )
+        }
 
         webView = WebView(this).apply {
             layoutParams = ViewGroup.LayoutParams(
@@ -427,6 +438,9 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            onBackInvokedDispatcher.unregisterOnBackInvokedCallback(backInvokedCallback)
+        }
         speechRecognizer?.destroy()
         speechRecognizer = null
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -540,10 +554,27 @@ class MainActivity : Activity() {
 
     @Deprecated("Use the platform back-invoked callback on Android 13+")
     override fun onBackPressed() {
-        if (::webView.isInitialized && webView.canGoBack()) webView.goBack() else super.onBackPressed()
+        handleBackPress()
+    }
+
+    private fun handleBackPress() {
+        if (::webView.isInitialized && webView.canGoBack()) {
+            lastBackPressElapsed = 0L
+            webView.goBack()
+            return
+        }
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastBackPressElapsed in 1..EXIT_CONFIRMATION_WINDOW_MS) {
+            lastBackPressElapsed = 0L
+            finish()
+            return
+        }
+        lastBackPressElapsed = now
+        Toast.makeText(this, "Pressione voltar novamente para fechar o aplicativo.", Toast.LENGTH_SHORT).show()
     }
 
     companion object {
+        private const val EXIT_CONFIRMATION_WINDOW_MS = 2500L
         private const val REQUEST_NAVIGATION_PERMISSIONS = 5201
         private const val REQUEST_MICROPHONE_PERMISSION = 5202
         private const val APP_URL = "https://wian27.github.io/gps-caminhoneiro-seguro/"
