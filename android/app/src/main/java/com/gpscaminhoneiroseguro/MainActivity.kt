@@ -558,11 +558,27 @@ class MainActivity : Activity() {
     }
 
     private fun handleBackPress() {
-        if (::webView.isInitialized && webView.canGoBack()) {
-            lastBackPressElapsed = 0L
-            webView.goBack()
+        if (!::webView.isInitialized) {
+            confirmExitWithDoubleBack()
             return
         }
+        webView.evaluateJavascript(
+            "window.__gpsHandleAndroidBack ? window.__gpsHandleAndroidBack() : (history.length > 1 ? (history.back(), true) : false)"
+        ) { handled ->
+            if (handled == "true") {
+                lastBackPressElapsed = 0L
+            } else if (handled == "false") {
+                confirmExitWithDoubleBack()
+            } else if (webView.canGoBack()) {
+                lastBackPressElapsed = 0L
+                webView.goBack()
+            } else {
+                confirmExitWithDoubleBack()
+            }
+        }
+    }
+
+    private fun confirmExitWithDoubleBack() {
         val now = SystemClock.elapsedRealtime()
         if (now - lastBackPressElapsed in 1..EXIT_CONFIRMATION_WINDOW_MS) {
             lastBackPressElapsed = 0L
