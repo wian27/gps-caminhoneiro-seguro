@@ -4,7 +4,7 @@ const {
   assertSucceeds,
   assertFails
 } = require('@firebase/rules-unit-testing');
-const { doc, getDoc, setDoc, updateDoc, deleteDoc, serverTimestamp } = require('firebase/firestore');
+const { doc, getDoc, setDoc, updateDoc, deleteDoc, serverTimestamp, GeoPoint } = require('firebase/firestore');
 const fs = require('node:fs');
 
 const PROJECT_ID = 'gps-caminhoneiro-seguro-rules-test';
@@ -79,7 +79,7 @@ test('alerta compartilhado só pode ser criado com UID do usuário e campos perm
   const db = env.authenticatedContext('user-a').firestore();
   const good = {
     user_id: 'user-a', kind: 'buraco',
-    location: { latitude: -20.0, longitude: -51.0 },
+    location: new GeoPoint(-20.0, -51.0),
     created_at: serverTimestamp()
   };
   await assertSucceeds(setDoc(doc(db, 'gps_road_reports/report-1'), good));
