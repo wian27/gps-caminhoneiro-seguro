@@ -202,9 +202,52 @@ service cloud.firestore {
     }
 
     match /vehicle_profiles/{uid} {
-      allow read, write: if dono(uid);
+      function perfilValido() {
+        return request.resource.data.keys().hasOnly([
+            'name', 'height_m', 'width_m', 'length_m', 'axles', 'safety_margin_m',
+            'vehicle_type', 'pbtc_t', 'speed_limit_kmh', 'radar_warning_distance_m',
+            'radar_audio_enabled', 'updated_at', 'whatsapp_business_number',
+            'whatsapp_police_alerts_opt_in', 'whatsapp_alerts_status',
+            'whatsapp_preference_updated_at'
+          ])
+          && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 80))
+          && (!('height_m' in request.resource.data) || (request.resource.data.height_m is number && request.resource.data.height_m > 0 && request.resource.data.height_m <= 10))
+          && (!('width_m' in request.resource.data) || (request.resource.data.width_m is number && request.resource.data.width_m > 0 && request.resource.data.width_m <= 5))
+          && (!('length_m' in request.resource.data) || (request.resource.data.length_m is number && request.resource.data.length_m > 0 && request.resource.data.length_m <= 40))
+          && (!('axles' in request.resource.data) || (request.resource.data.axles is int && request.resource.data.axles >= 2 && request.resource.data.axles <= 20))
+          && (!('safety_margin_m' in request.resource.data) || (request.resource.data.safety_margin_m is number && request.resource.data.safety_margin_m >= 0 && request.resource.data.safety_margin_m <= 2))
+          && (!('vehicle_type' in request.resource.data) || (request.resource.data.vehicle_type is string && request.resource.data.vehicle_type.size() <= 40))
+          && (!('pbtc_t' in request.resource.data) || (request.resource.data.pbtc_t is number && request.resource.data.pbtc_t > 0 && request.resource.data.pbtc_t <= 200))
+          && (!('speed_limit_kmh' in request.resource.data) || (request.resource.data.speed_limit_kmh is int && request.resource.data.speed_limit_kmh >= 1 && request.resource.data.speed_limit_kmh <= 200))
+          && (!('radar_warning_distance_m' in request.resource.data) || (request.resource.data.radar_warning_distance_m is int && request.resource.data.radar_warning_distance_m >= 100 && request.resource.data.radar_warning_distance_m <= 5000))
+          && (!('radar_audio_enabled' in request.resource.data) || request.resource.data.radar_audio_enabled is bool)
+          && (!('whatsapp_business_number' in request.resource.data) || (request.resource.data.whatsapp_business_number is string && request.resource.data.whatsapp_business_number.size() <= 16))
+          && (!('whatsapp_police_alerts_opt_in' in request.resource.data) || request.resource.data.whatsapp_police_alerts_opt_in is bool)
+          && (!('whatsapp_alerts_status' in request.resource.data) || request.resource.data.whatsapp_alerts_status in ['pending_official_integration', 'not_opted_in'])
+          && (!('updated_at' in request.resource.data) || request.resource.data.updated_at == request.time)
+          && (!('whatsapp_preference_updated_at' in request.resource.data) || request.resource.data.whatsapp_preference_updated_at == request.time);
+      }
+      allow read: if dono(uid);
+      allow create, update: if dono(uid) && perfilValido();
+      allow delete: if dono(uid);
+
       match /trip_history/{id} {
-        allow read, write: if dono(uid);
+        allow read: if dono(uid);
+        allow create: if dono(uid)
+          && request.resource.data.keys().hasAll(['origin', 'destination', 'distance_m', 'duration_s', 'created_at'])
+          && request.resource.data.keys().hasOnly(['origin', 'destination', 'distance_m', 'duration_s', 'created_at'])
+          && request.resource.data.origin is string
+          && request.resource.data.origin.size() <= 160
+          && request.resource.data.destination is string
+          && request.resource.data.destination.size() <= 160
+          && request.resource.data.distance_m is number
+          && request.resource.data.distance_m >= 0
+          && request.resource.data.distance_m <= 5000000
+          && request.resource.data.duration_s is number
+          && request.resource.data.duration_s >= 0
+          && request.resource.data.duration_s <= 604800
+          && request.resource.data.created_at == request.time;
+        allow update, delete: if false;
       }
     }
 
