@@ -10,6 +10,7 @@
   let unsubAuth = null;
   let recorder = null;
   let recordedBlob = null;
+  let previewUrl = null;
   let stream = null;
   let position = null;
   let lastCenter = null;
@@ -229,7 +230,7 @@
       const route=activeRoute();
       const message={user_id:user.uid,display_name:String(user.displayName||'Motorista').slice(0,60),text:text.slice(0,MAX_TEXT),audio_id:audioId,audio_mime:audioMime,latitude:lat,longitude:lng,geohash,road:document.getElementById('communityRoad').value.trim().slice(0,60),direction:document.getElementById('communityDirection').value,scope:document.getElementById('communityScope').value,route_active:!!route,created_at:window.firebase.firestore.FieldValue.serverTimestamp(),expires_at:window.firebase.firestore.Timestamp.fromDate(new Date(Date.now()+MAX_AGE_MS))};
       try{await ref.set(message);}catch(error){if(audioId)await db.collection('road_community_audio').doc(audioId).delete().catch(()=>{});throw error;}
-      document.getElementById('communityText').value='';document.getElementById('communityCount').textContent=`0/${MAX_TEXT}`;recordedBlob=null;document.getElementById('communityAudioPreview').hidden=true;document.getElementById('communityAudioPreview').removeAttribute('src');
+      document.getElementById('communityText').value='';document.getElementById('communityCount').textContent=`0/${MAX_TEXT}`;recordedBlob=null;document.getElementById('communityAudioPreview').hidden=true;document.getElementById('communityAudioPreview').removeAttribute('src');if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null;
       button.disabled=true;
     }catch(error){alert(error.message||'Não foi possível enviar. Confira sua conexão e tente novamente.');button.disabled=false;}
   }
@@ -245,7 +246,7 @@
       recorder.addEventListener('stop',()=>{
         const blob=new Blob(parts,{type:recorder.mimeType||'audio/webm'});stream?.getTracks().forEach(t=>t.stop());stream=null;
         if(blob.size>MAX_AUDIO_BYTES){alert('O áudio ultrapassou 240 KB. Grave um trecho mais curto.');recordedBlob=null;}
-        else{recordedBlob=blob;const audio=document.getElementById('communityAudioPreview');audio.src=URL.createObjectURL(blob);audio.hidden=false;}
+        else{recordedBlob=blob;const audio=document.getElementById('communityAudioPreview');if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=URL.createObjectURL(blob);audio.src=previewUrl;audio.hidden=false;}
         button.textContent='🎙️ Gravar áudio';const send=document.getElementById('communitySend');send.disabled=!(user&&(recordedBlob||document.getElementById('communityText').value.trim()));
       });
       recorder.start();button.textContent='⏹️ Parar gravação';
