@@ -1,7 +1,9 @@
-const CACHE_NAME = 'gps-caminhoneiro-shell-v24-pontos-offline';
+const CACHE_NAME = 'gps-caminhoneiro-shell-v25-comunidade';
 const VENDOR_CACHE = 'gps-caminhoneiro-vendor-v1';
 const APP_SHELL = [
   './index.html',
+  './community.js',
+  './lib/geofire-common-6.0.0.min.js',
   './dados/municipios.json',
   './dados/pedagios-antt.json',
   './dados/radares-prf.json',

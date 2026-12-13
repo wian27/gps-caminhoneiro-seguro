@@ -271,6 +271,90 @@ service cloud.firestore {
         && resource.data.user_id == request.auth.uid;
     }
 
+    match /road_community_messages/{messageId} {
+      allow list: if request.auth != null && request.query.limit <= 100;
+      allow get: if false;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasAll([
+          'user_id', 'display_name', 'text', 'audio_id', 'audio_mime', 'latitude', 'longitude',
+          'geohash', 'road', 'direction', 'scope', 'route_active', 'created_at', 'expires_at'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'user_id', 'display_name', 'text', 'audio_id', 'audio_mime', 'latitude', 'longitude',
+          'geohash', 'road', 'direction', 'scope', 'route_active', 'created_at', 'expires_at'
+        ])
+        && request.resource.data.user_id == request.auth.uid
+        && request.resource.data.display_name is string
+        && request.resource.data.display_name.size() <= 60
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 280
+        && request.resource.data.audio_id is string
+        && request.resource.data.audio_id.size() <= 128
+        && ((request.resource.data.audio_id == '' && request.resource.data.audio_mime == '')
+          || (request.resource.data.audio_id == messageId
+            && request.resource.data.audio_mime in ['audio/webm', 'audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus']
+            && exists(/databases/$(database)/documents/road_community_audio/$(messageId))
+            && get(/databases/$(database)/documents/road_community_audio/$(messageId)).data.user_id == request.auth.uid
+            && get(/databases/$(database)/documents/road_community_audio/$(messageId)).data.expires_at > request.time))
+        && (request.resource.data.text.size() > 0 || request.resource.data.audio_id.size() > 0)
+        && request.resource.data.latitude is number
+        && request.resource.data.latitude >= -90
+        && request.resource.data.latitude <= 90
+        && request.resource.data.longitude is number
+        && request.resource.data.longitude >= -180
+        && request.resource.data.longitude <= 180
+        && request.resource.data.geohash is string
+        && request.resource.data.geohash.size() >= 5
+        && request.resource.data.geohash.size() <= 12
+        && request.resource.data.road is string
+        && request.resource.data.road.size() <= 60
+        && request.resource.data.direction in ['', 'ida', 'volta']
+        && request.resource.data.scope in ['radius', 'route']
+        && request.resource.data.route_active is bool
+        && request.resource.data.created_at == request.time
+        && request.resource.data.expires_at is timestamp
+        && request.resource.data.expires_at > request.time
+        && request.resource.data.expires_at <= request.time + duration.value(26, 'h');
+      allow update: if false;
+      allow delete: if adminAtivo()
+        || (request.auth != null && resource.data.user_id == request.auth.uid)
+        || (request.auth != null && resource.data.expires_at <= request.time);
+    }
+
+    match /road_community_audio/{audioId} {
+      allow get: if request.auth != null && resource.data.expires_at > request.time;
+      allow list: if false;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasAll(['user_id', 'audio_data', 'audio_mime', 'expires_at'])
+        && request.resource.data.keys().hasOnly(['user_id', 'audio_data', 'audio_mime', 'expires_at'])
+        && request.resource.data.user_id == request.auth.uid
+        && request.resource.data.audio_data is string
+        && request.resource.data.audio_data.size() <= 350000
+        && request.resource.data.audio_mime in ['audio/webm', 'audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus']
+        && request.resource.data.expires_at is timestamp
+        && request.resource.data.expires_at > request.time
+        && request.resource.data.expires_at <= request.time + duration.value(26, 'h');
+      allow update: if false;
+      allow delete: if adminAtivo()
+        || (request.auth != null && resource.data.user_id == request.auth.uid)
+        || (request.auth != null && resource.data.expires_at <= request.time);
+    }
+
+    match /road_community_reports/{reportId} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasAll(['message_id', 'reported_by', 'message_user_id', 'created_at', 'reason'])
+        && request.resource.data.keys().hasOnly(['message_id', 'reported_by', 'message_user_id', 'created_at', 'reason'])
+        && request.resource.data.message_id is string
+        && request.resource.data.message_id.size() <= 128
+        && request.resource.data.reported_by == request.auth.uid
+        && request.resource.data.message_user_id is string
+        && request.resource.data.message_user_id.size() <= 128
+        && request.resource.data.reason == 'user_report'
+        && request.resource.data.created_at == request.time;
+      allow read: if adminAtivo();
+      allow update, delete: if adminAtivo();
+    }
+
     match /fuel_stations/{stationId} {
       function textoOsmValido(campo, limite) {
         return !(campo in request.resource.data)
