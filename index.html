@@ -2041,7 +2041,7 @@
       <button class="btn secondary full" onclick="alternarTema(); carregarPreferenciasAlertas()">Alterar tema</button>
       <button class="btn secondary full" onclick="abrirPainel('truckPanel')">Meu caminhão</button>
       <p class="small" id="settingsSavedStatus" aria-live="polite"></p>
-    </section>
+    <div data-ws-sound-gallery data-categories="radar:Radares,policia:Polícia,geral:Outros avisos"></div></section>
 
     <section class="panel" id="truckPanel" style="display:none">
       <div class="panel-header">
@@ -10736,5 +10736,5 @@
       }
     });
   </script>
-</body>
+<script src="./notification-sounds.js" defer></script></body>
 </html>
