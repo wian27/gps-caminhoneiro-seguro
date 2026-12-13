@@ -394,7 +394,7 @@ class NavigationLocationService : Service(), LocationListener {
                 }
                 hazard to (location.distanceTo(target) to location.bearingTo(target))
             }
-            .filter { (_, measurements) ->
+            .filter { (hazard, measurements) ->
                 val (distance, bearingToHazard) = measurements
                 val headingDifference = abs(((bearingToHazard - (safetyHeading ?: location.bearing) + 540f) % 360f) - 180f)
                 distance <= (if (hazard.type == "radar") RadarAlertPolicy.FIRST_WARNING_METERS else warningDistanceM) && distance >= 15 &&
