@@ -3377,11 +3377,18 @@
         monitoramentoNativoAtivo = false; ultimoEnvioMonitoramento = null; return;
       }
       const c = ultimaPosicaoGps?.coords;
-      if (!c || !Number.isFinite(c.latitude) || !Number.isFinite(c.longitude) || document.hidden) return;
-      if (!forcar && ultimoEnvioMonitoramento && Date.now() - ultimoEnvioMonitoramentoEm < 120000 &&
-          distanciaEntrePontos(c.latitude,c.longitude,...ultimoEnvioMonitoramento) < 5000) return;
-      ultimoEnvioMonitoramento = [c.latitude,c.longitude];
-      ultimoEnvioMonitoramentoEm = Date.now();
+      // Start the native foreground service as soon as the APK is visible and the
+      // driver has enabled background monitoring. Do not wait for the WebView's
+      // geolocation watch: Android's service owns its own GPS updates and must be
+      // able to keep working after the WebView is minimized or throttled.
+      if (document.hidden) return;
+      const now = Date.now();
+      const hasWebPosition = c && Number.isFinite(c.latitude) && Number.isFinite(c.longitude);
+      if (!forcar && monitoramentoNativoAtivo && now - ultimoEnvioMonitoramentoEm < 120000 &&
+          (!hasWebPosition || !ultimoEnvioMonitoramento ||
+            distanciaEntrePontos(c.latitude,c.longitude,...ultimoEnvioMonitoramento) < 5000)) return;
+      ultimoEnvioMonitoramento = hasWebPosition ? [c.latitude,c.longitude] : null;
+      ultimoEnvioMonitoramentoEm = now;
       iniciarServicoNativoDeNavegacao();
       monitoramentoNativoAtivo = true;
     }
