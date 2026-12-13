@@ -2,7 +2,7 @@
 
 A comunidade exige que a pessoa esteja conectada e tenha permitido a localização. A tela consulta mensagens em tempo real por geohash; no modo de raio, usa 5, 15, 30 ou 50 km. No modo de rota, considera a faixa de 5 km em torno do trajeto e até 30 km à frente. Cada publicação arredonda latitude e longitude para três casas decimais (aproximadamente 100 m). Texto até 280 caracteres; áudio até 20 segundos e 240 KB. O áudio é guardado num documento separado e só é baixado quando alguém toca em “Ouvir áudio”.
 
-Mensagens e áudios recebem o campo `expires_at` com vencimento em 24 horas. A tela deixa de exibi-los no horário de vencimento. Para que o Firestore remova os documentos automaticamente, crie no Google Cloud Console duas políticas TTL, ambas usando o campo `expires_at`:
+Mensagens e áudios recebem o campo `expires_at` com vencimento em 24 horas. A tela deixa de exibi-los no horário de vencimento. Enquanto o app estiver aberto e conectado, usuários autenticados também removem lotes de documentos vencidos a cada 15 minutos. Para limpeza independente de usuários ativos, crie no Google Cloud Console duas políticas TTL, ambas usando o campo `expires_at`:
 
 - grupo de coleções `road_community_messages`
 - grupo de coleções `road_community_audio`

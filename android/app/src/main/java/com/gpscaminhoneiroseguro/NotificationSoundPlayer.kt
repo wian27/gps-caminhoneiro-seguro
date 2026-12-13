@@ -83,7 +83,7 @@ object NotificationSoundPlayer {
                             .build())
                         player.setDataSource(file.absolutePath)
                         player.setOnCompletionListener { it.release() }
-                        player.setOnErrorListener { it.release(); true }
+                        player.setOnErrorListener { failedPlayer, _, _ -> failedPlayer.release(); true }
                         player.setOnPreparedListener { it.start() }
                         player.prepareAsync()
                     }.onSuccess { return }

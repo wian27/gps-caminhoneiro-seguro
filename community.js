@@ -16,6 +16,7 @@
   let messages = new Map();
   let refreshTimer = null;
   let communityWatchId = null;
+  let cleanupTimer = null;
 
   const css = `
     #communityButton{position:fixed;z-index:2100;right:16px;top:68px;border:0;border-radius:999px;background:#124d35;color:#fff;padding:10px 13px;font:700 14px Arial;box-shadow:0 3px 14px #0003}
@@ -94,11 +95,24 @@
     if (window.firebase.auth().currentUser) user=window.firebase.auth().currentUser;
     unsubAuth=window.firebase.auth().onAuthStateChanged(next=>{
       user=next||null;
-      if(!user){clearListeners();messages.clear();feed.replaceChildren();status.textContent='Entre na sua conta para acessar a comunidade.';send.disabled=true;}
-      else{status.textContent='Buscando mensagens próximas…';send.disabled=!textarea.value.trim()&&!recordedBlob;refreshSubscription(true);}
+      if(!user){clearListeners();messages.clear();feed.replaceChildren();status.textContent='Entre na sua conta para acessar a comunidade.';send.disabled=true;if(cleanupTimer){clearInterval(cleanupTimer);cleanupTimer=null;}}
+      else{status.textContent='Buscando mensagens próximas…';send.disabled=!textarea.value.trim()&&!recordedBlob;refreshSubscription(true);void cleanupExpired();if(!cleanupTimer)cleanupTimer=window.setInterval(cleanupExpired,15*60*1000);}
     });
     refreshTimer=window.setInterval(()=>refreshSubscription(false),15000);
     return true;
+  }
+
+  async function cleanupExpired(){
+    if(!window.firebase.auth().currentUser||!navigator.onLine)return;
+    const db=window.firebase.firestore();
+    try{
+      const expired=await db.collection('road_community_messages').where('expires_at','<=',window.firebase.firestore.Timestamp.now()).orderBy('expires_at').limit(100).get();
+      for(const doc of expired.docs){
+        const audioId=doc.get('audio_id');
+        if(audioId)await db.collection('road_community_audio').doc(audioId).delete().catch(()=>{});
+        await doc.ref.delete().catch(()=>{});
+      }
+    }catch{}
   }
 
   function openDialog(){
