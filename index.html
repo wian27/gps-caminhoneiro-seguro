@@ -3486,10 +3486,10 @@
         const alertaLng = ponto[1];
         const id = alerta._alertKey;
         const distancia = distanciaEntrePontos(latitude, longitude, alertaLat, alertaLng);
-        const limiteDistanciaAlerta = tipo === 'radar' ? Math.max(distAviso, 1000) : distAviso;
+        const limiteDistanciaAlerta = tipo === 'radar' ? 1500 : distAviso;
 
         if (distancia > limiteDistanciaAlerta + 250 || distancia < 15) {
-          if (distancia > distAviso + 250) radarAlertStates.delete(id);
+          if (distancia > limiteDistanciaAlerta + 250) radarAlertStates.delete(id);
           continue;
         }
 
@@ -3504,7 +3504,7 @@
 
         let estado = radarAlertStates.get(id);
         if (!estado) {
-          estado = {avisado: false, nivel: -1, voz1000m: false, voz500m: false};
+          estado = {avisado: false, nivel: -1, voz1500m: false, ultimoToquePersistenteEm: 0};
           radarAlertStates.set(id, estado);
         }
 
@@ -3548,23 +3548,36 @@
           }
         }
 
-        if (tipo === 'radar' && !document.hidden && vozAtiva) {
-          if (distancia <= 500 && !estado.voz500m) {
-            estado.voz1000m = true;
-            estado.voz500m = true;
-            falar('Radar a 500 metros.', true);
-          } else if (distancia <= 1000 && !estado.voz1000m) {
-            estado.voz1000m = true;
-            falar('Radar a 1 quilômetro.', true);
+        const prefs = preferenciasAlertas();
+        const usaServicoNativo = usaAlertasNativos();
+
+        if (tipo === 'radar' && distancia <= 1500 && !estado.voz1500m) {
+          estado.voz1500m = true;
+          const limiteFalado = limiteAlerta
+            ? 'Velocidade de referência: ' + limiteAlerta + ' quilômetros por hora.'
+            : 'O limite informado para este radar não está disponível.';
+          if (!document.hidden && vozAtiva && !usaServicoNativo) {
+            falar(nomeAlerta + ' a aproximadamente 1.500 metros. ' + limiteFalado, true);
           }
         }
 
-        const prefs = preferenciasAlertas();
-        const thresholds = tipo === 'radar' ? [500, 200, 100] : distanciasToqueRadar(distAviso);
-        const nivel = distancia <= thresholds[2] ? 2 : distancia <= thresholds[1] ? 1 : distancia <= thresholds[0] ? 0 : -1;
-        if (nivel > estado.nivel) {
-          estado.nivel = nivel;
-          if (prefs.audio && !document.hidden) tocarToqueRadar(nivel, prefs.volumes[nivel]);
+        if (tipo === 'radar') {
+          if (distancia <= 500 && distancia >= 15 && !document.hidden && prefs.audio && !usaServicoNativo) {
+            const ultimoToque = Number(estado.ultimoToquePersistenteEm) || 0;
+            if (agora - ultimoToque >= 2500) {
+              tocarToqueRadar(2, prefs.volumes[2]);
+              estado.ultimoToquePersistenteEm = agora;
+            }
+          } else if (distancia > 500) {
+            estado.ultimoToquePersistenteEm = 0;
+          }
+        } else {
+          const thresholds = distanciasToqueRadar(distAviso);
+          const nivel = distancia <= thresholds[2] ? 2 : distancia <= thresholds[1] ? 1 : distancia <= thresholds[0] ? 0 : -1;
+          if (nivel > estado.nivel) {
+            estado.nivel = nivel;
+            if (prefs.audio && !document.hidden && !usaServicoNativo) tocarToqueRadar(nivel, prefs.volumes[nivel]);
+          }
         }
       }
     }
