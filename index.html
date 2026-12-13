@@ -7693,7 +7693,6 @@
         if (!['master', 'admin'].includes(currentAdminRole) || adminPinTarget || reportPin) return;
         event.preventDefault();
         cancelarToqueLongo();
-        suppressMapReportClick = true;
         abrirMenuCadastroNoPonto(map.mouseEventToLatLng(event));
       });
       map.on('dragstart', () => {
