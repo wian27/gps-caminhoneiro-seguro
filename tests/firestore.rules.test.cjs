@@ -1,0 +1,88 @@
+const { before, after, beforeEach, test } = require('node:test');
+const {
+  initializeTestEnvironment,
+  assertSucceeds,
+  assertFails
+} = require('@firebase/rules-unit-testing');
+const { doc, getDoc, setDoc, updateDoc, deleteDoc, serverTimestamp } = require('firebase/firestore');
+const fs = require('node:fs');
+
+const PROJECT_ID = 'gps-caminhoneiro-seguro-rules-test';
+let env;
+
+before(async () => {
+  env = await initializeTestEnvironment({
+    projectId: PROJECT_ID,
+    firestore: { rules: fs.readFileSync('firestore.rules', 'utf8') }
+  });
+});
+
+after(async () => {
+  await env.cleanup();
+});
+
+beforeEach(async () => {
+  await env.clearFirestore();
+});
+
+test('usuário não autenticado não lê nem grava perfil', async () => {
+  const ref = doc(env.unauthenticatedContext().firestore(), 'vehicle_profiles/user-a');
+  await assertFails(getDoc(ref));
+  await assertFails(setDoc(ref, { name: 'Carreta' }));
+});
+
+test('dono grava perfil permitido, mas não injeta campos ou valores fora do limite', async () => {
+  const db = env.authenticatedContext('user-a').firestore();
+  await assertSucceeds(setDoc(doc(db, 'vehicle_profiles/user-a'), {
+    name: 'Carreta', height_m: 4.4, axles: 9,
+    radar_audio_enabled: true, updated_at: serverTimestamp()
+  }));
+  await assertFails(setDoc(doc(db, 'vehicle_profiles/user-a'), {
+    name: 'Carreta', is_admin: true, updated_at: serverTimestamp()
+  }));
+  await assertFails(setDoc(doc(db, 'vehicle_profiles/user-a'), {
+    name: 'Carreta', height_m: 99, updated_at: serverTimestamp()
+  }));
+});
+
+test('perfil e histórico não podem ser lidos por outro usuário', async () => {
+  const owner = env.authenticatedContext('user-a').firestore();
+  await assertSucceeds(setDoc(doc(owner, 'vehicle_profiles/user-a'), {
+    name: 'Carreta', updated_at: serverTimestamp()
+  }));
+  await assertSucceeds(setDoc(doc(owner, 'vehicle_profiles/user-a/trip_history/trip-1'), {
+    origin: 'Paranaíba/MS', destination: 'Cuiabá/MT',
+    distance_m: 600000, duration_s: 36000, created_at: serverTimestamp()
+  }));
+
+  const other = env.authenticatedContext('user-b').firestore();
+  await assertFails(getDoc(doc(other, 'vehicle_profiles/user-a')));
+  await assertFails(getDoc(doc(other, 'vehicle_profiles/user-a/trip_history/trip-1')));
+});
+
+test('histórico aceita criação válida, mas rejeita dados excessivos, atualização e exclusão', async () => {
+  const db = env.authenticatedContext('user-a').firestore();
+  const ref = doc(db, 'vehicle_profiles/user-a/trip_history/trip-1');
+  await assertSucceeds(setDoc(ref, {
+    origin: 'Paranaíba/MS', destination: 'Cuiabá/MT',
+    distance_m: 600000, duration_s: 36000, created_at: serverTimestamp()
+  }));
+  await assertFails(setDoc(doc(db, 'vehicle_profiles/user-a/trip_history/bad'), {
+    origin: 'X'.repeat(161), destination: 'Cuiabá/MT',
+    distance_m: 600000, duration_s: 36000, created_at: serverTimestamp()
+  }));
+  await assertFails(updateDoc(ref, { destination: 'Brasília/DF' }));
+  await assertFails(deleteDoc(ref));
+});
+
+test('alerta compartilhado só pode ser criado com UID do usuário e campos permitidos', async () => {
+  const db = env.authenticatedContext('user-a').firestore();
+  const good = {
+    user_id: 'user-a', kind: 'buraco',
+    location: { latitude: -20.0, longitude: -51.0 },
+    created_at: serverTimestamp()
+  };
+  await assertSucceeds(setDoc(doc(db, 'gps_road_reports/report-1'), good));
+  await assertFails(setDoc(doc(db, 'gps_road_reports/report-2'), { ...good, user_id: 'user-b' }));
+  await assertFails(setDoc(doc(db, 'gps_road_reports/report-3'), { ...good, extra: 'unexpected' }));
+});
