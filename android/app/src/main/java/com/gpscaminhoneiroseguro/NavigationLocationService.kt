@@ -60,6 +60,7 @@ class NavigationLocationService : Service(), LocationListener {
     private var routePoints = emptyList<RoutePoint>()
     private var policeAlerts = emptyList<PoliceAlert>()
     private val radarStages = mutableMapOf<String, Int>()
+    private val persistentRadarChimeAt = mutableMapOf<String, Long>()
     private val policeNotified = mutableSetOf<String>()
     private var audioTrack: AudioTrack? = null
     private var updatesRequested = false
@@ -280,9 +281,11 @@ class NavigationLocationService : Service(), LocationListener {
         if (alertsEnabled && backgroundEnabled && location.accuracy <= 200f) {
             val activeIds = hazards.filter { hazard ->
                 val target = Location("hazard").apply { latitude = hazard.latitude; longitude = hazard.longitude }
-                location.distanceTo(target) <= warningDistanceM + 250
+                val radius = if (hazard.type == "radar") RadarAlertPolicy.FIRST_WARNING_METERS + 250 else warningDistanceM + 250
+                location.distanceTo(target) <= radius
             }.map { it.id }.toSet()
             radarStages.keys.retainAll(activeIds)
+            persistentRadarChimeAt.keys.retainAll(activeIds)
             upcoming?.let { sendApproachAlertIfNeeded(it, location, speedKmh) }
             if (restrictionsEnabled && movementHeading != null) sendRestrictionAlerts(location, movementHeading)
             if (policeEnabled) {
@@ -391,10 +394,10 @@ class NavigationLocationService : Service(), LocationListener {
                 }
                 hazard to (location.distanceTo(target) to location.bearingTo(target))
             }
-            .filter { (_, measurements) ->
+            .filter { (hazard, measurements) ->
                 val (distance, bearingToHazard) = measurements
                 val headingDifference = abs(((bearingToHazard - (safetyHeading ?: location.bearing) + 540f) % 360f) - 180f)
-                distance <= warningDistanceM && distance >= 15 &&
+                distance <= (if (hazard.type == "radar") RadarAlertPolicy.FIRST_WARNING_METERS else warningDistanceM) && distance >= 15 &&
                     (if (safetyOnly) safetyHeading != null && headingDifference <= 65f
                      else !location.hasBearing() || location.speed <= 2.2f || headingDifference <= 100f)
             }
@@ -416,6 +419,50 @@ class NavigationLocationService : Service(), LocationListener {
     private fun sendApproachAlertIfNeeded(hazard: Hazard, location: Location, speedKmh: Int?) {
         val target = Location("hazard").apply { latitude = hazard.latitude; longitude = hazard.longitude }
         val distance = location.distanceTo(target).toInt()
+        val limit = effectiveLimit(hazard)
+        val speeding = limit != null && speedKmh != null && speedKmh > limit
+        val title = if (speeding) "Reduza a velocidade · ${hazard.label}" else "${hazard.label} à frente"
+        val text = "$distance m" + (limit?.let { " · referência $it km/h" } ?: " · reduza a velocidade") +
+            (if (speeding) " · velocidade atual $speedKmh km/h" else "")
+
+        if (hazard.type == "radar") {
+            val previous = radarStages[hazard.id] ?: -1
+            val firstWarning = RadarAlertPolicy.shouldAnnounceFirstWarning(distance, previous)
+            val persistentSoundActive = RadarAlertPolicy.isPersistentSoundActive(distance)
+            val enteredPersistentSound = persistentSoundActive && previous < 1
+
+            if (firstWarning) radarStages[hazard.id] = 0
+            if (persistentSoundActive) radarStages[hazard.id] = 1
+
+            if (NotificationManagerCompat.from(this).areNotificationsEnabled() &&
+                (firstWarning || enteredPersistentSound)) {
+                val alertTitle = if (enteredPersistentSound) "Alerta sonoro de radar" else title
+                notifications.notify(
+                    ALERT_NOTIFICATION_BASE + hazard.id.hashCode().ushr(1) % 100000,
+                    buildAlertNotification(alertTitle, text, hazard.id, true)
+                )
+            }
+
+            if (firstWarning && ttsReady && voiceEnabled) {
+                tts?.speak(
+                    RadarAlertPolicy.radarVoiceMessage(limit, speedKmh),
+                    TextToSpeech.QUEUE_ADD, null, hazard.id
+                )
+            }
+
+            val now = System.currentTimeMillis()
+            if (persistentSoundActive) {
+                val previousChime = persistentRadarChimeAt[hazard.id]
+                if (audioEnabled && RadarAlertPolicy.shouldPlayPersistentSound(distance, now, previousChime)) {
+                    playChime(2)
+                    persistentRadarChimeAt[hazard.id] = now
+                }
+            } else {
+                persistentRadarChimeAt.remove(hazard.id)
+            }
+            return
+        }
+
         val level = when {
             distance <= warningDistanceM * .2 -> 2
             distance <= warningDistanceM * .5 -> 1
@@ -424,19 +471,18 @@ class NavigationLocationService : Service(), LocationListener {
         val previous = radarStages[hazard.id] ?: -1
         if (level <= previous) return
         radarStages[hazard.id] = level
-        val limit = effectiveLimit(hazard)
-        val speeding = limit != null && speedKmh != null && speedKmh > limit
-        val title = if (speeding) "Reduza a velocidade · ${hazard.label}" else "${hazard.label} à frente"
-        val text = "$distance m" + (limit?.let { " · referência $it km/h" } ?: " · reduza a velocidade") +
-            (if (speeding) " · velocidade atual $speedKmh km/h" else "")
         if (NotificationManagerCompat.from(this).areNotificationsEnabled()) {
-            notifications.notify(ALERT_NOTIFICATION_BASE + hazard.id.hashCode().ushr(1) % 100000, buildAlertNotification(title, text, hazard.id, true))
-            if (audioEnabled) playChime(level)
-            if (safetyOnly && previous < 0 && ttsReady && voiceEnabled) {
-                tts?.speak("${hazard.label} a $distance metros." +
-                    (limit?.let { " Referência de velocidade: $it quilômetros por hora." } ?: ""),
-                    TextToSpeech.QUEUE_ADD, null, hazard.id)
-            }
+            notifications.notify(
+                ALERT_NOTIFICATION_BASE + hazard.id.hashCode().ushr(1) % 100000,
+                buildAlertNotification(title, text, hazard.id, true)
+            )
+        }
+        if (audioEnabled) playChime(level)
+        if (previous < 0 && ttsReady && voiceEnabled) {
+            val voiceText = "${hazard.label} a $distance metros." +
+                (limit?.let { " Velocidade de referência: $it quilômetros por hora." }
+                    ?: " Reduza a velocidade ao se aproximar.")
+            tts?.speak(voiceText, TextToSpeech.QUEUE_ADD, null, hazard.id)
         }
     }
 
