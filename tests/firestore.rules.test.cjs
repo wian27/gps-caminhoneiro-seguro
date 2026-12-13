@@ -60,7 +60,7 @@ test('perfil e histórico não podem ser lidos por outro usuário', async () => 
   await assertFails(getDoc(doc(other, 'vehicle_profiles/user-a/trip_history/trip-1')));
 });
 
-test('histórico aceita criação válida, mas rejeita dados excessivos, atualização e exclusão', async () => {
+test('histórico aceita criação válida, rejeita dados excessivos e atualização, e só o dono pode excluir', async () => {
   const db = env.authenticatedContext('user-a').firestore();
   const ref = doc(db, 'vehicle_profiles/user-a/trip_history/trip-1');
   await assertSucceeds(setDoc(ref, {
@@ -72,7 +72,8 @@ test('histórico aceita criação válida, mas rejeita dados excessivos, atualiz
     distance_m: 600000, duration_s: 36000, created_at: serverTimestamp()
   }));
   await assertFails(updateDoc(ref, { destination: 'Brasília/DF' }));
-  await assertFails(deleteDoc(ref));
+  await assertFails(deleteDoc(doc(env.authenticatedContext('user-b').firestore(), 'vehicle_profiles/user-a/trip_history/trip-1')));
+  await assertSucceeds(deleteDoc(ref));
 });
 
 test('alerta compartilhado só pode ser criado com UID do usuário e campos permitidos', async () => {
