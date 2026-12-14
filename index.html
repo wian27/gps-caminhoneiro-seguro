@@ -5076,7 +5076,7 @@
       if (!type || !point) continue;
       const radar = type === 'radar';
       const label = radar ? 'Radar fixo' : 'Lombada ou quebra-molas';
-      const iconName = radar ? 'speed_camera' : 'traffic_calming';
+      const iconName = radar ? 'speed_camera' : 'speed';
       const popup = document.createElement('div');
       const title = document.createElement('strong');
       title.textContent = row.name || label;
@@ -10737,5 +10737,5 @@
       }
     });
   </script>
-<script src="./notification-sounds.js" defer></script><script src="./community.js?v=community-fix-20261214b" defer></script></body>
+<script src="./notification-sounds.js" defer></script><script src="./community.js?v=community-fix-20261214c" defer></script></body>
 </html>
