@@ -20,6 +20,7 @@
   <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore-compat.js"></script>
+  <script src="./lib/geofire-common-6.0.0.min.js"></script>
 
   <style>
     * { box-sizing: border-box; }
@@ -2041,7 +2042,7 @@
       <button class="btn secondary full" onclick="alternarTema(); carregarPreferenciasAlertas()">Alterar tema</button>
       <button class="btn secondary full" onclick="abrirPainel('truckPanel')">Meu caminhão</button>
       <p class="small" id="settingsSavedStatus" aria-live="polite"></p>
-    </section>
+    <div data-ws-sound-gallery data-categories="radar:Radares,policia:Polícia,geral:Outros avisos"></div></section>
 
     <section class="panel" id="truckPanel" style="display:none">
       <div class="panel-header">
@@ -10736,5 +10737,5 @@
       }
     });
   </script>
-</body>
+<script src="./notification-sounds.js" defer></script><script src="./community.js" defer></script></body>
 </html>

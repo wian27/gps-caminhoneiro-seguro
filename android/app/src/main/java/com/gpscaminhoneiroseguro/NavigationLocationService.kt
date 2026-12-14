@@ -608,12 +608,19 @@ class NavigationLocationService : Service(), LocationListener {
     }
 
     private fun buildAlertNotification(title: String, text: String, alertId: String, silent: Boolean = false): Notification {
+        val soundCategory = when {
+            title.contains("radar", true) || title.contains("lombada", true) -> "radar"
+            title.contains("polícia", true) || title.contains("policia", true) || title.contains("PRF", true) || title.contains("PMRv", true) -> "policia"
+            else -> "geral"
+        }
+        val soundChannel = NotificationSoundPlayer.channelFor(this, CHANNEL_ALERTS, soundCategory, "Avisos de estrada")
+        if (!silent) NotificationSoundPlayer.play(this, soundCategory)
         val openIntent = PendingIntent.getActivity(
             this, alertId.hashCode(),
             Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             pendingIntentFlags()
         )
-        return NotificationCompat.Builder(this, CHANNEL_ALERTS)
+        return NotificationCompat.Builder(this, soundChannel)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(text)
