@@ -20,7 +20,9 @@
   let cleanupTimer = null;
 
   const css = `
-    #communityButton{position:fixed;z-index:2100;right:16px;top:68px;border:0;border-radius:999px;background:#124d35;color:#fff;padding:10px 13px;font:700 14px Arial;box-shadow:0 3px 14px #0003}
+    #communityButton{position:fixed;z-index:2100;right:16px;top:68px;}
+    body.route-preview-mode #communityButton{top:118px} /* keeps the route restore control clear */
+    #communityButton{border:0;border-radius:999px;background:#124d35;color:#fff;padding:10px 13px;font:700 14px Arial;box-shadow:0 3px 14px #0003}
     #communityDialog{position:fixed;z-index:8000;inset:0;background:#09130f88;display:none;align-items:flex-end;justify-content:center}
     #communityDialog.open{display:flex}
     .community-sheet{width:min(100%,620px);height:min(86dvh,760px);background:#f5f7f5;border-radius:20px 20px 0 0;display:flex;flex-direction:column;box-shadow:0 -8px 35px #0003;color:#183326;font:14px Arial,sans-serif;overflow:hidden}
