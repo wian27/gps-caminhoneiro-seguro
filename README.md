@@ -55,3 +55,9 @@ O script `scripts/atualizar-catalogos-sp.py` consulta a ANP e tenta atualizar o 
 ### Locais de parada e descanso em São Paulo
 
 O catálogo [locais-descanso-sp.json](dados/locais-descanso-sp.json) reúne 15 pontos da [relação do Ministério dos Transportes](https://www.gov.br/transportes/pt-br/assuntos/rodovias/locais-adequados-a-espera-repouso-e-descanso-dos-motoristas-profissionais), consultada em 15/12/2026. São 2 PPA e 1 PPD certificados e 12 LRD identificados pela PRF, sem certificação SNTR. O registro Brasil Petro, com município Campo Grande e UF SP na planilha, foi excluído por inconsistência. As coordenadas e vagas são as informadas na fonte; confirme o acesso para carretas e a disponibilidade no local.
+
+### Restrições de caminhões na capital paulista
+
+[Catálogo](dados/restricoes-caminhoes-sp.json) com o perímetro da ZMRC do [GeoSampa](https://wfs.geosampa.prefeitura.sp.gov.br/geoserver/geoportal/wfs) e eixos viários de 14 vias selecionadas, conforme a [Portaria 137/2018](https://legislacao.prefeitura.sp.gov.br/portaria-secretaria-municipal-de-mobilidade-e-transportes-smt-137-de-3-de-agosto-de-2018/consolidado) e os [mapas da CET](https://ssl.cetsp.com.br/consultas/caminhoes/mapa.aspx). Os recortes de trechos são aproximados a partir dos cruzamentos no GeoSampa. A verificação de rota usa horário estimado de passagem em `America/Sao_Paulo`, com feriados nacionais, estaduais e municipais usuais. Confira sinalização, autorizações e alterações temporárias. A cobertura inclui a capital e é parcial. As regras específicas da Marginal Tietê, rodízio por placa e outros municípios ainda não estão automatizadas.
+
+Execute `node --test tests/restricoes-sp.test.cjs` para verificar os horários, a geometria e a detecção na rota.
