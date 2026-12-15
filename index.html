@@ -5447,13 +5447,14 @@
     roadAlertLayer.clearLayers();
     if (!map || map.getZoom() < MIN_ZOOM_PONTOS_MAPA) return;
     const now = Date.now();
+    const bounds = map.getBounds().pad(.25);
     for (const row of fixedRoadAlertRows) {
       if (!['official', 'verified', 'admin_verified'].includes(String(row.verification_status || '').toLowerCase())) continue;
       if (row.valid_from && Date.parse(row.valid_from) > now) continue;
       if (row.valid_until && Date.parse(row.valid_until) <= now) continue;
       const type = tipoAlertaFixo(row);
       const point = restrictionCoordinates(row);
-      if (!type || !point) continue;
+      if (!type || !pontoNaJanelaMapa(point,bounds)) continue;
       const radar = type === 'radar';
       const label = radar ? 'Radar fixo' : 'Lombada ou quebra-molas';
       const iconName = radar ? 'speed_camera' : 'speed';
@@ -5522,11 +5523,16 @@
     }
   }
 
+  function pontoNaJanelaMapa(point, bounds = map?.getBounds().pad(.25)) {
+    return Boolean(point?.every(Number.isFinite) && (!bounds || bounds.contains(point)));
+  }
+
   function agruparPontosFixos(rows, getPoint) {
     if (!map) return [];
+    const bounds = map.getBounds().pad(.25);
     const zoom = map.getZoom(); const groups = new Map();
     for (const row of rows) {
-      const point = getPoint(row); if (!point || !point.every(Number.isFinite)) continue;
+      const point = getPoint(row); if (!pontoNaJanelaMapa(point,bounds)) continue;
       if (zoom >= 15) { groups.set('single-' + groups.size, {rows:[row], point}); continue; }
       const pixel = map.project(point, zoom); const key = Math.floor(pixel.x / 68) + ':' + Math.floor(pixel.y / 68);
       const group = groups.get(key) || {rows:[], points:[]}; group.rows.push(row); group.points.push(point); groups.set(key, group);
@@ -5847,10 +5853,11 @@
       if (layer.options?.adminPoliceBaseId) policeLayer.removeLayer(layer);
     });
     if (map.getZoom() < MIN_ZOOM_PONTOS_MAPA) return;
+    const bounds = map.getBounds().pad(.25);
     for (const row of policeBaseRows) {
       if (!['official', 'verified', 'admin_verified', 'mapped'].includes(String(row.verification_status || '').toLowerCase())) continue;
       const point = restrictionCoordinates(row);
-      if (!point || !point.every(Number.isFinite)) continue;
+      if (!pontoNaJanelaMapa(point,bounds)) continue;
       const popup = document.createElement('div');
       const title = document.createElement('strong');
       title.textContent = row.name || 'Base policial cadastrada';
@@ -8503,7 +8510,16 @@
           if (elemento) observadorAncora.observe(elemento);
         }
       }
-      map.on('moveend', () => { if (map.getZoom() >= 11) renderRestrictionMarkers(); });
+      let timerPontosVisiveis;
+      map.on('moveend', () => {
+        clearTimeout(timerPontosVisiveis);
+        timerPontosVisiveis = setTimeout(() => {
+          renderFixedRoadAlerts(); renderTollMarkers(); renderRoadsidePlaceMarkers();
+          renderAdminPoliceBaseMarkers(); renderFuelStationMarkers(); atualizarRotulosPostosCombustivel();
+          renderizarViadutosOficiais();
+          if (map.getZoom() >= 11) renderRestrictionMarkers();
+        }, 350);
+      });
       map.on('zoomend', () => {
         renderizarAreasDeEscape();
         renderFuelStationMarkers();
@@ -8807,7 +8823,8 @@
       await batch.commit();
       return anterior.exists;
     }
-    async function carregarPostosCombustivel() {
+    let cacheConsultaPostos = {uid:null,at:0};
+    async function carregarPostosCombustivel(reutilizar = false) {
       const status = document.getElementById('fuelStationStatus');
       if (!currentUser || !db) {
         status.textContent = 'Entre na sua conta para consultar e avaliar os postos.';
@@ -8819,10 +8836,16 @@
         atualizarSugestoesAbertas();
         return;
       }
+      const uid = currentUser.uid;
+      if (reutilizar && cacheConsultaPostos.uid === uid && Date.now() - cacheConsultaPostos.at < 120000) {
+        renderFuelStationList(); return;
+      }
       status.textContent = 'Carregando postos…';
       try {
         const snapshot = await db.collection('fuel_stations')
           .where('verification_status', '==', 'verified').limit(300).get();
+        if (currentUser?.uid !== uid) return;
+        cacheConsultaPostos = {uid,at:Date.now()};
         fuelStations = snapshot.docs.map(doc => ({...doc.data(), id: doc.id, _gpsEditCollection:'fuel_stations'}))
           .filter(row => Number.isFinite(row.location?.latitude) && Number.isFinite(row.location?.longitude));
         if (!currentUser) return;
@@ -9487,7 +9510,7 @@
       if (id === 'fuelPanel') {
         document.getElementById('fuelStationDetail').hidden = true;
         document.getElementById('fuelStationList').hidden = false;
-        if (currentUser) void carregarPostosCombustivel();
+        if (currentUser) void carregarPostosCombustivel(true);
         else document.getElementById('fuelStationStatus').textContent = 'Entre na sua conta para consultar e avaliar os postos.';
       }
       if (id === 'policePanel') void carregarBasesPoliciais();
@@ -10416,7 +10439,8 @@
       if (!clearanceLayer) return;
       clearanceLayer.clearLayers();
       if (!map || map.getZoom() < MIN_ZOOM_PONTOS_MAPA) return;
-      const data = clearanceRows;
+      const bounds = map.getBounds().pad(.25);
+      const data = clearanceRows.filter(row => pontoNaJanelaMapa([row.latitude,row.longitude],bounds));
 
       const truck = obterPerfilCaminhao();
 
@@ -11930,6 +11954,7 @@
         auth.onAuthStateChanged(async user => {
           if (currentUser?.uid !== user?.uid) { encerrarEdicaoRegistroAdmin(); adminPinTarget = null; adminMapPointDraft = null; }
           currentUser = user;
+          cacheConsultaPostos = {uid:null,at:0};
           acompanharRelatosAoVivo(user);
           const acessoAdmin = carregarAcessoAdmin(user);
           atualizarResumoPontosAdminPendentes();
