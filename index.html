@@ -1863,9 +1863,6 @@
   <div id="connectionBadge" class="connection-badge" role="status" hidden></div>
 
   <div class="home-shortcuts" aria-label="Atalhos do caminhoneiro">
-    <button id="homeShortcut" class="home-shortcut" type="button" onclick="routeToSavedPlace('home')" hidden>
-      <span class="material-symbol" aria-hidden="true">home</span><span>Casa</span>
-    </button>
     <button id="workShortcut" class="home-shortcut" type="button" onclick="routeToSavedPlace('work')" hidden>
       <span class="material-symbol" aria-hidden="true">work</span><span>Trabalho</span>
     </button>
@@ -8612,7 +8609,6 @@
       const lugares = obterLugaresSalvos();
       document.getElementById('savedHomeInput').value = lugares.home || '';
       document.getElementById('savedWorkInput').value = lugares.work || '';
-      document.getElementById('homeShortcut').hidden = !lugares.home;
       document.getElementById('workShortcut').hidden = !lugares.work;
       renderizarLugaresSalvos();
     }
@@ -10756,5 +10752,5 @@
       }
     });
   </script>
-<script src="./notification-sounds.js" defer></script><script src="./community.js?v=community-fix-20261214d" defer></script></body>
+<script src="./notification-sounds.js" defer></script><script src="./community.js?v=community-fix-20261214e" defer></script></body>
 </html>
