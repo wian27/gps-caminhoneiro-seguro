@@ -6103,11 +6103,9 @@
       if (userPolicy) userPolicy.textContent = currentAdminIsPrimary
         ? 'Você pode cadastrar administradores e masters. Somente esta conta principal pode remover contas master.'
         : 'Você pode cadastrar e remover administradores comuns. Contas master não podem remover umas às outras.';
-      await Promise.all([
-        carregarRegistrosAdmin(),
-        carregarAuditoriaAdmin(),
-        role === 'master' ? Promise.all([carregarListaAdministradores(), carregarListaUsuariosCadastrados()]) : Promise.resolve()
-      ]);
+      // Carregar dados administrativos somente ao abrir a seção correspondente.
+      renderizarCategoriasRegistrosAdmin();
+      await carregarAuditoriaAdmin();
     } catch (error) {
       if (currentUser?.uid !== user.uid) return;
       const errorCode = String(error.code || '').replace(/^firestore\//, '');
@@ -6528,7 +6526,7 @@
   }
 
   async function carregarRegistrosCategoriaAdmin(state, refresh = false) {
-    if (!db || !['master','admin'].includes(currentAdminRole) || state.loading || (state.loaded && !refresh)) return;
+    if (!db || !['master','admin'].includes(currentAdminRole) || adminRecordCategories.some(category => category.loading) || (state.loaded && !refresh)) return;
     state.loading = true;
     state.error = false;
     renderizarRegistrosCategoriaAdmin(state);
@@ -6804,7 +6802,8 @@
         'audit-location-invalid':'Coordenadas inválidas para auditoria. Corrija a localização antes de excluir.',
         'permission-denied':'O Firestore recusou a exclusão ou a auditoria. Confira as regras publicadas.',
         'unavailable':'Firestore indisponível. Confira a conexão.',
-        'deadline-exceeded':'Tempo de resposta do servidor excedido.'
+        'deadline-exceeded':'Tempo de resposta do servidor excedido.',
+        'resource-exhausted':'O Firestore atingiu um limite de utilização. Não foi possível confirmar a exclusão. Verifique a cota do projeto antes de tentar novamente.'
       };
       const msg = messages[code] || 'Falha na exclusão. Código: ' + (code || 'erro interno') + '.';
       aviso(msg,'error',9000);
@@ -6816,7 +6815,7 @@
       encerrarEdicaoRegistroAdmin();
       document.getElementById('adminRoadForm').reset();
       atualizarCamposAdmin();
-      abrirPainel('adminPanel'); abrirSecaoAdmin('points');
+      abrirPainel('adminPanel'); abrirSecaoAdmin('points', true, false);
     }
     limparDestaqueRegistroAdmin();
     aviso('Registro removido e ação incluída na auditoria.', 'ok');
@@ -7078,7 +7077,7 @@
     aviso('Ponto marcado. Escolha um formulário para cadastrar ou revisar este local.', 'ok', 5000);
   }
 
-  function abrirSecaoAdmin(page, registrarHistorico = true) {
+  function abrirSecaoAdmin(page, registrarHistorico = true, carregarDados = true) {
     if (!temAcessoAoPainelAdmin()) return;
     const workspace = document.getElementById('adminWorkspace');
     if (!workspace) return;
@@ -7106,7 +7105,7 @@
     Array.from(workspace.children).filter(node => node.classList?.contains('admin-section-card'))
       .forEach(section => { section.hidden = home || section.id !== targetId; });
     if (page === 'audit') void atualizarAuditoriasAdmin();
-    if (page === 'points') { renderizarCategoriasRegistrosAdmin(); void carregarRegistrosAdmin(); }
+    if (page === 'points') { renderizarCategoriasRegistrosAdmin(); if (carregarDados) void carregarRegistrosAdmin(); }
     if (page === 'users') { void carregarListaUsuariosCadastrados(); void carregarListaAdministradores(); }
     aplicarPontoLongPressAoFormularioAdmin(page);
   }
