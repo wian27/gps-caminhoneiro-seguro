@@ -69,6 +69,8 @@ class NavigationLocationService : Service(), LocationListener {
     private val persistentRadarChimeAt = mutableMapOf<String, Long>()
     private val policeNotified = mutableSetOf<String>()
     private var audioTrack: AudioTrack? = null
+    private val motion by lazy { NativeMotion(this) }
+    private var motionStarted = false
     private var gnssRegistered = false
     private val gnssCallback = object : GnssStatus.Callback() {
         override fun onStarted() { NativeGnss.reset() }
@@ -147,6 +149,7 @@ class NavigationLocationService : Service(), LocationListener {
                 return START_NOT_STICKY
             }
             nativeMonitoringActive = true
+            if (!motionStarted) { motion.start(); motionStarted = true; nativeMotion = motion }
             if (!gnssRegistered && hasFineLocationPermission()) {
                 NativeGnss.reset()
                 gnssRegistered = runCatching {
@@ -316,6 +319,7 @@ class NavigationLocationService : Service(), LocationListener {
             if (!hasPreciseLocation || location.provider != LocationManager.GPS_PROVIDER ||
                 age !in 0L..10_000_000_000L || !location.hasAccuracy()) return
             NativeGnss.acceptFix(location)
+            motion.acceptFix(location)
             if (location.accuracy > 50f) {
                 nativeStatus = "Sinal GNSS impreciso · alertas aguardando"
                 notifications.notify(ONGOING_NOTIFICATION_ID, buildOngoingNotification(nativeStatus))
@@ -756,6 +760,9 @@ class NavigationLocationService : Service(), LocationListener {
 
     override fun onDestroy() {
         nativeMonitoringActive = false
+        if (motionStarted) motion.stop()
+        motionStarted = false
+        nativeMotion = null
         if (gnssRegistered) runCatching { manager.unregisterGnssStatusCallback(gnssCallback) }
         gnssRegistered = false
         NativeGnss.reset("Monitoramento desligado")
@@ -801,6 +808,8 @@ class NavigationLocationService : Service(), LocationListener {
         const val EXTRA_PAYLOAD = "navigation_payload"
         const val EXTRA_NATIVE_CATALOG = "native_catalog"
         private const val KEY_NATIVE = "native_catalog_active"
+        var nativeMotion: NativeMotion? = null
+            private set
         @Volatile var nativeMonitoringActive = false
             private set
         @Volatile var nativeStatus = "Monitoramento desligado."
