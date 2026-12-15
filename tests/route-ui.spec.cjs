@@ -464,3 +464,42 @@ test('selecionar destino localiza o lugar antes de calcular qualquer rota', asyn
   await page.locator('#clearDestinationButton').click();
   await expect.poll(() => page.evaluate(() => marcadorDestinoPesquisa === null && !selectedRoutePointCoordinates.has('destinationInput'))).toBe(true);
 });
+
+
+test('busca GPS não aceita preenchimento de e-mail e mantém login separado', async ({page}) => {
+  await mockServices(page);
+  await page.goto('/');
+  const dest=page.locator('#destinationInput');
+  await dest.fill('conta@example.com');
+  await expect(dest).toHaveValue('');
+  await dest.fill('Paranaiba');
+  await expect(dest).toHaveValue('Paranaiba');
+  const origin=page.locator('#originInput');
+  await origin.fill('conta@example.com');
+  await expect(origin).toHaveValue('');
+  await origin.fill('Cubatão');
+  await expect(origin).toHaveValue('Cubatão');
+  await page.getByRole('button',{name:'+ Adicionar parada',exact:true}).click();
+  const stop=page.locator('#stopsContainer input').first();
+  await stop.fill('conta@example.com');
+  await expect(stop).toHaveValue('');
+  await stop.fill('Jales');
+  await expect(stop).toHaveValue('Jales');
+  const owners=await page.evaluate(() => ({
+    route:[...document.querySelectorAll('input[data-gps-location-search]')].map(e=>({form:e.form?.id,autocomplete:e.autocomplete,type:e.type})),
+    login:document.getElementById('emailInput').form?.id,
+    password:document.getElementById('passwordInput').form?.id
+  }));
+  expect(owners.route).toEqual(Array(3).fill({form:'gpsLocationSearchForm',autocomplete:'off',type:'search'}));
+  expect(owners.login).toBe('loginArea');
+  expect(owners.password).toBe('loginArea');
+  await page.evaluate(() => {
+    const email=document.getElementById('emailInput');
+    email.value='conta@example.com'; email.dispatchEvent(new Event('input',{bubbles:true}));
+    const destination=document.getElementById('destinationInput');
+    destination.value='conta@example.com';
+    destination.dispatchEvent(new AnimationEvent('animationstart',{animationName:'gpsLocationAutofillDetected',bubbles:true}));
+  });
+  await expect(dest).toHaveValue('');
+  await expect(page.locator('#emailInput')).toHaveValue('conta@example.com');
+});
