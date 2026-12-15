@@ -4348,6 +4348,7 @@
   let cancelarRelatosAoVivo = null;
   let relatosAoVivoConfirmados = false;
   let proximaConsultaRelatos = 0;
+  let consultaRelatosEmCurso = null;
   function aplicarRelatosAoVivo(data) {
     communityRoadReports = data.filter(row => horarioDoRelato(row) >= Date.now() - PENDING_REPORT_MAX_AGE);
     communityRadarReports = communityRoadReports.filter(row=>row.kind === 'radar');
@@ -4388,17 +4389,24 @@
     } catch {}
   }
   async function refreshReports() {
-    if (!currentUser || !db || (relatosAoVivoConfirmados && navigator.onLine) || Date.now() < proximaConsultaRelatos) return;
-    const userId = currentUser.uid;
+    if (!currentUser || !db || relatosAoVivoConfirmados || Date.now() < proximaConsultaRelatos) return;
+    const uid = currentUser.uid;
+    if (consultaRelatosEmCurso?.uid === uid) return consultaRelatosEmCurso.promise;
+    const promise = consultarRelatosContingencia(uid);
+    consultaRelatosEmCurso = {uid,promise};
+    try { await promise; } finally { if (consultaRelatosEmCurso?.promise === promise) consultaRelatosEmCurso = null; }
+  }
+  async function consultarRelatosContingencia(userId) {
     let data;
     try {
+      if (!navigator.onLine) throw new Error('offline');
       const snapshot = await db.collection("gps_road_reports")
         .where("created_at", ">=", new Date(Date.now() - PENDING_REPORT_MAX_AGE))
         .orderBy("created_at", "desc").limit(250).get();
       data = snapshot.docs.map(doc => ({id: doc.id, ...doc.data()}));
       salvarCacheRelatos(data);
     } catch (error) {
-      if (currentUser?.uid === userId && String(error.code).endsWith("resource-exhausted")) proximaConsultaRelatos = Date.now() + 15*60000;
+      if (currentUser?.uid === userId) proximaConsultaRelatos = Date.now() + (String(error.code).endsWith('resource-exhausted') ? 15 : 2)*60000;
       let cache = null;
       try { cache = JSON.parse(localStorage.getItem("gpsCommunityReportsCache") || "null"); } catch {}
       if (cache && Date.now() - cache.savedAt <= PENDING_REPORT_MAX_AGE) {
@@ -5710,7 +5718,40 @@
     return consultaLocaisDescansoSp;
   }
 
-  async function loadOfficialAlerts() {
+  // Cache exclusivamente de catálogos rodoviários públicos/verificados. Nunca de permissões.
+  const CACHE_CATALOGO_RODOVIARIO_MS = 10*60000;
+  const consultasCatalogoRodoviario = new Map();
+  async function lerCatalogoRodoviario(nome, query, reutilizar = false) {
+    const key = 'gpsPublicRoadCatalog:v1:' + nome;
+    if (reutilizar) {
+      try {
+        const cache = JSON.parse(localStorage.getItem(key) || 'null');
+        if (cache && Array.isArray(cache.rows) && Date.now()-cache.at >= 0 && Date.now()-cache.at < CACHE_CATALOGO_RODOVIARIO_MS) {
+          return {docs:cache.rows.map(row=>({id:row.id,data:()=>row.data})),metadata:{fromCache:true},cacheRecente:true};
+        }
+      } catch {}
+    } else { try { localStorage.removeItem(key); } catch {} }
+    if (consultasCatalogoRodoviario.has(nome)) {
+      if (reutilizar) return consultasCatalogoRodoviario.get(nome);
+      await consultasCatalogoRodoviario.get(nome).catch(()=>{});
+    }
+    const promise = query.get().then(snapshot => {
+      if (!snapshot.metadata?.fromCache) {
+        try {
+          const rows = snapshot.docs.map(doc=>({id:doc.id,data:doc.data()}));
+          const serialized = JSON.stringify({at:Date.now(),rows},(k,value)=> {
+            if (value && typeof value === 'object' && Number.isFinite(value.seconds) && Number.isFinite(value.nanoseconds) && (k==='valid_from'||k==='valid_until')) return new Date(value.seconds*1000+value.nanoseconds/1e6).toISOString();
+            return value;
+          });
+          if (serialized.length<1500000) localStorage.setItem(key,serialized);
+        } catch {}
+      }
+      return snapshot;
+    });
+    consultasCatalogoRodoviario.set(nome,promise);
+    try { return await promise; } finally { if (consultasCatalogoRodoviario.get(nome)===promise) consultasCatalogoRodoviario.delete(nome); }
+  }
+  async function loadOfficialAlerts(reutilizar = false) {
     void globalThis.RestricoesCaminhoesSP?.carregar().then(dados => {
       catalogoSPPronto = Boolean(dados);
       if (!dados) return;
@@ -5722,7 +5763,7 @@
     const radaresPrf = carregarRadaresPrf();
     const basesPublicas = carregarCatalogoBasesPoliciaisPublicas();
     try {
-      const snapshot = await db.collection("road_restrictions").limit(500).get();
+      const snapshot = await lerCatalogoRodoviario("road_restrictions",db.collection("road_restrictions").limit(500),reutilizar);
       const roadRows = snapshot.docs.map(doc => {
         const row = doc.data();
         return {...row, id: doc.id, _gpsEditCollection:'road_restrictions', source: row.source_url,
@@ -5735,8 +5776,8 @@
       roadsidePlaceRows = roadRows.filter(row => ['restaurant', 'snack_bar', 'cabana', 'dealership', 'tire_shop', 'truck_workshop', 'auto_electrician', 'truck_accessories', 'road_support_base', 'parking', 'weigh_station'].includes(String(row.record_type || '').toLowerCase()));
       officialRoadRows = roadRows.filter(row => !tipoAlertaFixo(row) && !['toll', 'police_base', 'restaurant', 'snack_bar', 'cabana', 'dealership', 'tire_shop', 'truck_workshop', 'auto_electrician', 'truck_accessories', 'road_support_base', 'parking', 'weigh_station'].includes(String(row.record_type || '').toLowerCase()));
       restrictionRows = [...officialRoadRows, ...roadSegmentRows.map(row => ({...row, surface: row.surface || 'unpaved', is_road_segment: true}))];
-      officialRoadError = false;
-      restricoesCarregadas = true;
+      officialRoadError = Boolean(snapshot.metadata?.fromCache && !snapshot.cacheRecente) || snapshot.docs.length >= 500;
+      restricoesCarregadas = !officialRoadError;
     } catch {
       officialRoadError = true;
       restricoesCarregadas = false;
@@ -6165,10 +6206,10 @@
     }
   }
 
-  async function carregarSegmentosAdministrativos() {
+  async function carregarSegmentosAdministrativos(reutilizar = false) {
     if (!db) return;
     try {
-      const snapshot = await db.collection('road_segments').where('verification_status', 'in', ['official', 'verified']).limit(500).get();
+      const snapshot = await lerCatalogoRodoviario('road_segments',db.collection('road_segments').where('verification_status', 'in', ['official', 'verified']).limit(500),reutilizar);
       roadSegmentRows = snapshot.docs.map(doc => ({...doc.data(), id: doc.id, is_road_segment: true, _gpsEditCollection:'road_segments'}))
         .filter(row => ['official', 'verified', 'admin_verified'].includes(String(row.verification_status || '').toLowerCase()));
       restrictionRows = [...officialRoadRows, ...roadSegmentRows.map(row => ({...row, surface: row.surface || 'unpaved', is_road_segment: true}))];
@@ -10574,12 +10615,12 @@
       });
     }
 
-    async function carregarViadutosOficiais() {
+    async function carregarViadutosOficiais(reutilizar = false) {
       if (!db) return;
       let data;
       try {
-        const snapshot = await db.collection("road_clearances")
-          .where("verification_status", "in", ["official", "verified"]).get();
+        const snapshot = await lerCatalogoRodoviario("road_clearances",db.collection("road_clearances")
+          .where("verification_status", "in", ["official", "verified"]),reutilizar);
         data = snapshot.docs.map(doc => {
           const row = doc.data();
           return {...row, id:doc.id, _gpsEditCollection:'road_clearances', latitude: row.location?.latitude, longitude: row.location?.longitude};
@@ -12144,8 +12185,8 @@
           void acessoAdmin.then(() => {
             if (currentUser?.uid === user.uid) restaurarPainelAtivo(user);
           });
-          void carregarPostosCombustivel();
-          void refreshReports();
+          void carregarPostosCombustivel(true);
+          // A assinatura em tempo real já faz a primeira leitura. A contingência permanece no temporizador.
           void sincronizarAlertasPendentes();
           try {
             const snapshot = await db.collection("vehicle_profiles").doc(user.uid).get();
@@ -12169,7 +12210,7 @@
           }
         });
         void carregarPedagiosAntt().then(atualizarSugestoesAbertas);
-        void Promise.all([carregarViadutosOficiais(), loadOfficialAlerts(), carregarSegmentosAdministrativos()]);
+        void Promise.all([carregarViadutosOficiais(true), loadOfficialAlerts(true), carregarSegmentosAdministrativos(true)]);
         setInterval(() => { void refreshReports(); }, 60000);
       setInterval(() => { renderizarRelatosComunitarios(); if (ultimaPosicaoGps) verificarAlertasBalancas(ultimaPosicaoGps); }, 15000);
       } catch {
