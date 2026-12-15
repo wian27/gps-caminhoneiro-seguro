@@ -1,7 +1,8 @@
-const CACHE_NAME = 'gps-caminhoneiro-shell-v30-community-dark-bottom';
+const CACHE_NAME = 'gps-caminhoneiro-shell-v31-journey-test';
 const VENDOR_CACHE = 'gps-caminhoneiro-vendor-v1';
 const APP_SHELL = [
   './index.html',
+  './journey-recorder.js?v=1',
   './community.js?v=community-fix-20261214e',
   './lib/geofire-common-6.0.0.min.js',
   './dados/municipios.json',
