@@ -8,6 +8,12 @@ import android.graphics.Color
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.CheckBox
+import android.widget.Spinner
+import android.widget.ArrayAdapter
+import android.widget.AdapterView
+import android.view.View
+import org.maplibre.android.style.layers.Property
 import org.json.JSONArray
 import org.json.JSONObject
 import org.maplibre.android.MapLibre
@@ -31,6 +37,10 @@ class NativeMapActivity : Activity() {
     private var follow = false
     private var online = false
     private var styleReady = false
+    private var region = "Todas as UFs"
+    private val visibleLayers = mutableMapOf("ws-radars" to true,"ws-tolls" to true,"ws-escape" to true)
+    private val catalogFiles = mapOf("ws-radars" to "radares-prf.json","ws-tolls" to "pedagios-antt.json","ws-escape" to "areas-de-escape-antt.json")
+    private val rawCatalogs = mutableMapOf<String,List<JSONObject>>()
     private val handler = Handler(Looper.getMainLooper())
     private val refresh = object : Runnable {
         override fun run() {
@@ -73,6 +83,19 @@ class NativeMapActivity : Activity() {
         controls.addView(locate,LinearLayout.LayoutParams(0,-2,1f))
         controls.addView(basemap,LinearLayout.LayoutParams(0,-2,1f))
         root.addView(controls)
+        val filters=LinearLayout(this)
+        for((id,label) in listOf("ws-radars" to "Radares","ws-tolls" to "Pedágios","ws-escape" to "Escape")) {
+            filters.addView(CheckBox(this).apply { text=label;isChecked=true;setOnCheckedChangeListener { _,checked -> visibleLayers[id]=checked;applyFilters() } })
+        }
+        root.addView(filters)
+        val states=listOf("Todas as UFs","AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO")
+        root.addView(Spinner(this).apply {
+            adapter=ArrayAdapter(this@NativeMapActivity,android.R.layout.simple_spinner_dropdown_item,states)
+            onItemSelectedListener=object:AdapterView.OnItemSelectedListener {
+                override fun onNothingSelected(parent:AdapterView<*>?)=Unit
+                override fun onItemSelected(parent:AdapterView<*>?,view:View?,position:Int,id:Long) { region=states[position];applyFilters() }
+            }
+        })
         root.addView(TextView(this).apply {
             text="Vermelho: radar • amarelo: pedágio • verde: área de escape • azul: posição. Mapa online: OpenFreeMap / OpenMapTiles / © OpenStreetMap."
             setPadding(12,8,12,8)
@@ -98,21 +121,31 @@ class NativeMapActivity : Activity() {
             addPoints(s,"ws-escape",readPoints("areas-de-escape-antt.json"),Color.rgb(20,140,70))
             addPoints(s,"ws-position",FeatureCollection.fromFeatures(emptyList<Feature>()),Color.rgb(0,110,240))
             styleReady=true
+            applyFilters()
+        }
+    }
+    private fun applyFilters() {
+        if(!styleReady) return
+        val style=map?.style ?: return
+        for((id,file) in catalogFiles) {
+            style.getSourceAs<GeoJsonSource>(id)?.setGeoJson(readPoints(file))
+            style.getLayer(id+"-circle")?.setProperties(visibility(if(visibleLayers[id]==true) Property.VISIBLE else Property.NONE))
         }
     }
     private fun readPoints(file:String):FeatureCollection {
-        val list=runCatching {
-            val raw=assets.open(file).bufferedReader().use { it.readText() }
-            val rows=if(file=="areas-de-escape-antt.json") JSONObject(raw).getJSONArray("registros") else JSONArray(raw)
-            buildList<Feature> {
-                for(i in 0 until rows.length()) {
-                    val p=rows.optJSONObject(i) ?: continue
-                    val lat=p.optDouble("latitude",Double.NaN); val lon=p.optDouble("longitude",Double.NaN)
-                    if(lat in -85.0..85.0 && lon in -180.0..180.0) add(Feature.fromGeometry(Point.fromLngLat(lon,lat)))
-                }
-            }
-        }.getOrDefault(emptyList())
-        return FeatureCollection.fromFeatures(list)
+        val rows=rawCatalogs.getOrPut(file) {
+            runCatching {
+                val raw=assets.open(file).bufferedReader().use { it.readText() }
+                val a=if(file=="areas-de-escape-antt.json") JSONObject(raw).getJSONArray("registros") else JSONArray(raw)
+                (0 until a.length()).mapNotNull { a.optJSONObject(it) }
+            }.getOrDefault(emptyList())
+        }
+        val points=rows.mapNotNull { p ->
+            if(region!="Todas as UFs" && !p.optString("uf").equals(region,true)) return@mapNotNull null
+            val lat=p.optDouble("latitude",Double.NaN); val lon=p.optDouble("longitude",Double.NaN)
+            if(lat in -85.0..85.0 && lon in -180.0..180.0) Feature.fromGeometry(Point.fromLngLat(lon,lat)) else null
+        }
+        return FeatureCollection.fromFeatures(points)
     }
     private fun addPoints(style:Style,id:String,features:FeatureCollection,color:Int) {
         style.addSource(GeoJsonSource(id,features))
