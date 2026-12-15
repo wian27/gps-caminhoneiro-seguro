@@ -38,3 +38,14 @@ test('via fora do perímetro da zona continua sendo avaliada', () => {
   const crossing={geometry:{coordinates:[[-46.6975,-23.701],[-46.6975,-23.699]]},duration:60};
   assert.deepEqual(sp.avaliarRota(crossing,d,date('2026-12-15T10:00:00-03:00')),[]);
 });
+test('trechos limitados de Paulista e Rebouças estão cadastrados', () => {
+  for (const name of ['Av. Paulista, entre Rua da Consolação e Praça Oswaldo Cruz',
+    'Av. Rebouças, entre Av. Paulista e Av. Brigadeiro Faria Lima']) {
+    const road=data.roads.find(r=>r.name===name);
+    assert.ok(road && road.lines.length>0);
+    const line=road.lines.find(l=>Math.hypot((l[1][0]-l[0][0])*102100,(l[1][1]-l[0][1])*111320)>40);
+    assert.ok(line);
+    const result=sp.avaliarRota({geometry:{coordinates:line},duration:0},data,date('2026-12-15T10:00:00-03:00'));
+    assert.ok(result.some(x=>x.includes(name)));
+  }
+});
