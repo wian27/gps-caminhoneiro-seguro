@@ -1,6 +1,6 @@
 {
   "orgao": "ANTT/SUROD",
-  "fonte": "https://dados.antt.gov.br/dataset/area-escape/resource/2228c62b-c0c9-47d4-869e-75cbdaa13004",
+  "fonte": "https://dados.antt.gov.br/dataset/area-escape/resource/ca296a71-2b63-4939-86b9-6c941f71a6eb",
   "registros": [
     {
       "id": "pr-br-376-671.7-crescente",
@@ -12,7 +12,10 @@
       "concessionaria": "Autopista Litoral Sul",
       "latitude": -25.8978,
       "longitude": -48.9286,
-      "ano_implantacao": 2011
+      "ano_implantacao": 2011,
+      "fonte_coordenadas": "https://dados.antt.gov.br/dataset/area-escape/resource/ca296a71-2b63-4939-86b9-6c941f71a6eb",
+      "fonte_confirmacao_operacional": "https://www.gov.br/antt/pt-br/assuntos/ultimas-noticias-antt/areas-de-escape-ja-salvaram-mais-de-1-7-mil-vidas-em-rodovias-concedidas-sob-regulacao-da-antt/",
+      "data_confirmacao_operacional": "2026-12-10"
     },
     {
       "id": "sp-br-116-353-crescente",
@@ -24,19 +27,28 @@
       "concessionaria": "Autopista Régis Bittencourt",
       "latitude": -24.0708,
       "longitude": -47.2447,
-      "ano_implantacao": 2018
+      "ano_implantacao": 2018,
+      "fonte_coordenadas": "https://dados.antt.gov.br/dataset/area-escape/resource/ca296a71-2b63-4939-86b9-6c941f71a6eb",
+      "fonte_confirmacao_operacional": "https://www.gov.br/antt/pt-br/assuntos/ultimas-noticias-antt/areas-de-escape-ja-salvaram-mais-de-1-7-mil-vidas-em-rodovias-concedidas-sob-regulacao-da-antt/",
+      "data_confirmacao_operacional": "2026-12-10"
     },
     {
       "id": "pr-br-277-36-decrescente",
       "rodovia": "BR-277",
       "uf": "PR",
-      "km": 36,
+      "km": 36.8,
       "sentido": "decrescente",
       "municipio": "Morretes",
       "concessionaria": "Litoral Pioneiro",
       "latitude": -25.5731,
       "longitude": -48.8426,
-      "ano_implantacao": 2018
+      "ano_implantacao": 2018,
+      "fonte_coordenadas": "https://dados.antt.gov.br/dataset/area-escape/resource/ca296a71-2b63-4939-86b9-6c941f71a6eb",
+      "fonte_confirmacao_operacional": "https://www.gov.br/antt/pt-br/assuntos/ultimas-noticias-antt/areas-de-escape-ja-salvaram-mais-de-1-7-mil-vidas-em-rodovias-concedidas-sob-regulacao-da-antt/",
+      "data_confirmacao_operacional": "2026-12-10",
+      "km_catalogo": 36,
+      "fonte_km": "https://eprlpioneiro.com.br/noticias/area-de-escape-da-br-277-recebe-revitalizacao-completa/",
+      "observacao": "Quilometragem operacional divulgada pela ANTT e concessionária: 36,8, sentido litoral. Coordenadas mantidas do catálogo ANTT (km 36); posição exata da entrada não confirmada em campo. Siga a sinalização da rodovia."
     },
     {
       "id": "pr-br-376-667.3-crescente",
@@ -48,7 +60,12 @@
       "concessionaria": "Autopista Litoral Sul",
       "latitude": -25.8632,
       "longitude": -48.9367,
-      "ano_implantacao": 2019
+      "ano_implantacao": 2019,
+      "fonte_coordenadas": "https://dados.antt.gov.br/dataset/area-escape/resource/ca296a71-2b63-4939-86b9-6c941f71a6eb",
+      "fonte_confirmacao_operacional": "https://www.gov.br/antt/pt-br/assuntos/ultimas-noticias-antt/areas-de-escape-ja-salvaram-mais-de-1-7-mil-vidas-em-rodovias-concedidas-sob-regulacao-da-antt/",
+      "data_confirmacao_operacional": "2026-12-10"
     }
-  ]
+  ],
+  "data_catalogo": "2026-11-03",
+  "revisao": "2026-12-15"
 }
