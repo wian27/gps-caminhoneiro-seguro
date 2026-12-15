@@ -147,7 +147,7 @@
       <div class="ws-sound-status" role="status" aria-live="polite"></div></div>`;
     const style = document.createElement("link");
     style.rel = "stylesheet";
-    style.href = "./notification-sounds.css";
+    style.href = "./notification-sounds.css?v=20261215-dark";
     document.head.append(style);
     const status = root.querySelector(".ws-sound-status");
     async function render() {
