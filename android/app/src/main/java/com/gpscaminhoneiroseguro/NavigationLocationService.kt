@@ -71,6 +71,33 @@ class NavigationLocationService : Service(), LocationListener {
     private var audioTrack: AudioTrack? = null
     private val motion by lazy { NativeMotion(this) }
     private var motionStarted = false
+    private val watchdogHandler = Handler(Looper.getMainLooper())
+    private var staleReported = false
+    private val watchdog = object : Runnable {
+        override fun run() {
+            if (!nativeMonitoringActive) return
+            if (!hasFineLocationPermission()) {
+                stopSelf()
+                return
+            }
+            val enabled = runCatching { manager.isProviderEnabled(LocationManager.GPS_PROVIDER) }.getOrDefault(false)
+            if (!enabled || !NativeGnss.positionFresh()) {
+                if (!staleReported) {
+                    staleReported = true
+                    activeHazard = null
+                    directionAnchor = null
+                    estimatedBearing = null
+                    tts?.stop()
+                    audioTrack?.let { runCatching { it.stop() }; it.release() }
+                    audioTrack = null
+                    nativeStatus = if (enabled) "GNSS sem posição recente · alertas suspensos" else "Localização desligada · alertas suspensos"
+                    notifications.notify(ONGOING_NOTIFICATION_ID, buildOngoingNotification(nativeStatus))
+                }
+            } else staleReported = false
+            if (enabled && !updatesRequested) requestLocationUpdates()
+            watchdogHandler.postDelayed(this, 2000L)
+        }
+    }
     private var gnssRegistered = false
     private val gnssCallback = object : GnssStatus.Callback() {
         override fun onStarted() { NativeGnss.reset() }
@@ -158,6 +185,9 @@ class NavigationLocationService : Service(), LocationListener {
                 if (!gnssRegistered) NativeGnss.reset("Diagnóstico de satélites indisponível")
             }
             nativeStatus = "Obtendo localização precisa…"
+            staleReported = false
+            watchdogHandler.removeCallbacks(watchdog)
+            watchdogHandler.postDelayed(watchdog, 2000L)
         }
         requestLocationUpdates()
         return START_STICKY
@@ -294,7 +324,7 @@ class NavigationLocationService : Service(), LocationListener {
             if (!nativeMonitoringActive && manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
                 manager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 3000L, 0f, this, Looper.getMainLooper())
             }
-            updatesRequested = true
+            updatesRequested = !nativeMonitoringActive || (hasFineLocation && manager.isProviderEnabled(LocationManager.GPS_PROVIDER))
             val lastKnownProvider = if (hasFineLocation) LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER
             if (!nativeMonitoringActive) manager.getLastKnownLocation(lastKnownProvider)?.let(::onLocationChanged)
         } catch (error: SecurityException) {
@@ -759,6 +789,7 @@ class NavigationLocationService : Service(), LocationListener {
         PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
 
     override fun onDestroy() {
+        watchdogHandler.removeCallbacks(watchdog)
         nativeMonitoringActive = false
         if (motionStarted) motion.stop()
         motionStarted = false
