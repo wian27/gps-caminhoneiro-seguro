@@ -27,6 +27,7 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
+        <activity android:name=".NativeAccountActivity" android:exported="false" />
         <activity android:name=".NativeAlertSettingsActivity" android:exported="false" />
         <activity android:name=".NativeTripSettingsActivity" android:exported="false" />
         <activity android:name=".NativeMapActivity" android:exported="false" />
