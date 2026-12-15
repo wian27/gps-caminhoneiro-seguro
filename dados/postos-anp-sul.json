@@ -440,5 +440,106 @@
     "truck_access_status": "unconfirmed",
     "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=RS&municipio=SAO%20GABRIEL",
     "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-sc-1026847",
+    "name": "Posto Léo Ampessan (Rede Serrano)",
+    "legal_name": "POSTO LEO AMPESSAN LTDA",
+    "city": "LAGES",
+    "state_code": "SC",
+    "location": {
+      "latitude": -27.7980523,
+      "longitude": -50.3620057
+    },
+    "address": "RODOVIA BR 116,  4291",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 165,
+    "diesel_nozzles": 14,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "documented_truck_service",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=SC&municipio=LAGES",
+    "source_date": "2026-12-15",
+    "truck_service_source": "https://www.lages.sc.gov.br/noticia-descricao/8799/acao-de-saude-para-homens-acontece-nesta-sexta-feira-28-no-posto-leo-ampessan",
+    "truck_service_note": "Prefeitura identifica ponto de parada com fluxo de caminhões e carretas na BR-116 km 246."
+  },
+  {
+    "id": "anp-rs-1037356",
+    "name": "Posto RH Riss – Distrito Industrial",
+    "legal_name": "RHRISS COMBUSTIVEIS LTDA",
+    "city": "CARAZINHO",
+    "state_code": "RS",
+    "location": {
+      "latitude": -28.29755448,
+      "longitude": -52.74841651
+    },
+    "address": "BR 386  KM 178,  S/N",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 150,
+    "diesel_nozzles": 16,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "documented_truck_service",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=RS&municipio=CARAZINHO",
+    "source_date": "2026-12-15",
+    "truck_service_source": "https://strada.log.br/rede-de-postos/rio-grande-do-sul/",
+    "truck_service_note": "Posto da rede de abastecimento para transportadores Strada, BR-386 km 178."
+  },
+  {
+    "id": "anp-rs-1003890",
+    "name": "Posto 44 Ijuí",
+    "legal_name": "POSTO 44 IJUI COMERCIO DE COMBUSTIVEIS LTDA",
+    "city": "IJUI",
+    "state_code": "RS",
+    "location": {
+      "latitude": -28.4207905,
+      "longitude": -53.9164937
+    },
+    "address": "RODOVIA ENTRONC RS 522 C/ RS 342,  SN · : TREVO IJUI CRUZ ALTA;",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - ADITIVADO",
+      "ÓLEO DIESEL B S500 - ADITIVADO"
+    ],
+    "diesel_capacity_m3": 210,
+    "diesel_nozzles": 17,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "documented_truck_service",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=RS&municipio=IJUI",
+    "source_date": "2026-12-15",
+    "truck_service_source": "https://www.posto44.com.br/site/posto_44_ijui.php",
+    "truck_service_note": "Operador informa estacionamento para 120 caminhões; disponibilidade não confirmada.",
+    "declared_truck_parking_spaces": 120
+  },
+  {
+    "id": "anp-rs-1318692",
+    "name": "Posto SIM Bravos Soledade",
+    "legal_name": "SIM REDE DE POSTOS LTDA",
+    "city": "SOLEDADE",
+    "state_code": "RS",
+    "location": {
+      "latitude": -28.81359043,
+      "longitude": -52.49416896
+    },
+    "address": "RODOVIA BR 386 KM 246,  2432",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 120,
+    "diesel_nozzles": 14,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "documented_truck_service",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=RS&municipio=SOLEDADE",
+    "source_date": "2026-12-15",
+    "truck_service_source": "https://www.simrede.com.br/index.php/blog/inauguracoes/sim-inaugura-nova-unidade-em-soledade-com-estrutura-voltada-para-caminhoneiros-e-viajantes",
+    "truck_service_note": "Rede confirma estrutura dirigida a caminhoneiros na BR-386 km 246, nº 2432."
   }
 ]
