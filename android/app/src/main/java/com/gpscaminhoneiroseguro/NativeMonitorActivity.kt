@@ -80,6 +80,7 @@ class NativeMonitorActivity : Activity() {
         }
         root.addView(start)
         root.addView(stop)
+        root.addView(Button(this).apply { text="Perfil do caminhão e viagem"; setOnClickListener { startActivity(Intent(this@NativeMonitorActivity, NativeTripSettingsActivity::class.java)) } })
         root.addView(Button(this).apply { text="Abrir mapa nativo experimental"; setOnClickListener { startActivity(Intent(this@NativeMonitorActivity, NativeMapActivity::class.java)) } })
         root.addView(label("Radares fixos do catálogo PRF • dados incluídos no aplicativo. Voz e bipes nativos. Acompanhe a notificação durante o teste.", 16f))
         root.addView(label("Protótipo: mapa experimental separado; não possui rotas, login ou sincronização Firebase. Alertas podem não identificar a via correta; respeite sempre a sinalização. Configure com o veículo parado.", 15f))
