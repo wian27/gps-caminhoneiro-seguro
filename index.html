@@ -5005,7 +5005,8 @@
       }).catch(() => [])))
       .then(partes => partes.flat())
       .then(pracas => {
-        pedagiosAnttDisponiveis = pracas.map(row => ({
+        // Validadores registram a passagem para fins de controle, não são praças tarifárias.
+        pedagiosAnttDisponiveis = pracas.filter(row => row.toll_mode !== 'validator').map(row => ({
           name: row.nome,
           city: row.municipio,
           state_code: row.uf,
@@ -5522,7 +5523,7 @@
       popup.append(title, detail);
       const axles = Number(obterPerfilCaminhao().axles || 0);
       let tariff = row.toll_price_by_axle?.[String(axles)];
-      if ((tariff == null || tariff === '') && Number.isFinite(Number(row.toll_price_per_axle)) && axles > 0) {
+      if ((tariff == null || tariff === '') && row.toll_price_per_axle != null && String(row.toll_price_per_axle).trim() !== '' && Number.isFinite(Number(row.toll_price_per_axle)) && axles > 0) {
         tariff = Number(row.toll_price_per_axle) * axles;
       }
       if (tariff != null && tariff !== '' && Number.isFinite(Number(tariff))) {
