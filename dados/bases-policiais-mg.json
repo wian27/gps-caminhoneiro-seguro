@@ -1,0 +1,452 @@
+[
+  {
+    "id": "antt-prf-mg-25",
+    "record_type": "police_base",
+    "name": "PRF – Monte Alegre de Minas",
+    "city": "Monte Alegre de Minas",
+    "state_code": "MG",
+    "road_name": "BR-153",
+    "km": 56.6,
+    "location": {
+      "latitude": -18.867567,
+      "longitude": -49.066689
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa informada no cadastro público da ANTT; situação ativa na fonte (28/08/2026).",
+    "source_record_id": 25
+  },
+  {
+    "id": "antt-prf-mg-51",
+    "record_type": "police_base",
+    "name": "PRF – Uberlândia",
+    "city": "Uberlândia",
+    "state_code": "MG",
+    "road_name": "BR-365",
+    "km": 631.35,
+    "location": {
+      "latitude": -18.897694,
+      "longitude": -48.382583
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa informada no cadastro público da ANTT; situação ativa na fonte (28/08/2026).",
+    "source_record_id": 51
+  },
+  {
+    "id": "antt-prf-mg-52",
+    "record_type": "police_base",
+    "name": "PRF – Araguari",
+    "city": "Araguari",
+    "state_code": "MG",
+    "road_name": "BR-050",
+    "km": 42.2,
+    "location": {
+      "latitude": -18.693424,
+      "longitude": -48.181693
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa informada no cadastro público da ANTT; situação ativa na fonte (28/08/2026).",
+    "source_record_id": 52
+  },
+  {
+    "id": "antt-prf-mg-53",
+    "record_type": "police_base",
+    "name": "PRF – Uberaba",
+    "city": "Uberaba",
+    "state_code": "MG",
+    "road_name": "BR-050",
+    "km": 166.3,
+    "location": {
+      "latitude": -19.703427,
+      "longitude": -47.98568
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa informada no cadastro público da ANTT; situação ativa na fonte (28/08/2026).",
+    "source_record_id": 53
+  },
+  {
+    "id": "antt-prf-mg-66",
+    "record_type": "police_base",
+    "name": "PRF – Caratinga",
+    "city": "Caratinga",
+    "state_code": "MG",
+    "road_name": "BR-116",
+    "km": 522.16,
+    "location": {
+      "latitude": -19.747529,
+      "longitude": -42.132865
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa informada no cadastro público da ANTT; situação ativa na fonte (28/08/2026).",
+    "source_record_id": 66
+  },
+  {
+    "id": "antt-prf-mg-67",
+    "record_type": "police_base",
+    "name": "PRF – Caratinga",
+    "city": "Caratinga",
+    "state_code": "MG",
+    "road_name": "BR-116",
+    "km": 529.08,
+    "location": {
+      "latitude": -19.806267,
+      "longitude": -42.135181
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa informada no cadastro público da ANTT; situação ativa na fonte (28/08/2026).",
+    "source_record_id": 67
+  },
+  {
+    "id": "antt-prf-mg-68",
+    "record_type": "police_base",
+    "name": "PRF – Muriaé",
+    "city": "Muriaé",
+    "state_code": "MG",
+    "road_name": "BR-116",
+    "km": 703.795,
+    "location": {
+      "latitude": -21.135956,
+      "longitude": -42.386927
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa informada no cadastro público da ANTT; situação ativa na fonte (28/08/2026).",
+    "source_record_id": 68
+  },
+  {
+    "id": "antt-prf-mg-69",
+    "record_type": "police_base",
+    "name": "PRF – Fervedouro",
+    "city": "Fervedouro",
+    "state_code": "MG",
+    "road_name": "BR-116",
+    "km": 650.445,
+    "location": {
+      "latitude": -20.727863,
+      "longitude": -42.281189
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa informada no cadastro público da ANTT; situação ativa na fonte (28/08/2026).",
+    "source_record_id": 69
+  },
+  {
+    "id": "antt-prf-mg-70",
+    "record_type": "police_base",
+    "name": "PRF – Leopoldina",
+    "city": "Leopoldina",
+    "state_code": "MG",
+    "road_name": "BR-116",
+    "km": 767.65,
+    "location": {
+      "latitude": -21.54364,
+      "longitude": -42.657215
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa informada no cadastro público da ANTT; situação ativa na fonte (28/08/2026).",
+    "source_record_id": 70
+  },
+  {
+    "id": "antt-prf-mg-71",
+    "record_type": "police_base",
+    "name": "PRF – Juiz de Fora",
+    "city": "Juiz de Fora",
+    "state_code": "MG",
+    "road_name": "BR-040",
+    "km": 769.25,
+    "location": {
+      "latitude": -21.593384,
+      "longitude": -43.45706
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa informada no cadastro público da ANTT; situação ativa na fonte (28/08/2026).",
+    "source_record_id": 71
+  },
+  {
+    "id": "antt-prf-mg-72",
+    "record_type": "police_base",
+    "name": "PRF – Belo Horizonte",
+    "city": "Belo Horizonte",
+    "state_code": "MG",
+    "road_name": "BR-040",
+    "km": 544.35,
+    "location": {
+      "latitude": -20.000192,
+      "longitude": -43.964003
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa informada no cadastro público da ANTT; situação ativa na fonte (28/08/2026).",
+    "source_record_id": 72
+  },
+  {
+    "id": "antt-prf-mg-73",
+    "record_type": "police_base",
+    "name": "PRF – Congonhas",
+    "city": "Congonhas",
+    "state_code": "MG",
+    "road_name": "BR-040",
+    "km": 608.07,
+    "location": {
+      "latitude": -20.479242,
+      "longitude": -43.841242
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa informada no cadastro público da ANTT; situação ativa na fonte (28/08/2026).",
+    "source_record_id": 73
+  },
+  {
+    "id": "antt-prf-mg-85",
+    "record_type": "police_base",
+    "name": "PRF – Betim",
+    "city": "Betim",
+    "state_code": "MG",
+    "road_name": "BR-381",
+    "km": 499.175,
+    "location": {
+      "latitude": -19.996602,
+      "longitude": -44.209103
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa informada no cadastro público da ANTT; situação ativa na fonte (28/08/2026).",
+    "source_record_id": 85
+  },
+  {
+    "id": "antt-prf-mg-86",
+    "record_type": "police_base",
+    "name": "PRF – Itapeva",
+    "city": "Itapeva",
+    "state_code": "MG",
+    "road_name": "BR-381",
+    "km": 926.318,
+    "location": {
+      "latitude": -22.768579,
+      "longitude": -46.21007
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa informada no cadastro público da ANTT; situação ativa na fonte (28/08/2026).",
+    "source_record_id": 86
+  },
+  {
+    "id": "antt-prf-mg-87",
+    "record_type": "police_base",
+    "name": "PRF – Itatiaiuçu",
+    "city": "Itatiaiuçu",
+    "state_code": "MG",
+    "road_name": "BR-381",
+    "km": 537.7,
+    "location": {
+      "latitude": -20.209054,
+      "longitude": -44.390488
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa informada no cadastro público da ANTT; situação ativa na fonte (28/08/2026).",
+    "source_record_id": 87
+  },
+  {
+    "id": "antt-prf-mg-88",
+    "record_type": "police_base",
+    "name": "PRF – Oliveira",
+    "city": "Oliveira",
+    "state_code": "MG",
+    "road_name": "BR-381",
+    "km": 608.9,
+    "location": {
+      "latitude": -20.669336,
+      "longitude": -44.738065
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa informada no cadastro público da ANTT; situação ativa na fonte (28/08/2026).",
+    "source_record_id": 88
+  },
+  {
+    "id": "antt-prf-mg-89",
+    "record_type": "police_base",
+    "name": "PRF – Perdões",
+    "city": "Perdões",
+    "state_code": "MG",
+    "road_name": "BR-381",
+    "km": 679.044,
+    "location": {
+      "latitude": -21.120093,
+      "longitude": -45.095727
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa informada no cadastro público da ANTT; situação ativa na fonte (28/08/2026).",
+    "source_record_id": 89
+  },
+  {
+    "id": "antt-prf-mg-90",
+    "record_type": "police_base",
+    "name": "PRF – Pouso Alegre",
+    "city": "Pouso Alegre",
+    "state_code": "MG",
+    "road_name": "BR-381",
+    "km": 871.06,
+    "location": {
+      "latitude": -22.397376,
+      "longitude": -45.959924
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa informada no cadastro público da ANTT; situação ativa na fonte (28/08/2026).",
+    "source_record_id": 90
+  },
+  {
+    "id": "antt-prf-mg-91",
+    "record_type": "police_base",
+    "name": "PRF – Três Corações",
+    "city": "Três Corações",
+    "state_code": "MG",
+    "road_name": "BR-381",
+    "km": 758.46,
+    "location": {
+      "latitude": -21.690201,
+      "longitude": -45.349674
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa informada no cadastro público da ANTT; situação ativa na fonte (28/08/2026).",
+    "source_record_id": 91
+  },
+  {
+    "id": "antt-prf-mg-160",
+    "record_type": "police_base",
+    "name": "PRF – Paracatu",
+    "city": "Paracatu",
+    "state_code": "MG",
+    "road_name": "BR-040",
+    "km": 47.5,
+    "location": {
+      "latitude": -17.2415,
+      "longitude": -46.82367
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa informada no cadastro público da ANTT; situação ativa na fonte (28/08/2026).",
+    "source_record_id": 160
+  },
+  {
+    "id": "antt-prf-mg-161",
+    "record_type": "police_base",
+    "name": "PRF – Três Marias",
+    "city": "Três Marias",
+    "state_code": "MG",
+    "road_name": "BR-040",
+    "km": 284.614,
+    "location": {
+      "latitude": -18.249259,
+      "longitude": -45.176903
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa informada no cadastro público da ANTT; situação ativa na fonte (28/08/2026).",
+    "source_record_id": 161
+  },
+  {
+    "id": "antt-prf-mg-162",
+    "record_type": "police_base",
+    "name": "PRF – Sete Lagoas",
+    "city": "Sete Lagoas",
+    "state_code": "MG",
+    "road_name": "BR-040",
+    "km": 471,
+    "location": {
+      "latitude": -19.474515,
+      "longitude": -44.291901
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa informada no cadastro público da ANTT; situação ativa na fonte (28/08/2026).",
+    "source_record_id": 162
+  },
+  {
+    "id": "antt-prf-mg-170",
+    "record_type": "police_base",
+    "name": "PRF – Bom Despacho",
+    "city": "Bom Despacho",
+    "state_code": "MG",
+    "road_name": "BR-262",
+    "km": 467.25,
+    "location": {
+      "latitude": -19.787297,
+      "longitude": -45.230985
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa informada no cadastro público da ANTT; situação ativa na fonte (28/08/2026).",
+    "source_record_id": 170
+  },
+  {
+    "id": "antt-prf-mg-171",
+    "record_type": "police_base",
+    "name": "PRF – Araxá",
+    "city": "Araxá",
+    "state_code": "MG",
+    "road_name": "BR-262",
+    "km": 668.35,
+    "location": {
+      "latitude": -19.55299,
+      "longitude": -46.878674
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa informada no cadastro público da ANTT; situação ativa na fonte (28/08/2026).",
+    "source_record_id": 171
+  },
+  {
+    "id": "antt-prf-mg-172",
+    "record_type": "police_base",
+    "name": "PRF – Córrego Danta",
+    "city": "Córrego Danta",
+    "state_code": "MG",
+    "road_name": "BR-262",
+    "km": 566.25,
+    "location": {
+      "latitude": -19.676359,
+      "longitude": -46.043633
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa informada no cadastro público da ANTT; situação ativa na fonte (28/08/2026).",
+    "source_record_id": 172
+  }
+]
