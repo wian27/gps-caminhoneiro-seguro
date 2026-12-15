@@ -1,0 +1,255 @@
+[
+  {
+    "id": "antt-prf-mt-96",
+    "record_type": "police_base",
+    "name": "PRF – Diamantino",
+    "city": "Diamantino",
+    "state_code": "MT",
+    "road_name": "BR-364",
+    "km": 587.9,
+    "location": {
+      "latitude": -14.532093,
+      "longitude": -56.230782
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Unidade fixa informada no cadastro público da ANTT; funcionamento não confirmado em campo."
+  },
+  {
+    "id": "antt-prf-mt-97",
+    "record_type": "police_base",
+    "name": "PRF – Itiquira",
+    "city": "Itiquira",
+    "state_code": "MT",
+    "road_name": "BR-163",
+    "km": 48,
+    "location": {
+      "latitude": -17.090969,
+      "longitude": -54.760367
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Unidade fixa informada no cadastro público da ANTT; funcionamento não confirmado em campo."
+  },
+  {
+    "id": "antt-prf-mt-98",
+    "record_type": "police_base",
+    "name": "PRF – Rondonópolis",
+    "city": "Rondonópolis",
+    "state_code": "MT",
+    "road_name": "BR-364",
+    "km": 211.4,
+    "location": {
+      "latitude": -16.417169,
+      "longitude": -54.706667
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Unidade fixa informada no cadastro público da ANTT; funcionamento não confirmado em campo."
+  },
+  {
+    "id": "antt-prf-mt-99",
+    "record_type": "police_base",
+    "name": "PRF – Santo Antônio de Leverger",
+    "city": "Santo Antônio de Leverger",
+    "state_code": "MT",
+    "road_name": "BR-364",
+    "km": 387.9,
+    "location": {
+      "latitude": -15.701369,
+      "longitude": -55.873669
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Unidade fixa informada no cadastro público da ANTT; funcionamento não confirmado em campo."
+  },
+  {
+    "id": "antt-prf-mt-100",
+    "record_type": "police_base",
+    "name": "PRF – Sorriso",
+    "city": "Sorriso",
+    "state_code": "MT",
+    "road_name": "BR-163",
+    "km": 733,
+    "location": {
+      "latitude": -12.697762,
+      "longitude": -55.811428
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Unidade fixa informada no cadastro público da ANTT; funcionamento não confirmado em campo."
+  },
+  {
+    "id": "antt-prf-mt-101",
+    "record_type": "police_base",
+    "name": "PRF – Várzea Grande",
+    "city": "Várzea Grande",
+    "state_code": "MT",
+    "road_name": "BR-364",
+    "km": 434.6,
+    "location": {
+      "latitude": -15.649246,
+      "longitude": -56.195049
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Unidade fixa informada no cadastro público da ANTT; funcionamento não confirmado em campo."
+  },
+  {
+    "id": "antt-prf-mt-154",
+    "record_type": "police_base",
+    "name": "PRF – Guarantã do Norte",
+    "city": "Guarantã do Norte",
+    "state_code": "MT",
+    "road_name": "BR-163",
+    "km": 1086,
+    "location": {
+      "latitude": -9.759673,
+      "longitude": -54.895896
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Unidade fixa informada no cadastro público da ANTT; funcionamento não confirmado em campo."
+  },
+  {
+    "id": "prf-mt-uop-agua-boa",
+    "record_type": "police_base",
+    "name": "PRF – Água Boa",
+    "city": "Água Boa",
+    "state_code": "MT",
+    "road_name": "BR-158",
+    "km": 571,
+    "location": {
+      "latitude": -14.086947,
+      "longitude": -52.160856
+    },
+    "verification_status": "official",
+    "source": "PRF",
+    "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/mato-grosso",
+    "description": "Unidade no mapa oficial da PRF; funcionamento não confirmado em campo."
+  },
+  {
+    "id": "prf-mt-uop-alto-garcas",
+    "record_type": "police_base",
+    "name": "PRF – Alto Garças",
+    "city": "Alto Garças",
+    "state_code": "MT",
+    "road_name": "BR-364",
+    "km": 48,
+    "location": {
+      "latitude": -17.025333,
+      "longitude": -53.488778
+    },
+    "verification_status": "official",
+    "source": "PRF",
+    "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/mato-grosso",
+    "description": "Unidade no mapa oficial da PRF; funcionamento não confirmado em campo."
+  },
+  {
+    "id": "prf-mt-uop-caceres",
+    "record_type": "police_base",
+    "name": "PRF – Cáceres",
+    "city": "Cáceres",
+    "state_code": "MT",
+    "road_name": "BR-070",
+    "km": 741,
+    "location": {
+      "latitude": -16.036446,
+      "longitude": -57.728413
+    },
+    "verification_status": "official",
+    "source": "PRF",
+    "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/mato-grosso",
+    "description": "Unidade no mapa oficial da PRF; funcionamento não confirmado em campo."
+  },
+  {
+    "id": "prf-mt-uop-campo-verde",
+    "record_type": "police_base",
+    "name": "PRF – Campo Verde",
+    "city": "Campo Verde",
+    "state_code": "MT",
+    "road_name": "BR-364",
+    "km": 318,
+    "location": {
+      "latitude": -15.818597,
+      "longitude": -55.332809
+    },
+    "verification_status": "official",
+    "source": "PRF",
+    "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/mato-grosso",
+    "description": "Unidade no mapa oficial da PRF; funcionamento não confirmado em campo."
+  },
+  {
+    "id": "prf-mt-uop-comodoro",
+    "record_type": "police_base",
+    "name": "PRF – Comodoro",
+    "city": "Comodoro",
+    "state_code": "MT",
+    "road_name": "BR-174",
+    "km": 488,
+    "location": {
+      "latitude": -13.6347013,
+      "longitude": -59.7995126
+    },
+    "verification_status": "official",
+    "source": "PRF",
+    "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/mato-grosso",
+    "description": "Unidade no mapa oficial da PRF; funcionamento não confirmado em campo."
+  },
+  {
+    "id": "prf-mt-uop-pocone",
+    "record_type": "police_base",
+    "name": "PRF – Poconé",
+    "city": "Poconé",
+    "state_code": "MT",
+    "road_name": "BR-070",
+    "km": 633,
+    "location": {
+      "latitude": -15.942876,
+      "longitude": -57.081861
+    },
+    "verification_status": "official",
+    "source": "PRF",
+    "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/mato-grosso",
+    "description": "Unidade no mapa oficial da PRF; funcionamento não confirmado em campo."
+  },
+  {
+    "id": "prf-mt-uop-pontes-lacerda",
+    "record_type": "police_base",
+    "name": "PRF – Pontes e Lacerda",
+    "city": "Pontes e Lacerda",
+    "state_code": "MT",
+    "road_name": "BR-174",
+    "km": 294,
+    "location": {
+      "latitude": -15.19626,
+      "longitude": -59.32265
+    },
+    "verification_status": "official",
+    "source": "PRF",
+    "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/mato-grosso",
+    "description": "Unidade no mapa oficial da PRF; funcionamento não confirmado em campo."
+  },
+  {
+    "id": "prf-mt-uop-sinop",
+    "record_type": "police_base",
+    "name": "PRF – Sinop",
+    "city": "Sinop",
+    "state_code": "MT",
+    "location": {
+      "latitude": -11.8546649,
+      "longitude": -55.501856
+    },
+    "verification_status": "official",
+    "source": "PRF",
+    "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/mato-grosso",
+    "description": "Unidade no mapa oficial da PRF; funcionamento não confirmado em campo."
+  }
+]
