@@ -2500,6 +2500,7 @@
     let tollLayer = null;
     let policeLayer = null;
     let dirtRoadLayer = null;
+    let dirtRoadReferenceMtLayer = null;
     let areasDeEscapeLayer = null;
     let restrictionLayer = null;
     let roadAlertLayer = null;
@@ -7686,6 +7687,69 @@
     }
   });
 
+  // Base histórica INTERMAT (julho/2021). Apenas referência visual:
+  // não alimentar bloqueios de rota ou avisos de piso confirmado com dados antigos.
+  let catalogoTerraMt = null;
+  let consultaTerraMt = null;
+  let ultimaJanelaTerraMt = '';
+  const LIMITE_TERRA_MT = [[-18.2,-61.7],[-8.6,-50.3]];
+
+  function atualizarEstradasTerraMt() {
+    if (!map || !dirtRoadReferenceMtLayer) return;
+    const visivel = map.hasLayer(dirtRoadReferenceMtLayer) && map.getZoom() >= 9 &&
+      map.getBounds().intersects(L.latLngBounds(LIMITE_TERRA_MT));
+    if (!visivel) {
+      dirtRoadReferenceMtLayer.clearLayers();
+      ultimaJanelaTerraMt = '';
+      return;
+    }
+    if (!catalogoTerraMt) {
+      consultaTerraMt ??= fetch('./dados/estradas-terra-mt-intermat.json',{signal:AbortSignal.timeout(12000)})
+        .then(response => {
+          if (!response.ok) throw new Error('HTTP '+response.status);
+          return response.json();
+        }).then(data => {
+          if (!Array.isArray(data.segments)) throw new Error('Catálogo inválido');
+          catalogoTerraMt = [];
+          for (const row of data.segments) {
+            if (!['Federal não pavimentada','Estadual não pavimentada'].includes(row.classification) ||
+                !Array.isArray(row.paths)) continue;
+            for (const path of row.paths) {
+              if (!Array.isArray(path) || path.length < 2 || !path.every(p =>
+                Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]) &&
+                p[0] >= -62 && p[0] <= -50 && p[1] >= -19 && p[1] <= -7)) continue;
+              const line = path.map(([lng,lat]) => [lat,lng]);
+              catalogoTerraMt.push({row,line,bounds:L.latLngBounds(line)});
+            }
+          }
+          atualizarEstradasTerraMt();
+        }).catch(error => {
+          consultaTerraMt = null;
+          console.warn('Referência de estradas MT indisponível:',error.message);
+        });
+      return;
+    }
+    const bounds = map.getBounds().pad(.12);
+    const key = [map.getZoom(),bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()]
+      .map(n => Number(n).toFixed(3)).join(',');
+    if (key === ultimaJanelaTerraMt) return;
+    ultimaJanelaTerraMt = key;
+    dirtRoadReferenceMtLayer.clearLayers();
+    for (const item of catalogoTerraMt) {
+      if (!bounds.intersects(item.bounds)) continue;
+      const popup = document.createElement('div');
+      const title = document.createElement('strong');
+      title.textContent = item.row.road || 'Rodovia sem pavimento';
+      const detail = document.createElement('p');
+      detail.textContent = item.row.classification + ' · INTERMAT / MT · julho de 2021.';
+      const note = document.createElement('p');
+      note.textContent = 'Referência histórica: o trecho pode ter sido pavimentado. Confirme o piso e as condições atuais antes de viajar.';
+      popup.append(title,detail,note);
+      L.polyline(item.line,{color:'#b45309',weight:4,opacity:.85,dashArray:'4 8',smoothFactor:1.5})
+        .bindPopup(popup).addTo(dirtRoadReferenceMtLayer);
+    }
+  }
+
   function agendarCarregamentoCamadasMapa() {
     clearTimeout(mapOverlayTimer);
     mapOverlayTimer = setTimeout(() => { void carregarCamadasMapa(); }, 1100);
@@ -7809,6 +7873,7 @@
       roadsidePlaceLayer = L.layerGroup().addTo(map);
       policeLayer = L.layerGroup().addTo(map);
       dirtRoadLayer = L.layerGroup().addTo(map);
+      dirtRoadReferenceMtLayer = L.layerGroup().addTo(map);
       areasDeEscapeLayer = L.layerGroup().addTo(map);
       restrictionLayer = L.layerGroup().addTo(map);
       clearanceLayer = L.layerGroup().addTo(map);
@@ -7819,6 +7884,7 @@
       L.control.layers(null, {
         'Bases policiais': policeLayer,
         'Trechos sem pavimento e de serra': dirtRoadLayer,
+        'Estradas de terra MT (referência 2021)': dirtRoadReferenceMtLayer,
         'Áreas de escape': areasDeEscapeLayer,
         'Viadutos': clearanceLayer,
         'Pedágios': tollLayer,
@@ -7828,6 +7894,8 @@
         'Radares e lombadas': roadAlertLayer
       }, {collapsed: true, position: 'topright'}).addTo(map);
       map.on('moveend', agendarCarregamentoCamadasMapa);
+      map.on('moveend zoomend overlayadd overlayremove', atualizarEstradasTerraMt);
+      atualizarEstradasTerraMt();
       map.on('moveend', renderPostosAnp);
       void carregarPostosAnp();
       map.on('rotate zoomend resize', agendarAjusteAncoraVeiculo);
