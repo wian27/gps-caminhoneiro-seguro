@@ -1340,6 +1340,7 @@
     .topbar-brand h1 { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .topbar-actions { display:flex; align-items:center; justify-content:flex-end; gap:7px; min-width:0; }
     .topbar-actions button { flex:0 0 auto; }
+    #headerAdminButton[hidden], #adminMenuButton[hidden], #adminWorkspace[hidden] { display:none !important; }
     .topbar-account { display:flex; align-items:center; gap:7px; max-width:210px; background:#0c4a2c !important; color:#fff !important; border:1px solid rgba(255,255,255,.5); }
     .topbar-avatar { display:grid; flex:0 0 30px; width:30px; height:30px; place-items:center; border-radius:50%; object-fit:cover; background:#dff1e7; color:#146c43; font-size:18px; }
     .topbar-account-name { overflow:hidden; max-width:138px; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }
@@ -5573,6 +5574,10 @@
     const topAdminButton = document.getElementById('headerAdminButton');
     const status = document.getElementById('adminAccessStatus');
     const workspace = document.getElementById('adminWorkspace');
+    menuButton.hidden = true;
+    if (topAdminButton) topAdminButton.hidden = true;
+    if (workspace) workspace.hidden = true;
+    if (document.getElementById('adminPanel')?.classList.contains('is-active')) fecharPaineis(true);
     const homeVoiceButton = document.getElementById('homeVoiceAssistant');
     const navigationAdminButton = document.getElementById('navigationAdminAddPoint');
     const previewAdminButton = document.getElementById('routePreviewAdminAddPoint');
@@ -5612,7 +5617,8 @@
       if (!['master', 'admin'].includes(role)) {
         menuButton.hidden = true;
         if (topAdminButton) topAdminButton.hidden = true;
-        if (status) status.textContent = 'Esta conta não tem acesso ao painel administrativo.';
+        try { localStorage.removeItem('gpsAdminAccess:' + user.uid); } catch {}
+        if (status) status.textContent = 'Verificando acesso administrativo…';
         if (workspace) workspace.hidden = true;
         currentAdminRole = null;
         currentAdminIsPrimary = false;
@@ -5654,6 +5660,7 @@
         role === 'master' ? Promise.all([carregarListaAdministradores(), carregarListaUsuariosCadastrados()]) : Promise.resolve()
       ]);
     } catch (error) {
+      if (currentUser?.uid !== user.uid) return;
       const errorCode = String(error.code || '').replace(/^firestore\//, '');
       const falhaDeConexao = !navigator.onLine || ['unavailable','deadline-exceeded','network-request-failed'].includes(errorCode);
       let cached = null;
@@ -6304,6 +6311,7 @@
   }
 
   function abrirSecaoAdmin(page, registrarHistorico = true) {
+    if (!temAcessoAoPainelAdmin()) return;
     const workspace = document.getElementById('adminWorkspace');
     if (!workspace) return;
     if (page === 'home' && registrarHistorico && history.state?.gpsView === 'adminSubpage') {
@@ -8414,7 +8422,7 @@
           localStorage.removeItem(CHAVE_PAINEL_ATIVO);
           return;
         }
-        if (salvo.id === 'adminPanel' && (!user || !['admin', 'master'].includes(currentAdminRole))) {
+        if (salvo.id === 'adminPanel' && (!user || !temAcessoAoPainelAdmin())) {
           localStorage.removeItem(CHAVE_PAINEL_ATIVO);
           return;
         }
@@ -8425,7 +8433,15 @@
       }
     }
 
+    function temAcessoAoPainelAdmin() {
+      return !!currentUser && currentAdminUid === currentUser.uid && ['admin', 'master'].includes(currentAdminRole);
+    }
+
     function abrirPainel(id, navButton = null, registrarHistorico = true) {
+      if (id === 'adminPanel' && !temAcessoAoPainelAdmin()) {
+        if (document.getElementById('adminPanel')?.classList.contains('is-active')) fecharPaineis(true);
+        return;
+      }
       if (registrarHistorico && !(history.state?.gpsView === 'panel' && history.state?.panelId === id)) {
         history.pushState({...(history.state || {}), gpsApp:true, gpsView:'panel', panelId:id}, '', location.href);
       }
@@ -10683,6 +10699,7 @@
         }
         auth.onAuthStateChanged(async user => {
           currentUser = user;
+          const acessoAdmin = carregarAcessoAdmin(user);
           atualizarResumoPontosAdminPendentes();
           if (user) {
             void registrarUsuarioNoDiretorio(user);
@@ -10704,7 +10721,9 @@
             sincronizarMonitoramentoNativo(true);
             return;
           }
-          void carregarAcessoAdmin(user).then(() => restaurarPainelAtivo(user));
+          void acessoAdmin.then(() => {
+            if (currentUser?.uid === user.uid) restaurarPainelAtivo(user);
+          });
           void carregarPostosCombustivel();
           void refreshReports();
           void sincronizarAlertasPendentes();
