@@ -40,3 +40,13 @@ salvar. O fluxo atual de aprovação continua valendo.
 pontos implantados publicados no [catálogo da ANTT](https://dados.antt.gov.br/dataset/area-escape),
 com rodovia, km, sentido e coordenadas. O mapa mostra os pontos e o resumo da
 rota indica as áreas próximas ao traçado, com o sentido de acesso publicado.
+
+## Catálogos de São Paulo
+
+- [Bases PRF](dados/bases-policiais-sp.json) usam os registros ativos com identificação explícita da [ANTT](https://dados.antt.gov.br/dataset/prf). O cadastro não confirma funcionamento em campo.
+- [Unidades da Polícia Rodoviária Estadual](dados/bases-pmrv-sp-atlas.json) são localizações mapeadas a partir do [Correctional Atlas](https://correctionalatlas.com/brazil/sao-paulo/), que indica OpenStreetMap e Overture Maps como fontes. © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright). Cada ponto conserva o link de origem. Funcionamento e acesso não foram verificados em campo.
+- [Radares DER-SP](dados/radares-der-sp.json) incluem controladores e redutores de velocidade com coordenadas válidas do [cadastro DER-SP](https://dadosabertos.sp.gov.br/dataset/radar), CC BY 4.0. O cadastro não informa o limite de velocidade.
+- [Pedágios estaduais](dados/pedagios-sp.json) vêm da consolidação [Sem Parar](https://github.com/Sem-Parar/SEM-PARAR-PEDAGIOS), CC BY 4.0, baseada no cadastro da ARTESP. Tarifas devem ser consultadas nas tabelas oficiais.
+- [Postos ANP](dados/postos-anp-sp.json) são filtrados por endereço rodoviário, diesel e coordenadas disponíveis. Endereços explicitamente urbanos são excluídos. A ANP não confirma espaço de manobra ou facilidade de acesso para carretas; confira a entrada antes de sair da rota.
+
+O script `scripts/atualizar-catalogos-sp.py` consulta a ANP e tenta atualizar o catálogo complementar do OpenStreetMap. Em caso de falha, preserva o catálogo anterior.
