@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gps-caminhoneiro-shell-v56-exclusao-auditoria';
+const CACHE_NAME = 'gps-caminhoneiro-shell-v57-balanca-antecedencia';
 const VENDOR_CACHE = 'gps-caminhoneiro-vendor-v1';
 const APP_SHELL = [
   './index.html',
@@ -22,7 +22,7 @@ const APP_SHELL = [
   './dados/pedagios-sp.json',
   './restricoes-sp.js?v=20261215b',
   './selecao-rotas.js?v=1',
-  './balancas.js?v=1',
+  './balancas.js?v=2',
   './dados/restricoes-caminhoes-sp.json',
   './dados/locais-descanso-sp.json',
   './dados/radares-der-sp.json',

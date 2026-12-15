@@ -33,3 +33,17 @@ test('pontos de desvio ficam em lados opostos da rota',()=>{
   assert.equal(ps.length,2);
   assert.ok(ps[0][0]>-23.55 && ps[1][0]<-23.55);
 });
+
+test('balança móvel avisa a 10 km, 5 km, 2 km e 500 m sem repetir',()=>{
+  assert.equal(b.etapaMovel(10001),null);
+  assert.equal(b.etapaMovel(10000),0);
+  assert.equal(b.etapaMovel(8000,0),null);
+  assert.equal(b.etapaMovel(5000,0),1);
+  assert.equal(b.etapaMovel(2000,1),2);
+  assert.equal(b.etapaMovel(500,2),3);
+  assert.equal(b.etapaMovel(100,3),null);
+  assert.equal(b.etapaMovel(49),null);
+  assert.equal(b.etapaMovel(1900),2);
+  assert.equal(b.textoDistancia(9950),'aproximadamente 10 quilômetros');
+  assert.equal(b.textoDistancia(500),'aproximadamente 500 metros');
+});

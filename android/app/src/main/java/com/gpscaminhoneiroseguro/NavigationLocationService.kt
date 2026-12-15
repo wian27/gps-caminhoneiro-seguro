@@ -60,6 +60,9 @@ class NavigationLocationService : Service(), LocationListener {
     private var routePoints = emptyList<RoutePoint>()
     private var policeAlerts = emptyList<PoliceAlert>()
     private val radarStages = mutableMapOf<String, Int>()
+    private var weighEnabled = true
+    private var weighAlerts = emptyList<WeighAlert>()
+    private val weighStages = mutableMapOf<String, Int>()
     private val persistentRadarChimeAt = mutableMapOf<String, Long>()
     private val policeNotified = mutableSetOf<String>()
     private var audioTrack: AudioTrack? = null
@@ -146,6 +149,7 @@ class NavigationLocationService : Service(), LocationListener {
             bumpEnabled = preferences?.optBoolean("speed_bump", true) ?: true
             policeEnabled = preferences?.optBoolean("policia", true) ?: true
             restrictionsEnabled = preferences?.optBoolean("restriction", true) ?: true
+            weighEnabled = preferences?.optBoolean("balanca", true) ?: true
             val profile = root.optJSONObject("restrictionProfile")
             restrictionProfile = RestrictionRules.Profile(
                 profile?.optString("vehicleType", "") ?: "",
@@ -199,6 +203,19 @@ class NavigationLocationService : Service(), LocationListener {
                 }
             }
             policeNotified.retainAll(policeAlerts.map { it.id }.toSet())
+            val weighRows = root.optJSONArray("weighAlerts")
+            weighAlerts = buildList {
+                if (weighRows != null) for (i in 0 until weighRows.length()) {
+                    val row = weighRows.optJSONObject(i) ?: continue
+                    val lat = row.optDouble("latitude", Double.NaN)
+                    val lng = row.optDouble("longitude", Double.NaN)
+                    val id = row.optString("id")
+                    val until = row.optLong("validUntil", 0L)
+                    if (lat in -90.0..90.0 && lng in -180.0..180.0 && id.isNotBlank() && until > 0L)
+                        add(WeighAlert(id, lat, lng, row.optLong("observedAt", 0L), until))
+                }
+            }
+            weighStages.keys.retainAll(weighAlerts.map { it.id }.toSet())
             val rows = root.optJSONArray("alerts") ?: return
             hazards = buildList {
                 for (index in 0 until rows.length()) {
@@ -287,6 +304,7 @@ class NavigationLocationService : Service(), LocationListener {
             radarStages.keys.retainAll(activeIds)
             persistentRadarChimeAt.keys.retainAll(activeIds)
             upcoming?.let { sendApproachAlertIfNeeded(it, location, speedKmh) }
+            if (weighEnabled) sendWeighAlerts(location, movementHeading)
             if (restrictionsEnabled && movementHeading != null) sendRestrictionAlerts(location, movementHeading)
             if (policeEnabled) {
                 if (safetyOnly && heading != null) sendNearbyPolice(location, heading)
@@ -527,6 +545,56 @@ class NavigationLocationService : Service(), LocationListener {
         }.onFailure { Log.w(TAG, "Não foi possível reproduzir o toque", it) }
     }
 
+    private fun projectWeighPoint(lat: Double, lng: Double): Pair<Double, Double>? {
+        if (routePoints.size < 2) return null
+        var nearest = Double.POSITIVE_INFINITY
+        var along = 0.0
+        for (i in 0 until routePoints.lastIndex) {
+            val a = routePoints[i]; val b = routePoints[i+1]
+            val scale = 111320*cos((a.lat+b.lat+lat)/3*PI/180)
+            val dx = (b.lng-a.lng)*scale; val dy = (b.lat-a.lat)*111320
+            val px = (lng-a.lng)*scale; val py = (lat-a.lat)*111320
+            val denominator = dx*dx+dy*dy
+            val fraction = if (denominator > 0) ((px*dx+py*dy)/denominator).coerceIn(0.0,1.0) else 0.0
+            val distance = sqrt((px-dx*fraction)*(px-dx*fraction)+(py-dy*fraction)*(py-dy*fraction))
+            if (distance < nearest) { nearest = distance; along = a.along+(b.along-a.along)*fraction }
+        }
+        return nearest to along
+    }
+
+    private fun sendWeighAlerts(location: Location, heading: Float?) {
+        if (weighAlerts.isEmpty() || location.accuracy > 200f) return
+        val now = System.currentTimeMillis()
+        val onRoute = if (!safetyOnly && routePoints.size >= 2) projectWeighPoint(location.latitude, location.longitude) else null
+        for (alert in weighAlerts) {
+            if (alert.validUntil <= now) continue
+            val target = Location("weigh").apply { latitude = alert.lat; longitude = alert.lng }
+            val direct = location.distanceTo(target)
+            if (direct > 11000f) continue
+            val distance: Int
+            if (!safetyOnly && routePoints.size >= 2) {
+                val projected = projectWeighPoint(alert.lat, alert.lng) ?: continue
+                if (onRoute == null || onRoute.first > 500 || projected.first > 350) continue
+                distance = (projected.second-onRoute.second).toInt()
+            } else {
+                if (heading == null) continue
+                val angle = abs(((location.bearingTo(target)-heading+540f)%360f)-180f)
+                if (angle > 35f || direct*sin(angle*PI/180) > 1500.0) continue
+                distance = direct.toInt()
+            }
+            val stage = WeighStationAlertPolicy.nextStage(distance, weighStages[alert.id] ?: -1) ?: continue
+            weighStages[alert.id] = stage
+            val age = ((now-alert.observedAt)/60000).coerceAtLeast(0)
+            val message = "Balança móvel a ${WeighStationAlertPolicy.distanceText(distance)}. Relato de $age minutos atrás. Confira a sinalização."
+            if (NotificationManagerCompat.from(this).areNotificationsEnabled()) {
+                notifications.notify(ALERT_NOTIFICATION_BASE + alert.id.hashCode().ushr(1)%100000,
+                    buildAlertNotification("Balança móvel à frente", message, alert.id))
+            }
+            if (audioEnabled) playChime(min(stage, 2))
+            if (ttsReady && voiceEnabled) tts?.speak(message, TextToSpeech.QUEUE_ADD, null, alert.id)
+        }
+    }
+
     private fun sendPoliceAlerts(location: Location) {
         if (routePoints.size < 2 || policeAlerts.isEmpty() || !NotificationManagerCompat.from(this).areNotificationsEnabled()) return
         val now = System.currentTimeMillis()
@@ -657,6 +725,7 @@ class NavigationLocationService : Service(), LocationListener {
         val points: List<Location>, val rule: RestrictionRules.Rule)
 
     private data class NearbyPolice(val id: String, val lat: Double, val lng: Double, val name: String, val city: String, val type: String, val validUntil: Long)
+    private data class WeighAlert(val id: String, val lat: Double, val lng: Double, val observedAt: Long, val validUntil: Long)
     private data class RoutePoint(val lat: Double, val lng: Double, val along: Double)
     private data class PoliceAlert(val id: String, val along: Double, val validUntil: Long, val timestamp: Long)
 

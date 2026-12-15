@@ -228,6 +228,9 @@ class MainActivity : Activity() {
         fun isNativeAndroidApp(): Boolean = true
 
         @JavascriptInterface
+        fun supportsWeighStationAlerts(): Boolean = true
+
+        @JavascriptInterface
         fun setNotificationSound(category: String, tone: String, base64: String, mime: String): Boolean =
             NotificationSoundPlayer.save(this@MainActivity, category, tone, base64, mime)
 

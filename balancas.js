@@ -35,5 +35,19 @@
     return ativos;
   }
   function idade(row,agora=Date.now()){return Math.max(0,Math.floor((agora-horario(row))/MIN));}
-  root.GPSBalancas={ehBalanca,validade,horario,ativos,idade,distancia};
+  const ETAPAS_MOVEL=[10000,5000,2000,500];
+  function etapaMovel(distanciaMetros, anterior=-1){
+    if(!Number.isFinite(distanciaMetros)||distanciaMetros<50)return null;
+    let etapa=-1;
+    for(let i=0;i<ETAPAS_MOVEL.length;i++) if(distanciaMetros<=ETAPAS_MOVEL[i])etapa=i;
+    return etapa>anterior ? etapa : null;
+  }
+  function textoDistancia(metros){
+    if(metros>=1000){
+      const km=Math.round(metros/100)*0.1;
+      return 'aproximadamente '+km.toLocaleString('pt-BR',{maximumFractionDigits:1})+(km===1?' quilômetro':' quilômetros');
+    }
+    return 'aproximadamente '+Math.max(100,Math.round(metros/100)*100)+' metros';
+  }
+  root.GPSBalancas={ehBalanca,validade,horario,ativos,idade,distancia,etapaMovel,textoDistancia};
 })(globalThis);

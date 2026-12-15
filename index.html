@@ -23,7 +23,7 @@
   <script src="./lib/geofire-common-6.0.0.min.js"></script>
   <script src="./restricoes-sp.js?v=20261215b"></script>
   <script src="./selecao-rotas.js?v=1"></script>
-  <script src="./balancas.js?v=1"></script>
+  <script src="./balancas.js?v=2"></script>
 
   <style>
     * { box-sizing: border-box; }
@@ -2095,6 +2095,7 @@
       <div class="settings-toggle"><label for="settingsBump">Lombadas e quebra-molas</label><input type="checkbox" id="settingsBump" onchange="salvarPreferenciasAlertas()"></div>
       <div class="settings-toggle"><label for="settingsRestriction">Restrições de rodovia (veículo, eixos, PBTC e horário)</label><input type="checkbox" id="settingsRestriction" onchange="salvarPreferenciasAlertas()"></div>
       <div class="settings-toggle"><label for="settingsWeigh">Relatos de balanças</label><input type="checkbox" id="settingsWeigh" onchange="salvarPreferenciasAlertas()"></div>
+      <p class="small">Balanças móveis podem avisar a 10 km, 5 km, 2 km e 500 m, conforme a direção e a validade do relato.</p>
       <div class="settings-toggle"><label for="settingsPolice">Bases policiais e relatos de fiscalização</label><input type="checkbox" id="settingsPolice" onchange="salvarPreferenciasAlertas()"></div>
       <button class="btn secondary full" type="button" onclick="ativarNotificacoesNavegacao()">Permissão de notificações do aparelho</button>
       <p class="small" id="settingsPermissionStatus" aria-live="polite"></p>
@@ -2733,25 +2734,61 @@
     }
 
     const balancasAvisadas = new Map();
+    let ultimoRumoBalanca = null;
+    function atualizarRumoBalanca(c, agora) {
+      if (!ultimoRumoBalanca || agora-ultimoRumoBalanca.hora>60000) {
+        ultimoRumoBalanca={lat:c.latitude,lng:c.longitude,hora:agora,rumo:null};
+      }
+      const anterior=ultimoRumoBalanca;
+      const distancia=distanciaEntrePontos(anterior.lat,anterior.lng,c.latitude,c.longitude);
+      if (distancia>=35) {
+        const r=Math.PI/180, a=anterior.lat*r, b=c.latitude*r, dl=(c.longitude-anterior.lng)*r;
+        const rumo=(Math.atan2(Math.sin(dl)*Math.cos(b),Math.cos(a)*Math.sin(b)-Math.sin(a)*Math.cos(b)*Math.cos(dl))/r+360)%360;
+        ultimoRumoBalanca={lat:c.latitude,lng:c.longitude,hora:agora,rumo};
+      }
+      if (Number.isFinite(c.heading) && c.heading>=0 && Number(c.speed)>2.2) {
+        ultimoRumoBalanca.rumo=c.heading;
+        ultimoRumoBalanca.hora=agora;
+      }
+      return ultimoRumoBalanca.rumo;
+    }
     function verificarAlertasBalancas(posicao) {
       if (!alertaHabilitado('balanca') || !posicao?.coords) return;
       const c=posicao.coords;
       if (![c.latitude,c.longitude].every(Number.isFinite) || Number(c.accuracy)>200) return;
-      const agora=Date.now();
-      for (const [id,quando] of balancasAvisadas) if (agora-quando>3600000) balancasAvisadas.delete(id);
+      const agora=Date.now(), rumo=atualizarRumoBalanca(c,agora);
+      const nativo=usaAlertasNativos() && window.AndroidNavigation?.supportsWeighStationAlerts?.()===true;
+      const pontos=document.body.classList.contains('navigation-mode') && currentRoute ? obterRotaComMedidas(currentRoute) : [];
+      let posicaoNaRota;
+      for (const [id,registro] of balancasAvisadas) if (agora-registro.hora>3600000) balancasAvisadas.delete(id);
       for (const row of GPSBalancas.ativos(communityRoadReports,agora)) {
-        const d=GPSBalancas.distancia({latitude:c.latitude,longitude:c.longitude},row.location);
-        if (d>1500 || balancasAvisadas.has(row.id)) continue;
-        const heading=Number.isFinite(c.heading) && c.heading>=0 ? c.heading : rumoDaRota(c);
-        if (Number.isFinite(heading)) {
+        if (nativo && row.kind==='balanca_movel') continue;
+        const direta=GPSBalancas.distancia({latitude:c.latitude,longitude:c.longitude},row.location);
+        const movel=row.kind==='balanca_movel', limite=movel?10000:1500;
+        if (direta>limite+1000) continue;
+        let distancia=Infinity;
+        if (pontos.length>1) {
+          posicaoNaRota ??= medirPontoNaRota(c.latitude,c.longitude,pontos);
+          const alvo=medirPontoNaRota(row.location.latitude,row.location.longitude,pontos);
+          if (posicaoNaRota?.distanceMeters<=500 && alvo?.distanceMeters<=350) {
+            distancia=alvo.alongMeters-posicaoNaRota.alongMeters;
+          }
+        } else if (Number.isFinite(rumo)) {
           const r=Math.PI/180, a=c.latitude*r, b=row.location.latitude*r, dl=(row.location.longitude-c.longitude)*r;
           const bearing=(Math.atan2(Math.sin(dl)*Math.cos(b),Math.cos(a)*Math.sin(b)-Math.sin(a)*Math.cos(b)*Math.cos(dl))/r+360)%360;
-          if (Math.abs(((bearing-heading+540)%360)-180)>65) continue;
-        } else if (d>500) continue;
-        balancasAvisadas.set(row.id,agora);
-        const mensagem=(reportLabels[row.kind] || 'Balança informada')+', relato de '+GPSBalancas.idade(row,agora)+' minutos atrás. Confira a sinalização.';
+          const angulo=Math.abs(((bearing-rumo+540)%360)-180);
+          if (angulo<=35 && direta*Math.sin(angulo*r)<=1500) distancia=direta;
+        }
+        const anterior=balancasAvisadas.get(row.id)?.etapa ?? -1;
+        const etapa=movel ? GPSBalancas.etapaMovel(distancia,anterior) : (distancia>=50 && distancia<=1500 && anterior<0 ? 0 : null);
+        if (etapa===null) continue;
+        balancasAvisadas.set(row.id,{etapa,hora:agora});
+        const mensagem=(reportLabels[row.kind] || 'Balança informada')+' a '+GPSBalancas.textoDistancia(distancia)+
+          '. Relato de '+GPSBalancas.idade(row,agora)+' minutos atrás. Confira a sinalização.';
         falar(mensagem);
-        void notificarAlertaNavegacao('Balança de pesagem',mensagem,'gps-weigh-'+row.id);
+        if (window.AndroidNavigation?.showRoadAlert && usaAlertasNativos()) {
+          window.AndroidNavigation.showRoadAlert('Balança de pesagem à frente',mensagem,'gps-weigh-'+row.id,false);
+        } else void notificarAlertaNavegacao('Balança de pesagem à frente',mensagem,'gps-weigh-'+row.id);
       }
     }
     function mostrarPosicaoGps(posicao) {
@@ -3822,6 +3859,9 @@
           id:row.id,latitude:row.point[0],longitude:row.point[1],name:row.name,city:row.city,
           type:row.type,validUntil:row.validUntil||0,timestamp:row.timestamp||0
         })) : [],
+        weighAlerts: preferences.background && preferences.enabled && preferences.balanca ? GPSBalancas.ativos(communityRoadReports,agora)
+          .filter(row=>row.kind==='balanca_movel').map(row=>({id:String(row.id),latitude:row.location.latitude,longitude:row.location.longitude,
+            observedAt:GPSBalancas.horario(row),validUntil:GPSBalancas.horario(row)+GPSBalancas.validade(row.kind)})) : [],
         alerts: preferences.background ? alerts : []
       };
       try {
