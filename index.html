@@ -9076,7 +9076,7 @@
 
     function carregarPostosAnp() {
       consultaPostosAnp ??= Promise.allSettled(
-        ['./dados/postos-anp-mg.json','./dados/postos-anp-mt.json','./dados/postos-anp-sp.json'].map(path =>
+        ['./dados/postos-anp-mg.json','./dados/postos-anp-mt.json','./dados/postos-anp-sp.json','./dados/postos-anp-pr.json'].map(path =>
           fetch(path,{signal:AbortSignal.timeout(8000)}).then(response => {
             if (!response.ok) throw new Error('HTTP '+response.status);
             return response.json();
@@ -9091,7 +9091,7 @@
         return rows;
       }).then(rows => {
           if (!Array.isArray(rows)) throw new Error('Catálogo inválido');
-          catalogoPostosAnp = rows.filter(row => row.source === 'ANP' && ['MG','MT','SP'].includes(row.state_code) &&
+          catalogoPostosAnp = rows.filter(row => row.source === 'ANP' && ['MG','MT','SP','PR'].includes(row.state_code) &&
             row.name && enderecoPostoRodoviario(row.address,row.city) && Array.isArray(row.diesel) &&
             row.diesel.some(product => /diesel/i.test(product)) && restrictionCoordinates(row)?.every(Number.isFinite));
           renderPostosAnp();
