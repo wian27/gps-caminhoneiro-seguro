@@ -1,1 +1,29 @@
 .ws-sound-card{border:1px solid #d5e0da;border-radius:14px;padding:14px;margin:14px 0;background:#f9fcfa;color:inherit}.ws-sound-card h3{margin:0 0 6px}.ws-sound-card p,.ws-sound-note{font-size:13px;opacity:.78}.ws-sound-rows{display:grid;gap:9px;margin:12px 0}.ws-sound-row{display:grid;grid-template-columns:minmax(95px,1fr) minmax(130px,1.2fr) auto;align-items:center;gap:8px}.ws-sound-row select,.ws-sound-row button,.ws-sound-upload{font:inherit;padding:9px;border:1px solid #aabbb0;border-radius:9px;background:#fff;color:#183126}.ws-sound-upload{display:inline-flex;gap:9px;align-items:center;cursor:pointer}.ws-sound-upload input{max-width:180px}.ws-sound-status{font-size:13px;margin-top:8px;min-height:1.2em}@media(max-width:480px){.ws-sound-row{grid-template-columns:1fr auto}.ws-sound-row label{grid-column:1/-1}}
+/* Match the app's explicit theme, not the operating system setting alone. */
+.ws-sound-card { color:#183126; }
+.ws-sound-card p,.ws-sound-card .ws-sound-note { color:#46594d; opacity:1; }
+.ws-sound-card .ws-sound-upload { max-width:100%; box-sizing:border-box; }
+.ws-sound-card .ws-sound-upload input { min-width:0; max-width:100%; box-sizing:border-box; }
+.ws-sound-card .ws-sound-row select { min-width:0; }
+html[data-theme="dark"] .ws-sound-card {
+  background:#202d26; color:#f1f5f2; border-color:#50665a; color-scheme:dark;
+}
+html[data-theme="dark"] .ws-sound-card h3,
+html[data-theme="dark"] .ws-sound-card label,
+html[data-theme="dark"] .ws-sound-card .ws-sound-status { color:#f1f5f2; }
+html[data-theme="dark"] .ws-sound-card p,
+html[data-theme="dark"] .ws-sound-card .ws-sound-note { color:#c3d0c7; opacity:1; }
+html[data-theme="dark"] .ws-sound-card .ws-sound-row select,
+html[data-theme="dark"] .ws-sound-card .ws-sound-row button,
+html[data-theme="dark"] .ws-sound-card .ws-sound-upload,
+html[data-theme="dark"] .ws-sound-card .ws-sound-upload input {
+  background:#283a30; color:#f1f5f2; border-color:#657d6f;
+}
+html[data-theme="dark"] .ws-sound-card input::file-selector-button {
+  background:#385447; color:#fff; border:1px solid #657d6f; border-radius:5px; padding:6px;
+}
+.ws-sound-card :is(button,select,input):focus-visible { outline:2px solid #259d68; outline-offset:2px; }
+@media(max-width:480px){
+  .ws-sound-card .ws-sound-upload { display:flex; flex-direction:column; align-items:stretch; width:100%; }
+  .ws-sound-card .ws-sound-upload input { width:100%; }
+}
