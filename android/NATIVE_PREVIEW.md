@@ -50,3 +50,6 @@ Acelerômetro (preferencialmente aceleração linear) e giroscópio são lidos d
 - [ ] Fusão inercial calibrada, recuperação de sinal e validação em campo.
 - [ ] Preservar aplicativo oficial; publicar somente após validação e aprovação.
 Nenhum serviço pago foi contratado. Hardware externo e eventual infraestrutura de dados podem ter custos.
+
+## Mapa nativo experimental
+MapLibre Native 11.11.0, tela independente do serviço. Os catálogos PRF e ANTT (radares, pedágios, áreas de escape) são empacotados com o APK. O modo padrão mostra somente pontos sobre fundo neutro, sem internet e sem malha rodoviária. O botão Mapa online solicita o mapa público OpenFreeMap Liberty; consultas de tiles podem revelar a região visualizada ao provedor. Não baixar tiles em massa nem presumir disponibilidade garantida. O marcador de posição usa somente localização GNSS recente; o acompanhamento pode ser interrompido por gesto. Não há rotas, confirmação de via, tarifas ou download regional de mapas nesta etapa. Testar renderização, atribuição, localização, troca de estilo e funcionamento do serviço com a tela do mapa aberta ou minimizada.
