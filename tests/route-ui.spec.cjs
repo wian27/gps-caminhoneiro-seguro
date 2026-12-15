@@ -417,3 +417,30 @@ test('areas de escape aparecem apenas na rota selecionada ou com zoom proximo', 
   expect(html).toMatch(/currentRoute = null;\s*renderizarAreasDeEscape\(\);/);
   expect(html).toMatch(/limitesRotas\.extend\(routeLayer\.getBounds\(\)\);\s*renderizarAreasDeEscape\(\);/);
 });
+
+
+test('gerenciador localiza ponto e extremidades do trecho sem perder geometria', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const extract = (start,end) => {
+    const a=html.indexOf(start), b=html.indexOf(end,a);
+    expect(a).toBeGreaterThan(-1); expect(b).toBeGreaterThan(a);
+    return html.slice(a,b);
+  };
+  const coordinates = new Function(extract('  function pontoParaCampoAdmin(', '  function dataParaCampoAdmin(') +
+    extract('  function coordenadasRegistroAdmin(', '  function limparDestaqueRegistroAdmin(') +
+    'return coordenadasRegistroAdmin;')();
+  const start={lat:-19,lng:-51}, middle={lat:-19.5,lng:-51.5}, end={lat:-20,lng:-52};
+  expect(coordinates({location:{latitude:-19,longitude:-51}})).toEqual([start]);
+  expect(coordinates({start_location:start,end_location:end})).toEqual([start,end]);
+  expect(coordinates({geometry:[start,middle,end]})).toEqual([start,middle,end]);
+  expect(coordinates({start_location:start,end_location:end,geometry:[start,middle,end]})).toEqual([start,middle,end]);
+  expect(coordinates({location:{latitude:91,longitude:0}})).toEqual([]);
+  expect(coordinates({})).toEqual([]);
+  expect(coordinates({latitude:0,longitude:0})).toEqual([{lat:0,lng:0}]);
+  expect(html).toContain("link.addEventListener('click', () => localizarRegistroAdmin(row, title.textContent))");
+  expect(html).toContain("if (!stillAllowed() || !masterPodeEditarMapa()) return;");
+  expect(html).toContain("adminRecordEdit.masterMapEditUid = uid;");
+  expect(html).toContain("...coordenadasRegistroAdmin(original || {}).slice(1,-1)");
+});
