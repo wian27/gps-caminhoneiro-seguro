@@ -2792,7 +2792,9 @@
       }
     }
     function mostrarPosicaoGps(posicao) {
+      const primeiraPosicao = !ultimaPosicaoGps;
       ultimaPosicaoGps = posicao;
+      if (primeiraPosicao && currentUser && db) void carregarPostosCombustivel(true);
       const coords = posicao.coords;
       verificarAlertasBalancas(posicao);
       const ponto = [coords.latitude, coords.longitude];
@@ -8009,12 +8011,15 @@
     setAdminFormStatus(status, 'Conferindo o cadastro interno e os postos mapeados neste local…');
     try {
       const [savedSnapshot, osmResult] = await Promise.all([
-        db.collection('fuel_stations').where('verification_status', '==', 'verified').limit(1000).get(),
+        consultaPostosFaixaLatitude(lat-.001,lat+.001).limit(201).get({source:'server'}),
         buscarPostoOSMProximo(lat, lng).then(value => ({value})).catch(error => ({error}))
       ]);
-      const postosSalvos = savedSnapshot.docs.map(doc => ({id: doc.id, ...doc.data()}))
-        .filter(row => Number.isFinite(row.location?.latitude) && Number.isFinite(row.location?.longitude));
+      if (savedSnapshot.docs.length >= 201) throw new Error('Consulta de duplicidades muito ampla; tente novamente sem cadastrar outro ponto.');
       const postoOSM = osmResult.value || null;
+      const osmMatches = postoOSM ? await db.collection('fuel_stations').where('osm_id','==',String(postoOSM.item.id)).limit(101).get({source:'server'}) : null;
+      if (osmMatches && osmMatches.docs.length >= 101) throw new Error('Muitos registros com o mesmo identificador OSM. Revise o cadastro.');
+      const candidatos = new Map([...savedSnapshot.docs,...(osmMatches?.docs || [])].map(doc => [doc.id,{id:doc.id,...doc.data()}]));
+      const postosSalvos = [...candidatos.values()].filter(row => row.verification_status === 'verified' && Number.isFinite(row.location?.latitude) && Number.isFinite(row.location?.longitude));
       const erroOSM = Boolean(osmResult.error);
       const idOSM = postoOSM ? String(postoOSM.item.type) + '_' + String(postoOSM.item.id) : '';
       const cadastroOSM = postoOSM
@@ -8640,6 +8645,7 @@
           renderAdminPoliceBaseMarkers(); renderFuelStationMarkers(); atualizarRotulosPostosCombustivel();
           renderizarViadutosOficiais();
           if (map.getZoom() >= 11) renderRestrictionMarkers();
+          if (currentUser && db && map.getZoom() >= MIN_ZOOM_PONTOS_MAPA) void carregarPostosCombustivel(true);
         }, 350);
       });
       map.on('zoomend', () => {
@@ -8946,6 +8952,28 @@
       return anterior.exists;
     }
     let cacheConsultaPostos = {uid:null,at:0};
+    let consultaPostosEmCurso = null, proximaConsultaPostos = 0;
+    function consultaPostosFaixaLatitude(south,north) {
+      const GeoPoint = firebase.firestore.GeoPoint;
+      return db.collection('fuel_stations').where('location','>=',new GeoPoint(Math.max(-90,south),-180))
+        .where('location','<=',new GeoPoint(Math.min(90,north),180)).orderBy('location');
+    }
+    function centroConsultaPostos() {
+      if (!map) return null;
+      if (map.getZoom() >= MIN_ZOOM_PONTOS_MAPA) return map.getCenter();
+      if (ultimaPosicaoGps?.coords) return {lat:ultimaPosicaoGps.coords.latitude,lng:ultimaPosicaoGps.coords.longitude};
+      return null;
+    }
+    function faixaConsultaPostos(center) {
+      const base = Math.round(center.lat*2)/2;
+      return {key:String(base),south:base-.8,north:base+.8};
+    }
+    function aplicarPostosDaFaixa(cache, center, status) {
+      fuelStations = cache.rows.filter(row => distanciaMetrosPostos(center.lat,center.lng,row.location.latitude,row.location.longitude) <= 60000);
+      status.textContent = fuelStations.length ? fuelStations.length+' posto(s) verificado(s) em até 60 km.' : 'Nenhum posto da base própria encontrado em até 60 km.';
+      if (cache.partial) status.textContent += ' Consulta parcial: amplie a busca manualmente pelo catálogo de referência ou tente outra região.';
+      renderFuelStationMarkers(); atualizarRotulosPostosCombustivel(); renderFuelStationList(); atualizarSugestoesAbertas();
+    }
     async function carregarPostosCombustivel(reutilizar = false) {
       const status = document.getElementById('fuelStationStatus');
       if (!currentUser || !db) {
@@ -8958,29 +8986,37 @@
         atualizarSugestoesAbertas();
         return;
       }
-      const uid = currentUser.uid;
-      if (reutilizar && cacheConsultaPostos.uid === uid && Date.now() - cacheConsultaPostos.at < 120000) {
-        renderFuelStationList(); return;
+      const uid = currentUser.uid, center = centroConsultaPostos();
+      if (!center) { status.textContent = 'Aproxime o mapa ou permita a localização para consultar postos próximos.'; return; }
+      const faixa = faixaConsultaPostos(center);
+      const cacheValido = cacheConsultaPostos.uid === uid && cacheConsultaPostos.key === faixa.key;
+      if (cacheValido && (reutilizar && Date.now()-cacheConsultaPostos.at < 15*60000 || !navigator.onLine || Date.now() < proximaConsultaPostos)) {
+        aplicarPostosDaFaixa(cacheConsultaPostos,center,status); return;
       }
-      status.textContent = 'Carregando postos…';
+      if (!navigator.onLine || Date.now() < proximaConsultaPostos) { status.textContent = 'Postos próximos indisponíveis no momento; catálogo de referência permanece no mapa.'; return; }
+      if (consultaPostosEmCurso) return;
+      const token = {uid,key:faixa.key}; consultaPostosEmCurso = token;
+      status.textContent = 'Carregando postos próximos…';
       try {
-        const snapshot = await db.collection('fuel_stations')
-          .where('verification_status', '==', 'verified').limit(300).get();
-        if (currentUser?.uid !== uid) return;
-        cacheConsultaPostos = {uid,at:Date.now()};
-        fuelStations = snapshot.docs.map(doc => ({...doc.data(), id: doc.id, _gpsEditCollection:'fuel_stations'}))
-          .filter(row => Number.isFinite(row.location?.latitude) && Number.isFinite(row.location?.longitude));
-        if (!currentUser) return;
-        renderFuelStationMarkers();
-        atualizarRotulosPostosCombustivel();
-        status.textContent = fuelStations.length
-          ? fuelStations.length + ' posto(s) verificado(s) no mapa.'
-          : 'Ainda não há postos cadastrados nesta base.';
-        renderFuelStationList();
-        atualizarSugestoesAbertas();
+        const snapshot = await consultaPostosFaixaLatitude(faixa.south,faixa.north).limit(301).get();
+        if (currentUser?.uid !== uid || consultaPostosEmCurso !== token) return;
+        const rows = snapshot.docs.slice(0,300).map(doc => ({...doc.data(),id:doc.id,_gpsEditCollection:'fuel_stations'}))
+          .filter(row => row.verification_status === 'verified' && Number.isFinite(row.location?.latitude) && Number.isFinite(row.location?.longitude));
+        cacheConsultaPostos = {uid,key:faixa.key,at:Date.now(),rows,partial:snapshot.docs.length>=301 || Boolean(snapshot.metadata?.fromCache)};
+        const atual = centroConsultaPostos();
+        if (atual && faixaConsultaPostos(atual).key === faixa.key) aplicarPostosDaFaixa(cacheConsultaPostos,atual,status);
       } catch (error) {
-        status.textContent = 'Não foi possível carregar os postos. Confira as regras do Firestore.';
+        if (currentUser?.uid !== uid) return;
+        if (String(error.code).endsWith('resource-exhausted')) proximaConsultaPostos = Date.now()+15*60000;
+        else proximaConsultaPostos = Date.now()+60000;
+        status.textContent = 'Não foi possível atualizar postos próximos. Os dados já carregados permanecem disponíveis.';
         console.warn('Postos indisponíveis:', error.code || error.message);
+      } finally {
+        if (consultaPostosEmCurso === token) {
+          consultaPostosEmCurso = null;
+          const atual = centroConsultaPostos();
+          if (currentUser?.uid === uid && atual && faixaConsultaPostos(atual).key !== faixa.key) void carregarPostosCombustivel(true);
+        }
       }
     }
 
@@ -9121,7 +9157,7 @@
       if (!rows.length) {
         const note = document.createElement('p');
         note.className = 'small';
-        note.textContent = 'Nenhum posto cadastrado ainda.';
+        note.textContent = 'Nenhum posto próximo carregado da base própria. Confira também os pontos de referência no mapa.';
         list.append(note);
         return;
       }
@@ -12080,7 +12116,7 @@
             [...adminRecordCategories,...adminAuditCategories].forEach(state => { state.loaded = false; state.serverKey = null; state.serverPaged = false; state.hasMore = false; state.cursor = null; state.allRows = []; state.rows = []; state.page = 0; state.list.replaceChildren(); });
           }
           currentUser = user;
-          cacheConsultaPostos = {uid:null,at:0};
+          cacheConsultaPostos = {uid:null,at:0}; consultaPostosEmCurso = null;
           acompanharRelatosAoVivo(user);
           const acessoAdmin = carregarAcessoAdmin(user);
           atualizarResumoPontosAdminPendentes();
