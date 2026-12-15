@@ -169,6 +169,7 @@ class NavigationLocationService : Service(), LocationListener {
             try {
                 parsePayload(NativeRadarCatalog.payload(this))
                 check(hazards.isNotEmpty())
+                NativeTruckProfile.load(this)?.let { truckSpeedLimitKmh = it.speed }
             } catch (error: Exception) {
                 Log.e(TAG, "Falha no catálogo local", error)
                 prefs.edit().remove(KEY_NATIVE).apply()
