@@ -193,6 +193,29 @@ class MainActivity : Activity() {
 
     private inner class NavigationBridge {
         @JavascriptInterface
+        fun journeySummary(): String = JourneyRecorderService.summary(this@MainActivity)
+
+        @JavascriptInterface
+        fun journeyHistory(): String = JourneyRecorderService.history(this@MainActivity)
+
+        @JavascriptInterface
+        fun journeyClear(): Boolean = JourneyRecorderService.clear(this@MainActivity)
+
+        @JavascriptInterface
+        fun journeyCommand(action: String): Boolean {
+            if (action !in listOf("start", "pause", "resume", "finish")) return false
+            if (action == "start" && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return false
+            mainHandler.post {
+                val intent = Intent(this@MainActivity, JourneyRecorderService::class.java).setAction(action)
+                runCatching {
+                    if (action == "start" && Build.VERSION.SDK_INT >= 26) startForegroundService(intent)
+                    else startService(intent)
+                }
+            }
+            return true
+        }
+
+        @JavascriptInterface
         fun isNativeAndroidApp(): Boolean = true
 
         @JavascriptInterface
