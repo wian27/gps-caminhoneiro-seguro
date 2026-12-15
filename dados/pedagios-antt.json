@@ -63,7 +63,18 @@
     "municipio": "São José dos Pinhais",
     "sentido": "Crescente/Decrescente",
     "latitude": -25.747708,
-    "longitude": -49.129655
+    "longitude": -49.129655,
+    "toll_price_by_axle": {
+      "2": 11.8,
+      "3": 17.7,
+      "4": 23.6,
+      "5": 29.5,
+      "6": 35.4
+    },
+    "tariff_source_url": "https://www.gov.br/antt/pt-br/assuntos/rodovias/concessionarias/lista-de-concessoes/autopista-litoral-sul/tarifas-de-pedagios",
+    "tariff_source_updated_at": "2026-10-02",
+    "tariff_checked_at": "2026-12-15",
+    "tariff_note": "Tarifa integral de rodagem dupla, 2 a 6 eixos conforme tabela ANTT. Valores de 7 a 9 eixos não confirmados nesta consulta; sem descontos ou isenções."
   },
   {
     "nome": "P3",
@@ -151,7 +162,18 @@
     "municipio": "Rio Negro",
     "sentido": "Crescente/Decrescente",
     "latitude": -26.07058,
-    "longitude": -49.739911
+    "longitude": -49.739911,
+    "toll_price_by_axle": {
+      "2": 17.4,
+      "3": 26.1,
+      "4": 34.8,
+      "5": 43.5,
+      "6": 52.2
+    },
+    "tariff_source_url": "https://www.gov.br/antt/pt-br/assuntos/rodovias/concessionarias/lista-de-concessoes/autopista-planalto-sul/tarifas-de-pedagio-autopista-planalto-sul",
+    "tariff_source_updated_at": "2026-01-05",
+    "tariff_checked_at": "2026-12-15",
+    "tariff_note": "Tarifa integral de rodagem dupla, 2 a 6 eixos conforme tabela ANTT. Valores de 7 a 9 eixos não confirmados nesta consulta; sem descontos ou isenções."
   },
   {
     "nome": "FAZENDA RIO GRANDE",
@@ -162,7 +184,18 @@
     "municipio": "Fazenda Rio Grande",
     "sentido": "Crescente/Decrescente",
     "latitude": -25.713458,
-    "longitude": -49.318037
+    "longitude": -49.318037,
+    "toll_price_by_axle": {
+      "2": 17.4,
+      "3": 26.1,
+      "4": 34.8,
+      "5": 43.5,
+      "6": 52.2
+    },
+    "tariff_source_url": "https://www.gov.br/antt/pt-br/assuntos/rodovias/concessionarias/lista-de-concessoes/autopista-planalto-sul/tarifas-de-pedagio-autopista-planalto-sul",
+    "tariff_source_updated_at": "2026-01-05",
+    "tariff_checked_at": "2026-12-15",
+    "tariff_note": "Tarifa integral de rodagem dupla, 2 a 6 eixos conforme tabela ANTT. Valores de 7 a 9 eixos não confirmados nesta consulta; sem descontos ou isenções."
   },
   {
     "nome": "Miracatu",
@@ -184,7 +217,18 @@
     "municipio": "Campina Grande do Sul",
     "sentido": "Crescente/Decrescente",
     "latitude": -25.289252,
-    "longitude": -48.933841
+    "longitude": -48.933841,
+    "toll_price_by_axle": {
+      "2": 8.6,
+      "3": 12.9,
+      "4": 17.2,
+      "5": 21.5,
+      "6": 25.8
+    },
+    "tariff_source_url": "https://www.gov.br/antt/pt-br/assuntos/rodovias/concessionarias/lista-de-concessoes/autopista-regis-bittencourt/tarifas-de-pedagio",
+    "tariff_source_updated_at": "2026-01-05",
+    "tariff_checked_at": "2026-12-15",
+    "tariff_note": "Tarifa integral de rodagem dupla, 2 a 6 eixos conforme tabela ANTT. Valores de 7 a 9 eixos não confirmados nesta consulta; sem descontos ou isenções."
   },
   {
     "nome": "Juquiá",
@@ -1130,7 +1174,22 @@
     "municipio": "Marialva",
     "sentido": "Crescente/Decrescente",
     "latitude": -23.500056,
-    "longitude": -51.764972
+    "longitude": -51.764972,
+    "toll_mode": "free_flow",
+    "tariff_pending_by_axle": {
+      "2": 19.8,
+      "3": 29.7,
+      "4": 39.6,
+      "5": 49.5,
+      "6": 59.4,
+      "7": 69.3,
+      "8": 79.2,
+      "9": 89.1
+    },
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/UrlPublicasAction.php?acao=abrirAtoPublico&cod_menu=7795&cod_modulo=161&num_ato=00000113&seq_ato=000&sgl_orgao=DG%2FANTT%2FMT&sgl_tipo=DLB&vlr_ano=2026",
+    "tariff_source_updated_at": "2026-04-23",
+    "tariff_checked_at": "2026-12-15",
+    "tariff_note": "Tarifa por passagem identificada; confirmar coordenadas, sentidos e duplicidades antes de incluir no cálculo."
   },
   {
     "nome": "Free Flow Marialva - Decrescente_",
@@ -1141,7 +1200,22 @@
     "municipio": "Marialva",
     "sentido": "Decrescente",
     "latitude": -23.500056,
-    "longitude": -51.764972
+    "longitude": -51.764972,
+    "toll_mode": "free_flow",
+    "tariff_pending_by_axle": {
+      "2": 19.8,
+      "3": 29.7,
+      "4": 39.6,
+      "5": 49.5,
+      "6": 59.4,
+      "7": 69.3,
+      "8": 79.2,
+      "9": 89.1
+    },
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/UrlPublicasAction.php?acao=abrirAtoPublico&cod_menu=7795&cod_modulo=161&num_ato=00000113&seq_ato=000&sgl_orgao=DG%2FANTT%2FMT&sgl_tipo=DLB&vlr_ano=2026",
+    "tariff_source_updated_at": "2026-04-23",
+    "tariff_checked_at": "2026-12-15",
+    "tariff_note": "Tarifa por passagem identificada; confirmar coordenadas, sentidos e duplicidades antes de incluir no cálculo."
   },
   {
     "nome": "Validador 7012 Rolândia_",
@@ -1152,7 +1226,10 @@
     "municipio": "Arapongas",
     "sentido": "Crescente/Decrescente",
     "latitude": -23.372791,
-    "longitude": -51.43724
+    "longitude": -51.43724,
+    "toll_mode": "validator",
+    "tariff_note": "Equipamento validador; não tratar como praça de arrecadação.",
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/TematicaAction.php?acao=abrirVinculos&cod_menu=11021&cod_modulo=422&cotematica=24993612"
   },
   {
     "nome": "Free Flow Rolândia - Decrescente_",
@@ -1163,7 +1240,22 @@
     "municipio": "Rolândia",
     "sentido": "Decrescente",
     "latitude": -23.3508,
-    "longitude": -51.387389
+    "longitude": -51.387389,
+    "toll_mode": "free_flow",
+    "tariff_pending_by_axle": {
+      "2": 21,
+      "3": 31.5,
+      "4": 42,
+      "5": 52.5,
+      "6": 63,
+      "7": 73.5,
+      "8": 84,
+      "9": 94.5
+    },
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/UrlPublicasAction.php?acao=abrirAtoPublico&cod_menu=7795&cod_modulo=161&num_ato=00000113&seq_ato=000&sgl_orgao=DG%2FANTT%2FMT&sgl_tipo=DLB&vlr_ano=2026",
+    "tariff_source_updated_at": "2026-04-23",
+    "tariff_checked_at": "2026-12-15",
+    "tariff_note": "Tarifa por passagem identificada; confirmar coordenadas, sentidos e duplicidades antes de incluir no cálculo."
   },
   {
     "nome": "Free Flow Rolândia - Decrescente_",
@@ -1174,7 +1266,22 @@
     "municipio": "Rolândia",
     "sentido": "Decrescente",
     "latitude": -23.355625,
-    "longitude": -51.393128
+    "longitude": -51.393128,
+    "toll_mode": "free_flow",
+    "tariff_pending_by_axle": {
+      "2": 21,
+      "3": 31.5,
+      "4": 42,
+      "5": 52.5,
+      "6": 63,
+      "7": 73.5,
+      "8": 84,
+      "9": 94.5
+    },
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/UrlPublicasAction.php?acao=abrirAtoPublico&cod_menu=7795&cod_modulo=161&num_ato=00000113&seq_ato=000&sgl_orgao=DG%2FANTT%2FMT&sgl_tipo=DLB&vlr_ano=2026",
+    "tariff_source_updated_at": "2026-04-23",
+    "tariff_checked_at": "2026-12-15",
+    "tariff_note": "Tarifa por passagem identificada; confirmar coordenadas, sentidos e duplicidades antes de incluir no cálculo."
   },
   {
     "nome": "Validador 7011 Rolândia_",
@@ -1185,7 +1292,10 @@
     "municipio": "Rolândia",
     "sentido": "Crescente/Decrescente",
     "latitude": -23.355625,
-    "longitude": -51.393128
+    "longitude": -51.393128,
+    "toll_mode": "validator",
+    "tariff_note": "Equipamento validador; não tratar como praça de arrecadação.",
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/TematicaAction.php?acao=abrirVinculos&cod_menu=11021&cod_modulo=422&cotematica=24993612"
   },
   {
     "nome": "Free Flow Rolândia_",
@@ -1196,7 +1306,22 @@
     "municipio": "Rolândia",
     "sentido": "Crescente/Decrescente",
     "latitude": -23.3508,
-    "longitude": -51.387389
+    "longitude": -51.387389,
+    "toll_mode": "free_flow",
+    "tariff_pending_by_axle": {
+      "2": 21,
+      "3": 31.5,
+      "4": 42,
+      "5": 52.5,
+      "6": 63,
+      "7": 73.5,
+      "8": 84,
+      "9": 94.5
+    },
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/UrlPublicasAction.php?acao=abrirAtoPublico&cod_menu=7795&cod_modulo=161&num_ato=00000113&seq_ato=000&sgl_orgao=DG%2FANTT%2FMT&sgl_tipo=DLB&vlr_ano=2026",
+    "tariff_source_updated_at": "2026-04-23",
+    "tariff_checked_at": "2026-12-15",
+    "tariff_note": "Tarifa por passagem identificada; confirmar coordenadas, sentidos e duplicidades antes de incluir no cálculo."
   },
   {
     "nome": "Free Flow Jataizinho - Decrescente_",
@@ -1207,7 +1332,22 @@
     "municipio": "Jataizinho",
     "sentido": "Decrescente",
     "latitude": -23.280717,
-    "longitude": -50.958419
+    "longitude": -50.958419,
+    "toll_mode": "free_flow",
+    "tariff_pending_by_axle": {
+      "2": 34.2,
+      "3": 51.3,
+      "4": 68.4,
+      "5": 85.5,
+      "6": 102.6,
+      "7": 119.7,
+      "8": 136.8,
+      "9": 153.9
+    },
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/UrlPublicasAction.php?acao=abrirAtoPublico&cod_menu=7795&cod_modulo=161&num_ato=00000113&seq_ato=000&sgl_orgao=DG%2FANTT%2FMT&sgl_tipo=DLB&vlr_ano=2026",
+    "tariff_source_updated_at": "2026-04-23",
+    "tariff_checked_at": "2026-12-15",
+    "tariff_note": "Tarifa por passagem identificada; confirmar coordenadas, sentidos e duplicidades antes de incluir no cálculo."
   },
   {
     "nome": "Free Flow Jataizinho_",
@@ -1218,7 +1358,22 @@
     "municipio": "Jataizinho",
     "sentido": "Crescente",
     "latitude": -23.283136,
-    "longitude": -50.955264
+    "longitude": -50.955264,
+    "toll_mode": "free_flow",
+    "tariff_pending_by_axle": {
+      "2": 34.2,
+      "3": 51.3,
+      "4": 68.4,
+      "5": 85.5,
+      "6": 102.6,
+      "7": 119.7,
+      "8": 136.8,
+      "9": 153.9
+    },
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/UrlPublicasAction.php?acao=abrirAtoPublico&cod_menu=7795&cod_modulo=161&num_ato=00000113&seq_ato=000&sgl_orgao=DG%2FANTT%2FMT&sgl_tipo=DLB&vlr_ano=2026",
+    "tariff_source_updated_at": "2026-04-23",
+    "tariff_checked_at": "2026-12-15",
+    "tariff_note": "Tarifa por passagem identificada; confirmar coordenadas, sentidos e duplicidades antes de incluir no cálculo."
   },
   {
     "nome": "Free Flow Pres. Castelo Branco - Decrescente_",
@@ -1229,7 +1384,22 @@
     "municipio": "Presidente Castelo Branco",
     "sentido": "Decrescente",
     "latitude": -23.285167,
-    "longitude": -52.146114
+    "longitude": -52.146114,
+    "toll_mode": "free_flow",
+    "tariff_pending_by_axle": {
+      "2": 27,
+      "3": 40.5,
+      "4": 54,
+      "5": 67.5,
+      "6": 81,
+      "7": 94.5,
+      "8": 108,
+      "9": 121.5
+    },
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/UrlPublicasAction.php?acao=abrirAtoPublico&cod_menu=7795&cod_modulo=161&num_ato=00000113&seq_ato=000&sgl_orgao=DG%2FANTT%2FMT&sgl_tipo=DLB&vlr_ano=2026",
+    "tariff_source_updated_at": "2026-04-23",
+    "tariff_checked_at": "2026-12-15",
+    "tariff_note": "Tarifa por passagem identificada; confirmar coordenadas, sentidos e duplicidades antes de incluir no cálculo."
   },
   {
     "nome": "Free Flow Pres. Castelo Branco_",
@@ -1240,7 +1410,22 @@
     "municipio": "Presidente Castelo Branco",
     "sentido": "Crescente/Decrescente",
     "latitude": -23.285167,
-    "longitude": -52.146114
+    "longitude": -52.146114,
+    "toll_mode": "free_flow",
+    "tariff_pending_by_axle": {
+      "2": 27,
+      "3": 40.5,
+      "4": 54,
+      "5": 67.5,
+      "6": 81,
+      "7": 94.5,
+      "8": 108,
+      "9": 121.5
+    },
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/UrlPublicasAction.php?acao=abrirAtoPublico&cod_menu=7795&cod_modulo=161&num_ato=00000113&seq_ato=000&sgl_orgao=DG%2FANTT%2FMT&sgl_tipo=DLB&vlr_ano=2026",
+    "tariff_source_updated_at": "2026-04-23",
+    "tariff_checked_at": "2026-12-15",
+    "tariff_note": "Tarifa por passagem identificada; confirmar coordenadas, sentidos e duplicidades antes de incluir no cálculo."
   },
   {
     "nome": "P1 - Itabirito",
@@ -3067,7 +3252,21 @@
     "municipio": "Floresta",
     "sentido": "Crescente/Decrescente",
     "latitude": -23.636463,
-    "longitude": -52.10762
+    "longitude": -52.10762,
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/UrlPublicasAction.php?acao=abrirAtoPublico&cod_menu=7795&cod_modulo=161&num_ato=00000136&seq_ato=000&sgl_orgao=DG%2FANTT%2FMT&sgl_tipo=DLB&vlr_ano=2026",
+    "tariff_source_updated_at": "2026-05-15",
+    "tariff_checked_at": "2026-12-15",
+    "tariff_pending_by_axle": {
+      "2": 37.6,
+      "3": 56.4,
+      "4": 75.2,
+      "5": 94,
+      "6": 112.8,
+      "7": 131.6,
+      "8": 150.4,
+      "9": 169.2
+    },
+    "tariff_note": "Tarifa de Floresta identificada, mas existem praça e pórticos no catálogo; confirmar modalidade e sentido antes da estimativa."
   },
   {
     "nome": "PE01 - Floresta \"Free Flow\"",
@@ -3078,7 +3277,21 @@
     "municipio": "Floresta",
     "sentido": "Crescente",
     "latitude": -23.686498,
-    "longitude": -52.141319
+    "longitude": -52.141319,
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/UrlPublicasAction.php?acao=abrirAtoPublico&cod_menu=7795&cod_modulo=161&num_ato=00000136&seq_ato=000&sgl_orgao=DG%2FANTT%2FMT&sgl_tipo=DLB&vlr_ano=2026",
+    "tariff_source_updated_at": "2026-05-15",
+    "tariff_checked_at": "2026-12-15",
+    "tariff_pending_by_axle": {
+      "2": 37.6,
+      "3": 56.4,
+      "4": 75.2,
+      "5": 94,
+      "6": 112.8,
+      "7": 131.6,
+      "8": 150.4,
+      "9": 169.2
+    },
+    "tariff_note": "Tarifa de Floresta identificada, mas existem praça e pórticos no catálogo; confirmar modalidade e sentido antes da estimativa."
   },
   {
     "nome": "P02 - Mamborê",
@@ -3089,7 +3302,21 @@
     "municipio": "Campo Mourão",
     "sentido": "Crescente/Decrescente",
     "latitude": -24.197723,
-    "longitude": -52.501062
+    "longitude": -52.501062,
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/UrlPublicasAction.php?acao=abrirAtoPublico&cod_menu=7795&cod_modulo=161&num_ato=00000136&seq_ato=000&sgl_orgao=DG%2FANTT%2FMT&sgl_tipo=DLB&vlr_ano=2026",
+    "tariff_source_updated_at": "2026-05-15",
+    "tariff_checked_at": "2026-12-15",
+    "toll_price_by_axle": {
+      "2": 37.6,
+      "3": 56.4,
+      "4": 75.2,
+      "5": 94,
+      "6": 112.8,
+      "7": 131.6,
+      "8": 150.4,
+      "9": 169.2
+    },
+    "tariff_note": "Tarifa integral de rodagem dupla; 9 eixos calculados conforme subcláusula 19.3.9. Sem descontos ou isenções."
   },
   {
     "nome": "P03 - Corbélia",
@@ -3100,7 +3327,21 @@
     "municipio": "Corbélia",
     "sentido": "Crescente/Decrescente",
     "latitude": -24.743943,
-    "longitude": -53.268683
+    "longitude": -53.268683,
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/UrlPublicasAction.php?acao=abrirAtoPublico&cod_menu=7795&cod_modulo=161&num_ato=00000136&seq_ato=000&sgl_orgao=DG%2FANTT%2FMT&sgl_tipo=DLB&vlr_ano=2026",
+    "tariff_source_updated_at": "2026-05-15",
+    "tariff_checked_at": "2026-12-15",
+    "toll_price_by_axle": {
+      "2": 37.6,
+      "3": 56.4,
+      "4": 75.2,
+      "5": 94,
+      "6": 112.8,
+      "7": 131.6,
+      "8": 150.4,
+      "9": 169.2
+    },
+    "tariff_note": "Tarifa integral de rodagem dupla; 9 eixos calculados conforme subcláusula 19.3.9. Sem descontos ou isenções."
   },
   {
     "nome": "PE02 - Floresta \"Free Flow\"",
@@ -3111,7 +3352,21 @@
     "municipio": "Engenheiro Beltrão",
     "sentido": "Decrescente",
     "latitude": -23.675859,
-    "longitude": -52.11804
+    "longitude": -52.11804,
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/UrlPublicasAction.php?acao=abrirAtoPublico&cod_menu=7795&cod_modulo=161&num_ato=00000136&seq_ato=000&sgl_orgao=DG%2FANTT%2FMT&sgl_tipo=DLB&vlr_ano=2026",
+    "tariff_source_updated_at": "2026-05-15",
+    "tariff_checked_at": "2026-12-15",
+    "tariff_pending_by_axle": {
+      "2": 37.6,
+      "3": 56.4,
+      "4": 75.2,
+      "5": 94,
+      "6": 112.8,
+      "7": 131.6,
+      "8": 150.4,
+      "9": 169.2
+    },
+    "tariff_note": "Tarifa de Floresta identificada, mas existem praça e pórticos no catálogo; confirmar modalidade e sentido antes da estimativa."
   },
   {
     "nome": "P4-São João do Sul",
