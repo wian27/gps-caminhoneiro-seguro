@@ -9240,6 +9240,11 @@
         return ['Município', 'Cidade'].includes(item.type) ? 0 : 1;
       }
       if (nome.startsWith(busca)) return 2;
+      // Prefer every requested name token over a match on only the first word (e.g. PRF Paranaíba).
+      const tokens = valor => valor.split(/[^a-z0-9]+/).filter(p => p && !['de','do','da','dos','das','em','no','na','nos','nas','e','para'].includes(p));
+      const pedidos = tokens(busca);
+      const nomeTokens = new Set(tokens(nome));
+      if (pedidos.length > 1 && pedidos.every(p => nomeTokens.has(p))) return 2;
       if (nome.startsWith(busca.split(' ')[0])) return 3;
       return 4;
     }
