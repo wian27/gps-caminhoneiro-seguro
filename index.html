@@ -4988,6 +4988,7 @@
       fonte.rel = 'noopener noreferrer';
       fonte.textContent = 'Fonte ANTT';
       popup.append(titulo, local, fonte);
+      if (area.observacao) { const nota = document.createElement('p'); nota.textContent = area.observacao; popup.append(nota); }
       L.marker(ponto, {title:'Área de escape',icon:L.divIcon({className:'road-asset-marker road-asset-marker--escape',html:roadPointIconHtml('escape_area'),iconSize:[36,36],iconAnchor:[18,18]})})
         .bindPopup(popup).addTo(areasDeEscapeLayer);
     }
