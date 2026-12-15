@@ -6214,6 +6214,22 @@
     state.rows = (state.allRows || []).filter(row => correspondeFiltroLocalAdmin(row));
   }
 
+  function chaveFiltroServidorAdmin() {
+    return adminFiltroLocal.uf || adminFiltroLocal.regiao || '*';
+  }
+  function estadosFiltroServidorAdmin() {
+    return adminFiltroLocal.uf ? [adminFiltroLocal.uf] : (adminRegioes[adminFiltroLocal.regiao] || []);
+  }
+  async function consultarDocumentosPorUfAdmin(ref, ufs, campos = ['state_code','uf','end_state_code']) {
+    if (!ufs.length) return ref.get();
+    // Consultas de campo único evitam dependência de novos índices compostos.
+    const parts = await Promise.all(campos.map(campo => ref.where(campo, 'in', ufs).get()));
+    const docs = new Map();
+    parts.forEach(part => part.docs.forEach(doc => docs.set(doc.id,doc)));
+    return {docs:[...docs.values()]};
+  }
+  let cacheAuditoriaRegionalAdmin = null;
+
   function atualizarSolicitacoesFiltroLocalAdmin() {
     const host = document.getElementById('adminChangeRequests');
     if (!host) return;
@@ -6283,6 +6299,21 @@
       renderizarAuditoriaCategoriaAdmin(state);
     });
     atualizarSolicitacoesFiltroLocalAdmin();
+    cacheAuditoriaRegionalAdmin = null;
+    const key = chaveFiltroServidorAdmin();
+    adminRecordCategories.forEach(state => {
+      if (state.serverKey !== key) { state.loaded = false; state.allRows = []; state.rows = []; renderizarRegistrosCategoriaAdmin(state); }
+    });
+    adminAuditCategories.forEach(state => {
+      if (state.serverKey !== key) { state.loaded = false; state.allRows = []; state.rows = []; renderizarAuditoriaCategoriaAdmin(state); }
+    });
+    if (!document.getElementById('adminRecordsSection')?.hidden) {
+      const aberta = adminRecordCategories.find(state => state.details.open);
+      if (aberta) void carregarRegistrosCategoriaAdmin(aberta);
+    }
+    if (!document.getElementById('adminAuditSection')?.hidden) {
+      adminAuditCategories.filter(state => state.details.open).forEach(state => void carregarAuditoriaCategoriaAdmin(state));
+    }
   }
 
   function dataOrdenacaoRegistroAdmin(value) {
@@ -6555,14 +6586,17 @@
     if (!db || !['master','admin'].includes(currentAdminRole) || adminRecordCategories.some(category => category.loading) || (state.loaded && !refresh)) return;
     state.loading = true;
     state.error = false;
+    const key = chaveFiltroServidorAdmin(), ufs = estadosFiltroServidorAdmin(), uid = currentUser?.uid;
     renderizarRegistrosCategoriaAdmin(state);
     try {
       const snapshots = await Promise.all(colecoesRegistrosAdmin.map(([collection]) => {
         const ref = db.collection(collection);
+        if (ufs.length) return consultarDocumentosPorUfAdmin(ref, ufs);
         return ['road_clearances', 'road_segments'].includes(collection)
           ? ref.where('verification_status', 'in', ['official', 'verified']).get()
           : ref.get();
       }));
+      if (uid !== currentUser?.uid || key !== chaveFiltroServidorAdmin()) return;
       const rows = [];
       snapshots.forEach((snapshot, sourceIndex) => {
         const [collection, defaultLabel] = colecoesRegistrosAdmin[sourceIndex];
@@ -6584,6 +6618,7 @@
         String(a.collection + ':' + a.id).localeCompare(String(b.collection + ':' + b.id))
       );
       adminRecordCategories.forEach(category => {
+        category.serverKey = key;
         category.allRows = orderedRows.filter(row => categoriaRegistroAdmin(row) === category.definition.id);
         aplicarFiltroLocalCategoriaAdmin(category);
         category.loaded = true;
@@ -6597,6 +6632,10 @@
       state.loading = false;
       renderizarCategoriasRegistrosAdmin();
       adminRecordCategories.forEach(renderizarRegistrosCategoriaAdmin);
+      if (uid === currentUser?.uid && key !== chaveFiltroServidorAdmin()) {
+        const aberta = adminRecordCategories.find(category => category.details.open);
+        if (aberta && !document.getElementById('adminRecordsSection')?.hidden) void carregarRegistrosCategoriaAdmin(aberta);
+      }
     }
   }
 
@@ -7011,10 +7050,22 @@
     state.allRows = [];
     state.rows = [];
     state.page = 0;
+    const key = chaveFiltroServidorAdmin(), ufs = estadosFiltroServidorAdmin(), uid = currentUser?.uid;
     renderizarAuditoriaCategoriaAdmin(state);
     try {
-      const snapshot = await db.collection('admin_audit_logs').where('record_type', 'in', state.definition.types).get();
-      state.allRows = snapshot.docs.map(doc => ({id:doc.id, ...doc.data()}));
+      const ref = db.collection('admin_audit_logs');
+      let snapshot;
+      if (ufs.length) {
+        if (!cacheAuditoriaRegionalAdmin || cacheAuditoriaRegionalAdmin.key !== key || cacheAuditoriaRegionalAdmin.uid !== uid) {
+          const promise = consultarDocumentosPorUfAdmin(ref,ufs,['state_code','end_state_code']);
+          cacheAuditoriaRegionalAdmin = {key,uid,promise};
+          promise.catch(() => { if (cacheAuditoriaRegionalAdmin?.promise === promise) cacheAuditoriaRegionalAdmin = null; });
+        }
+        snapshot = await cacheAuditoriaRegionalAdmin.promise;
+      } else snapshot = await ref.where('record_type', 'in', state.definition.types).get();
+      if (uid !== currentUser?.uid || key !== chaveFiltroServidorAdmin()) return;
+      state.serverKey = key;
+      state.allRows = snapshot.docs.map(doc => ({id:doc.id, ...doc.data()})).filter(row => state.definition.types.includes(row.record_type));
       const timestamp = value => value?.toMillis?.() ?? (value?.toDate?.().getTime() || (value ? Date.parse(value) : 0) || 0);
       state.allRows.sort((a, b) => timestamp(b.created_at) - timestamp(a.created_at));
       aplicarFiltroLocalCategoriaAdmin(state);
@@ -7026,6 +7077,7 @@
     } finally {
       state.loading = false;
       renderizarAuditoriaCategoriaAdmin(state);
+      if (uid === currentUser?.uid && key !== chaveFiltroServidorAdmin() && state.details.open && !document.getElementById('adminAuditSection')?.hidden) void carregarAuditoriaCategoriaAdmin(state);
     }
   }
 
@@ -7062,6 +7114,8 @@
   async function atualizarAuditoriasAdmin() {
     if (!db || !['master', 'admin'].includes(currentAdminRole)) return;
     renderizarCategoriasAuditoriaAdmin();
+    cacheAuditoriaRegionalAdmin = null;
+    adminAuditCategories.forEach(state => { state.loaded = false; });
     await Promise.all(adminAuditCategories.filter(state => state.details.open)
       .map(state => carregarAuditoriaCategoriaAdmin(state, true)));
   }
@@ -11952,7 +12006,11 @@
           console.warn('Não foi possível manter o login neste aparelho:', error.code || error.message);
         }
         auth.onAuthStateChanged(async user => {
-          if (currentUser?.uid !== user?.uid) { encerrarEdicaoRegistroAdmin(); adminPinTarget = null; adminMapPointDraft = null; }
+          if (currentUser?.uid !== user?.uid) {
+            encerrarEdicaoRegistroAdmin(); adminPinTarget = null; adminMapPointDraft = null;
+            cacheAuditoriaRegionalAdmin = null;
+            [...adminRecordCategories,...adminAuditCategories].forEach(state => { state.loaded = false; state.serverKey = null; state.allRows = []; state.rows = []; state.page = 0; state.list.replaceChildren(); });
+          }
           currentUser = user;
           cacheConsultaPostos = {uid:null,at:0};
           acompanharRelatosAoVivo(user);
