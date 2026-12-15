@@ -2385,6 +2385,8 @@
           </div>
           <button id="saveUnpavedDraftButton" class="btn secondary full" type="button" onclick="salvarRascunhoTrecho()" hidden>Salvar início como rascunho e voltar ao mapa</button>
           <button class="btn full" type="submit">Salvar registro verificado</button>
+          <button id="cancelAdminRecordEdit" class="btn secondary full" type="button" hidden onclick="cancelarEdicaoRegistroAdmin()">Cancelar edição</button>
+          <style>#cancelAdminRecordEdit[hidden]{display:none!important}</style>
           <button type="button" class="btn" id="adminRadarPrf" hidden>Usar dados da PRF</button>
           <p class="small" id="adminFormStatus" aria-live="polite"></p>
         </form>
@@ -5151,7 +5153,8 @@
     if (!['road_restrictions','road_clearances','road_segments','fuel_stations'].includes(point.collection)) return;
     point.layer.closePopup?.();
     try {
-      const snapshot = await db.collection(point.collection).doc(point.id).get({source:'server'});
+      const [role, snapshot] = await Promise.all([db.collection('admin_users').doc(uid).get({source:'server'}), db.collection(point.collection).doc(point.id).get({source:'server'})]);
+      if (!role.exists || role.data()?.role !== 'master') { aviso('A edição pelo mapa é exclusiva dos masters.', 'warn'); return; }
       if (!masterPodeEditarMapa() || currentUser.uid !== uid) return;
       if (!snapshot.exists) { aviso('Este ponto não está mais cadastrado.', 'warn'); return; }
       const row = {...snapshot.data(), id:snapshot.id, collection:point.collection};
@@ -5161,7 +5164,7 @@
       encerrarEdicaoRegistroAdmin();
       if (point.collection === 'fuel_stations') {
         abrirPainel('fuelPanel');
-        await editarAssociacaoPosto(row.id, uid);
+        await editarAssociacaoPosto(row.id, uid, row);
       } else {
         iniciarEdicaoRegistroAdmin(row);
         if (adminRecordEdit) adminRecordEdit.masterMapEditUid = uid;
@@ -6093,20 +6096,38 @@
     void carregarSolicitacoesEdicaoAdmin();
   }
 
+  function pontoParaCampoAdmin(value) {
+    if (!value) return null;
+    const lat = value.latitude ?? value.lat ?? value[0];
+    const lng = value.longitude ?? value.lng ?? value.lon ?? value[1];
+    if (lat == null || lng == null || lat === '' || lng === '') return null;
+    const coordinates = {lat:Number(lat),lng:Number(lng)};
+    return Number.isFinite(coordinates.lat) && Number.isFinite(coordinates.lng) && Math.abs(coordinates.lat) <= 90 && Math.abs(coordinates.lng) <= 180 ? coordinates : null;
+  }
+  function dataParaCampoAdmin(value) {
+    if (!value) return '';
+    const date = typeof value.toDate === 'function' ? value.toDate() : new Date(value);
+    if (!Number.isFinite(date.getTime())) return '';
+    const pad = n => String(n).padStart(2,'0');
+    return date.getFullYear()+'-'+pad(date.getMonth()+1)+'-'+pad(date.getDate())+'T'+pad(date.getHours())+':'+pad(date.getMinutes());
+  }
+
   function iniciarEdicaoRegistroAdmin(row) {
     if (!['master', 'admin'].includes(currentAdminRole)) return;
     const type = row.collection === 'road_clearances' ? 'viaduto'
       : row.collection === 'road_segments' ? (row.surface === 'mountain' || row.record_type === 'mountain_pass' ? 'mountain_pass' : 'dirt')
       : ['police_base', 'toll', 'restaurant', 'snack_bar', 'cabana', 'dealership', 'tire_shop', 'truck_workshop', 'auto_electrician', 'truck_accessories', 'road_support_base', 'parking'].includes(row.record_type) ? row.record_type
-      : row.alert_type === 'radar' || row.alert_type === 'speed_bump' ? row.alert_type : 'restriction';
+      : tipoAlertaFixo(row) || 'restriction';
     adminRecordEdit = {collection: row.collection, id: row.id, original: row, type};
     const set = (id, value) => { const el = document.getElementById(id); if (el) el.value = value == null ? '' : String(value); };
     document.getElementById('adminRecordType').value = type;
+    document.getElementById('adminRecordType').disabled = true;
+    document.getElementById('cancelAdminRecordEdit').hidden = false;
     atualizarCamposAdmin();
-    const point = pontoParaCampoAdmin(row.location || row.start_location);
+    const point = pontoParaCampoAdmin(row.location || row.start_location || row);
     set('adminName', row.name || '');
     set('adminRoadName', row.road_name || '');
-    set('adminKm', row.km || '');
+    set('adminKm', row.km ?? '');
     set('adminCity', row.city || '');
     set('adminState', row.state_code || '');
     set('adminLat', point?.lat);
@@ -6147,8 +6168,16 @@
     document.getElementById('adminRoadForm').scrollIntoView({behavior: 'smooth', block: 'start'});
   }
 
+  function cancelarEdicaoRegistroAdmin() {
+    encerrarEdicaoRegistroAdmin();
+    document.getElementById('adminRoadForm').reset();
+    atualizarCamposAdmin();
+    setAdminFormStatus(document.getElementById('adminFormStatus'), 'Edição cancelada. Nenhuma alteração foi salva.');
+  }
   function encerrarEdicaoRegistroAdmin() {
     adminRecordEdit = null;
+    document.getElementById('adminRecordType').disabled = false;
+    document.getElementById('cancelAdminRecordEdit').hidden = true;
     const submit = document.querySelector('#adminRoadForm button[type="submit"]');
     submit.textContent = 'Salvar registro verificado';
   }
@@ -7890,7 +7919,7 @@
        };
        document.addEventListener('pointerdown', () => { suppressLongPressClick = false; }, true);
        document.addEventListener('click', event => {
-         if (!suppressLongPressClick) return;
+         if (!suppressLongPressClick || event.detail === 0) return;
          suppressLongPressClick = false;
          event.preventDefault();
          event.stopImmediatePropagation();
@@ -8424,13 +8453,13 @@
       selectedFuelStationId = null;
     }
 
-    async function editarAssociacaoPosto(stationId, masterMapEditUid = null) {
+    async function editarAssociacaoPosto(stationId, masterMapEditUid = null, freshStation = null) {
       if (masterMapEditUid && (!masterPodeEditarMapa() || currentUser.uid !== masterMapEditUid)) return;
       if (!['master', 'admin'].includes(currentAdminRole) || !currentUser) {
         aviso('Acesso administrativo necessário.', 'error');
         return;
       }
-      const station = fuelStations.find(row => row.id === stationId);
+      const station = freshStation || fuelStations.find(row => row.id === stationId);
       if (!station) {
         aviso('Este posto não está disponível na lista atual.', 'warn');
         return;
@@ -8459,6 +8488,10 @@
       nameInput.maxLength = 120;
       nameInput.required = true;
       nameInput.value = station.name || '';
+      const cityInput = document.createElement('input'); cityInput.maxLength = 80; cityInput.value = station.city || ''; cityInput.id = 'fuelAdminEditCity';
+      const stateInput = document.createElement('input'); stateInput.maxLength = 2; stateInput.value = station.state_code || ''; stateInput.id = 'fuelAdminEditState';
+      const cityLabel = document.createElement('label'); cityLabel.htmlFor = cityInput.id; cityLabel.textContent = 'Cidade';
+      const stateLabel = document.createElement('label'); stateLabel.htmlFor = stateInput.id; stateLabel.textContent = 'UF';
 
       const modeLabel = document.createElement('label');
       modeLabel.htmlFor = 'fuelAdminEditMode';
@@ -8467,7 +8500,7 @@
       modeSelect.id = 'fuelAdminEditMode';
       const keepOption = document.createElement('option');
       keepOption.value = 'keep';
-      keepOption.textContent = 'Manter a localização atual e editar somente o nome';
+      keepOption.textContent = masterMapEditUid ? 'Manter a localização atual e editar os dados' : 'Manter a localização atual e editar somente o nome';
       const mergeOption = document.createElement('option');
       mergeOption.value = 'merge';
       mergeOption.textContent = 'Mesclar com o posto real e mover o marcador para ele';
@@ -8511,7 +8544,7 @@
       const save = document.createElement('button');
       save.className = 'btn full';
       save.type = 'submit';
-      save.textContent = 'Salvar associação';
+      save.textContent = masterMapEditUid ? 'Salvar alterações' : 'Salvar associação';
       save.disabled = true;
       const cancel = document.createElement('button');
       cancel.className = 'btn secondary full';
@@ -8523,7 +8556,7 @@
       });
       actions.append(save, cancel);
       form.append(
-        heading, explanation, nameLabel, nameInput, modeLabel, modeSelect,
+        heading, explanation, nameLabel, nameInput, ...(masterMapEditUid ? [cityLabel,cityInput,stateLabel,stateInput] : []), modeLabel, modeSelect,
         osmLabel, candidateSelect, mapPick, preview, status, actions
       );
       detail.append(form);
@@ -8572,7 +8605,7 @@
       const updatePreview = () => {
         const candidate = selectedCandidate();
         if (modeSelect.value === 'keep') {
-          preview.textContent = 'A localização atual será mantida; somente o nome será alterado.';
+          preview.textContent = masterMapEditUid ? 'A localização atual será mantida; os dados informados serão atualizados.' : 'A localização atual será mantida; somente o nome será alterado.';
           return;
         }
         if (candidate) {
@@ -8626,7 +8659,7 @@
             ' m e mover o marcador para lá? O cadastro e as avaliações serão preservados.'
           : point
             ? 'Mover o marcador para o ponto real marcado no mapa? O cadastro e as avaliações serão preservados.'
-            : 'Manter a localização atual e alterar somente o nome para “' + name + '”?';
+            : masterMapEditUid ? 'Manter a localização atual e salvar os dados editados?' : 'Manter a localização atual e alterar somente o nome para “' + name + '”?';
         if (!window.confirm(confirmText)) return;
 
         save.disabled = true;
@@ -8644,11 +8677,17 @@
           } else if (point && moving) {
             update.location = new firebase.firestore.GeoPoint(point.lat, point.lng);
           }
-          await db.collection('fuel_stations').doc(station.id).set(update, {merge: true});
+          if (masterMapEditUid) {
+            const role = await db.collection('admin_users').doc(masterMapEditUid).get({source:'server'});
+            if (!masterPodeEditarMapa() || currentUser.uid !== masterMapEditUid || role.data()?.role !== 'master') throw new Error('Acesso master necessário');
+            update.city = cityInput.value.trim();
+            update.state_code = stateInput.value.trim().toUpperCase();
+            await db.collection('fuel_stations').doc(station.id).update(update);
+          } else await db.collection('fuel_stations').doc(station.id).set(update, {merge: true});
           fuelStationEditManualPoint = null;
           status.textContent = moving
             ? 'Posto associado; o marcador foi movido e as avaliações foram preservadas.'
-            : 'Nome atualizado; a localização atual foi mantida.';
+            : masterMapEditUid ? 'Dados atualizados; a localização atual foi mantida.' : 'Nome atualizado; a localização atual foi mantida.';
           await carregarPostosCombustivel();
           await abrirDetalhesPosto(station.id);
         } catch (error) {
