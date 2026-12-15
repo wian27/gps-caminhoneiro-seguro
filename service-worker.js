@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gps-caminhoneiro-shell-v34-lower-vehicle';
+const CACHE_NAME = 'gps-caminhoneiro-shell-v35-mg-catalogs';
 const VENDOR_CACHE = 'gps-caminhoneiro-vendor-v1';
 const APP_SHELL = [
   './index.html',
@@ -9,6 +9,9 @@ const APP_SHELL = [
   './lib/geofire-common-6.0.0.min.js',
   './dados/municipios.json',
   './dados/pedagios-antt.json',
+  './dados/bases-policiais-mg.json',
+  './dados/bases-pmrv-mg-osm.json',
+  './dados/postos-anp-mg.json',
   './dados/radares-prf.json',
   './dados/areas-de-escape-antt.json',
   './politica-privacidade.html',
