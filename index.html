@@ -739,25 +739,30 @@
       border: 2px solid #fff; border-radius: 50%; background: #b83b35; color: #fff;
       box-shadow: 0 2px 8px rgba(0,0,0,.35);
     }
+    .point-emoji { font-family: "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif; font-size:21px; font-weight:400; line-height:1; display:inline-grid; place-items:center; flex:none; }
+    .suggestion-item .point-emoji { flex:0 0 auto; width:24px; font-size:20px; }
+    .road-asset-marker--escape .point-emoji { background:#a4430b; outline:2px solid #78350f; outline-offset:1px; }
+    .road-asset-marker--mountain .point-emoji { background:#7e57c2; outline:2px solid #543494; outline-offset:1px; }
+    .road-asset-marker--dirt .point-emoji { background:#a65b00; outline:2px solid #704000; outline-offset:1px; }
     .road-asset-marker { display:grid; place-items:center; background:transparent; border:0; }
-    .road-asset-marker .material-symbol {
+    .road-asset-marker :is(.material-symbol,.point-emoji) {
       display:grid; width:34px; height:34px; place-items:center;
       border:3px solid #fff; border-radius:50%; color:#fff; box-shadow:0 2px 8px #0006;
     }
-    .road-asset-marker--radar .material-symbol { background:#b3261e; outline:2px solid #7f1d1d; outline-offset:1px; }
-    .road-asset-marker--speed_bump .material-symbol { background:#a65b00; outline:2px solid #704000; outline-offset:1px; }
-    .road-asset-marker--restriction .material-symbol { background:#7e57c2; outline:2px solid #543494; outline-offset:1px; }
-    .road-asset-marker--toll .material-symbol { background:#7b4e00; outline:2px solid #d39a16; outline-offset:1px; }
-    .road-asset-marker--restaurant .material-symbol { background:#c2410c; outline:2px solid #7c2d12; outline-offset:1px; }
-    .road-asset-marker--snack_bar .material-symbol { background:#d97706; outline:2px solid #92400e; outline-offset:1px; }
-    .road-asset-marker--cabana .material-symbol { background:#15803d; outline:2px solid #14532d; outline-offset:1px; }
-    .road-asset-marker--dealership .material-symbol { background:#2563eb; outline:2px solid #1e3a8a; outline-offset:1px; }
-    .road-asset-marker--tire_shop .material-symbol { background:#b45309; outline:2px solid #78350f; outline-offset:1px; }
-    .road-asset-marker--truck_workshop .material-symbol { background:#475569; outline:2px solid #1f2937; outline-offset:1px; }
-    .road-asset-marker--auto_electrician .material-symbol { background:#7c3aed; outline:2px solid #4c1d95; outline-offset:1px; }
-    .road-asset-marker--truck_accessories .material-symbol { background:#db2777; outline:2px solid #9d174d; outline-offset:1px; }
-    .road-asset-marker--road_support_base .material-symbol { background:#0f766e; outline:2px solid #134e4a; outline-offset:1px; }
-    .road-asset-marker--parking .material-symbol { background:#0369a1; outline:2px solid #0c4a6e; outline-offset:1px; }
+    .road-asset-marker--radar :is(.material-symbol,.point-emoji) { background:#b3261e; outline:2px solid #7f1d1d; outline-offset:1px; }
+    .road-asset-marker--speed_bump :is(.material-symbol,.point-emoji) { background:#a65b00; outline:2px solid #704000; outline-offset:1px; }
+    .road-asset-marker--restriction :is(.material-symbol,.point-emoji) { background:#7e57c2; outline:2px solid #543494; outline-offset:1px; }
+    .road-asset-marker--toll :is(.material-symbol,.point-emoji) { background:#7b4e00; outline:2px solid #d39a16; outline-offset:1px; }
+    .road-asset-marker--restaurant :is(.material-symbol,.point-emoji) { background:#c2410c; outline:2px solid #7c2d12; outline-offset:1px; }
+    .road-asset-marker--snack_bar :is(.material-symbol,.point-emoji) { background:#d97706; outline:2px solid #92400e; outline-offset:1px; }
+    .road-asset-marker--cabana :is(.material-symbol,.point-emoji) { background:#15803d; outline:2px solid #14532d; outline-offset:1px; }
+    .road-asset-marker--dealership :is(.material-symbol,.point-emoji) { background:#2563eb; outline:2px solid #1e3a8a; outline-offset:1px; }
+    .road-asset-marker--tire_shop :is(.material-symbol,.point-emoji) { background:#b45309; outline:2px solid #78350f; outline-offset:1px; }
+    .road-asset-marker--truck_workshop :is(.material-symbol,.point-emoji) { background:#475569; outline:2px solid #1f2937; outline-offset:1px; }
+    .road-asset-marker--auto_electrician :is(.material-symbol,.point-emoji) { background:#7c3aed; outline:2px solid #4c1d95; outline-offset:1px; }
+    .road-asset-marker--truck_accessories :is(.material-symbol,.point-emoji) { background:#db2777; outline:2px solid #9d174d; outline-offset:1px; }
+    .road-asset-marker--road_support_base :is(.material-symbol,.point-emoji) { background:#0f766e; outline:2px solid #134e4a; outline-offset:1px; }
+    .road-asset-marker--parking :is(.material-symbol,.point-emoji) { background:#0369a1; outline:2px solid #0c4a6e; outline-offset:1px; }
     .police-base-icon .material-symbol { color: #174ea6; font-size: 20px; }
     .police-base-icon { outline:2px solid #3987e8; outline-offset:1px; }
     .suggestion-item {
@@ -2274,24 +2279,24 @@
           <label for="adminRecordType">Tipo de registro</label>
           <select id="adminRecordType" required>
             <option value="">Selecione o tipo de registro</option>
-            <option value="viaduto">Viaduto: altura e largura</option>
-            <option value="restriction">Restrição de rodovia: veículo, peso, eixos e horário</option>
-            <option value="dirt">Trecho sem pavimento</option>
-            <option value="mountain_pass">Trecho de serra (início e fim)</option>
-            <option value="radar">Radar fixo</option>
-            <option value="speed_bump">Lombada ou quebra-molas</option>
-            <option value="toll">Pedágio</option>
-            <option value="police_base">Base policial</option>
-            <option value="restaurant">Restaurante</option>
-            <option value="snack_bar">Lanchonete</option>
-            <option value="cabana">Cabana</option>
-            <option value="dealership">Concessionária</option>
-            <option value="tire_shop">Borracharia</option>
-            <option value="truck_workshop">Oficina mecânica para carreta</option>
-            <option value="auto_electrician">Autoelétrico</option>
-            <option value="truck_accessories">Acessórios</option>
-            <option value="road_support_base">Base de apoio da rodovia</option>
-            <option value="parking">Estacionamento</option>
+            <option value="viaduto">🌉 Viaduto: altura e largura</option>
+            <option value="restriction">🚧 Restrição de rodovia: veículo, peso, eixos e horário</option>
+            <option value="dirt">🏜️ Trecho sem pavimento</option>
+            <option value="mountain_pass">⛰️ Trecho de serra (início e fim)</option>
+            <option value="radar">📷 Radar fixo</option>
+            <option value="speed_bump">⚠️ Lombada ou quebra-molas</option>
+            <option value="toll">🛣️ Pedágio</option>
+            <option value="police_base">👮 Base policial</option>
+            <option value="restaurant">🍴 Restaurante</option>
+            <option value="snack_bar">🍔 Lanchonete</option>
+            <option value="cabana">🛖 Cabana</option>
+            <option value="dealership">🏪 Concessionária</option>
+            <option value="tire_shop">🛞 Borracharia</option>
+            <option value="truck_workshop">🛠️ Oficina mecânica para carreta</option>
+            <option value="auto_electrician">⚡ Autoelétrico</option>
+            <option value="truck_accessories">🛍️ Acessórios</option>
+            <option value="road_support_base">🛟 Base de apoio da rodovia</option>
+            <option value="parking">🅿️ Estacionamento</option>
           </select>
           <label for="adminName">Nome ou descrição</label>
           <input id="adminName" maxlength="120" placeholder="Ex.: Viaduto sobre a BR-163" />
@@ -3961,6 +3966,15 @@
     deslizamento:"Deslizamento ou queda de barreira", pista_escorregadia:"Pista escorregadia ou óleo",
     neblina:"Neblina ou baixa visibilidade", animal:"Animal na pista", vento_forte:"Vento forte", outro:"Outro risco na rodovia"
   };
+  // Shared pictograms for all road-point rendering paths (no webfont needed).
+  function roadPointEmoji(symbol) {
+    const icons = {"toll":"🛣️","speed_camera":"📷","local_gas_station":"⛽","warning":"🚧","alt_route":"🌉","mountain_pass":"⛰️","escape_area":"🚛","local_police":"👮","restaurant":"🍴","handyman":"🛠️","tire_repair":"🛞","local_parking":"🅿️","speed":"⚠️","traffic_calming":"⚠️","dirt":"🏜️","fastfood":"🍔","cabin":"🛖","store":"🏪","electrical_services":"⚡","shopping_bag":"🛍️","support":"🛟"};
+    return Object.prototype.hasOwnProperty.call(icons, symbol) ? icons[symbol] : null;
+  }
+  function roadPointIconHtml(symbol) {
+    const emoji = roadPointEmoji(symbol);
+    return emoji ? '<span class="point-emoji" aria-hidden="true">' + emoji + '</span>' : '<span class="material-symbol" aria-hidden="true">' + textoSeguro(symbol) + '</span>';
+  }
   const reportMarkerStyles = {
     radar:["speed_camera","#b3261e"], policia:["local_police","#1967d2"], acidente:["car_crash","#d93025"], interdicao:["block","#b3261e"],
     buraco:["warning","#a15c00"], objeto:["deployed_code","#b06000"], obra:["construction","#8a5a00"],
@@ -4103,7 +4117,7 @@
       const style = reportMarkerStyles[row.kind] || reportMarkerStyles.outro;
       const marker = L.divIcon({
         className: "community-report-icon",
-        html: '<span class="material-symbol" aria-hidden="true">' + style[0] + '</span>',
+        html: roadPointIconHtml(style[0]),
         iconSize: [36, 36], iconAnchor: [18, 18]
       });
       const limiteRadar = row.kind === "radar" && Number(row.speed_limit_kmh) > 0
@@ -4123,9 +4137,9 @@
     for (const row of communityRoadReports) {
       if (!row.location || !Number.isFinite(row.location.latitude) || !Number.isFinite(row.location.longitude)) continue;
       const [icon, color] = reportMarkerStyles[row.kind] || reportMarkerStyles.outro;
-      const marker = L.divIcon({className:'community-report-icon',html:`<span class="material-symbol" aria-hidden="true">${icon}</span>`,iconSize:[36,36],iconAnchor:[18,18]});
+      const marker = L.divIcon({className:'community-report-icon',html:roadPointIconHtml(icon),iconSize:[36,36],iconAnchor:[18,18]});
       const limit = row.kind === 'radar' && Number(row.speed_limit_kmh) > 0 ? ' · limite informado: ' + Number(row.speed_limit_kmh) + ' km/h' : '';
-      L.marker([row.location.latitude,row.location.longitude],{icon,title:reportLabels[row.kind]||'Alerta na rodovia'})
+      L.marker([row.location.latitude,row.location.longitude],{icon:marker,title:reportLabels[row.kind]||'Alerta na rodovia'})
         .bindPopup(textoSeguro(reportLabels[row.kind]||'Alerta na rodovia')+limit+' · relato comunitário; confirme no local')
         .on('add',event=>{const element=event.target.getElement();if(element){element.style.backgroundColor=color;element.style.outline='2px solid '+color;element.style.outlineOffset='1px';}})
         .addTo(communityLayer);
@@ -4667,7 +4681,7 @@
       const detail = document.createElement('p');
       detail.textContent = [row.road_name, row.km && 'KM ' + row.km, row.city, row.state_code, row.description].filter(Boolean).join(' · ');
       popup.append(title, detail);
-      L.marker(point, {icon:L.divIcon({className:'police-base-icon',html:'<span class="material-symbol" aria-hidden="true">local_police</span>',iconSize:[34,34],iconAnchor:[17,17]}),title:row.name||'Base policial cadastrada',zIndexOffset:1500,routePoliceBase:true}).bindPopup(popup).addTo(routeDetailsLayer);
+      L.marker(point, {icon:L.divIcon({className:'police-base-icon',html:roadPointIconHtml('local_police'),iconSize:[34,34],iconAnchor:[17,17]}),title:row.name||'Base policial cadastrada',zIndexOffset:1500,routePoliceBase:true}).bindPopup(popup).addTo(routeDetailsLayer);
     }
     for (let start = 0; start < samples.length - 1; start += 179) {
       if (lookup.signal.aborted) return;
@@ -4699,7 +4713,7 @@
             basesPoliciaisNaRota.push({point:coordenadaBase,nome:nomeBase,progressos:pontosDeProgressoDaRota(coordenadaBase)});
             bases++;
             L.marker(coordenadaBase, {
-              icon: L.divIcon({className:"police-base-icon", html:"👮‍♂️", iconSize:[34,34], iconAnchor:[17,17]}),
+              icon: L.divIcon({className:"police-base-icon", html:roadPointIconHtml("local_police"), iconSize:[34,34], iconAnchor:[17,17]}),
               title: nomeBase,
               zIndexOffset: 1500,
               routePoliceBase: true
@@ -4803,7 +4817,7 @@
       fonte.rel = 'noopener noreferrer';
       fonte.textContent = 'Fonte ANTT';
       popup.append(titulo, local, fonte);
-      L.circleMarker(ponto, {radius: 7, color: '#b9450b', fillOpacity: .85})
+      L.marker(ponto, {title:'Área de escape',icon:L.divIcon({className:'road-asset-marker road-asset-marker--escape',html:roadPointIconHtml('escape_area'),iconSize:[36,36],iconAnchor:[18,18]})})
         .bindPopup(popup).addTo(areasDeEscapeLayer);
     }
   }
@@ -5186,13 +5200,13 @@
       const point = restrictionCoordinates(row);
       if (point) {
         registrarPontoEditavel(L.marker(point, {
-          icon: L.divIcon({className: 'road-asset-marker road-asset-marker--restriction', html: '<span class="material-symbol" aria-hidden="true">warning</span>', iconSize: [36,36], iconAnchor: [18,18]}),
+          icon: L.divIcon({className: 'road-asset-marker road-asset-marker--restriction', html: roadPointIconHtml('warning'), iconSize: [36,36], iconAnchor: [18,18]}),
           title: row.description || row.road_name || 'Restrição de rodovia'
         }).bindPopup(montarPopupRestricao(row)), row).addTo(restrictionLayer);
       }
       if (row.end_location) {
         const end = [Number(row.end_location.latitude ?? row.end_location.lat),Number(row.end_location.longitude ?? row.end_location.lng)];
-        if (end.every(Number.isFinite)) registrarPontoEditavel(L.marker(end, {icon:L.divIcon({className:'road-asset-marker road-asset-marker--restriction',html:'<span class="material-symbol" aria-hidden="true">warning</span>',iconSize:[36,36],iconAnchor:[18,18]}),title:'Fim da restrição'}).bindPopup(montarPopupRestricao(row)), row).addTo(restrictionLayer);
+        if (end.every(Number.isFinite)) registrarPontoEditavel(L.marker(end, {icon:L.divIcon({className:'road-asset-marker road-asset-marker--restriction',html:roadPointIconHtml('warning'),iconSize:[36,36],iconAnchor:[18,18]}),title:'Fim da restrição'}).bindPopup(montarPopupRestricao(row)), row).addTo(restrictionLayer);
       }
       const line = row.geometry || row.path;
       if (Array.isArray(line) && line.length > 1) {
@@ -5240,7 +5254,7 @@
         popup.append(source);
       }
       const marker = L.marker(point, {
-        icon: L.divIcon({className: 'road-asset-marker road-asset-marker--' + type, html: '<span class="material-symbol" aria-hidden="true">' + iconName + '</span>', iconSize: [36,36], iconAnchor: [18,18]}),
+        icon: L.divIcon({className: 'road-asset-marker road-asset-marker--' + type, html: roadPointIconHtml(iconName), iconSize: [36,36], iconAnchor: [18,18]}),
         title: row.name || label
       }).bindPopup(popup);
       registrarPontoEditavel(marker, row).addTo(roadAlertLayer);
@@ -5280,7 +5294,7 @@
         popup.append(price);
       }
       const marker = L.marker(point, {
-        icon: L.divIcon({className:'road-asset-marker road-asset-marker--toll', html:'<span class="material-symbol" aria-hidden="true">toll</span>', iconSize:[36,36], iconAnchor:[18,18]}),
+        icon: L.divIcon({className:'road-asset-marker road-asset-marker--toll', html:roadPointIconHtml('toll'), iconSize:[36,36], iconAnchor:[18,18]}),
         title: row.name || 'Praça de pedágio'
       }).bindPopup(popup);
       registrarPontoEditavel(marker, row).addTo(targetLayer);
@@ -5533,7 +5547,7 @@
       actions.append(reviewsButton, routeButton);
       popup.append(title, detail, actions, reviewsPanel);
       registrarPontoEditavel(L.marker(point, {
-        icon: L.divIcon({className: 'road-asset-marker road-asset-marker--' + type, html: '<span class="material-symbol" aria-hidden="true">' + item.icon + '</span>', iconSize: [36,36], iconAnchor: [18,18]}),
+        icon: L.divIcon({className: 'road-asset-marker road-asset-marker--' + type, html: roadPointIconHtml(item.icon), iconSize: [36,36], iconAnchor: [18,18]}),
         title: row.name || item.label
       }).bindPopup(popup), row).addTo(targetLayer);
     }
@@ -5582,7 +5596,7 @@
       detail.textContent = [row.road_name, row.km && 'KM ' + row.km, row.city, row.state_code, row.description].filter(Boolean).join(' · ');
       popup.append(title, detail);
       registrarPontoEditavel(L.marker(point, {
-        icon: L.divIcon({className:'police-base-icon', html:'<span class="material-symbol" aria-hidden="true">local_police</span>', iconSize:[34,34], iconAnchor:[17,17]}),
+        icon: L.divIcon({className:'police-base-icon', html:roadPointIconHtml('local_police'), iconSize:[34,34], iconAnchor:[17,17]}),
         title: row.name || 'Base policial cadastrada',
         zIndexOffset: 1000,
         adminPoliceBaseId: row.id
@@ -7804,7 +7818,7 @@
             popup.append(description);
           }
           L.marker([Number(point.lat), Number(point.lon)], {
-            icon: L.divIcon({className: 'police-base-icon', html: '<span class="material-symbol" aria-hidden="true">local_police</span>', iconSize: [34,34], iconAnchor: [17,17]}),
+            icon: L.divIcon({className: 'police-base-icon', html: roadPointIconHtml('local_police'), iconSize: [34,34], iconAnchor: [17,17]}),
             title: tags.name || 'Base policial mapeada'
           }).bindPopup(popup).addTo(bases);
           continue;
@@ -7841,6 +7855,13 @@
         popup.append(title, detail);
         registrarPontoEditavel(L.polyline(line, {color: isMountain ? '#7e57c2' : '#d97706', weight: 7, opacity: .95, dashArray: isMountain ? '4 6' : '9 7'})
           .bindPopup(popup), row).addTo(dirtRoadLayer);
+        // One pictogram per visible registered segment; keep the line and editing interaction.
+        const segmentPoint = line.find(point => boundsNow.contains(point));
+        if (segmentPoint && map.getZoom() >= MIN_ZOOM_PONTOS_MAPA) {
+          const kind = isMountain ? 'mountain' : 'dirt';
+          const symbol = isMountain ? 'mountain_pass' : 'dirt';
+          registrarPontoEditavel(L.marker(segmentPoint,{title:title.textContent,icon:L.divIcon({className:'road-asset-marker road-asset-marker--' + kind,html:roadPointIconHtml(symbol),iconSize:[36,36],iconAnchor:[18,18]})}).bindPopup(popup.cloneNode(true)),row).addTo(dirtRoadLayer);
+        }
       }
     } catch (error) {
       if (error.name !== 'AbortError') console.warn('Camadas de bases e pavimento indisponíveis:', error.message);
@@ -8304,7 +8325,7 @@
         const note = document.createElement('p');
         note.textContent = 'Fonte: cadastro público ANP. Coordenadas não confirmadas em campo; confirme o acesso para caminhões e a disponibilidade do combustível.';
         popup.append(title,address,products,note);
-        L.marker(point,{icon:L.divIcon({className:'fuel-marker',html:'<span class="material-symbol" aria-hidden="true">local_gas_station</span>',iconSize:[36,36],iconAnchor:[18,18]}),title:station.name}).bindPopup(popup).addTo(camadaPostosAnp);
+        L.marker(point,{icon:L.divIcon({className:'fuel-marker',html:roadPointIconHtml('local_gas_station'),iconSize:[36,36],iconAnchor:[18,18]}),title:station.name}).bindPopup(popup).addTo(camadaPostosAnp);
       }
     }
 
@@ -8319,7 +8340,7 @@
         const station = group.rows[0]; const point = [station.location.latitude, station.location.longitude];
         const icon = L.divIcon({
           className: 'fuel-marker',
-          html: '<span class="material-symbol" aria-hidden="true">local_gas_station</span>',
+          html: roadPointIconHtml('local_gas_station'),
           iconSize: [36, 36], iconAnchor: [18, 18]
         });
         const stationName = station.name || 'Posto de combustível';
@@ -9301,9 +9322,10 @@
       opcao.className = 'suggestion-item';
       opcao.setAttribute('role', 'option');
       const icone = document.createElement('span');
-      icone.className = 'material-symbol';
+      const figurinha = roadPointEmoji(item.icon);
+      icone.className = figurinha ? 'point-emoji' : 'material-symbol';
       icone.setAttribute('aria-hidden', 'true');
-      icone.textContent = item.icon || 'location_on';
+      icone.textContent = figurinha || item.icon || 'location_on';
       const texto = document.createElement('span');
       texto.className = 'suggestion-copy';
       const nome = document.createElement('span');
@@ -9713,7 +9735,7 @@
     function iconeViaduto(classe) {
       return L.divIcon({
         className: '',
-        html: `<div class="marker-viaduto ${classe}" aria-label="Viaduto">↕</div>`,
+        html: `<div class="marker-viaduto ${classe}" aria-label="Viaduto">${roadPointIconHtml("alt_route")}</div>`,
         iconSize: [34, 34],
         iconAnchor: [17, 17],
         popupAnchor: [0, -16]
