@@ -1030,6 +1030,8 @@
     #fuelReviewForm button { min-height:48px; margin:0; }
     .admin-note { padding: 10px; border-left: 4px solid #e6a700; background: #fff8db; border-radius: 8px; font-size: 14px; line-height: 1.45; }
     .admin-record { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+    .admin-record-link { display:block; text-align:left; border:0; padding:0; background:none; color:inherit; font:inherit; cursor:pointer; text-decoration:underline; text-underline-offset:3px; overflow-wrap:anywhere; }
+    .admin-record-link:focus-visible { outline:2px solid #16784b; outline-offset:3px; }
     .admin-record-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
     .admin-record button { flex: 0 0 auto; }
 
@@ -5828,6 +5830,7 @@
   async function carregarAcessoAdmin(user) {
     currentAdminUid = user?.uid || null;
     currentAdminRole = null;
+    limparDestaqueRegistroAdmin();
     currentAdminIsPrimary = false;
     const menuButton = document.getElementById('adminMenuButton');
     const topAdminButton = document.getElementById('headerAdminButton');
@@ -6130,6 +6133,119 @@
     return toolbar;
   }
 
+  let destaqueRegistroAdmin = null;
+
+  function coordenadasRegistroAdmin(row) {
+    const geometry = row.geometry || row.path || [];
+    const line = Array.isArray(geometry) ? geometry.map(pontoParaCampoAdmin).filter(Boolean) : [];
+    const start = pontoParaCampoAdmin(row.start_location || row.location || row.coordinates || row) || line[0] || null;
+    const end = pontoParaCampoAdmin(row.end_location) || (line.length > 1 ? line[line.length - 1] : null);
+    if (!start) return [];
+    if (!end) return [start];
+    return [start, ...line.slice(1,-1), end];
+  }
+
+  function limparDestaqueRegistroAdmin() {
+    if (destaqueRegistroAdmin && map?.hasLayer(destaqueRegistroAdmin)) map.removeLayer(destaqueRegistroAdmin);
+    destaqueRegistroAdmin = null;
+  }
+
+  function localizarRegistroAdmin(row, label) {
+    if (!temAcessoAoPainelAdmin() || !map) return;
+    if (document.body.classList.contains('navigation-mode')) {
+      aviso('Encerre a navegação antes de revisar um registro no mapa.', 'warn'); return;
+    }
+    const points = coordenadasRegistroAdmin(row);
+    if (!points.length) { aviso('Registro sem coordenadas válidas. Use Editar para preenchê-las.', 'warn'); return; }
+    if (adminRecordEdit && !window.confirm('Descartar a edição anterior para localizar este registro?')) return;
+    if (adminRecordEdit) cancelarEdicaoRegistroAdmin();
+    adminPinTarget = null;
+    adminMapPointDraft = null;
+    mapFollowEnabled = false;
+    limparDestaqueRegistroAdmin();
+    fecharPaineis();
+    const layer = L.layerGroup().addTo(map);
+    destaqueRegistroAdmin = layer;
+    const uid = currentUser.uid;
+    const isMaster = masterPodeEditarMapa();
+    const segment = points.length > 1;
+    const line = segment ? L.polyline(points, {color:'#1677e8',weight:8,opacity:.9,interactive:false}).addTo(layer) : null;
+    const indexes = segment ? [0,points.length-1] : [0];
+    const markers = [];
+    let editing = false;
+    const stillAllowed = () => destaqueRegistroAdmin === layer && temAcessoAoPainelAdmin() && currentUser.uid === uid;
+    function popupContent(marker, index) {
+      const box = document.createElement('div');
+      const title = document.createElement('strong');
+      title.textContent = label;
+      const hint = document.createElement('p');
+      hint.textContent = (segment ? (index === 0 ? 'Início' : 'Fim') : 'Local cadastrado') + ': ' + points[index].lat.toFixed(6) + ', ' + points[index].lng.toFixed(6);
+      box.append(title,hint);
+      if (row.description) {
+        const p = document.createElement('p'); p.textContent = row.description; box.append(p);
+      }
+      const actions = document.createElement('div');
+      actions.className = 'admin-record-actions';
+      const button = (text, action) => {
+        const b = document.createElement('button'); b.type='button'; b.className='btn secondary'; b.textContent=text;
+        b.addEventListener('click', action); actions.append(b);
+      };
+      if (isMaster && !editing) button('Ajustar posição', () => {
+        if (!stillAllowed() || !masterPodeEditarMapa()) return;
+        editing = true;
+        markers.forEach(m => { m.dragging.enable(); });
+        markers.forEach((m,i) => m.setPopupContent(popupContent(m,indexes[i])));
+        aviso(segment ? 'Arraste os marcadores Início e Fim. Depois toque em Revisar e salvar.' : 'Arraste o marcador. Depois toque em Revisar e salvar.', 'ok', 6000);
+      });
+      button(editing ? 'Revisar e salvar' : 'Editar dados', () => {
+        if (!stillAllowed() || (editing && !masterPodeEditarMapa())) return;
+        const moved = editing;
+        limparDestaqueRegistroAdmin();
+        iniciarEdicaoRegistroAdmin(row);
+        if (!adminRecordEdit || !moved) return;
+        adminRecordEdit.masterMapEditUid = uid;
+        const originalPoints = coordenadasRegistroAdmin(row);
+        for (const i of indexes) {
+          const prefix = i === 0 ? 'admin' : 'adminEnd';
+          const point = points[i];
+          document.getElementById(prefix+'Lat').value = point.lat;
+          document.getElementById(prefix+'Lng').value = point.lng;
+          if (point.lat !== originalPoints[i]?.lat || point.lng !== originalPoints[i]?.lng) {
+            void preencherCidadeUfPorCoordenadas(point.lat,point.lng,i === 0 ? 'road' : 'end');
+          }
+        }
+        setAdminFormStatus(document.getElementById('adminFormStatus'), 'Confira as coordenadas, cidade e UF. Nada será gravado até salvar as alterações.', 'success');
+      });
+      button('Voltar aos registros', () => {
+        if (!stillAllowed()) return;
+        if (editing && !window.confirm('Descartar os ajustes no mapa?')) return;
+        limparDestaqueRegistroAdmin();
+        abrirPainel('adminPanel'); abrirSecaoAdmin('points');
+      });
+      box.append(actions);
+      return box;
+    }
+    for (const index of indexes) {
+      const marker = L.marker(points[index], {draggable:false,zIndexOffset:2000, title:segment ? (index === 0 ? 'Início do trecho' : 'Fim do trecho') : label}).addTo(layer);
+      marker.bindTooltip(segment ? (index === 0 ? 'Início' : 'Fim') : 'Registro selecionado', {permanent:true,direction:'top',offset:[0,-30]});
+      marker.bindPopup(popupContent(marker,index), {maxWidth:280,autoPan:true,closeOnClick:false});
+      marker.on('drag', () => {
+        if (!editing || !stillAllowed() || !masterPodeEditarMapa()) { marker.setLatLng(points[index]); return; }
+        const p = marker.getLatLng(); points[index] = {lat:p.lat,lng:p.lng};
+        line?.setLatLngs(points);
+      });
+      marker.on('dragend', () => {
+        if (!stillAllowed() || !masterPodeEditarMapa()) return;
+        marker.setPopupContent(popupContent(marker,index)); marker.openPopup();
+      });
+      markers.push(marker);
+    }
+    map.invalidateSize({pan:false});
+    if (segment) map.fitBounds(L.latLngBounds(points),{padding:[65,65],maxZoom:17,animate:false});
+    else map.setView(points[0],17,{animate:false});
+    markers[0].openPopup();
+  }
+
   function criarCartaoRegistroAdmin(row) {
     const item = document.createElement('div');
     item.className = 'card admin-record';
@@ -6147,7 +6263,12 @@
       row.city && row.state_code && row.city + '/' + row.state_code,
       row.verification_status
     ].filter(Boolean).join(' · ');
-    copy.append(title, detail);
+    const link = document.createElement('button');
+    link.type = 'button'; link.className = 'admin-record-link';
+    link.setAttribute('aria-label', 'Localizar no mapa: ' + title.textContent);
+    link.append(title);
+    link.addEventListener('click', () => localizarRegistroAdmin(row, title.textContent));
+    copy.append(link, detail);
     const actions = document.createElement('div');
     actions.className = 'admin-record-actions';
     const edit = document.createElement('button');
@@ -6300,7 +6421,7 @@
     document.getElementById('adminRecordType').disabled = true;
     document.getElementById('cancelAdminRecordEdit').hidden = false;
     atualizarCamposAdmin();
-    const point = pontoParaCampoAdmin(row.location || row.start_location || row);
+    const point = coordenadasRegistroAdmin(row)[0];
     set('adminName', row.name || '');
     set('adminRoadName', row.road_name || '');
     set('adminKm', row.km ?? '');
@@ -6308,7 +6429,8 @@
     set('adminState', row.state_code || '');
     set('adminLat', point?.lat);
     set('adminLng', point?.lng);
-    const end = pontoParaCampoAdmin(row.end_location);
+    const coordinates = coordenadasRegistroAdmin(row);
+    const end = coordinates.length > 1 ? coordinates[coordinates.length-1] : null;
     set('adminEndLat', end?.lat);
     set('adminEndLng', end?.lng);
     set('adminEndCity', row.end_city || '');
@@ -7742,7 +7864,7 @@
         end_location: new firebase.firestore.GeoPoint(endLat, endLng),
         end_city: document.getElementById('adminEndCity').value.trim(),
         end_state_code: document.getElementById('adminEndState').value.trim().toUpperCase(),
-        geometry: [new firebase.firestore.GeoPoint(lat, lng), new firebase.firestore.GeoPoint(endLat, endLng)]
+        geometry: [new firebase.firestore.GeoPoint(lat, lng), ...coordenadasRegistroAdmin(original || {}).slice(1,-1).map(p => new firebase.firestore.GeoPoint(p.lat,p.lng)), new firebase.firestore.GeoPoint(endLat, endLng)]
       };
     }
     setAdminFormStatus(status, 'Salvando registro…');
@@ -9035,6 +9157,7 @@
         if (document.getElementById('adminPanel')?.classList.contains('is-active')) fecharPaineis(true);
         return;
       }
+      limparDestaqueRegistroAdmin();
       if (registrarHistorico && !(history.state?.gpsView === 'panel' && history.state?.panelId === id)) {
         history.pushState({...(history.state || {}), gpsApp:true, gpsView:'panel', panelId:id}, '', location.href);
       }
