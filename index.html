@@ -5283,7 +5283,7 @@
         direction: row.sentido,
         description: [row.concessionaria, row.sentido].filter(Boolean).join(' · '),
         speed_limit_kmh: row.limite_pesado_kmh,
-        source_url: fonteRadaresPrf
+        source_url: row.fonte_url || fonteRadaresPrf
       })))
       .catch(() => {
         catalogoRadaresPrf = undefined;
@@ -7742,6 +7742,8 @@
         'Radares e lombadas': roadAlertLayer
       }, {collapsed: true, position: 'topright'}).addTo(map);
       map.on('moveend', agendarCarregamentoCamadasMapa);
+      map.on('moveend', renderPostosAnpMg);
+      void carregarPostosAnpMg();
       map.on('rotate zoomend resize', agendarAjusteAncoraVeiculo);
       if (window.ResizeObserver) {
         const observadorAncora = new ResizeObserver(agendarAjusteAncoraVeiculo);
@@ -8039,6 +8041,7 @@
         fuelStations = [];
         fuelNameMarkers = [];
         fuelStationLayer?.clearLayers();
+        renderPostosAnpMg();
         renderFuelStationList();
         atualizarSugestoesAbertas();
         return;
@@ -8063,10 +8066,59 @@
       }
     }
 
+    let catalogoPostosAnpMg = [];
+    let camadaPostosAnpMg = null;
+    let consultaPostosAnpMg;
+
+    function carregarPostosAnpMg() {
+      consultaPostosAnpMg ??= fetch('./dados/postos-anp-mg.json', {signal:AbortSignal.timeout(8000)})
+        .then(response => {
+          if (!response.ok) throw new Error('HTTP '+response.status);
+          return response.json();
+        }).then(rows => {
+          if (!Array.isArray(rows)) throw new Error('Catálogo inválido');
+          catalogoPostosAnpMg = rows.filter(row => row.source === 'ANP' && row.state_code === 'MG' &&
+            row.name && restrictionCoordinates(row)?.every(Number.isFinite));
+          renderPostosAnpMg();
+        }).catch(error => {
+          consultaPostosAnpMg = undefined;
+          console.warn('Catálogo público de postos indisponível:',error.message);
+        });
+      return consultaPostosAnpMg;
+    }
+
+    function renderPostosAnpMg() {
+      if (!map || !fuelStationLayer) return;
+      camadaPostosAnpMg ??= L.layerGroup();
+      if (!fuelStationLayer.hasLayer(camadaPostosAnpMg)) camadaPostosAnpMg.addTo(fuelStationLayer);
+      camadaPostosAnpMg.clearLayers();
+      if (map.getZoom() < Math.max(11,MIN_ZOOM_PONTOS_MAPA)) return;
+      const bounds = map.getBounds().pad(.1);
+      for (const station of catalogoPostosAnpMg) {
+        const point = restrictionCoordinates(station);
+        if (!point || !bounds.contains(point)) continue;
+        if (fuelStations.some(manual => {
+          const q = restrictionCoordinates(manual);
+          return q && distanciaEntrePontos(point[0],point[1],q[0],q[1]) <= 80;
+        })) continue;
+        const popup = document.createElement('div');
+        const title = document.createElement('strong'); title.textContent = station.name;
+        const address = document.createElement('p');
+        address.textContent = [station.address,station.city,'MG'].filter(Boolean).join(' · ');
+        const products = document.createElement('p');
+        products.textContent = (station.diesel || []).join(' · ');
+        const note = document.createElement('p');
+        note.textContent = 'Fonte: cadastro público ANP. Coordenadas não confirmadas em campo; confirme o acesso para caminhões e a disponibilidade do combustível.';
+        popup.append(title,address,products,note);
+        L.marker(point,{icon:L.divIcon({className:'fuel-marker',html:'<span class="material-symbol" aria-hidden="true">local_gas_station</span>',iconSize:[36,36],iconAnchor:[18,18]}),title:station.name}).bindPopup(popup).addTo(camadaPostosAnpMg);
+      }
+    }
+
     function renderFuelStationMarkers() {
       if (!fuelStationLayer) return;
       fuelStationLayer.clearLayers();
       fuelNameMarkers = [];
+      renderPostosAnpMg();
       if (!map || map.getZoom() < MIN_ZOOM_PONTOS_MAPA) return;
       for (const group of agruparPontosFixos(fuelStations, station => [station.location.latitude, station.location.longitude])) {
         const groupedMarker = criarMarcadorGrupoFixo(group, 'postos'); if (groupedMarker) { groupedMarker.addTo(fuelStationLayer); continue; }
@@ -10922,6 +10974,7 @@
           if (!user) {
             fuelStations = [];
             fuelStationLayer?.clearLayers();
+        renderPostosAnpMg();
             restaurarPainelAtivo(null);
             sincronizarMonitoramentoNativo(true);
             return;
