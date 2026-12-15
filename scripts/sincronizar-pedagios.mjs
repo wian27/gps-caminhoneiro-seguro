@@ -15,7 +15,7 @@ const dados = arquivo ? JSON.parse(await readFile(arquivo, 'utf8')) : await baix
 const linhas = dados['praca-de-pedagio'];
 if (!Array.isArray(linhas) || linhas.length < 200) throw new Error('Catálogo da ANTT incompleto.');
 
-const pracas = linhas.filter(row => row.situacao === 'Ativo').map(row => {
+const pracas = linhas.filter(row => row.situacao === 'Ativo' && !(row.uf === 'RS' && /^(ECOSUL|ECOVIAS SUL)$/i.test(String(row.concessionaria).trim()))).map(row => {
   const {praca_de_pedagio: nome, concessionaria, rodovia, uf, km_m, municipio, sentido} = row;
   const latitude = Number(row.latitude);
   const longitude = Number(row.longitude);
