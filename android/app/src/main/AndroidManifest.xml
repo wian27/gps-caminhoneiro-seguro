@@ -44,5 +44,6 @@
             android:name=".NavigationLocationService"
             android:exported="false"
             android:foregroundServiceType="location" />
+        <service android:name=".JourneyRecorderService" android:exported="false" android:foregroundServiceType="location" />
     </application>
 </manifest>
