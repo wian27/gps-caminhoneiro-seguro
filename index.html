@@ -21,6 +21,7 @@
   <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore-compat.js"></script>
   <script src="./lib/geofire-common-6.0.0.min.js"></script>
+  <script src="./restricoes-sp.js?v=20261215"></script>
 
   <style>
     * { box-sizing: border-box; }
@@ -5069,7 +5070,7 @@
     const neededHeight = Number(truck.height_m || 0) + Number(truck.margin_m || 0.15);
     const truckWidth = Number(truck.width_m || 0);
     const truckLength = Number(truck.length_m || 0);
-    const alerts = [];
+    const alerts = [...(globalThis.RestricoesCaminhoesSP?.avaliarRota(route) || [])];
     for (const row of restrictionRows) {
       if (!['official', 'verified', 'admin_verified'].includes(String(row.verification_status || '').toLowerCase())) continue;
       const arrival = estimarChegadaRestricao(row, route);
@@ -5193,6 +5194,7 @@
   function renderRestrictionMarkers() {
     if (!restrictionLayer) return;
     restrictionLayer.clearLayers();
+    globalThis.RestricoesCaminhoesSP?.desenhar(map, restrictionLayer, L);
     if (!map || map.getZoom() < MIN_ZOOM_PONTOS_MAPA) return;
     for (const row of restrictionRows) {
       if (!['official', 'verified', 'admin_verified'].includes(String(row.verification_status || '').toLowerCase())) continue;
@@ -5482,6 +5484,11 @@
   }
 
   async function loadOfficialAlerts() {
+    void globalThis.RestricoesCaminhoesSP?.carregar().then(dados => {
+      if (!dados) return;
+      renderRestrictionMarkers();
+      if (currentRoute) verificarRestricoesDaRota(currentRoute);
+    });
     const consultaDescanso = carregarLocaisDescansoSp();
     const radaresPrf = carregarRadaresPrf();
     const basesPublicas = carregarCatalogoBasesPoliciaisPublicas();
@@ -7951,6 +7958,7 @@
           if (elemento) observadorAncora.observe(elemento);
         }
       }
+      map.on('moveend', () => { if (map.getZoom() >= 11) renderRestrictionMarkers(); });
       map.on('zoomend', () => {
         renderFuelStationMarkers();
         atualizarRotulosPostosCombustivel();
