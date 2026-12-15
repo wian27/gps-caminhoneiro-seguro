@@ -18,6 +18,25 @@
   let refreshTimer = null;
   let communityWatchId = null;
   let cleanupTimer = null;
+  let cleanupInProgress = false;
+  let nextCleanupAt = 0;
+  const CLEANUP_INTERVAL_MS = 60*60*1000;
+  const CLEANUP_CACHE_KEY = 'gpsCommunityCleanup:v2';
+  function readCleanupDeadline(){
+    try { return Number(localStorage.getItem(CLEANUP_CACHE_KEY))||0; } catch { return 0; }
+  }
+  function setCleanupDeadline(deadline){
+    nextCleanupAt=deadline;
+    try { localStorage.setItem(CLEANUP_CACHE_KEY,String(deadline)); } catch {}
+  }
+  function startCommunityCleanup(){
+    if(!user)return;
+    void cleanupExpired();
+    if(!cleanupTimer)cleanupTimer=window.setInterval(cleanupExpired,CLEANUP_INTERVAL_MS);
+  }
+  function stopCommunityCleanup(){
+    if(cleanupTimer){clearInterval(cleanupTimer);cleanupTimer=null;}
+  }
 
   const css = `
     #mapQuickActions{position:fixed;left:14px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:2100;display:flex;align-items:center;gap:8px;max-width:calc(100% - 28px)}
@@ -144,24 +163,30 @@
     if (window.firebase.auth().currentUser) user=window.firebase.auth().currentUser;
     unsubAuth=window.firebase.auth().onAuthStateChanged(next=>{
       user=next||null;
-      if(!user){clearListeners();messages.clear();feed.replaceChildren();status.textContent='Entre na sua conta para acessar a comunidade.';send.disabled=true;if(cleanupTimer){clearInterval(cleanupTimer);cleanupTimer=null;}}
-      else{status.textContent='Buscando mensagens próximas…';send.disabled=!textarea.value.trim()&&!recordedBlob;refreshSubscription(true);void cleanupExpired();if(!cleanupTimer)cleanupTimer=window.setInterval(cleanupExpired,15*60*1000);}
+      if(!user){clearListeners();messages.clear();feed.replaceChildren();status.textContent='Entre na sua conta para acessar a comunidade.';send.disabled=true;stopCommunityCleanup();}
+      else{status.textContent='Buscando mensagens próximas…';send.disabled=!textarea.value.trim()&&!recordedBlob;refreshSubscription(true);if(document.getElementById('communityDialog')?.classList.contains('open'))startCommunityCleanup();}
     });
     refreshTimer=window.setInterval(()=>refreshSubscription(false),15000);
     return true;
   }
 
   async function cleanupExpired(){
-    if(!window.firebase.auth().currentUser||!navigator.onLine)return;
+    const uid=window.firebase.auth().currentUser?.uid;
+    if(!uid||!navigator.onLine||!document.getElementById('communityDialog')?.classList.contains('open')||cleanupInProgress||Date.now()<Math.max(nextCleanupAt,readCleanupDeadline()))return;
+    cleanupInProgress=true;
+    setCleanupDeadline(Date.now()+CLEANUP_INTERVAL_MS);
     const db=window.firebase.firestore();
     try{
-      const expired=await db.collection('road_community_messages').where('expires_at','<=',window.firebase.firestore.Timestamp.now()).orderBy('expires_at').limit(100).get();
+      const expired=await db.collection('road_community_messages').where('expires_at','<=',window.firebase.firestore.Timestamp.now()).orderBy('expires_at').limit(100).get({source:'server'});
       for(const doc of expired.docs){
+        if(window.firebase.auth().currentUser?.uid!==uid)break;
         const audioId=doc.get('audio_id');
         if(audioId)await db.collection('road_community_audio').doc(audioId).delete().catch(()=>{});
         await doc.ref.delete().catch(()=>{});
       }
-    }catch{}
+    }catch(error){
+      console.warn('Limpeza de mensagens vencidas indisponível:',error.code||error.message);
+    }finally{cleanupInProgress=false;}
   }
 
   function openDialog(){
@@ -169,9 +194,9 @@
     // Keep the keyboard closed until the driver taps the message field.
     if(user&&navigator.geolocation&&communityWatchId===null)communityWatchId=navigator.geolocation.watchPosition(p=>{position={lat:p.coords.latitude,lng:p.coords.longitude};refreshSubscription(false);},()=>{document.getElementById('communityStatus').textContent='Permita a localização para filtrar as mensagens da sua região.';},{enableHighAccuracy:false,maximumAge:15000,timeout:10000});
     if(!user) document.getElementById('communityStatus').textContent='Entre na sua conta para acessar a comunidade.';
-    else refreshSubscription(true);
+    else {refreshSubscription(true);startCommunityCleanup();}
   }
-  function closeDialog(){const dialog=document.getElementById('communityDialog');if(dialog.contains(document.activeElement))document.activeElement.blur();dialog.classList.remove('open');clearListeners();lastCenter=null;messages.clear();if(communityWatchId!==null){navigator.geolocation.clearWatch(communityWatchId);communityWatchId=null;}}
+  function closeDialog(){stopCommunityCleanup();const dialog=document.getElementById('communityDialog');if(dialog.contains(document.activeElement))document.activeElement.blur();dialog.classList.remove('open');clearListeners();lastCenter=null;messages.clear();if(communityWatchId!==null){navigator.geolocation.clearWatch(communityWatchId);communityWatchId=null;}}
   function clearListeners(){while(listeners.length)listeners.pop()();lastCenter=null;}
   function currentPosition(){
     if(position)return position;
