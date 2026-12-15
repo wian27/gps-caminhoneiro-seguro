@@ -6748,15 +6748,27 @@
       const roleRef = db.collection('admin_users').doc(uid);
       const auditRef = db.collection('admin_audit_logs').doc();
       await db.runTransaction(async transaction => {
-        const [role, snapshot] = await Promise.all([transaction.get(roleRef), transaction.get(ref)]);
-        if (!masterPodeEditarMapa() || currentUser.uid !== uid || !role.exists || role.data()?.role !== 'master') throw new Error('Acesso master necessário.');
-        if (!snapshot.exists) throw new Error('Registro não encontrado.');
+        const role = await transaction.get(roleRef);
+        const snapshot = await transaction.get(ref);
+        if (!masterPodeEditarMapa() || currentUser.uid !== uid || !role.exists || role.data()?.role !== 'master') throw Object.assign(new Error('Acesso master necessário.'), {code:'master-required'});
+        if (!snapshot.exists) throw Object.assign(new Error('Registro não encontrado.'), {code:'record-not-found'});
         const record = snapshot.data();
         transaction.set(auditRef, criarRegistroAuditoria('delete', collection, id, record, record.record_type || record.alert_type));
         transaction.delete(ref);
       });
     } catch (error) {
-      aviso('Não foi possível excluir. Confira a conexão e a permissão de master.', 'error');
+      const code = String(error.code || '').split('/').pop();
+      const messages = {
+        'master-required':'O servidor não confirmou sua permissão de master.',
+        'record-not-found':'Registro não encontrado. Atualize a lista.',
+        'audit-location-invalid':'Coordenadas inválidas para auditoria. Corrija a localização antes de excluir.',
+        'permission-denied':'O Firestore recusou a exclusão ou a auditoria. Confira as regras publicadas.',
+        'unavailable':'Firestore indisponível. Confira a conexão.',
+        'deadline-exceeded':'Tempo de resposta do servidor excedido.'
+      };
+      const msg = messages[code] || 'Falha na exclusão. Código: ' + (code || 'erro interno') + '.';
+      aviso(msg,'error',9000);
+      if (adminRecordEdit?.collection === collection && adminRecordEdit?.id === id) setAdminFormStatus(document.getElementById('adminFormStatus'), msg, 'error');
       console.warn('Exclusão administrativa recusada:', error.code || error.message);
       return false;
     } finally { exclusaoRegistroAdminEmAndamento = false; }
@@ -6783,10 +6795,11 @@
   }
 
   function criarRegistroAuditoria(action, entityCollection, recordId, record, typeOverride) {
-    const point = record.location || record.start_location;
-    if (!point || !Number.isFinite(Number(point.latitude)) || !Number.isFinite(Number(point.longitude))) {
-      throw new Error('O registro de auditoria precisa conter uma localização válida.');
-    }
+    const coords = coordenadasRegistroAdmin(record);
+    const start = coords[0];
+    if (!start) throw Object.assign(new Error('O registro de auditoria precisa conter uma localização válida.'), {code:'audit-location-invalid'});
+    const point = new firebase.firestore.GeoPoint(start.lat,start.lng);
+    const end = coords.length > 1 ? coords[coords.length - 1] : null;
     return {
       actor_uid: currentUser.uid,
       actor_name: String(currentUser.displayName || '').slice(0, 120),
@@ -6797,7 +6810,7 @@
       record_type: String(typeOverride || record.alert_type || (record.surface === 'unpaved' ? 'trecho sem pavimento' : entityCollection)).slice(0, 80),
       record_name: String(record.name || record.road_name || record.description || 'Registro do mapa').slice(0, 160),
       location: point,
-      ...(record.end_location ? {end_location: record.end_location} : {}),
+      ...(end ? {end_location: new firebase.firestore.GeoPoint(end.lat,end.lng)} : {}),
       ...(record.end_city ? {end_city: String(record.end_city).slice(0, 80)} : {}),
       ...(record.end_state_code ? {end_state_code: String(record.end_state_code).slice(0, 2)} : {}),
       ...(record.road_name ? {road_name: String(record.road_name).slice(0, 60)} : {}),
