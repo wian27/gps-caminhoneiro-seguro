@@ -4688,7 +4688,8 @@
             if (!point) continue;
             const coordenadaBase = [Number(point.lat), Number(point.lon)];
             const chaveBase = coordenadaBase.map(valor => valor.toFixed(4)).join(',');
-            if (chavesBasesPoliciaisNaRota.has(chaveBase)) continue;
+            if (chavesBasesPoliciaisNaRota.has(chaveBase) || basesPoliciaisNaRota.some(base =>
+              distanciaBasesPoliciaisMetros(base.point,coordenadaBase) <= 150)) continue;
             chavesBasesPoliciaisNaRota.add(chaveBase);
             const nomeBase = item.tags.name || 'Base policial mapeada';
             basesPoliciaisNaRota.push({point:coordenadaBase,nome:nomeBase,progressos:pontosDeProgressoDaRota(coordenadaBase)});
@@ -5358,9 +5359,44 @@
   }
 
   let alertasFixosCadastrados = [];
+  let catalogoBasesPoliciaisMg;
+  let basesPoliciaisFirestore = [];
+
+  function carregarCatalogoBasesPoliciaisMg() {
+    catalogoBasesPoliciaisMg ??= fetch('./dados/bases-policiais-mg.json', {signal:AbortSignal.timeout(5000)})
+      .then(response => {
+        if (!response.ok) throw new Error('HTTP '+response.status);
+        return response.json();
+      })
+      .then(rows => {
+        if (!Array.isArray(rows)) throw new Error('Catálogo inválido');
+        return rows.filter(row => row.record_type === 'police_base' && row.state_code === 'MG' &&
+          row.verification_status === 'official' && row.id && restrictionCoordinates(row)?.every(Number.isFinite));
+      }).catch(error => {
+        console.warn('Catálogo público de bases indisponível:',error.message);
+        catalogoBasesPoliciaisMg = undefined;
+        return [];
+      });
+    return catalogoBasesPoliciaisMg;
+  }
+
+  function combinarBasesPoliciais(cadastradas, catalogo) {
+    const resultado = [...cadastradas];
+    for (const row of catalogo) {
+      const p = restrictionCoordinates(row);
+      if (!p || resultado.some(existing => {
+        if (!['official','verified','admin_verified'].includes(String(existing.verification_status || '').toLowerCase())) return false;
+        const q = restrictionCoordinates(existing);
+        return q && distanciaBasesPoliciaisMetros(p,q) <= 150;
+      })) continue;
+      resultado.push(row);
+    }
+    return resultado;
+  }
 
   async function loadOfficialAlerts() {
     const radaresPrf = carregarRadaresPrf();
+    const basesMg = carregarCatalogoBasesPoliciaisMg();
     try {
       const snapshot = await db.collection("road_restrictions").limit(500).get();
       const roadRows = snapshot.docs.map(doc => {
@@ -5371,7 +5407,7 @@
       });
       alertasFixosCadastrados = roadRows.filter(row => tipoAlertaFixo(row));
       roadTollRows = roadRows.filter(row => String(row.record_type || '').toLowerCase() === 'toll');
-      policeBaseRows = roadRows.filter(row => String(row.record_type || '').toLowerCase() === 'police_base');
+      basesPoliciaisFirestore = roadRows.filter(row => String(row.record_type || '').toLowerCase() === 'police_base');
       roadsidePlaceRows = roadRows.filter(row => ['restaurant', 'snack_bar', 'cabana', 'dealership', 'tire_shop', 'truck_workshop', 'auto_electrician', 'truck_accessories', 'road_support_base', 'parking'].includes(String(row.record_type || '').toLowerCase()));
       officialRoadRows = roadRows.filter(row => !tipoAlertaFixo(row) && !['toll', 'police_base', 'restaurant', 'snack_bar', 'cabana', 'dealership', 'tire_shop', 'truck_workshop', 'auto_electrician', 'truck_accessories', 'road_support_base', 'parking'].includes(String(row.record_type || '').toLowerCase()));
       restrictionRows = [...officialRoadRows, ...roadSegmentRows.map(row => ({...row, surface: row.surface || 'unpaved', is_road_segment: true}))];
@@ -5379,6 +5415,7 @@
     } catch {
       officialRoadError = true;
     }
+    policeBaseRows = combinarBasesPoliciais(basesPoliciaisFirestore, await basesMg);
     fixedRoadAlertRows = combinarRadaresPrf(alertasFixosCadastrados, await radaresPrf);
     if (document.body.classList.contains('navigation-mode')) iniciarServicoNativoDeNavegacao();
     else sincronizarMonitoramentoNativo(true);
@@ -7601,6 +7638,11 @@
         if (tags.amenity === 'police') {
           const point = item.lat != null ? item : item.center;
           if (!point || !Number.isFinite(Number(point.lat)) || !Number.isFinite(Number(point.lon))) continue;
+          if (policeBaseRows.some(row => {
+            const q = restrictionCoordinates(row);
+            return ['official','verified','admin_verified'].includes(String(row.verification_status||'').toLowerCase()) &&
+              q && distanciaBasesPoliciaisMetros([Number(point.lat),Number(point.lon)],q) <= 150;
+          })) continue;
           const popup = document.createElement('div');
           const title = document.createElement('strong');
           title.textContent = tags.name || 'Base policial mapeada';
