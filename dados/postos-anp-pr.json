@@ -15,7 +15,20 @@
     ],
     "source": "ANP",
     "coordinate_validation": "Posição Geográfica não validada",
-    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda",
+    "apoio_historico": {
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "road_name": "BR-277",
+      "km": 7.5,
+      "reference_name": "Posto Jáu",
+      "services": [
+        "Restaurante",
+        "Borracharia"
+      ],
+      "verification_status": "historical_reference",
+      "match_status": "name_and_corridor_candidate"
+    }
   },
   {
     "id": "anp-pr-160312",
@@ -51,7 +64,20 @@
     ],
     "source": "ANP",
     "coordinate_validation": "Posição Geográfica não validada",
-    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda",
+    "apoio_historico": {
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "road_name": "BR-277",
+      "km": 4.9,
+      "reference_name": "Posto Aldo Locatelli",
+      "services": [
+        "Restaurante",
+        "Borracharia"
+      ],
+      "verification_status": "historical_reference",
+      "match_status": "name_and_corridor_candidate"
+    }
   },
   {
     "id": "anp-pr-159407",
@@ -69,7 +95,20 @@
     ],
     "source": "ANP",
     "coordinate_validation": "Posição Geográfica não validada",
-    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda",
+    "apoio_historico": {
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "road_name": "BR-277",
+      "km": 10.7,
+      "reference_name": "Posto Atlantico",
+      "services": [
+        "Restaurante",
+        "Borracharia"
+      ],
+      "verification_status": "historical_reference",
+      "match_status": "name_and_corridor_candidate"
+    }
   },
   {
     "id": "anp-pr-1250532",
@@ -87,7 +126,20 @@
     ],
     "source": "ANP",
     "coordinate_validation": "Posição Geográfica não validada",
-    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda",
+    "apoio_historico": {
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "road_name": "BR-277",
+      "km": 5.3,
+      "reference_name": "Posto 44",
+      "services": [
+        "Restaurante",
+        "Borracharia"
+      ],
+      "verification_status": "historical_reference",
+      "match_status": "name_and_corridor_candidate"
+    }
   },
   {
     "id": "anp-pr-1025771",
@@ -105,7 +157,20 @@
     ],
     "source": "ANP",
     "coordinate_validation": "Posição Geográfica não validada",
-    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda",
+    "apoio_historico": {
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "road_name": "BR-277",
+      "km": 30,
+      "reference_name": "Posto Moreira",
+      "services": [
+        "Borracharia",
+        "Loja de conveniência"
+      ],
+      "verification_status": "historical_reference",
+      "match_status": "name_and_corridor_candidate"
+    }
   },
   {
     "id": "anp-pr-1059011",
