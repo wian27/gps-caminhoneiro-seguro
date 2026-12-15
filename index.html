@@ -4239,6 +4239,7 @@
     if (!map || map.getZoom() < MIN_ZOOM_PONTOS_MAPA) return;
     const balancasAtivas = new Set(GPSBalancas.ativos(communityRoadReports).map(row=>row.id));
     for (const row of communityRoadReports) {
+      if (horarioDoRelato(row) < Date.now() - PENDING_REPORT_MAX_AGE) continue;
       if (GPSBalancas.ehBalanca(row.kind) && !balancasAtivas.has(row.id)) continue;
       if (!row.location || !Number.isFinite(row.location.latitude) || !Number.isFinite(row.location.longitude)) continue;
       const [icon, color] = reportMarkerStyles[row.kind] || reportMarkerStyles.outro;
@@ -4343,9 +4344,11 @@
   }
 
   let cancelarRelatosAoVivo = null;
+  let relatosAoVivoConfirmados = false;
+  let proximaConsultaRelatos = 0;
   function aplicarRelatosAoVivo(data) {
-    communityRadarReports = data.filter(row=>row.kind === 'radar');
-    communityRoadReports = data;
+    communityRoadReports = data.filter(row => horarioDoRelato(row) >= Date.now() - PENDING_REPORT_MAX_AGE);
+    communityRadarReports = communityRoadReports.filter(row=>row.kind === 'radar');
     renderizarRelatosComunitarios();
     if (document.body.classList.contains('navigation-mode')) {
       if (ultimaPosicaoGps) verificarAlertasPoliciaisNaRota(ultimaPosicaoGps);
@@ -4356,17 +4359,34 @@
   function acompanharRelatosAoVivo(user) {
     cancelarRelatosAoVivo?.();
     cancelarRelatosAoVivo = null;
+    relatosAoVivoConfirmados = false;
+    proximaConsultaRelatos = 0;
     if (!user || !db) return;
     const uid=user.uid;
     cancelarRelatosAoVivo=db.collection('gps_road_reports')
       .where('created_at','>=',new Date(Date.now()-PENDING_REPORT_MAX_AGE))
-      .orderBy('created_at','desc').limit(250).onSnapshot(snapshot=>{
+      .orderBy('created_at','desc').limit(250).onSnapshot({includeMetadataChanges:true}, snapshot=>{
         if (currentUser?.uid!==uid) return;
-        aplicarRelatosAoVivo(snapshot.docs.map(doc=>({id:doc.id,...doc.data()})));
-      },error=>console.warn('Relatos ao vivo indisponíveis:',error.code));
+        relatosAoVivoConfirmados = !snapshot.metadata.fromCache;
+        const rows = snapshot.docs.map(doc=>({id:doc.id,...doc.data()}));
+        if (relatosAoVivoConfirmados) salvarCacheRelatos(rows);
+        aplicarRelatosAoVivo(rows);
+      },error=>{
+        if (currentUser?.uid!==uid) return;
+        relatosAoVivoConfirmados = false;
+        cancelarRelatosAoVivo = null;
+        if (String(error.code).endsWith('resource-exhausted')) proximaConsultaRelatos = Date.now() + 15*60000;
+        console.warn('Relatos ao vivo indisponíveis:',error.code);
+      });
+  }
+  function salvarCacheRelatos(rows) {
+    try {
+      const data = rows.map(row => ({...row, created_at:new Date(horarioDoRelato(row)).toISOString(), observed_at:row.observed_at?.toDate?.()?.toISOString() ?? row.observed_at}));
+      localStorage.setItem('gpsCommunityReportsCache', JSON.stringify({savedAt:Date.now(), rows:data}));
+    } catch {}
   }
   async function refreshReports() {
-    if (!currentUser) return;
+    if (!currentUser || !db || (relatosAoVivoConfirmados && navigator.onLine) || Date.now() < proximaConsultaRelatos) return;
     const userId = currentUser.uid;
     let data;
     try {
@@ -4374,8 +4394,9 @@
         .where("created_at", ">=", new Date(Date.now() - PENDING_REPORT_MAX_AGE))
         .orderBy("created_at", "desc").limit(250).get();
       data = snapshot.docs.map(doc => ({id: doc.id, ...doc.data()}));
-      localStorage.setItem("gpsCommunityReportsCache", JSON.stringify({savedAt:Date.now(), rows:data}));
-    } catch {
+      salvarCacheRelatos(data);
+    } catch (error) {
+      if (currentUser?.uid === userId && String(error.code).endsWith("resource-exhausted")) proximaConsultaRelatos = Date.now() + 15*60000;
       let cache = null;
       try { cache = JSON.parse(localStorage.getItem("gpsCommunityReportsCache") || "null"); } catch {}
       if (cache && Date.now() - cache.savedAt <= PENDING_REPORT_MAX_AGE) {
@@ -4391,7 +4412,7 @@
         return;
       }
     }
-    if (currentUser?.uid !== userId) return;
+    if (currentUser?.uid !== userId || (relatosAoVivoConfirmados && navigator.onLine)) return;
     aplicarRelatosAoVivo(data);
   }
 
@@ -4769,11 +4790,9 @@
     let acidentesNaRota=[];
     if(currentUser&&db){try{
       const cutoff=Date.now()-PENDING_REPORT_MAX_AGE;
-      const reports=await db.collection('gps_road_reports')
-        .where('created_at', '>=', new Date(cutoff))
-        .orderBy('created_at', 'desc').limit(250).get();
+      if (!relatosAoVivoConfirmados || !navigator.onLine) await refreshReports();
       if(lookup.signal.aborted) return;
-      const relatosNaRota=reports.docs.map(doc=>({id:doc.id,...doc.data()})).filter(row=>{const created=row.created_at?.toMillis?.()||Date.parse(row.created_at||0);return created>=cutoff&&row.location&&routeNearby(row.location.latitude,row.location.longitude,700);});
+      const relatosNaRota=communityRoadReports.filter(row=>horarioDoRelato(row)>=cutoff&&row.location&&routeNearby(row.location.latitude,row.location.longitude,700));
       acidentesNaRota=relatosNaRota.filter(row=>row.kind==='acidente');
     }catch(error){console.warn('Acidentes recentes indisponíveis:',error.code||error.message);}}
     const axleCount=Number(truck.axles||0);
@@ -6574,10 +6593,13 @@
     }
   }
 
-  async function carregarRegistrosAdmin() {
+  async function carregarRegistrosAdmin(invalidar = true) {
     if (!currentAdminRole || !db) return;
     renderizarCategoriasRegistrosAdmin();
-    await carregarRegistrosCategoriaAdmin(adminRecordCategories.find(state => state.details.open) || adminRecordCategories[0], true);
+    if (invalidar) adminRecordCategories.forEach(state => { state.loaded = false; renderizarRegistrosCategoriaAdmin(state); });
+    if (document.getElementById('adminRecordsSection')?.hidden || !document.getElementById('adminPanel')?.classList.contains('is-active')) return;
+    const aberta = adminRecordCategories.find(state => state.details.open);
+    if (aberta) await carregarRegistrosCategoriaAdmin(aberta, invalidar);
     void carregarSolicitacoesEdicaoAdmin();
   }
 
@@ -7105,7 +7127,7 @@
     Array.from(workspace.children).filter(node => node.classList?.contains('admin-section-card'))
       .forEach(section => { section.hidden = home || section.id !== targetId; });
     if (page === 'audit') void atualizarAuditoriasAdmin();
-    if (page === 'points') { renderizarCategoriasRegistrosAdmin(); if (carregarDados) void carregarRegistrosAdmin(); }
+    if (page === 'points') { renderizarCategoriasRegistrosAdmin(); if (carregarDados) void carregarRegistrosAdmin(false); }
     if (page === 'users') { void carregarListaUsuariosCadastrados(); void carregarListaAdministradores(); }
     aplicarPontoLongPressAoFormularioAdmin(page);
   }
@@ -10195,7 +10217,7 @@
           return;
         }
       }
-      await carregarViadutosOficiais();
+      renderizarViadutosOficiais();
       aviso("Perfil salvo.");
     }
 
@@ -11954,7 +11976,7 @@
             carregarPerfilCaminhao();
             if (document.body.classList.contains('navigation-mode')) iniciarServicoNativoDeNavegacao();
             else sincronizarMonitoramentoNativo(true);
-            void carregarViadutosOficiais();
+            renderizarViadutosOficiais();
           } catch (error) {
             console.warn("Perfil indisponível:", error.code);
           }
