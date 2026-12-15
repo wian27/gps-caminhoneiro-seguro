@@ -1,0 +1,20 @@
+name: Testes de restrições de caminhões SP
+on:
+  push:
+    paths:
+      - 'restricoes-sp.js'
+      - 'dados/restricoes-caminhoes-sp.json'
+      - 'tests/restricoes-sp.test.cjs'
+      - '.github/workflows/restricoes-sp.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/restricoes-sp.test.cjs
