@@ -20,7 +20,10 @@
   let cleanupTimer = null;
 
   const css = `
-    #communityButton{position:fixed;z-index:2100;right:16px;top:calc(124px + env(safe-area-inset-top));border:0;border-radius:999px;background:#124d35;color:#fff;padding:10px 13px;font:700 14px Arial;box-shadow:0 3px 14px #0003}
+    #map .leaflet-top.leaflet-right.community-control-row{display:flex;flex-direction:row-reverse;align-items:flex-start;gap:8px;max-width:calc(100% - 16px)}
+    #map #communityButton{position:relative;float:none;clear:none;flex:none;pointer-events:auto;margin:10px 0 0;min-height:44px;width:auto;max-width:100%;border:0;border-radius:999px;background:#124d35;color:#fff;padding:8px 12px;font:700 14px Arial;white-space:nowrap;box-shadow:0 3px 14px #0003}
+    #map .leaflet-control-layers-expanded ~ #communityButton,body.native-pip-mode #map #communityButton{display:none}
+    @media(max-width:600px){#map #communityButton{font-size:12px;padding:8px 10px}}
     #communityDialog{position:fixed;z-index:8000;inset:0;background:#09130f88;display:none;align-items:flex-end;justify-content:center}
     #communityDialog.open{display:flex}
     .community-sheet{width:min(100%,620px);height:min(86dvh,760px);background:#f5f7f5;border-radius:20px 20px 0 0;display:flex;flex-direction:column;box-shadow:0 -8px 35px #0003;color:#183326;font:14px Arial,sans-serif;overflow:hidden}
@@ -55,8 +58,10 @@
 
   function setup() {
     if (!window.firebase?.firestore || !window.firebase?.auth || !window['geofire-common']) return false;
+    const corner = document.querySelector('#map .leaflet-top.leaflet-right');
+    if (!corner?.querySelector('.leaflet-control-layers') || !window.L?.DomEvent) return false;
     const style = el('style', {text: css});
-    const button = el('button', {id:'communityButton', type:'button', text:'💬 Comunidade'});
+    const button = el('button', {id:'communityButton', class:'leaflet-control', type:'button', text:'💬 Comunidade', 'aria-label':'Abrir comunidade da estrada'});
     const dialog = el('div', {id:'communityDialog', role:'dialog', 'aria-modal':'true', 'aria-label':'Comunidade da estrada'});
     const sheet = el('section', {class:'community-sheet'});
     const close = el('button', {type:'button', text:'Fechar', onclick: closeDialog});
@@ -83,7 +88,11 @@
       textarea,el('div',{class:'community-compose-row'},[recordButton,el('span',{class:'spacer'}),count,send]),audioPreview,
       el('p',{class:'community-note',text:'Somente para usuários conectados. A localização publicada é aproximada (cerca de 100 m). Mensagens e áudios expiram em 24 horas; áudio até 20 segundos.'})
     ]);
-    sheet.append(head,filters,status,feed,composer);dialog.append(sheet);document.body.append(style,button,dialog);
+    sheet.append(head,filters,status,feed,composer);dialog.append(sheet);document.body.append(style,dialog);
+    corner.classList.add('community-control-row');
+    corner.append(button);
+    window.L.DomEvent.disableClickPropagation(button);
+    window.L.DomEvent.disableScrollPropagation(button);
     button.addEventListener('click', openDialog);
     dialog.addEventListener('click', e=>{if(e.target===dialog)closeDialog();});
     scope.addEventListener('change',()=>{radius.disabled=scope.value==='route'; refreshSubscription(true);});
