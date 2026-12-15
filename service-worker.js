@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gps-caminhoneiro-shell-v68-sau-sul';
+const CACHE_NAME = 'gps-caminhoneiro-shell-v69-revisao-sul';
 const VENDOR_CACHE = 'gps-caminhoneiro-vendor-v1';
 const APP_SHELL = [
   './index.html',
