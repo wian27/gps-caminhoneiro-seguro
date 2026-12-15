@@ -4389,8 +4389,7 @@
     return segmentos.length ? {zoom, segmentos} : null;
   }
 
-  function pontosDeProgressoDaRota(point, limiteMetros = 750) {
-    const indice = indiceProgressoRotaPolicial;
+  function pontosDeProgressoDaRota(point, limiteMetros = 750, indice = indiceProgressoRotaPolicial) {
     if (!indice || !point || !point.every(Number.isFinite)) return [];
     const alvo = map.project(L.latLng(point[0], point[1]), indice.zoom);
     const opcoes = [];
@@ -4789,6 +4788,11 @@
   }
 
   let catalogoAreasDeEscape;
+  let catalogoAreasDeEscapeCarregado = null;
+  let rotaIndiceAreasDeEscape = null;
+  let indiceAreasDeEscape = null;
+  const ZOOM_AREAS_DE_ESCAPE = 14;
+  const DISTANCIA_AREA_DE_ESCAPE_ROTA_METROS = 150;
 
   function carregarAreasDeEscape() {
     catalogoAreasDeEscape ??= fetch('./dados/areas-de-escape-antt.json', {signal: AbortSignal.timeout(5000)})
@@ -4807,12 +4811,26 @@
     return `${area.rodovia}/${area.uf}, km ${area.km.toLocaleString('pt-BR')} · sentido ${area.sentido} · ${area.municipio}`;
   }
 
-  function renderizarAreasDeEscape(catalogo) {
-    if (!catalogo || !areasDeEscapeLayer) return;
+  function areaDeEscapeVisivel(ponto, zoom, indiceRota) {
+    return !!ponto && (zoom >= ZOOM_AREAS_DE_ESCAPE ||
+      (!!indiceRota && pontosDeProgressoDaRota(ponto, DISTANCIA_AREA_DE_ESCAPE_ROTA_METROS, indiceRota).length > 0));
+  }
+
+  function renderizarAreasDeEscape(catalogo = catalogoAreasDeEscapeCarregado) {
+    if (catalogo) catalogoAreasDeEscapeCarregado = catalogo;
+    if (!catalogo || !areasDeEscapeLayer || !map) return;
+    const zoom = map.getZoom();
+    if (rotaIndiceAreasDeEscape !== currentRoute) {
+      rotaIndiceAreasDeEscape = currentRoute;
+      indiceAreasDeEscape = null;
+    }
+    if (zoom < ZOOM_AREAS_DE_ESCAPE && currentRoute && !indiceAreasDeEscape) {
+      indiceAreasDeEscape = criarIndiceProgressoDaRota(currentRoute);
+    }
     areasDeEscapeLayer.clearLayers();
     for (const area of catalogo.registros) {
       const ponto = restrictionCoordinates(area);
-      if (!ponto) continue;
+      if (!areaDeEscapeVisivel(ponto, zoom, indiceAreasDeEscape)) continue;
       const popup = document.createElement('div');
       const titulo = document.createElement('strong');
       titulo.textContent = 'Área de escape';
@@ -8080,6 +8098,7 @@
       }
       map.on('moveend', () => { if (map.getZoom() >= 11) renderRestrictionMarkers(); });
       map.on('zoomend', () => {
+        renderizarAreasDeEscape();
         renderFuelStationMarkers();
         atualizarRotulosPostosCombustivel();
         renderRoadsidePlaceMarkers();
@@ -10443,6 +10462,7 @@
       if (routeDetailsLayer) routeDetailsLayer.clearLayers();
       if (stopsLayer) stopsLayer.clearLayers();
       currentRoute = null;
+      renderizarAreasDeEscape();
       if (typeof map?.setPitch === 'function') map.setPitch(0, {animate:true, duration:0.45});
       if (typeof map?.setBearing === 'function') map.setBearing(0, {animate:true, duration:0.45});
       routeAlternatives = [];
@@ -10523,6 +10543,7 @@
           : {color:'#1a73e8', weight:7, opacity:0.92}
       }).addTo(map);
       limitesRotas.extend(routeLayer.getBounds());
+      renderizarAreasDeEscape();
 
       if (emNavegacao) {
         const posicaoAtual = navigationMarker?.getLatLng() || (ultimaPosicaoGps ? L.latLng(ultimaPosicaoGps.coords.latitude, ultimaPosicaoGps.coords.longitude) : limitesRotas.getCenter());
