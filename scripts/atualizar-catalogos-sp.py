@@ -104,21 +104,32 @@ def fuel_catalog():
     print("Postos ANP em rodovias de SP:", len(result), flush=True)
 
 def police_catalog():
-    payload = urllib.parse.urlencode({"data": OSM_QUERY}).encode()
-    errors = []
-    for server in OSM_SERVERS:
-        try:
-            response = request_json(server, data=payload, timeout=150)
-            if "remark" in response:
-                raise RuntimeError(response["remark"])
-            elements = response.get("elements")
-            if not isinstance(elements, list) or not elements:
-                raise RuntimeError("Consulta OSM sem resultados")
-            break
-        except Exception as exc:
-            errors.append(str(exc))
-    else:
-        raise RuntimeError("Overpass indisponível: " + "; ".join(errors))
+    # Grade de 2 graus, limitada à área administrativa de SP.
+    # Só publica quando TODAS as células responderem sem erro.
+    by_id = {}
+    for south in (-26, -24, -22, -20):
+        for west in (-54, -52, -50, -48, -46):
+            bbox = f"{south},{west},{south + 2},{west + 2}"
+            query = OSM_QUERY.replace("(area.sp);", f"(area.sp)({bbox});")
+            payload = urllib.parse.urlencode({"data": query}).encode()
+            errors = []
+            for server in OSM_SERVERS:
+                try:
+                    response = request_json(server, data=payload, timeout=150)
+                    if "remark" in response:
+                        raise RuntimeError(response["remark"])
+                    elements = response.get("elements")
+                    if not isinstance(elements, list):
+                        raise RuntimeError("Resposta OSM inválida")
+                    for item in elements:
+                        by_id[(item["type"], item["id"])] = item
+                    break
+                except Exception as exc:
+                    errors.append(str(exc))
+            else:
+                raise RuntimeError("Overpass indisponível na região " + bbox + ": " + "; ".join(errors))
+            time.sleep(2)
+    elements = [by_id[key] for key in sorted(by_id)]
     rows = []
     for item in elements:
         tags = item.get("tags") or {}
