@@ -20,10 +20,13 @@
   let cleanupTimer = null;
 
   const css = `
-    #map .leaflet-top.leaflet-right.community-control-row{display:flex;flex-direction:row-reverse;align-items:flex-start;gap:8px;max-width:calc(100% - 16px)}
-    #map #communityButton{position:relative;float:none;clear:none;flex:none;pointer-events:auto;margin:10px 0 0;min-height:44px;width:auto;max-width:100%;border:0;border-radius:999px;background:#124d35;color:#fff;padding:8px 12px;font:700 14px Arial;white-space:nowrap;box-shadow:0 3px 14px #0003}
-    #map .leaflet-control-layers-expanded ~ #communityButton,body.native-pip-mode #map #communityButton{display:none}
-    @media(max-width:600px){#map #communityButton{font-size:12px;padding:8px 10px}}
+    #mapQuickActions{position:fixed;left:14px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:2100;display:flex;align-items:center;gap:8px;max-width:calc(100% - 28px)}
+    #mapQuickActions #homeVoiceAssistant{position:static;min-width:0;white-space:nowrap}
+    #communityButton{display:inline-flex;align-items:center;justify-content:center;min-height:48px;min-width:0;border:0;border-radius:24px;background:#124d35;color:#fff;padding:0 13px;font:700 13px Arial,sans-serif;white-space:nowrap;box-shadow:0 3px 12px #0004;cursor:pointer}
+    body.panel-open #mapQuickActions,body.native-pip-mode #mapQuickActions,body.route-preview-mode #mapQuickActions,body.mobile-route-expanded #mapQuickActions{display:none!important}
+    body.navigation-mode #mapQuickActions{left:auto;right:70px;bottom:calc(290px + env(safe-area-inset-bottom));z-index:4003}
+    @media(max-width:600px){#mapQuickActions #homeVoiceAssistant{font-size:12px;padding:0 10px;gap:4px}#communityButton{font-size:12px;padding:0 10px}}
+    @media(min-width:900px) and (min-height:540px){#mapQuickActions{left:auto;right:22px;bottom:220px}body.navigation-mode #mapQuickActions{right:80px;bottom:92px}}
     #communityDialog{position:fixed;z-index:8000;inset:0;background:#09130f88;display:none;align-items:flex-end;justify-content:center}
     #communityDialog.open{display:flex}
     .community-sheet{width:min(100%,620px);height:min(86dvh,760px);background:#f5f7f5;border-radius:20px 20px 0 0;display:flex;flex-direction:column;box-shadow:0 -8px 35px #0003;color:#183326;font:14px Arial,sans-serif;overflow:hidden}
@@ -38,7 +41,31 @@
     .community-card header{font-weight:700;display:flex;justify-content:space-between;gap:8px;color:#244b34}.community-card time{font-size:11px;font-weight:400;color:#738178;white-space:nowrap}
     .community-card p{margin:7px 0;white-space:pre-wrap;overflow-wrap:anywhere}.community-card audio{width:100%;height:36px}.community-meta{font-size:11px;color:#6a786e}.community-card button{border:0;background:transparent;color:#6e7c72;text-decoration:underline;font-size:11px;padding:4px 0}
     .community-compose{background:#fff;padding:10px 12px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #dce5de}
-    .community-compose textarea{display:block;width:100%;min-height:64px;max-height:110px;resize:vertical;border:1px solid #c8d5cc;border-radius:10px;padding:10px;font:14px Arial;color:#183326}
+    .community-compose textarea{display:block;width:100%;min-height:64px;max-height:110px;resize:vertical;border:1px solid #c8d5cc;border-radius:10px;padding:10px;font:16px Arial;color:#183326;background:#fff;caret-color:#183326;color-scheme:light}
+    .community-compose textarea::placeholder{color:#596b60;opacity:1}
+    .community-compose textarea:focus{outline:2px solid #27855a;outline-offset:1px}
+    .community-head,.community-filters,.community-status,.community-compose{flex-shrink:0}
+    .community-feed{min-height:0;overscroll-behavior:contain}
+    .community-card{flex-shrink:0}
+    .community-card header{position:static;align-items:flex-start;flex-wrap:wrap}
+    .community-card header span{min-width:0;overflow-wrap:anywhere}
+    .community-card button+button{margin-inline-start:12px}
+    #communityDialog{top:var(--community-viewport-top,0px);height:var(--community-viewport-height,100dvh);bottom:auto}
+    .community-sheet{max-height:100%;height:min(86dvh,760px)}
+    #communityDialog.keyboard-compact .community-sheet{height:100%;border-radius:0}
+    #communityDialog.keyboard-compact .community-filters,#communityDialog.keyboard-compact .community-status,#communityDialog.keyboard-compact .community-note,#communityDialog.keyboard-compact .community-head p{display:none}
+    #communityDialog.keyboard-compact .community-head{padding:7px 12px}
+    #communityDialog.keyboard-compact .community-compose{padding:7px 12px}
+    #communityDialog.keyboard-compact textarea{min-height:42px;max-height:64px}
+    html[data-theme="dark"] .community-sheet{background:#101815;color:#edf4ef;color-scheme:dark}
+    html[data-theme="dark"] .community-filters{background:#202d26}
+    html[data-theme="dark"] .community-filters label,html[data-theme="dark"] .community-status,html[data-theme="dark"] .community-meta,html[data-theme="dark"] .community-note,html[data-theme="dark"] .community-card time{color:#b9c8bf}
+    html[data-theme="dark"] .community-status,html[data-theme="dark"] .community-card,html[data-theme="dark"] .community-compose{background:#18231d;border-color:#405047}
+    html[data-theme="dark"] .community-card header{color:#eaf5ee}
+    html[data-theme="dark"] .community-card button{color:#b8e7ce}
+    html[data-theme="dark"] .community-filters select,html[data-theme="dark"] .community-filters input,html[data-theme="dark"] .community-compose textarea{background:#26372e;color:#f4faf6;caret-color:#f4faf6;border-color:#60746a;color-scheme:dark;-webkit-text-fill-color:#f4faf6}
+    html[data-theme="dark"] .community-compose textarea::placeholder,html[data-theme="dark"] .community-filters input::placeholder{-webkit-text-fill-color:#b9c8bf;color:#b9c8bf;opacity:1}
+    html[data-theme="dark"] .community-compose-row button.secondary{background:#30483a;color:#eaf5ee}
     .community-compose-row{display:flex;align-items:center;gap:8px;margin-top:8px}.community-compose-row button{border:0;border-radius:9px;background:#146c43;color:white;padding:10px 12px;font-weight:700}.community-compose-row button.secondary{background:#edf2ee;color:#234332}.community-compose-row button:disabled{opacity:.5}.community-compose-row .spacer{flex:1}.community-note{font-size:10px;color:#78857d;margin:7px 2px 0}
     @media(min-width:700px){#communityDialog{align-items:center}.community-sheet{height:min(82dvh,760px);border-radius:18px}.community-compose{padding-bottom:12px}}
   `;
@@ -58,10 +85,13 @@
 
   function setup() {
     if (!window.firebase?.firestore || !window.firebase?.auth || !window['geofire-common']) return false;
-    const corner = document.querySelector('#map .leaflet-top.leaflet-right');
-    if (!corner?.querySelector('.leaflet-control-layers') || !window.L?.DomEvent) return false;
+    const adminButton = document.getElementById('homeVoiceAssistant');
+    if (!adminButton) return false;
+    const corner = el('div', {id:'mapQuickActions'});
+    adminButton.before(corner);
+    corner.append(adminButton);
     const style = el('style', {text: css});
-    const button = el('button', {id:'communityButton', class:'leaflet-control', type:'button', text:'💬 Comunidade', 'aria-label':'Abrir comunidade da estrada'});
+    const button = el('button', {id:'communityButton', type:'button', text:'💬 Comunidade', 'aria-label':'Abrir comunidade da estrada'});
     const dialog = el('div', {id:'communityDialog', role:'dialog', 'aria-modal':'true', 'aria-label':'Comunidade da estrada'});
     const sheet = el('section', {class:'community-sheet'});
     const close = el('button', {type:'button', text:'Fechar', onclick: closeDialog});
@@ -89,10 +119,19 @@
       el('p',{class:'community-note',text:'Somente para usuários conectados. A localização publicada é aproximada (cerca de 100 m). Mensagens e áudios expiram em 24 horas; áudio até 20 segundos.'})
     ]);
     sheet.append(head,filters,status,feed,composer);dialog.append(sheet);document.body.append(style,dialog);
-    corner.classList.add('community-control-row');
     corner.append(button);
-    window.L.DomEvent.disableClickPropagation(button);
-    window.L.DomEvent.disableScrollPropagation(button);
+    const syncViewport = () => {
+      const viewport = window.visualViewport;
+      if (!viewport) return;
+      dialog.style.setProperty('--community-viewport-height', viewport.height + 'px');
+      dialog.style.setProperty('--community-viewport-top', viewport.offsetTop + 'px');
+      dialog.classList.toggle('keyboard-compact', viewport.height < 500 && dialog.contains(document.activeElement) && document.activeElement.matches('textarea,input'));
+    };
+    window.visualViewport?.addEventListener('resize',syncViewport);
+    window.visualViewport?.addEventListener('scroll',syncViewport);
+    dialog.addEventListener('focusin',syncViewport);
+    dialog.addEventListener('focusout',()=>window.requestAnimationFrame(syncViewport));
+    syncViewport();
     button.addEventListener('click', openDialog);
     dialog.addEventListener('click', e=>{if(e.target===dialog)closeDialog();});
     scope.addEventListener('change',()=>{radius.disabled=scope.value==='route'; refreshSubscription(true);});
@@ -127,12 +166,12 @@
 
   function openDialog(){
     document.getElementById('communityDialog').classList.add('open');
-    document.getElementById('communityText').focus();
+    // Keep the keyboard closed until the driver taps the message field.
     if(user&&navigator.geolocation&&communityWatchId===null)communityWatchId=navigator.geolocation.watchPosition(p=>{position={lat:p.coords.latitude,lng:p.coords.longitude};refreshSubscription(false);},()=>{document.getElementById('communityStatus').textContent='Permita a localização para filtrar as mensagens da sua região.';},{enableHighAccuracy:false,maximumAge:15000,timeout:10000});
     if(!user) document.getElementById('communityStatus').textContent='Entre na sua conta para acessar a comunidade.';
     else refreshSubscription(true);
   }
-  function closeDialog(){document.getElementById('communityDialog').classList.remove('open');clearListeners();lastCenter=null;messages.clear();if(communityWatchId!==null){navigator.geolocation.clearWatch(communityWatchId);communityWatchId=null;}}
+  function closeDialog(){const dialog=document.getElementById('communityDialog');if(dialog.contains(document.activeElement))document.activeElement.blur();dialog.classList.remove('open');clearListeners();lastCenter=null;messages.clear();if(communityWatchId!==null){navigator.geolocation.clearWatch(communityWatchId);communityWatchId=null;}}
   function clearListeners(){while(listeners.length)listeners.pop()();lastCenter=null;}
   function currentPosition(){
     if(position)return position;
