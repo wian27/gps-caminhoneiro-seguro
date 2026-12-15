@@ -20,7 +20,7 @@ internal object RadarAlertPolicy {
             nowMillis - lastPlayedAtMillis >= SOUND_REPEAT_INTERVAL_MILLIS
     }
 
-    fun radarVoiceMessage(referenceLimitKmh: Int?, currentSpeedKmh: Int?): String {
+    fun radarVoiceMessage(referenceLimitKmh: Int?, currentSpeedKmh: Int?, distanceMeters: Int = FIRST_WARNING_METERS): String {
         val limitText = referenceLimitKmh?.let {
             "Velocidade de referência: $it quilômetros por hora."
         } ?: "O limite informado para este radar não está disponível."
@@ -28,6 +28,6 @@ internal object RadarAlertPolicy {
             currentSpeedKmh > referenceLimitKmh) {
             " Velocidade atual: $currentSpeedKmh quilômetros por hora. Reduza a velocidade."
         } else ""
-        return "Radar a aproximadamente 1.500 metros. $limitText$currentSpeedText"
+        return "Radar a aproximadamente $distanceMeters metros. $limitText$currentSpeedText"
     }
 }
