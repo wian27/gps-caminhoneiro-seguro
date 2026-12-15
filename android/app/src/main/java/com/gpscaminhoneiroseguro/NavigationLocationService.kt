@@ -89,16 +89,25 @@ class NavigationLocationService : Service(), LocationListener {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
+            getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().remove(KEY_PAYLOAD).remove(KEY_NATIVE).apply()
+            nativeMonitoringActive = false
             stopSelf()
             return START_NOT_STICKY
         }
+        val prefs = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+        val native = if (intent?.action == ACTION_START)
+            intent.getBooleanExtra(EXTRA_NATIVE_CATALOG, false) else prefs.getBoolean(KEY_NATIVE, false)
         if (intent?.action == ACTION_START) {
-            val payload = intent.getStringExtra(EXTRA_PAYLOAD).orEmpty()
-            getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().putString(KEY_PAYLOAD, payload).apply()
-            parsePayload(payload)
-        } else if (hazards.isEmpty()) {
-            val saved = getSharedPreferences(PREFERENCES, MODE_PRIVATE).getString(KEY_PAYLOAD, null)
-            if (!saved.isNullOrBlank()) parsePayload(saved)
+            prefs.edit().putBoolean(KEY_NATIVE, native).apply()
+            if (!native) {
+                val payload = intent.getStringExtra(EXTRA_PAYLOAD).orEmpty()
+                prefs.edit().putString(KEY_PAYLOAD, payload).apply()
+                parsePayload(payload)
+            } else prefs.edit().remove(KEY_PAYLOAD).apply()
+        } else if (!native && hazards.isEmpty()) {
+            val saved = prefs.getString(KEY_PAYLOAD, null)
+            if (saved.isNullOrBlank()) { stopSelf(); return START_NOT_STICKY }
+            parsePayload(saved)
         }
 
         if (!hasLocationPermission()) {
@@ -118,6 +127,19 @@ class NavigationLocationService : Service(), LocationListener {
             startForeground(ONGOING_NOTIFICATION_ID, ongoing)
         }
 
+        if (native) {
+            try {
+                parsePayload(NativeRadarCatalog.payload(this))
+                check(hazards.isNotEmpty())
+            } catch (error: Exception) {
+                Log.e(TAG, "Falha no catálogo local", error)
+                prefs.edit().remove(KEY_NATIVE).apply()
+                stopSelf()
+                return START_NOT_STICKY
+            }
+            nativeMonitoringActive = true
+            nativeStatus = "Obtendo localização precisa…"
+        }
         requestLocationUpdates()
         return START_STICKY
     }
@@ -294,6 +316,7 @@ class NavigationLocationService : Service(), LocationListener {
             val limit = effectiveLimit(upcoming)
             "${upcoming.label} a ${distance} m" + (limit?.let { " · ref. ${it} km/h" } ?: " · reduza a velocidade")
         }
+        nativeStatus = summary
         notifications.notify(ONGOING_NOTIFICATION_ID, buildOngoingNotification(summary))
         if (alertsEnabled && backgroundEnabled && location.accuracy <= 200f) {
             val activeIds = hazards.filter { hazard ->
@@ -652,14 +675,14 @@ class NavigationLocationService : Service(), LocationListener {
     }
 
     private fun buildOngoingNotification(text: String): Notification {
-        val stopIntent = PendingIntent.getActivity(
+        val stopIntent = PendingIntent.getService(
             this, STOP_REQUEST_CODE,
-            Intent(this, MainActivity::class.java).setAction(ACTION_STOP).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            Intent(this, NavigationLocationService::class.java).setAction(ACTION_STOP),
             pendingIntentFlags()
         )
         val openIntent = PendingIntent.getActivity(
             this, OPEN_REQUEST_CODE,
-            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            Intent(this, NativeMonitorActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             pendingIntentFlags()
         )
         return NotificationCompat.Builder(this, CHANNEL_NAVIGATION)
@@ -685,7 +708,7 @@ class NavigationLocationService : Service(), LocationListener {
         if (!silent) NotificationSoundPlayer.play(this, soundCategory)
         val openIntent = PendingIntent.getActivity(
             this, alertId.hashCode(),
-            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            Intent(this, NativeMonitorActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             pendingIntentFlags()
         )
         return NotificationCompat.Builder(this, soundChannel)
@@ -705,6 +728,8 @@ class NavigationLocationService : Service(), LocationListener {
         PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
 
     override fun onDestroy() {
+        nativeMonitoringActive = false
+        nativeStatus = "Monitoramento desligado."
         runCatching { manager.removeUpdates(this) }
         audioTrack?.let { runCatching { it.stop() }; it.release() }
         audioTrack = null
@@ -744,6 +769,12 @@ class NavigationLocationService : Service(), LocationListener {
         const val ACTION_START = "com.gpscaminhoneiroseguro.action.START_NAVIGATION"
         const val ACTION_STOP = "com.gpscaminhoneiroseguro.action.STOP_NAVIGATION"
         const val EXTRA_PAYLOAD = "navigation_payload"
+        const val EXTRA_NATIVE_CATALOG = "native_catalog"
+        private const val KEY_NATIVE = "native_catalog_active"
+        @Volatile var nativeMonitoringActive = false
+            private set
+        @Volatile var nativeStatus = "Monitoramento desligado."
+            private set
         private const val TAG = "GpsNavigationService"
         private const val PREFERENCES = "navigation_service"
         private const val KEY_PAYLOAD = "payload"
