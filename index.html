@@ -6163,7 +6163,8 @@
     adminMapPointDraft = null;
     mapFollowEnabled = false;
     limparDestaqueRegistroAdmin();
-    fecharPaineis();
+    fecharPaineis(true);
+    history.replaceState({gpsApp:true,gpsView:'map'}, '', location.href);
     const layer = L.layerGroup().addTo(map);
     destaqueRegistroAdmin = layer;
     const uid = currentUser.uid;
@@ -7791,6 +7792,12 @@
         record.end_location = new firebase.firestore.GeoPoint(Number(endLat), Number(endLng));
         record.end_city = document.getElementById('adminEndCity').value.trim();
         record.end_state_code = document.getElementById('adminEndState').value.trim().toUpperCase();
+        for (const key of ['geometry','path']) {
+          if (Array.isArray(original?.[key]) && original[key].length > 1) {
+            const middle = original[key].slice(1,-1).map(pontoParaCampoAdmin).filter(Boolean);
+            record[key] = [record.location,...middle.map(p=>new firebase.firestore.GeoPoint(p.lat,p.lng)),record.end_location];
+          }
+        }
       }
       for (const [field, id] of [['max_height_m','adminMaxHeight'], ['max_width_m','adminMaxWidth'], ['max_length_m','adminMaxLength']]) {
         const value = optionalNumber(id); if (value != null) record[field] = value;
@@ -11343,6 +11350,7 @@
           menuDismissPending = false;
           return;
         }
+        if (destaqueRegistroAdmin) limparDestaqueRegistroAdmin();
         const estadoAnterior = evento.state || {};
         const menu = document.getElementById('menu');
         const painelAberto = document.getElementById('panelBackdrop').classList.contains('open');
