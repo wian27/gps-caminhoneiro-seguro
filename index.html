@@ -5720,13 +5720,13 @@
   let locaisDescansoSp = [];
   let consultaLocaisDescansoSp;
   function carregarLocaisDescansoSp() {
-    consultaLocaisDescansoSp ??= Promise.all(['./dados/locais-descanso-sp.json','./dados/locais-descanso-pr.json','./dados/locais-descanso-sul.json'].map(path =>
+    consultaLocaisDescansoSp ??= Promise.all(['./dados/locais-descanso-sp.json','./dados/locais-descanso-pr.json','./dados/locais-descanso-sul.json','./dados/bases-apoio-sul-antt.json'].map(path =>
       fetch(path, {signal: AbortSignal.timeout(8000)}).then(response => {
         if (!response.ok) throw new Error('Catálogo de descanso indisponível: '+path);
         return response.json();
       }).catch(error => { console.warn(error); return []; })
     )).then(parts => parts.flat().filter(row => ['SP','PR','SC','RS'].includes(row.state_code) &&
-        ['PPA', 'PPD', 'LRD'].includes(row.place_category) && restrictionCoordinates(row)?.every(Number.isFinite)))
+        ['PPA', 'PPD', 'LRD', 'SAU'].includes(row.place_category) && restrictionCoordinates(row)?.every(Number.isFinite)))
       .catch(error => { consultaLocaisDescansoSp = undefined; console.warn(error); return []; });
     return consultaLocaisDescansoSp;
   }
