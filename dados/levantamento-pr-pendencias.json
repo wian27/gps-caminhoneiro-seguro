@@ -871,6 +871,343 @@
         "Confirmar coordenadas e acesso para carretas",
         "Verificar duplicidade com catálogos existentes"
       ]
+    },
+    {
+      "id": "der-pr-restricao-075-2023",
+      "record_type": "restriction",
+      "state_code": "PR",
+      "road_name": "PR-410",
+      "portaria": "075/2023",
+      "source_url": "https://www.legislacao.pr.gov.br/legislacao/pesquisarAto.do?action=exibir&codAto=289060",
+      "detail": "Serra da Graciosa, km 3–19,2, até entroncamento PR-411",
+      "km_start": 3,
+      "km_end": 19.2,
+      "cargo_capacity_prohibited_from_t": 16,
+      "allowed_vehicle_types": [
+        "passeio",
+        "van",
+        "ônibus"
+      ],
+      "max_length_m": 9,
+      "max_height_m": 2.5,
+      "exception": "Linhas regulares de transporte coletivo: até 14 m de comprimento e 4,40 m de altura; consultar ato.",
+      "location": null,
+      "verification_status": "pending_geometry",
+      "pendencias": [
+        "Confirmar geometria e limites exatos do segmento no SRE/DER-PR",
+        "Validar regras de perfil do veículo antes de ativar bloqueio de rota"
+      ],
+      "revisao": "2026-12-15"
+    },
+    {
+      "id": "der-pr-restricao-807S0010EPR",
+      "record_type": "restriction",
+      "state_code": "PR",
+      "road_name": "PR-807",
+      "portaria": "239/2026",
+      "source_url": "https://www.legislacao.pr.gov.br/legislacao/pesquisarAto.do?action=exibir&codAto=392221",
+      "detail": "Guaratuba (antigo mercado) – Entr. PR-412 (Ferry Boat)",
+      "sre": "807S0010EPR",
+      "length_km": 1.2,
+      "max_pbt_or_pbtc_t": 26,
+      "max_length_m": 18.6,
+      "max_axles": 4,
+      "location": null,
+      "verification_status": "pending_geometry",
+      "pendencias": [
+        "Confirmar geometria e limites exatos do segmento no SRE/DER-PR",
+        "Validar regras de perfil do veículo antes de ativar bloqueio de rota"
+      ],
+      "revisao": "2026-12-15"
+    },
+    {
+      "id": "der-pr-restricao-412S0025EPR",
+      "record_type": "restriction",
+      "state_code": "PR",
+      "road_name": "PR-412",
+      "portaria": "239/2026",
+      "source_url": "https://www.legislacao.pr.gov.br/legislacao/pesquisarAto.do?action=exibir&codAto=392221",
+      "detail": "Corpo de Bombeiros de Guaratuba – Entr. PR-807",
+      "sre": "412S0025EPR",
+      "length_km": 0.69,
+      "max_pbt_or_pbtc_t": 26,
+      "max_length_m": 18.6,
+      "max_axles": 4,
+      "location": null,
+      "verification_status": "pending_geometry",
+      "pendencias": [
+        "Confirmar geometria e limites exatos do segmento no SRE/DER-PR",
+        "Validar regras de perfil do veículo antes de ativar bloqueio de rota"
+      ],
+      "revisao": "2026-12-15"
+    },
+    {
+      "id": "der-pr-restricao-412S0027EPR",
+      "record_type": "restriction",
+      "state_code": "PR",
+      "road_name": "PR-412",
+      "portaria": "239/2026",
+      "source_url": "https://www.legislacao.pr.gov.br/legislacao/pesquisarAto.do?action=exibir&codAto=392221",
+      "detail": "Entr. PR-807 – Porto de Passagem Guaratuba",
+      "sre": "412S0027EPR",
+      "length_km": 0.19,
+      "max_pbt_or_pbtc_t": 26,
+      "max_length_m": 18.6,
+      "max_axles": 4,
+      "location": null,
+      "verification_status": "pending_geometry",
+      "pendencias": [
+        "Confirmar geometria e limites exatos do segmento no SRE/DER-PR",
+        "Validar regras de perfil do veículo antes de ativar bloqueio de rota"
+      ],
+      "revisao": "2026-12-15"
+    },
+    {
+      "id": "der-pr-restricao-412S0030EPR",
+      "record_type": "restriction",
+      "state_code": "PR",
+      "road_name": "PR-412",
+      "portaria": "239/2026",
+      "source_url": "https://www.legislacao.pr.gov.br/legislacao/pesquisarAto.do?action=exibir&codAto=392221",
+      "detail": "Porto de Passagem (Ferry Boat) – Rua Alvorada (Matinhos)",
+      "sre": "412S0030EPR",
+      "length_km": 3.87,
+      "max_pbt_or_pbtc_t": 26,
+      "max_length_m": 18.6,
+      "max_axles": 4,
+      "location": null,
+      "verification_status": "pending_geometry",
+      "pendencias": [
+        "Confirmar geometria e limites exatos do segmento no SRE/DER-PR",
+        "Validar regras de perfil do veículo antes de ativar bloqueio de rota"
+      ],
+      "revisao": "2026-12-15"
+    },
+    {
+      "id": "der-pr-restricao-412S0018EPR",
+      "record_type": "restriction",
+      "state_code": "PR",
+      "road_name": "PR-412",
+      "portaria": "239/2026",
+      "source_url": "https://www.legislacao.pr.gov.br/legislacao/pesquisarAto.do?action=exibir&codAto=392221",
+      "detail": "Acesso Balneário Coroados (Av. Paraná) – Av. Paraná x Antônio A. Correia, Guaratuba",
+      "sre": "412S0018EPR",
+      "length_km": 7.45,
+      "max_pbt_or_pbtc_t": 26,
+      "max_length_m": 18.6,
+      "max_axles": 4,
+      "location": null,
+      "verification_status": "pending_geometry",
+      "pendencias": [
+        "Confirmar geometria e limites exatos do segmento no SRE/DER-PR",
+        "Validar regras de perfil do veículo antes de ativar bloqueio de rota"
+      ],
+      "revisao": "2026-12-15"
+    },
+    {
+      "id": "der-pr-restricao-412S0032EPR",
+      "record_type": "restriction",
+      "state_code": "PR",
+      "road_name": "PR-412",
+      "portaria": "239/2026",
+      "source_url": "https://www.legislacao.pr.gov.br/legislacao/pesquisarAto.do?action=exibir&codAto=392221",
+      "detail": "Rua Alvorada – Rua Tomazina, Matinhos",
+      "sre": "412S0032EPR",
+      "length_km": 0.37,
+      "max_pbt_or_pbtc_t": 26,
+      "max_length_m": 18.6,
+      "max_axles": 4,
+      "location": null,
+      "verification_status": "pending_geometry",
+      "pendencias": [
+        "Confirmar geometria e limites exatos do segmento no SRE/DER-PR",
+        "Validar regras de perfil do veículo antes de ativar bloqueio de rota"
+      ],
+      "revisao": "2026-12-15"
+    },
+    {
+      "id": "der-pr-restricao-412S0033EPR",
+      "record_type": "restriction",
+      "state_code": "PR",
+      "road_name": "PR-412",
+      "portaria": "239/2026",
+      "source_url": "https://www.legislacao.pr.gov.br/legislacao/pesquisarAto.do?action=exibir&codAto=392221",
+      "detail": "Rua Tomazina – Entr. Rua Grande, Matinhos",
+      "sre": "412S0033EPR",
+      "length_km": 1.96,
+      "max_pbt_or_pbtc_t": 26,
+      "max_length_m": 18.6,
+      "max_axles": 4,
+      "location": null,
+      "verification_status": "pending_geometry",
+      "pendencias": [
+        "Confirmar geometria e limites exatos do segmento no SRE/DER-PR",
+        "Validar regras de perfil do veículo antes de ativar bloqueio de rota"
+      ],
+      "revisao": "2026-12-15"
+    },
+    {
+      "id": "der-pr-restricao-412S0034EPR",
+      "record_type": "restriction",
+      "state_code": "PR",
+      "road_name": "PR-412",
+      "portaria": "239/2026",
+      "source_url": "https://www.legislacao.pr.gov.br/legislacao/pesquisarAto.do?action=exibir&codAto=392221",
+      "detail": "Entr. Rua Grande – Entr. PR-508, Matinhos",
+      "sre": "412S0034EPR",
+      "length_km": 0.62,
+      "max_pbt_or_pbtc_t": 26,
+      "max_length_m": 18.6,
+      "max_axles": 4,
+      "location": null,
+      "verification_status": "pending_geometry",
+      "pendencias": [
+        "Confirmar geometria e limites exatos do segmento no SRE/DER-PR",
+        "Validar regras de perfil do veículo antes de ativar bloqueio de rota"
+      ],
+      "revisao": "2026-12-15"
+    },
+    {
+      "id": "der-pr-restricao-508S0020EPR",
+      "record_type": "restriction",
+      "state_code": "PR",
+      "road_name": "PR-508",
+      "portaria": "239/2026",
+      "source_url": "https://www.legislacao.pr.gov.br/legislacao/pesquisarAto.do?action=exibir&codAto=392221",
+      "detail": "Acesso PR-412 (Praia de Leste – Av. Curitiba) – Acesso PR-412 (Caiobá)",
+      "sre": "508S0020EPR",
+      "length_km": 1.13,
+      "max_pbt_or_pbtc_t": 26,
+      "max_length_m": 18.6,
+      "max_axles": 4,
+      "location": null,
+      "verification_status": "pending_geometry",
+      "pendencias": [
+        "Confirmar geometria e limites exatos do segmento no SRE/DER-PR",
+        "Validar regras de perfil do veículo antes de ativar bloqueio de rota"
+      ],
+      "revisao": "2026-12-15"
+    },
+    {
+      "id": "der-pr-restricao-508S0030EPR",
+      "record_type": "restriction",
+      "state_code": "PR",
+      "road_name": "PR-508",
+      "portaria": "239/2026",
+      "source_url": "https://www.legislacao.pr.gov.br/legislacao/pesquisarAto.do?action=exibir&codAto=392221",
+      "detail": "Acesso PR-412 (Caiobá) – Entr. PR-412 (Matinhos)",
+      "sre": "508S0030EPR",
+      "length_km": 0.39,
+      "max_pbt_or_pbtc_t": 26,
+      "max_length_m": 18.6,
+      "max_axles": 4,
+      "location": null,
+      "verification_status": "pending_geometry",
+      "pendencias": [
+        "Confirmar geometria e limites exatos do segmento no SRE/DER-PR",
+        "Validar regras de perfil do veículo antes de ativar bloqueio de rota"
+      ],
+      "revisao": "2026-12-15"
+    },
+    {
+      "id": "der-pr-restricao-466S0600PRC",
+      "record_type": "restriction",
+      "state_code": "PR",
+      "road_name": "PRC-466",
+      "portaria": "451/2026",
+      "source_url": "https://www.legislacao.pr.gov.br/legislacao/pesquisarAto.do?action=exibir&codAto=400498",
+      "detail": "Cruzmaltina e Lidianópolis",
+      "sre": "466S0600PRC",
+      "km_start": 80.79,
+      "km_end": 81.91,
+      "max_pbt_or_pbtc_t": 36,
+      "location": null,
+      "verification_status": "pending_geometry",
+      "pendencias": [
+        "Confirmar geometria e limites exatos do segmento no SRE/DER-PR",
+        "Validar regras de perfil do veículo antes de ativar bloqueio de rota"
+      ],
+      "revisao": "2026-12-15"
+    },
+    {
+      "id": "der-pr-restricao-466S0605PRC",
+      "record_type": "restriction",
+      "state_code": "PR",
+      "road_name": "PRC-466",
+      "portaria": "451/2026",
+      "source_url": "https://www.legislacao.pr.gov.br/legislacao/pesquisarAto.do?action=exibir&codAto=400498",
+      "detail": "Cruzmaltina e Lidianópolis",
+      "sre": "466S0605PRC",
+      "km_start": 81.91,
+      "km_end": 91.11,
+      "max_pbt_or_pbtc_t": 36,
+      "location": null,
+      "verification_status": "pending_geometry",
+      "pendencias": [
+        "Confirmar geometria e limites exatos do segmento no SRE/DER-PR",
+        "Validar regras de perfil do veículo antes de ativar bloqueio de rota"
+      ],
+      "revisao": "2026-12-15"
+    },
+    {
+      "id": "der-pr-restricao-466S0610PRC",
+      "record_type": "restriction",
+      "state_code": "PR",
+      "road_name": "PRC-466",
+      "portaria": "451/2026",
+      "source_url": "https://www.legislacao.pr.gov.br/legislacao/pesquisarAto.do?action=exibir&codAto=400498",
+      "detail": "Cruzmaltina e Lidianópolis",
+      "sre": "466S0610PRC",
+      "km_start": 91.11,
+      "km_end": 97.05,
+      "max_pbt_or_pbtc_t": 36,
+      "location": null,
+      "verification_status": "pending_geometry",
+      "pendencias": [
+        "Confirmar geometria e limites exatos do segmento no SRE/DER-PR",
+        "Validar regras de perfil do veículo antes de ativar bloqueio de rota"
+      ],
+      "revisao": "2026-12-15"
+    },
+    {
+      "id": "der-pr-restricao-272S0310PRC",
+      "record_type": "restriction",
+      "state_code": "PR",
+      "road_name": "PRC-272",
+      "portaria": "451/2026",
+      "source_url": "https://www.legislacao.pr.gov.br/legislacao/pesquisarAto.do?action=exibir&codAto=400498",
+      "detail": "Cruzmaltina e Lidianópolis",
+      "sre": "272S0310PRC",
+      "km_start": 239.62,
+      "km_end": 239.98,
+      "max_pbt_or_pbtc_t": 36,
+      "location": null,
+      "verification_status": "pending_geometry",
+      "pendencias": [
+        "Confirmar geometria e limites exatos do segmento no SRE/DER-PR",
+        "Validar regras de perfil do veículo antes de ativar bloqueio de rota"
+      ],
+      "revisao": "2026-12-15"
+    },
+    {
+      "id": "der-pr-restricao-272S0320PRC",
+      "record_type": "restriction",
+      "state_code": "PR",
+      "road_name": "PRC-272",
+      "portaria": "451/2026",
+      "source_url": "https://www.legislacao.pr.gov.br/legislacao/pesquisarAto.do?action=exibir&codAto=400498",
+      "detail": "Cruzmaltina e Lidianópolis",
+      "sre": "272S0320PRC",
+      "km_start": 239.98,
+      "km_end": 254.64,
+      "max_pbt_or_pbtc_t": 36,
+      "location": null,
+      "verification_status": "pending_geometry",
+      "pendencias": [
+        "Confirmar geometria e limites exatos do segmento no SRE/DER-PR",
+        "Validar regras de perfil do veículo antes de ativar bloqueio de rota"
+      ],
+      "revisao": "2026-12-15"
     }
   ]
 }
