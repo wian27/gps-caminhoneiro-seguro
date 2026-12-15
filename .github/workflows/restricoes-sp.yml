@@ -2,6 +2,9 @@ name: Testes de restrições de caminhões SP
 on:
   push:
     paths:
+      - 'balancas.js'
+      - 'selecao-rotas.js'
+      - 'tests/balancas-rotas.test.cjs'
       - 'restricoes-sp.js'
       - 'dados/restricoes-caminhoes-sp.json'
       - 'tests/restricoes-sp.test.cjs'
@@ -17,4 +20,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/restricoes-sp.test.cjs
+      - run: node --test tests/restricoes-sp.test.cjs tests/balancas-rotas.test.cjs

@@ -87,3 +87,17 @@ test('alerta compartilhado só pode ser criado com UID do usuário e campos perm
   await assertFails(setDoc(doc(db, 'gps_road_reports/report-2'), { ...good, user_id: 'user-b' }));
   await assertFails(setDoc(doc(db, 'gps_road_reports/report-3'), { ...good, extra: 'unexpected' }));
 });
+
+test('relatos de balança exigem observação recente e autenticação', async () => {
+  const db=env.authenticatedContext('user-a').firestore();
+  const good={user_id:'user-a',kind:'balanca_movel',location:new GeoPoint(-23.55,-46.63),
+    created_at:serverTimestamp(),observed_at:new Date()};
+  await assertSucceeds(setDoc(doc(db,'gps_road_reports/scale-1'),good));
+  await assertSucceeds(setDoc(doc(db,'gps_road_reports/scale-2'),{...good,kind:'balanca_encerrada'}));
+  await assertFails(setDoc(doc(db,'gps_road_reports/scale-old'),{...good,observed_at:new Date(Date.now()-31*60000)}));
+  await assertFails(setDoc(doc(db,'gps_road_reports/scale-future'),{...good,observed_at:new Date(Date.now()+5*60000)}));
+  const {observed_at,...missing}=good;
+  await assertFails(setDoc(doc(db,'gps_road_reports/scale-missing'),missing));
+  await assertFails(setDoc(doc(db,'gps_road_reports/other-kind'),{...good,kind:'buraco'}));
+  await assertFails(setDoc(doc(env.unauthenticatedContext().firestore(),'gps_road_reports/anon-scale'),good));
+});

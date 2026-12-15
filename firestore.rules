@@ -257,11 +257,18 @@ service cloud.firestore {
         && request.query.limit <= 250;
       allow create: if request.auth != null
         && request.resource.data.keys().hasAll(['user_id', 'kind', 'location', 'created_at'])
-        && request.resource.data.keys().hasOnly(['user_id', 'kind', 'location', 'created_at', 'speed_limit_kmh'])
+        && request.resource.data.keys().hasOnly(['user_id', 'kind', 'location', 'created_at', 'speed_limit_kmh', 'observed_at'])
         && request.resource.data.user_id == request.auth.uid
-        && request.resource.data.kind in ['policia', 'acidente', 'interdicao', 'buraco', 'objeto', 'obra', 'congestionamento', 'veiculo_parado', 'alagamento', 'deslizamento', 'pista_escorregadia', 'neblina', 'animal', 'vento_forte', 'outro', 'radar']
+        && request.resource.data.kind in ['policia', 'acidente', 'interdicao', 'buraco', 'objeto', 'obra', 'congestionamento', 'veiculo_parado', 'alagamento', 'deslizamento', 'pista_escorregadia', 'neblina', 'animal', 'vento_forte', 'outro', 'radar', 'balanca_fixa', 'balanca_movel', 'balanca_encerrada']
         && request.resource.data.location is latlng
         && request.resource.data.created_at == request.time
+        && (request.resource.data.kind in ['balanca_fixa', 'balanca_movel', 'balanca_encerrada']
+          ? ('observed_at' in request.resource.data
+            && request.resource.data.observed_at is timestamp
+            && request.resource.data.observed_at <= request.time + duration.value(2, 'm')
+            && request.resource.data.observed_at > request.time - duration.value(
+              request.resource.data.kind == 'balanca_movel' ? 30 : 60, 'm'))
+          : !('observed_at' in request.resource.data))
         && (!('speed_limit_kmh' in request.resource.data)
           || (request.resource.data.kind == 'radar'
             && request.resource.data.speed_limit_kmh is number

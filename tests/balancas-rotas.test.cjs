@@ -1,0 +1,35 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+require('../balancas.js');
+require('../selecao-rotas.js');
+const b=globalThis.GPSBalancas, r=globalThis.GPSSelecaoRotas;
+const agora=Date.parse('2026-12-15T12:00:00Z');
+const p={latitude:-23.55,longitude:-46.63};
+const relato=(id,kind,min,location=p)=>({id,kind,location,observed_at:new Date(agora-min*60000)});
+test('balanças móveis expiram em 30 minutos e fixas em 60',()=>{
+  assert.deepEqual(b.ativos([relato('m','balanca_movel',30)],agora),[]);
+  assert.equal(b.ativos([relato('f','balanca_fixa',59)],agora).length,1);
+  assert.deepEqual(b.ativos([relato('f','balanca_fixa',60)],agora),[]);
+});
+test('encerramento suprime relato anterior e reabertura prevalece',()=>{
+  const old=relato('m','balanca_movel',10), closed=relato('c','balanca_encerrada',5), reopened=relato('n','balanca_movel',1);
+  assert.deepEqual(b.ativos([old,closed],agora),[]);
+  assert.deepEqual(b.ativos([old,closed,reopened],agora).map(x=>x.id),['n']);
+});
+test('pontos distantes permanecem e horários futuros são rejeitados',()=>{
+  assert.equal(b.ativos([relato('a','balanca_fixa',2),relato('b','balanca_movel',3,{latitude:-23.56,longitude:-46.63})],agora).length,2);
+  assert.equal(b.ativos([relato('f','balanca_fixa',-3)],agora).length,0);
+  assert.equal(b.idade(relato('a','balanca_fixa',7),agora),7);
+});
+test('prioriza alternativas sem bloqueios e sem incertezas',()=>{
+  const o=(bloqueios,incertezas,duracao,dadosDisponiveis=true)=>({bloqueios,incertezas,duracao,dadosDisponiveis});
+  assert.equal(r.recomendada([o([{}],[],100),o([],[],200),o([],[{}],80)]),1);
+  assert.equal(r.recomendada([o([],[],200),o([],[],100)]),1);
+  assert.equal(r.esperaEstimada([{chegada:10,liberacao:50}]),40);
+  assert.equal(r.esperaEstimada([{chegada:10,liberacao:null}]),null);
+});
+test('pontos de desvio ficam em lados opostos da rota',()=>{
+  const ps=r.pontosDeDesvio({geometry:{coordinates:[[-46.7,-23.55],[-46.6,-23.55]]}},0.5);
+  assert.equal(ps.length,2);
+  assert.ok(ps[0][0]>-23.55 && ps[1][0]<-23.55);
+});

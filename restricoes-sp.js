@@ -79,15 +79,33 @@
     const extent=bounds([[area[0],area[1]],[area[2],area[3]],...roads.flatMap(r=>[[r.box[0],r.box[1]],[r.box[2],r.box[3]]])]);
     const result={area,extent,roads};cache.set(d,result);return result;
   }
-  function avaliarRota(route,d=dados,agora=Date.now()) {
+  function proximaLiberacao(instante) {
+    if (!horarioAtivo(instante)) return instante;
+    const minuto=60000, base=Math.floor(instante/minuto)*minuto;
+    let antes=0;
+    for(let n=15;n<=3*24*60;n+=15) {
+      if (!horarioAtivo(base+n*minuto)) {
+        let depois=n;
+        while(depois-antes>1) {
+          const meio=Math.floor((antes+depois)/2);
+          if(horarioAtivo(base+meio*minuto)) antes=meio; else depois=meio;
+        }
+        return base+depois*minuto;
+      }
+      antes=n;
+    }
+    return null;
+  }
+  function analisarRota(route,d=dados,agora=Date.now()) {
     const pts=route?.geometry?.coordinates;
     if (!d || !Array.isArray(pts) || pts.length<2) return [];
     const prepared=preparar(d), lengths=[],duracao=Number(route.duration)||0;
     let total=0;
     for(let i=1;i<pts.length;i++){const n=distancia(pts[i-1],pts[i]);lengths.push(n);total+=n;}
     if (!total) return [];
-    let percorrido=0,areaAtiva=false;
-    const encontrados=new Map();
+    let percorrido=0,areaAtiva=null;
+    const encontrados=new Map(), horarioPorMinuto=new Map();
+    const ativo=instante=>{const minuto=Math.floor(instante/60000);if(!horarioPorMinuto.has(minuto)) horarioPorMinuto.set(minuto,horarioAtivo(instante));return horarioPorMinuto.get(minuto);};
     for(let i=1;i<pts.length;i++) {
       const a=pts[i-1],b=pts[i],len=lengths[i-1], passos=Math.max(1,Math.ceil(len/20));
       const ax=xy(a),bx=xy(b),vlen=Math.hypot(bx[0]-ax[0],bx[1]-ax[1]);
@@ -97,21 +115,30 @@
         for(let j=0;j<passos;j++){
           const t=(j+.5)/passos,p=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
           const chegada=agora+duracao*1000*(percorrido+len*t)/total;
-          if (!horarioAtivo(chegada)) continue;
-          if (!areaAtiva && perto(p,prepared.area,0) && dentroZona(p,d.zone)) areaAtiva=true;
+          if (!ativo(chegada)) continue;
+          if (perto(p,prepared.area,0) && dentroZona(p,d.zone)) areaAtiva=chegada;
           const v=xy(p);
           for (const road of prepared.roads) {
             if (!perto(p,road.box)) continue;
             const match=road.edges.some(e=>perto(p,e.box) && Math.abs(dx*e.dx+dy*e.dy)>=0.82 && distSegmento(v,e.a,e.b)<=35);
-            if(match) encontrados.set(road.name,(encontrados.get(road.name)||0)+len/passos);
+            if(match) {
+              const item=encontrados.get(road.name)||{metros:0,chegada};
+              item.metros+=len/passos; item.chegada=chegada; encontrados.set(road.name,item);
+            }
           }
         }
       }
       percorrido+=len;
     }
-    const avisos=[];
-    if(areaAtiva) avisos.push('A rota passa pela ZMRC de São Paulo no horário de restrição para caminhões.');
-    for(const [name,metros] of encontrados) if(metros>=30) avisos.push(name+' tem restrição para caminhões neste horário.');
+    const eventos=[];
+    if(areaAtiva!==null) eventos.push({id:'zmrc-sp',nome:'ZMRC de São Paulo',chegada:areaAtiva,
+      liberacao:proximaLiberacao(areaAtiva),mensagem:'A rota passa pela ZMRC de São Paulo no horário de restrição para caminhões.'});
+    for(const [name,item] of encontrados) if(item.metros>=30) eventos.push({id:'via-'+name,nome:name,chegada:item.chegada,
+      liberacao:proximaLiberacao(item.chegada),mensagem:name+' tem restrição para caminhões neste horário.'});
+    return eventos;
+  }
+  function avaliarRota(route,d=dados,agora=Date.now()) {
+    const avisos=analisarRota(route,d,agora).map(evento=>evento.mensagem);
     if(avisos.length) avisos.push('Confira sinalização, limites dos trechos e eventual autorização especial (AETC).');
     return avisos;
   }
@@ -145,5 +172,5 @@
       L.polyline(latlngs,{color:'#b53d29',weight:5,opacity:.8,dashArray:'7 5'}).bindPopup(popup(road.name+' · Via Estrutural Restrita')).addTo(layer);
     }
   }
-  root.RestricoesCaminhoesSP={carregar,desenhar,avaliarRota,horarioAtivo,dentroZona};
+  root.RestricoesCaminhoesSP={carregar,desenhar,avaliarRota,analisarRota,proximaLiberacao,horarioAtivo,dentroZona};
 })(globalThis);
