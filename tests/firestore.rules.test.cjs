@@ -101,3 +101,19 @@ test('relatos de balança exigem observação recente e autenticação', async (
   await assertFails(setDoc(doc(db,'gps_road_reports/other-kind'),{...good,kind:'buraco'}));
   await assertFails(setDoc(doc(env.unauthenticatedContext().firestore(),'gps_road_reports/anon-scale'),good));
 });
+
+
+test('somente master pode excluir registros rodoviários e postos', async () => {
+  const collections = ['road_clearances','road_restrictions','road_segments','fuel_stations'];
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db=ctx.firestore();
+    await setDoc(doc(db,'admin_users/admin-a'),{role:'admin'});
+    await setDoc(doc(db,'admin_users/master-a'),{role:'master'});
+    for (const collection of collections) await setDoc(doc(db,collection,'point-a'),{location:new GeoPoint(-19.67,-51.19),verification_status:'verified'});
+  });
+  for (const collection of collections) {
+    await assertFails(deleteDoc(doc(env.authenticatedContext('admin-a').firestore(),collection,'point-a')));
+    await assertFails(deleteDoc(doc(env.authenticatedContext('user-a').firestore(),collection,'point-a')));
+    await assertSucceeds(deleteDoc(doc(env.authenticatedContext('master-a').firestore(),collection,'point-a')));
+  }
+});
