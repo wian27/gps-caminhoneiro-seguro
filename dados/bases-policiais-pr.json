@@ -1,0 +1,274 @@
+[
+  {
+    "id": "antt-base-pr-prf-BR-116-94.91",
+    "record_type": "police_base",
+    "name": "PRF – São José dos Pinhais",
+    "city": "São José dos Pinhais",
+    "state_code": "PR",
+    "road_name": "BR-116",
+    "km": 94.91,
+    "location": {
+      "latitude": -25.526761,
+      "longitude": -49.140596
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/pt_BR/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa de referência no cadastro ANTT; confirme a localização e o atendimento no local."
+  },
+  {
+    "id": "antt-base-pr-prf-BR-376-662",
+    "record_type": "police_base",
+    "name": "PRF – Tijucas do Sul",
+    "city": "Tijucas do Sul",
+    "state_code": "PR",
+    "road_name": "BR-376",
+    "km": 662,
+    "location": {
+      "latitude": -25.853184,
+      "longitude": -48.977461
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/pt_BR/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa de referência no cadastro ANTT; confirme a localização e o atendimento no local."
+  },
+  {
+    "id": "antt-base-pr-prf-BR-116-137.4",
+    "record_type": "police_base",
+    "name": "PRF – Mandirituba",
+    "city": "Mandirituba",
+    "state_code": "PR",
+    "road_name": "BR-116",
+    "km": 137.4,
+    "location": {
+      "latitude": -25.741265,
+      "longitude": -49.317703
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/pt_BR/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa de referência no cadastro ANTT; confirme a localização e o atendimento no local."
+  },
+  {
+    "id": "antt-base-pr-prf-BR-116-55.7",
+    "record_type": "police_base",
+    "name": "PRF – Campina Grande do Sul",
+    "city": "Campina Grande do Sul",
+    "state_code": "PR",
+    "road_name": "BR-116",
+    "km": 55.7,
+    "location": {
+      "latitude": -25.28018,
+      "longitude": -48.926204
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/pt_BR/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa de referência no cadastro ANTT; confirme a localização e o atendimento no local."
+  },
+  {
+    "id": "antt-base-pr-bprv-PR-092-222.183",
+    "record_type": "police_base",
+    "name": "BPRv – Arapoti",
+    "city": "Arapoti",
+    "state_code": "PR",
+    "road_name": "PR-092",
+    "km": 222.183,
+    "location": {
+      "latitude": -24.11897,
+      "longitude": -49.84413
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/pt_BR/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa de referência no cadastro ANTT; confirme a localização e o atendimento no local."
+  },
+  {
+    "id": "antt-base-pr-bprv-PR-508-14.429",
+    "record_type": "police_base",
+    "name": "BPRv – Paranaguá",
+    "city": "Paranaguá",
+    "state_code": "PR",
+    "road_name": "PR-508",
+    "km": 14.429,
+    "location": {
+      "latitude": -25.69206,
+      "longitude": -48.57434
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/pt_BR/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa de referência no cadastro ANTT; confirme a localização e o atendimento no local."
+  },
+  {
+    "id": "antt-base-pr-bprv-PR-151-265.147",
+    "record_type": "police_base",
+    "name": "BPRv – Piraí do Sul",
+    "city": "Piraí do Sul",
+    "state_code": "PR",
+    "road_name": "PR-151",
+    "km": 265.147,
+    "location": {
+      "latitude": -24.59368,
+      "longitude": -49.94822
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/pt_BR/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa de referência no cadastro ANTT; confirme a localização e o atendimento no local."
+  },
+  {
+    "id": "antt-base-pr-bprv-PR-407-16.394",
+    "record_type": "police_base",
+    "name": "BPRv – Pontal do Paraná",
+    "city": "Pontal do Paraná",
+    "state_code": "PR",
+    "road_name": "PR-407",
+    "km": 16.394,
+    "location": {
+      "latitude": -25.68398,
+      "longitude": -48.49539
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/pt_BR/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa de referência no cadastro ANTT; confirme a localização e o atendimento no local."
+  },
+  {
+    "id": "antt-base-pr-prf-BR-153-40.06",
+    "record_type": "police_base",
+    "name": "PRF – Santo Antônio da Platina",
+    "city": "Santo Antônio da Platina",
+    "state_code": "PR",
+    "road_name": "BR-153",
+    "km": 40.06,
+    "location": {
+      "latitude": -23.28454,
+      "longitude": -50.05678
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/pt_BR/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa de referência no cadastro ANTT; confirme a localização e o atendimento no local."
+  },
+  {
+    "id": "antt-base-pr-bprv-PR-092-326.539",
+    "record_type": "police_base",
+    "name": "BPRv – Santo Antônio da Platina",
+    "city": "Santo Antônio da Platina",
+    "state_code": "PR",
+    "road_name": "PR-092",
+    "km": 326.539,
+    "location": {
+      "latitude": -23.38485,
+      "longitude": -50.05324
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/pt_BR/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa de referência no cadastro ANTT; confirme a localização e o atendimento no local."
+  },
+  {
+    "id": "antt-base-pr-prf-BR-277-59.425",
+    "record_type": "police_base",
+    "name": "PRF – São José dos Pinhais",
+    "city": "São José dos Pinhais",
+    "state_code": "PR",
+    "road_name": "BR-277",
+    "km": 59.425,
+    "location": {
+      "latitude": -25.55562,
+      "longitude": -49.02942
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/pt_BR/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa de referência no cadastro ANTT; confirme a localização e o atendimento no local."
+  },
+  {
+    "id": "antt-base-pr-prf-BR-376-246.155",
+    "record_type": "police_base",
+    "name": "PRF – Apucarana",
+    "city": "Apucarana",
+    "state_code": "PR",
+    "road_name": "BR-376",
+    "km": 246.155,
+    "location": {
+      "latitude": -23.599311,
+      "longitude": -51.410072
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/pt_BR/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa de referência no cadastro ANTT; confirme a localização e o atendimento no local."
+  },
+  {
+    "id": "antt-base-pr-bprv-PR-323-1.2",
+    "record_type": "police_base",
+    "name": "BPRv – Sertaneja",
+    "city": "Sertaneja",
+    "state_code": "PR",
+    "road_name": "PR-323",
+    "km": 1.2,
+    "location": {
+      "latitude": -22.903251,
+      "longitude": -50.805871
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/pt_BR/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa de referência no cadastro ANTT; confirme a localização e o atendimento no local."
+  },
+  {
+    "id": "antt-base-pr-prf-BR-376-406.2",
+    "record_type": "police_base",
+    "name": "PRF – Tibagi",
+    "city": "Tibagi",
+    "state_code": "PR",
+    "road_name": "BR-376",
+    "km": 406.2,
+    "location": {
+      "latitude": -24.63142,
+      "longitude": -50.639669
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/pt_BR/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa de referência no cadastro ANTT; confirme a localização e o atendimento no local."
+  },
+  {
+    "id": "antt-base-pr-prf-BR-376-294.9",
+    "record_type": "police_base",
+    "name": "PRF – Mauá da Serra",
+    "city": "Mauá da Serra",
+    "state_code": "PR",
+    "road_name": "BR-376",
+    "km": 294.9,
+    "location": {
+      "latitude": -23.919954,
+      "longitude": -51.17738
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/pt_BR/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa de referência no cadastro ANTT; confirme a localização e o atendimento no local."
+  },
+  {
+    "id": "antt-base-pr-prf-BR-373-183.91",
+    "record_type": "police_base",
+    "name": "PRF – Ponta Grossa",
+    "city": "Ponta Grossa",
+    "state_code": "PR",
+    "road_name": "BR-373",
+    "km": 183.91,
+    "location": {
+      "latitude": -25.043573,
+      "longitude": -50.283732
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/pt_BR/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "description": "Base fixa de referência no cadastro ANTT; confirme a localização e o atendimento no local."
+  }
+]
