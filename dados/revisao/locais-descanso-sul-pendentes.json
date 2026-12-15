@@ -1,0 +1,122 @@
+{
+  "descricao": "Fila documental; não carregar no mapa antes de revisão.",
+  "registros": [
+    {
+      "id": "dnit-descanso-sul-revisao-1",
+      "state_code": "RS",
+      "name": "SIM Rio Grande Carreiros",
+      "city": "Rio Grande",
+      "road_name": "BR-392",
+      "km": "20",
+      "latitude": -30.0848,
+      "longitude": -52.19764,
+      "verification_status": "pending_review",
+      "reason": "Coordenada incompatível com município/rodovia; confirmar local.",
+      "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf"
+    },
+    {
+      "id": "dnit-descanso-sul-revisao-2",
+      "state_code": "RS",
+      "name": "Posto Buffon 06",
+      "city": "Eldorado do Sul",
+      "road_name": "BR-116",
+      "km": "289",
+      "latitude": -30.03756,
+      "longitude": -51.32872,
+      "verification_status": "pending_review",
+      "reason": "Coordenada idêntica à do Buffon 90, em outro município; confirmar ambos.",
+      "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf"
+    },
+    {
+      "id": "dnit-descanso-sul-revisao-3",
+      "state_code": "RS",
+      "name": "Posto Buffon 90",
+      "city": "São Gabriel",
+      "road_name": "BR-290",
+      "km": "413",
+      "latitude": -30.03756,
+      "longitude": -51.32872,
+      "verification_status": "pending_review",
+      "reason": "Coordenada idêntica à do Buffon 06; confirmar localização.",
+      "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf"
+    },
+    {
+      "id": "dnit-descanso-sul-revisao-4",
+      "state_code": "RS",
+      "name": "Posto SIM Bagé BR153",
+      "city": "Bagé",
+      "road_name": "BR-153",
+      "km": "68",
+      "latitude": -31.329531,
+      "longitude": -53.97967,
+      "verification_status": "pending_review",
+      "reason": "LRD muito próximo do PPA já cadastrado; confirmar se é o mesmo local.",
+      "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf"
+    },
+    {
+      "id": "dnit-descanso-sul-revisao-5",
+      "state_code": "SC",
+      "name": "Posto Simon",
+      "city": "Imbituba",
+      "road_name": "BR-101",
+      "km": "277",
+      "latitude": -28.165936,
+      "longitude": -48.693121,
+      "verification_status": "pending_review",
+      "reason": "LRD; vagas declaradas, confirmar condições de apoio.",
+      "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf"
+    },
+    {
+      "id": "dnit-descanso-sul-revisao-6",
+      "state_code": "SC",
+      "name": "Posto Ipiranga Paulo Lopes",
+      "city": "Paulo Lopes",
+      "road_name": "BR-101",
+      "km": "250",
+      "latitude": -27.941274,
+      "longitude": -48.666667,
+      "verification_status": "pending_review",
+      "reason": "LRD; vagas declaradas, confirmar condições de apoio.",
+      "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf"
+    },
+    {
+      "id": "dnit-descanso-sul-revisao-7",
+      "state_code": "SC",
+      "name": "Posto Ipiranga Laguna",
+      "city": "Laguna",
+      "road_name": "BR-101",
+      "km": "298",
+      "latitude": -28.339629,
+      "longitude": -48.733587,
+      "verification_status": "pending_review",
+      "reason": "LRD; vagas declaradas, confirmar condições de apoio.",
+      "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf"
+    },
+    {
+      "id": "dnit-descanso-sul-revisao-8",
+      "state_code": "SC",
+      "name": "Posto São Marcos BR101",
+      "city": "Jaguaruna",
+      "road_name": "BR-101",
+      "km": "360",
+      "latitude": -28.582049,
+      "longitude": -49.050992,
+      "verification_status": "pending_review",
+      "reason": "LRD; vagas declaradas, confirmar condições de apoio.",
+      "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf"
+    },
+    {
+      "id": "dnit-descanso-sul-revisao-9",
+      "state_code": "SC",
+      "name": "Posto Ipiranga Mallon",
+      "city": "Mafra",
+      "road_name": "BR-116",
+      "km": "7",
+      "latitude": -26.152999,
+      "longitude": -49.831957,
+      "verification_status": "pending_review",
+      "reason": "LRD; vagas declaradas, confirmar condições de apoio.",
+      "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf"
+    }
+  ]
+}
