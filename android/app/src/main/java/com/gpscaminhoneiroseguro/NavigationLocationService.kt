@@ -10,6 +10,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
+import android.location.GnssStatus
+import android.os.Handler
+import android.os.SystemClock
 import android.location.LocationListener
 import android.location.LocationManager
 import android.media.AudioManager
@@ -66,6 +69,12 @@ class NavigationLocationService : Service(), LocationListener {
     private val persistentRadarChimeAt = mutableMapOf<String, Long>()
     private val policeNotified = mutableSetOf<String>()
     private var audioTrack: AudioTrack? = null
+    private var gnssRegistered = false
+    private val gnssCallback = object : GnssStatus.Callback() {
+        override fun onStarted() { NativeGnss.reset() }
+        override fun onStopped() { NativeGnss.reset("Recepção GNSS interrompida") }
+        override fun onSatelliteStatusChanged(status: GnssStatus) { NativeGnss.update(status) }
+    }
     private var updatesRequested = false
     private var safetyOnly = false
     private var voiceEnabled = true
@@ -138,6 +147,13 @@ class NavigationLocationService : Service(), LocationListener {
                 return START_NOT_STICKY
             }
             nativeMonitoringActive = true
+            if (!gnssRegistered && hasFineLocationPermission()) {
+                NativeGnss.reset()
+                gnssRegistered = runCatching {
+                    manager.registerGnssStatusCallback(gnssCallback, Handler(Looper.getMainLooper()))
+                }.getOrDefault(false)
+                if (!gnssRegistered) NativeGnss.reset("Diagnóstico de satélites indisponível")
+            }
             nativeStatus = "Obtendo localização precisa…"
         }
         requestLocationUpdates()
@@ -272,12 +288,12 @@ class NavigationLocationService : Service(), LocationListener {
             if (hasFineLocation && manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
                 manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, this, Looper.getMainLooper())
             }
-            if (manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+            if (!nativeMonitoringActive && manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
                 manager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 3000L, 0f, this, Looper.getMainLooper())
             }
             updatesRequested = true
             val lastKnownProvider = if (hasFineLocation) LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER
-            manager.getLastKnownLocation(lastKnownProvider)?.let(::onLocationChanged)
+            if (!nativeMonitoringActive) manager.getLastKnownLocation(lastKnownProvider)?.let(::onLocationChanged)
         } catch (error: SecurityException) {
             Log.w(TAG, "Permissão de localização removida enquanto navegava", error)
             stopSelf()
@@ -295,6 +311,17 @@ class NavigationLocationService : Service(), LocationListener {
 
     override fun onLocationChanged(location: Location) {
         val hasPreciseLocation = hasFineLocationPermission()
+        if (nativeMonitoringActive) {
+            val age = SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos
+            if (!hasPreciseLocation || location.provider != LocationManager.GPS_PROVIDER ||
+                age !in 0L..10_000_000_000L || !location.hasAccuracy()) return
+            NativeGnss.acceptFix(location)
+            if (location.accuracy > 50f) {
+                nativeStatus = "Sinal GNSS impreciso · alertas aguardando"
+                notifications.notify(ONGOING_NOTIFICATION_ID, buildOngoingNotification(nativeStatus))
+                return
+            }
+        }
         if (location.accuracy > if (hasPreciseLocation) 200f else 2500f) return
         lastLocation = location
         // Approximate location keeps the background GPS service alive, but its uncertainty is too
@@ -729,6 +756,9 @@ class NavigationLocationService : Service(), LocationListener {
 
     override fun onDestroy() {
         nativeMonitoringActive = false
+        if (gnssRegistered) runCatching { manager.unregisterGnssStatusCallback(gnssCallback) }
+        gnssRegistered = false
+        NativeGnss.reset("Monitoramento desligado")
         nativeStatus = "Monitoramento desligado."
         runCatching { manager.removeUpdates(this) }
         audioTrack?.let { runCatching { it.stop() }; it.release() }
