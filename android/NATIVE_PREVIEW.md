@@ -29,3 +29,6 @@ Mapa nativo (MapLibre), motor de rotas com perfil de caminhão, autenticação F
 cache regional e sincronização incremental, pontos de interesse, comunidade e
 configurações. Validar cobertura, direção da via e comportamento em campo antes
 da distribuição. O protótipo não inclui essas funções.
+
+## GNSS
+O painel nativo mostra satélites detectados e usados, constelações e precisão horizontal estimada. A seleção das constelações é feita pelo hardware/Android. Não requer internet nem grava histórico de coordenadas. No protótipo, os alertas usam apenas posições recentes do provedor GPS, com idade máxima de 10 segundos e precisão estimada de até 50 metros. Esses limites são experimentais; validar em campo. Testar perda de sinal, recuperação e bloqueio de tela. Não há navegação inercial ou RTK.
