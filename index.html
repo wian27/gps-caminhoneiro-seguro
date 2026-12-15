@@ -1825,14 +1825,17 @@
     .settings-level-controls input[type=range] { flex:1; min-width:0; width:auto; }
     .settings-level-controls output { min-width:42px; text-align:right; }
     .settings-level-controls button { flex:none; }
+    @keyframes gpsLocationAutofillDetected { from { opacity: .999; } to { opacity: 1; } }
+    input[data-gps-location-search]:-webkit-autofill { animation-name:gpsLocationAutofillDetected; animation-duration:.01s; }
   </style>
 </head>
 
 <body>
+  <form id="gpsLocationSearchForm" autocomplete="off" role="search" aria-label="Pesquisa de localidades" hidden></form>
   <header class="topbar">
     <div class="topbar-brand">
       <div class="destination-search route-field-with-clear topbar-search-slot">
-        <input type="search" id="destinationInput" name="gps_destination_location" class="topbar-search" placeholder="Pesquisar destino" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" inputmode="search" enterkeyhint="search" aria-label="Pesquisar destino" aria-autocomplete="list" aria-controls="destinationSuggestions" />
+        <input type="search" id="destinationInput" name="gps_destination_location" form="gpsLocationSearchForm" data-gps-location-search="true" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" class="topbar-search" placeholder="Pesquisar destino" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" inputmode="search" enterkeyhint="search" aria-label="Pesquisar destino" aria-autocomplete="list" aria-controls="destinationSuggestions" />
         <button id="clearDestinationButton" class="route-field-clear" type="button" aria-label="Limpar destino" title="Limpar pesquisa" onclick="limparCampoRota('destinationInput')" hidden>×</button>
         <div class="suggestion-list" id="destinationSuggestions" role="listbox" aria-label="Sugestões de destino"></div>
       </div>
@@ -1869,7 +1872,7 @@
   <section class="route-box" hidden>
     <div class="route-origin-row">
     <div class="route-field-with-clear origin-search">
-      <input type="search" id="originInput" name="gps_origin_location" inputmode="search" placeholder="Origem" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" aria-label="Origem da viagem" aria-autocomplete="list" aria-controls="originSuggestions" />
+      <input type="search" id="originInput" name="gps_origin_location" form="gpsLocationSearchForm" data-gps-location-search="true" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" inputmode="search" placeholder="Origem" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" aria-label="Origem da viagem" aria-autocomplete="list" aria-controls="originSuggestions" />
       <button id="clearOriginButton" class="route-field-clear" type="button" aria-label="Limpar origem" title="Limpar origem" onclick="limparCampoRota('originInput')" hidden>×</button>
       <button id="locateButton" type="button" class="origin-locate-button" onclick="usarLocalizacaoAtual()" aria-label="Usar minha localização como origem" title="Minha localização"><span class="material-symbol" aria-hidden="true">my_location</span></button>
       <div class="suggestion-list" id="originSuggestions" role="listbox" aria-label="Sugestões de origem"></div>
@@ -2052,16 +2055,16 @@
         </div>
       </div>
 
-      <div id="loginArea">
+      <form id="loginArea" autocomplete="on">
         <p class="small">Entre para usar os recursos da sua conta e enviar alertas à comunidade.</p>
         <label for="emailInput">E-mail</label>
-        <input id="emailInput" type="email" autocomplete="email" placeholder="seuemail@exemplo.com" />
+        <input id="emailInput" name="username" type="email" autocomplete="username" placeholder="seuemail@exemplo.com" />
 
         <label for="passwordInput">Senha</label>
-        <input id="passwordInput" type="password" autocomplete="current-password" placeholder="Sua senha" />
+        <input id="passwordInput" name="password" type="password" autocomplete="current-password" placeholder="Sua senha" />
 
         <div class="login-actions">
-          <button class="btn full login-email" type="button" onclick="entrar()">Entrar com e-mail</button>
+          <button class="btn full login-email" type="submit">Entrar com e-mail</button>
           <button class="btn full login-google" type="button" onclick="entrarComGoogle()">
             <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
               <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
@@ -2076,7 +2079,7 @@
             <button class="btn secondary full" type="button" onclick="entrar(true)">Criar conta</button>
           </div>
         </div>
-      </div>
+      </form>
       <div class="account-policy-links">
         <a class="account-policy-link" href="./politica-privacidade.html">Política de privacidade</a>
       </div>
@@ -9885,7 +9888,7 @@
     async function carregarSugestoesDestino(consulta, inputId = 'destinationInput', listaId = 'destinationSuggestions') {
       const campo = document.getElementById(inputId);
       const lista = document.getElementById(listaId);
-      if (!campo || !lista) return;
+      if (!campo || !lista || pareceEmailEmBuscaGps(consulta) || limparEmailDeBuscaGps(campo,true)) return;
       const ehParada = inputId.startsWith('stopInput');
       const controladorAnterior = ehParada ? stopSuggestionControllers.get(inputId) : suggestionController;
       controladorAnterior?.abort();
@@ -10360,7 +10363,7 @@
 
       linha.innerHTML = `
         <div class="stop-search route-field-with-clear">
-          <input type="search" id="stopInput${id}" name="gps_stop_location_${id}" value="${textoSeguro(valor)}" placeholder="Parada ${id}: cidade, endereço ou ponto" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" inputmode="search" aria-label="Parada ${id}" aria-autocomplete="list" aria-controls="stopSuggestions${id}" />
+          <input type="search" id="stopInput${id}" name="gps_stop_location_${id}" form="gpsLocationSearchForm" data-gps-location-search="true" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" value="${textoSeguro(valor)}" placeholder="Parada ${id}: cidade, endereço ou ponto" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" inputmode="search" aria-label="Parada ${id}" aria-autocomplete="list" aria-controls="stopSuggestions${id}" />
           <button type="button" class="route-field-clear" aria-label="Limpar parada ${id}" title="Limpar parada" onclick="limparCampoRota('stopInput${id}')" hidden>×</button>
           <div class="suggestion-list" id="stopSuggestions${id}" role="listbox" aria-label="Sugestões para parada ${id}"></div>
         </div>
@@ -10577,6 +10580,7 @@
     }
 
     async function calcularRota(recalculando = false) {
+      revisarPreenchimentoAutomaticoGps();
       const origemTexto = document.getElementById('originInput').value.trim();
       const destinoTexto = document.getElementById('destinationInput').value.trim();
 
@@ -11493,6 +11497,37 @@
       botao.hidden = true;
     }
 
+    // Os campos geográficos nunca devem receber credenciais do navegador.
+    function pareceEmailEmBuscaGps(value) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(String(value || '').trim());
+    }
+
+    function limparEmailDeBuscaGps(campo, notificar = false) {
+      if (!campo?.matches?.('input[data-gps-location-search]') || !pareceEmailEmBuscaGps(campo.value)) return false;
+      campo.value = '';
+      selectedRoutePointCoordinates.delete(campo.id);
+      sincronizarBotaoLimparCampo(campo);
+      if (notificar) campo.dispatchEvent(new Event('input',{bubbles:true}));
+      return true;
+    }
+
+    function revisarPreenchimentoAutomaticoGps() {
+      document.querySelectorAll('input[data-gps-location-search]').forEach(campo => limparEmailDeBuscaGps(campo,true));
+    }
+
+    document.getElementById('gpsLocationSearchForm').addEventListener('submit', evento => evento.preventDefault());
+    document.getElementById('loginArea').addEventListener('submit', evento => { evento.preventDefault(); void entrar(); });
+    document.addEventListener('input', evento => limparEmailDeBuscaGps(evento.target), true);
+    document.addEventListener('focus', evento => limparEmailDeBuscaGps(evento.target,true), true);
+    document.addEventListener('change', evento => limparEmailDeBuscaGps(evento.target,true), true);
+    document.addEventListener('animationstart', evento => {
+      if (evento.animationName === 'gpsLocationAutofillDetected') limparEmailDeBuscaGps(evento.target,true);
+    }, true);
+    window.addEventListener('pageshow', () => {
+      revisarPreenchimentoAutomaticoGps();
+      [150,600,1500].forEach(ms => setTimeout(revisarPreenchimentoAutomaticoGps,ms));
+    });
+
     function sincronizarBotaoLimparDestino() {
       sincronizarBotaoLimparCampo(document.getElementById('destinationInput'));
     }
@@ -11574,6 +11609,7 @@
       if (evento.key !== 'Enter' || evento.isComposing || document.body.classList.contains('navigation-mode')) return;
       evento.preventDefault();
       const campo = evento.target;
+      if (limparEmailDeBuscaGps(campo,true)) return;
       const texto = campo.value.trim();
       if (!texto) return;
       const lista = document.getElementById('destinationSuggestions');
