@@ -444,3 +444,23 @@ test('gerenciador localiza ponto e extremidades do trecho sem perder geometria',
   expect(html).toContain("adminRecordEdit.masterMapEditUid = uid;");
   expect(html).toContain("...coordenadasRegistroAdmin(original || {}).slice(1,-1)");
 });
+
+
+test('selecionar destino localiza o lugar antes de calcular qualquer rota', async ({page}) => {
+  await mockServices(page);
+  await page.goto('/');
+  await page.locator('#destinationInput').fill('Paranaiba');
+  const suggestion=page.locator('#destinationSuggestions .suggestion-item').filter({hasText:'Paranaíba, Mato Grosso do Sul'}).first();
+  await expect(suggestion).toBeVisible();
+  await suggestion.click();
+  await expect.poll(() => page.evaluate(() => ({
+    point: selectedRoutePointCoordinates.get('destinationInput'),
+    marker: marcadorDestinoPesquisa?.getLatLng(),
+    zoom:map.getZoom(),
+    route:!!currentRoute
+  }))).toMatchObject({point:[-19.6753,-51.1908],marker:{lat:-19.6753,lng:-51.1908},zoom:12,route:false});
+  await expect(page.locator('#originInput')).toBeVisible();
+  await expect(page.locator('#originInput')).toHaveValue('');
+  await page.locator('#clearDestinationButton').click();
+  await expect.poll(() => page.evaluate(() => marcadorDestinoPesquisa === null && !selectedRoutePointCoordinates.has('destinationInput'))).toBe(true);
+});
