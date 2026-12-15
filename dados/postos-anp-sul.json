@@ -1,0 +1,444 @@
+[
+  {
+    "id": "anp-sc-1026377",
+    "name": "POSTO IBIRAQUERA LTDA",
+    "city": "IMBITUBA",
+    "state_code": "SC",
+    "location": {
+      "latitude": -28.1413683,
+      "longitude": -48.6913759
+    },
+    "address": "RODOVIA BR CENTO E HUM,  S/N · KM 275",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 240,
+    "diesel_nozzles": 12,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=SC&municipio=IMBITUBA",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-sc-1239480",
+    "name": "SIM REDE DE POSTOS LTDA",
+    "city": "IMBITUBA",
+    "state_code": "SC",
+    "location": {
+      "latitude": -28.26476667,
+      "longitude": -48.70342667
+    },
+    "address": "RODOVIA BR 101, KM 288,  S/N",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 75,
+    "diesel_nozzles": 8,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=SC&municipio=IMBITUBA",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-sc-1272875",
+    "name": "COMERCIAL BUFFON COMBUSTIVEIS E TRANSPORTES LIMITADA",
+    "city": "IMBITUBA",
+    "state_code": "SC",
+    "location": {
+      "latitude": -28.1546806,
+      "longitude": -48.6918457
+    },
+    "address": "RODOVIA BR 101,  SN · KM    276",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 90,
+    "diesel_nozzles": 8,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=SC&municipio=IMBITUBA",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-sc-1027119",
+    "name": "AUTO POSTO CABECUDAS LTDA",
+    "city": "LAGUNA",
+    "state_code": "SC",
+    "location": {
+      "latitude": -28.4402541,
+      "longitude": -48.8237838
+    },
+    "address": "RODOVIA BR 101,  SN · KM 313",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 45,
+    "diesel_nozzles": 8,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=SC&municipio=LAGUNA",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-sc-1263290",
+    "name": "POSTO ROTA 101 JAGUARUNA DERIVADOS DE PETROLEO LTDA",
+    "city": "JAGUARUNA",
+    "state_code": "SC",
+    "location": {
+      "latitude": -28.6107415,
+      "longitude": -49.0592502
+    },
+    "address": "RODOVIA BR 101,  S/N · KM    353",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 90,
+    "diesel_nozzles": 10,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=SC&municipio=JAGUARUNA",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-sc-1248711",
+    "name": "REDE RUSSI LTDA",
+    "city": "ARAQUARI",
+    "state_code": "SC",
+    "location": {
+      "latitude": -26.5542155,
+      "longitude": -48.7202311
+    },
+    "address": "RODOVIA BR 101,  5.901 · KM    75",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 165,
+    "diesel_nozzles": 16,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=SC&municipio=ARAQUARI",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-sc-1265851",
+    "name": "REDE DE POSTOS APOLO LTDA",
+    "city": "ARAQUARI",
+    "state_code": "SC",
+    "location": {
+      "latitude": -26.37537876,
+      "longitude": -48.718185
+    },
+    "address": "RODOVIA BR 280,  7985 · KM    24",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 70,
+    "diesel_nozzles": 7,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=SC&municipio=ARAQUARI",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-sc-1279867",
+    "name": "REDE DE POSTOS APOLO LTDA",
+    "city": "ARAQUARI",
+    "state_code": "SC",
+    "location": {
+      "latitude": -26.528427,
+      "longitude": -48.7144558
+    },
+    "address": "RODOVIA BR 101,  9000 · KM 72",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 75,
+    "diesel_nozzles": 8,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=SC&municipio=ARAQUARI",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-sc-1027691",
+    "name": "POSTO Z6 LTDA",
+    "city": "GARUVA",
+    "state_code": "SC",
+    "location": {
+      "latitude": -26.0648404,
+      "longitude": -48.8595425
+    },
+    "address": "RODOVIA BR 101,  10.111 · KM    10",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 180,
+    "diesel_nozzles": 18,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=SC&municipio=GARUVA",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-rs-1314628",
+    "name": "POSTOS PELANDA COMBUSTIVEIS LTDA",
+    "city": "OSORIO",
+    "state_code": "RS",
+    "location": {
+      "latitude": -29.76373051,
+      "longitude": -50.21832425
+    },
+    "address": "RODOVIA BR 101,  15513 · KM    72",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - ADITIVADO",
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 165,
+    "diesel_nozzles": 17,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=RS&municipio=OSORIO",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-rs-1314629",
+    "name": "POSTOS PELANDA COMBUSTIVEIS LTDA",
+    "city": "OSORIO",
+    "state_code": "RS",
+    "location": {
+      "latitude": -29.76531498,
+      "longitude": -50.2167778
+    },
+    "address": "RODOVIA BR 101,  15450 · KM    72",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - ADITIVADO",
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 195,
+    "diesel_nozzles": 15,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=RS&municipio=OSORIO",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-rs-1197608",
+    "name": "COQUEIRO COMBUSTIVEIS E SERVICOS LTDA",
+    "city": "PELOTAS",
+    "state_code": "RS",
+    "location": {
+      "latitude": -31.758946,
+      "longitude": -52.3956399
+    },
+    "address": "RODOVIA BR 392,  4700",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 120,
+    "diesel_nozzles": 32,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=RS&municipio=PELOTAS",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-rs-1314886",
+    "name": "COQUEIRO COMBUSTIVEIS E SERVICOS LTDA",
+    "city": "PELOTAS",
+    "state_code": "RS",
+    "location": {
+      "latitude": -31.69541374,
+      "longitude": -52.4242101
+    },
+    "address": "RODOVIA BR-392,  12501",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 110,
+    "diesel_nozzles": 14,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=RS&municipio=PELOTAS",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-rs-1182070",
+    "name": "SIM REDE DE POSTOS LTDA",
+    "city": "RIO GRANDE",
+    "state_code": "RS",
+    "location": {
+      "latitude": -32.08480482,
+      "longitude": -52.19759968
+    },
+    "address": "RODOVIA BR 392,  S/N · KM    20",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 90,
+    "diesel_nozzles": 12,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=RS&municipio=RIO%20GRANDE",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-rs-1246964",
+    "name": "COQUEIRO COMBUSTIVEIS E SERVICOS LTDA",
+    "city": "RIO GRANDE",
+    "state_code": "RS",
+    "location": {
+      "latitude": -32.08228739,
+      "longitude": -52.24718748
+    },
+    "address": "RODOVIA BR-392,  KM 24",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 150,
+    "diesel_nozzles": 24,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=RS&municipio=RIO%20GRANDE",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-rs-1302271",
+    "name": "JR COMERCIO DE COMBUSTIVEIS LTDA",
+    "city": "RIO GRANDE",
+    "state_code": "RS",
+    "location": {
+      "latitude": -31.94197126,
+      "longitude": -52.31080101
+    },
+    "address": "RODOVIA BR-392,  SN · KM    42",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 60,
+    "diesel_nozzles": 8,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=RS&municipio=RIO%20GRANDE",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-rs-1169888",
+    "name": "SIM REDE DE POSTOS LTDA",
+    "city": "VACARIA",
+    "state_code": "RS",
+    "location": {
+      "latitude": -28.499815,
+      "longitude": -50.91802333
+    },
+    "address": "ESTRADA BR 116 KM 37,  9933",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 105,
+    "diesel_nozzles": 14,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=RS&municipio=VACARIA",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-rs-1188626",
+    "name": "ANDEBRAZ MEGA POSTOS LTDA",
+    "city": "VACARIA",
+    "state_code": "RS",
+    "location": {
+      "latitude": -28.479298,
+      "longitude": -50.8996206
+    },
+    "address": "ESTRADA BR 116,  S/N · KM 34,5",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 45,
+    "diesel_nozzles": 6,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=RS&municipio=VACARIA",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-rs-1278566",
+    "name": "COMERCIAL BUFFON COMBUSTIVEIS E TRANSPORTES LIMITADA",
+    "city": "SAO GABRIEL",
+    "state_code": "RS",
+    "location": {
+      "latitude": -30.3577261,
+      "longitude": -54.2777138
+    },
+    "address": "RODOVIA BR-290,  107 · KM    413",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 60,
+    "diesel_nozzles": 8,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=RS&municipio=SAO%20GABRIEL",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-rs-1280251",
+    "name": "JP SANTA LUCIA COMERCIO DE COMBUSTIVEIS LTDA",
+    "city": "SAO GABRIEL",
+    "state_code": "RS",
+    "location": {
+      "latitude": -30.3326935,
+      "longitude": -54.353943
+    },
+    "address": "RODOVIA BR-290,  SN · KM 422",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 45,
+    "diesel_nozzles": 8,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=RS&municipio=SAO%20GABRIEL",
+    "source_date": "2026-12-15"
+  }
+]
