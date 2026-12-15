@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gps-caminhoneiro-shell-v32-menu-dark';
+const CACHE_NAME = 'gps-caminhoneiro-shell-v33-compact-route';
 const VENDOR_CACHE = 'gps-caminhoneiro-vendor-v1';
 const APP_SHELL = [
   './index.html',
