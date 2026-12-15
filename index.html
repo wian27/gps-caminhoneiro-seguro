@@ -5014,6 +5014,10 @@
           latitude: row.latitude,
           longitude: row.longitude,
           description: [row.concessionaria, row.sentido, row.fonte || 'ANTT'].filter(Boolean).join(' · '),
+          toll_price_by_axle: row.toll_price_by_axle,
+          tariff_source_url: row.tariff_source_url,
+          tariff_source_updated_at: row.tariff_source_updated_at,
+          tariff_note: row.tariff_note,
           verification_status: 'official'
         }));
         return pedagiosAnttDisponiveis;
@@ -5525,6 +5529,12 @@
         price.textContent = 'Estimativa para ' + axles + ' eixos: ' +
           Number(tariff).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
         popup.append(price);
+      }
+      if (row.tariff_source_url) {
+        const unit = Number(row.toll_price_by_axle?.['2']) / 2;
+        if (Number.isFinite(unit)) { const line = document.createElement('p'); line.textContent = 'Tarifa cheia por eixo: ' + unit.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); popup.append(line); }
+        const note = document.createElement('p'); note.textContent = row.tariff_note || 'Confirme a tarifa vigente com a concessionária.'; popup.append(note);
+        const source = document.createElement('a'); source.href = row.tariff_source_url; source.target = '_blank'; source.rel = 'noopener noreferrer'; source.textContent = 'Tabela ANTT' + (row.tariff_source_updated_at ? ' · ' + row.tariff_source_updated_at.split('-').reverse().join('/') : ''); popup.append(source);
       }
       const marker = L.marker(point, {
         icon: L.divIcon({className:'road-asset-marker road-asset-marker--toll', html:roadPointIconHtml('toll'), iconSize:[36,36], iconAnchor:[18,18]}),
