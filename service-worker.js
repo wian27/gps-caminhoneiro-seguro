@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gps-caminhoneiro-shell-v53-balancas-rotas';
+const CACHE_NAME = 'gps-caminhoneiro-shell-v54-busca-sem-email';
 const VENDOR_CACHE = 'gps-caminhoneiro-vendor-v1';
 const APP_SHELL = [
   './index.html',
