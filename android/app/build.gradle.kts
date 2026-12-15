@@ -8,11 +8,11 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.gpscaminhoneiroseguro"
+        applicationId = "com.gpscaminhoneiroseguro.nativepreview"
         minSdk = 26
         targetSdk = 36
         versionCode = 6
-        versionName = "1.4.1"
+        versionName = "1.4.1-native-preview"
     }
 
     compileOptions {
@@ -31,3 +31,11 @@ dependencies {
     implementation("androidx.core:core-ktx:1.16.0")
     testImplementation("junit:junit:4.13.2")
 }
+
+val nativeCatalogAssets = layout.buildDirectory.dir("generated/nativeCatalogAssets")
+val copyNativeCatalog by tasks.registering(Sync::class) {
+    from(rootProject.file("../dados/radares-prf.json"))
+    into(nativeCatalogAssets)
+}
+android.sourceSets.getByName("main").assets.srcDir(nativeCatalogAssets)
+tasks.named("preBuild").configure { dependsOn(copyNativeCatalog) }
