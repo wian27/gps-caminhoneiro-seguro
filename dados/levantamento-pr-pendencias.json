@@ -1,0 +1,876 @@
+{
+  "descricao": "Fila de conferência documental do Paraná. Não carregar no mapa, nem emitir alertas, até verificar as pendências. Fonte de apoio de 2020 é histórica, não comprova funcionamento atual.",
+  "revisao": "2026-12-15",
+  "registros": [
+    {
+      "id": "der-pr-radar-012.407.001.02",
+      "record_type": "radar",
+      "state_code": "PR",
+      "city": "Paranaguá",
+      "road_name": "PR-407",
+      "km": 0,
+      "codigo": "012.407.001.02",
+      "validade_verificacao": "2027-02-25",
+      "concessionaria": "EPR Litoral Pioneiro",
+      "location": null,
+      "speed_limit_kmh": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2026-03/EPRLP_radares_fixos_240326.pdf",
+      "pendencias": [
+        "Confirmar coordenadas do equipamento",
+        "Confirmar velocidade regulamentada para pesados",
+        "Confirmar operação e verificação metrológica atual"
+      ]
+    },
+    {
+      "id": "der-pr-radar-012.151.001.02",
+      "record_type": "radar",
+      "state_code": "PR",
+      "city": "Carambeí",
+      "road_name": "PR-151",
+      "km": 315.6,
+      "codigo": "012.151.001.02",
+      "validade_verificacao": "2026-07-08",
+      "concessionaria": "EPR Litoral Pioneiro",
+      "location": null,
+      "speed_limit_kmh": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2026-03/EPRLP_radares_fixos_240326.pdf",
+      "pendencias": [
+        "Confirmar coordenadas do equipamento",
+        "Confirmar velocidade regulamentada para pesados",
+        "Confirmar operação e verificação metrológica atual"
+      ]
+    },
+    {
+      "id": "der-pr-radar-012.151.002.02",
+      "record_type": "radar",
+      "state_code": "PR",
+      "city": "Carambeí",
+      "road_name": "PR-151",
+      "km": 307.4,
+      "codigo": "012.151.002.02",
+      "validade_verificacao": "2027-01-21",
+      "concessionaria": "EPR Litoral Pioneiro",
+      "location": null,
+      "speed_limit_kmh": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2026-03/EPRLP_radares_fixos_240326.pdf",
+      "pendencias": [
+        "Confirmar coordenadas do equipamento",
+        "Confirmar velocidade regulamentada para pesados",
+        "Confirmar operação e verificação metrológica atual"
+      ]
+    },
+    {
+      "id": "der-pr-radar-012.151.003.02",
+      "record_type": "radar",
+      "state_code": "PR",
+      "city": "Castro",
+      "road_name": "PR-151",
+      "km": 297.8,
+      "codigo": "012.151.003.02",
+      "validade_verificacao": "2027-01-21",
+      "concessionaria": "EPR Litoral Pioneiro",
+      "location": null,
+      "speed_limit_kmh": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2026-03/EPRLP_radares_fixos_240326.pdf",
+      "pendencias": [
+        "Confirmar coordenadas do equipamento",
+        "Confirmar velocidade regulamentada para pesados",
+        "Confirmar operação e verificação metrológica atual"
+      ]
+    },
+    {
+      "id": "der-pr-radar-012.151.004.02",
+      "record_type": "radar",
+      "state_code": "PR",
+      "city": "Castro",
+      "road_name": "PR-151",
+      "km": 298,
+      "codigo": "012.151.004.02",
+      "validade_verificacao": "2027-01-21",
+      "concessionaria": "EPR Litoral Pioneiro",
+      "location": null,
+      "speed_limit_kmh": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2026-03/EPRLP_radares_fixos_240326.pdf",
+      "pendencias": [
+        "Confirmar coordenadas do equipamento",
+        "Confirmar velocidade regulamentada para pesados",
+        "Confirmar operação e verificação metrológica atual"
+      ]
+    },
+    {
+      "id": "der-pr-radar-012.151.005.02",
+      "record_type": "radar",
+      "state_code": "PR",
+      "city": "Piraí do Sul",
+      "road_name": "PR-151",
+      "km": 260.2,
+      "codigo": "012.151.005.02",
+      "validade_verificacao": "2027-01-20",
+      "concessionaria": "EPR Litoral Pioneiro",
+      "location": null,
+      "speed_limit_kmh": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2026-03/EPRLP_radares_fixos_240326.pdf",
+      "pendencias": [
+        "Confirmar coordenadas do equipamento",
+        "Confirmar velocidade regulamentada para pesados",
+        "Confirmar operação e verificação metrológica atual"
+      ]
+    },
+    {
+      "id": "der-pr-radar-012.151.006.01",
+      "record_type": "radar",
+      "state_code": "PR",
+      "city": "Sengés",
+      "road_name": "PR-151",
+      "km": 195.9,
+      "codigo": "012.151.006.01",
+      "validade_verificacao": "2027-01-20",
+      "concessionaria": "EPR Litoral Pioneiro",
+      "location": null,
+      "speed_limit_kmh": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2026-03/EPRLP_radares_fixos_240326.pdf",
+      "pendencias": [
+        "Confirmar coordenadas do equipamento",
+        "Confirmar velocidade regulamentada para pesados",
+        "Confirmar operação e verificação metrológica atual"
+      ]
+    },
+    {
+      "id": "der-pr-radar-012.151.007.01",
+      "record_type": "radar",
+      "state_code": "PR",
+      "city": "Sengés",
+      "road_name": "PR-151",
+      "km": 195.8,
+      "codigo": "012.151.007.01",
+      "validade_verificacao": "2027-01-20",
+      "concessionaria": "EPR Litoral Pioneiro",
+      "location": null,
+      "speed_limit_kmh": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2026-03/EPRLP_radares_fixos_240326.pdf",
+      "pendencias": [
+        "Confirmar coordenadas do equipamento",
+        "Confirmar velocidade regulamentada para pesados",
+        "Confirmar operação e verificação metrológica atual"
+      ]
+    },
+    {
+      "id": "der-pr-radar-012.092.001.01",
+      "record_type": "radar",
+      "state_code": "PR",
+      "city": "Arapoti",
+      "road_name": "PR-092",
+      "km": 219.8,
+      "codigo": "012.092.001.01",
+      "validade_verificacao": "2026-07-09",
+      "concessionaria": "EPR Litoral Pioneiro",
+      "location": null,
+      "speed_limit_kmh": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2026-03/EPRLP_radares_fixos_240326.pdf",
+      "pendencias": [
+        "Confirmar coordenadas do equipamento",
+        "Confirmar velocidade regulamentada para pesados",
+        "Confirmar operação e verificação metrológica atual"
+      ]
+    },
+    {
+      "id": "der-pr-radar-012.092.002.02",
+      "record_type": "radar",
+      "state_code": "PR",
+      "city": "Arapoti",
+      "road_name": "PR-092",
+      "km": 220.2,
+      "codigo": "012.092.002.02",
+      "validade_verificacao": "2027-02-10",
+      "concessionaria": "EPR Litoral Pioneiro",
+      "location": null,
+      "speed_limit_kmh": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2026-03/EPRLP_radares_fixos_240326.pdf",
+      "pendencias": [
+        "Confirmar coordenadas do equipamento",
+        "Confirmar velocidade regulamentada para pesados",
+        "Confirmar operação e verificação metrológica atual"
+      ]
+    },
+    {
+      "id": "der-pr-radar-012.092.003.01",
+      "record_type": "radar",
+      "state_code": "PR",
+      "city": "Siqueira Campos",
+      "road_name": "PR-092",
+      "km": 280.22,
+      "codigo": "012.092.003.01",
+      "validade_verificacao": "2027-02-11",
+      "concessionaria": "EPR Litoral Pioneiro",
+      "location": null,
+      "speed_limit_kmh": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2026-03/EPRLP_radares_fixos_240326.pdf",
+      "pendencias": [
+        "Confirmar coordenadas do equipamento",
+        "Confirmar velocidade regulamentada para pesados",
+        "Confirmar operação e verificação metrológica atual"
+      ]
+    },
+    {
+      "id": "der-pr-radar-012.092.004.01",
+      "record_type": "radar",
+      "state_code": "PR",
+      "city": "Siqueira Campos",
+      "road_name": "PR-092",
+      "km": 280.24,
+      "codigo": "012.092.004.01",
+      "validade_verificacao": "2027-02-11",
+      "concessionaria": "EPR Litoral Pioneiro",
+      "location": null,
+      "speed_limit_kmh": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2026-03/EPRLP_radares_fixos_240326.pdf",
+      "pendencias": [
+        "Confirmar coordenadas do equipamento",
+        "Confirmar velocidade regulamentada para pesados",
+        "Confirmar operação e verificação metrológica atual"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-1",
+      "record_type": "fuel_station",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 1.2,
+      "direction": "Curitiba",
+      "name": "Posto Safrão",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-2",
+      "record_type": "parking",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 3,
+      "direction": "Paranaguá",
+      "name": "Pátio de Triagem",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-3",
+      "record_type": "fuel_station",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 12.3,
+      "direction": "Curitiba",
+      "name": "Posto Mariental",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-4",
+      "record_type": "tire_shop",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 13,
+      "direction": "Curitiba",
+      "name": "Borracharia do km 13",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-5",
+      "record_type": "restaurant",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 13,
+      "direction": "Curitiba",
+      "name": "Restaurante do Gauchinh",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-6",
+      "record_type": "snack_bar",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 15,
+      "direction": "Curitiba",
+      "name": "Lanchonete",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-7",
+      "record_type": "tire_shop",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 15,
+      "direction": "Curitiba",
+      "name": "Borracharia do km 15",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-8",
+      "record_type": "restaurant",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 15,
+      "direction": "Curitiba",
+      "name": "Restaurante Comida Caseira",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-9",
+      "record_type": "snack_bar",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 19,
+      "direction": "Curitiba",
+      "name": "Lanchonete Samuca",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-10",
+      "record_type": "snack_bar",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 20,
+      "direction": "Curitiba",
+      "name": "Lanchonete Juca",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-11",
+      "record_type": "tire_shop",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 24,
+      "direction": "Paranaguá",
+      "name": "Borracharia do km 24",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-12",
+      "record_type": "tire_shop",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 26,
+      "direction": "Curitiba",
+      "name": "Borracharia do km 26",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-13",
+      "record_type": "snack_bar",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 27,
+      "direction": "Curitiba",
+      "name": "Lanchonete Estrela do Mar",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-14",
+      "record_type": "restaurant",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 30.9,
+      "direction": "Paranaguá",
+      "name": "Restaurante da Taninha",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-15",
+      "record_type": "snack_bar",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 31,
+      "direction": "Curitiba",
+      "name": "Lanchonete Roda d'gua",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-16",
+      "record_type": "tire_shop",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 31,
+      "direction": "Curitiba",
+      "name": "Borracharia do km 31",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-17",
+      "record_type": "snack_bar",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 33.4,
+      "direction": "Curitiba",
+      "name": "Lanchonete Cantina da Serra",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-18",
+      "record_type": "snack_bar",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 33.6,
+      "direction": "Curitiba",
+      "name": "Lanchonete Verde Valle",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-19",
+      "record_type": "snack_bar",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 34.5,
+      "direction": "Curitiba",
+      "name": "Lanchonete Armazem Natural",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-20",
+      "record_type": "restaurant",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 34.8,
+      "direction": "Curitiba",
+      "name": "Restaurante Serra do Mar",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-21",
+      "record_type": "snack_bar",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 35,
+      "direction": "Curitiba",
+      "name": "Lanchonete Bela Vista",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-22",
+      "record_type": "restaurant",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 35.3,
+      "direction": "Paranaguá",
+      "name": "Restaurante da Nair",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-23",
+      "record_type": "snack_bar",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 35.6,
+      "direction": "Paranaguá",
+      "name": "Lanchonete da Pamonha",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-24",
+      "record_type": "snack_bar",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 35.8,
+      "direction": "Paranaguá",
+      "name": "Lanchonete do Montanha",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-25",
+      "record_type": "restaurant",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 36.3,
+      "direction": "Curitiba",
+      "name": "Restaurante Cantinho da Mata",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-26",
+      "record_type": "tire_shop",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 36.7,
+      "direction": "Paranaguá",
+      "name": "Borracharia do Polaco",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-27",
+      "record_type": "tire_shop",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 61,
+      "direction": "Paranaguá",
+      "name": "Borracharia do km 61",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-28",
+      "record_type": "fuel_station",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 65.3,
+      "direction": "Curitiba",
+      "name": "Posto Paris 04",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-29",
+      "record_type": "fuel_station",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 65.3,
+      "direction": "Paranaguá",
+      "name": "Posto Paris 02",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-30",
+      "record_type": "fuel_station",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 65.5,
+      "direction": "Curitiba",
+      "name": "Posto Santiago",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-31",
+      "record_type": "tire_shop",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 65.7,
+      "direction": "Curitiba",
+      "name": "Borracharia Rescan Diesel",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-32",
+      "record_type": "fuel_station",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 74.4,
+      "direction": "Paranaguá",
+      "name": "Posto Paris 05",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-33",
+      "record_type": "fuel_station",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 81.5,
+      "direction": "Curitiba",
+      "name": "Posto Paris 06",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-34",
+      "record_type": "fuel_station",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 82.4,
+      "direction": "Paranaguá",
+      "name": "Posto Paris 01",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    },
+    {
+      "id": "der-pr-apoio-br277-35",
+      "record_type": "restaurant",
+      "state_code": "PR",
+      "road_name": "BR-277",
+      "km": 83.7,
+      "direction": "Curitiba",
+      "name": "Restaurante do km 83,7",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "pendencias": [
+        "Confirmar funcionamento atual",
+        "Confirmar coordenadas e acesso para carretas",
+        "Verificar duplicidade com catálogos existentes"
+      ]
+    }
+  ]
+}
