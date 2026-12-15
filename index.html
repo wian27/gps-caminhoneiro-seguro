@@ -2771,7 +2771,7 @@
           const ponto = mostrarPosicaoGps(posicao);
           verificarMonitoramentoSeguranca(posicao);
           if (mapFollowEnabled) {
-            map.setView(ponto, Math.max(map.getZoom(), 16), {animate: true});
+            centralizarPosicao(ponto, Math.max(map.getZoom(), 16));
           }
         },
         error => {
@@ -2789,7 +2789,7 @@
     }
 
     function pausarAcompanhamentoPorGesto() {
-      // Durante a navegação, manter o veículo no centro mesmo após gestos no mapa.
+      // Durante a navegação, manter a âncora inferior do veículo sem bloquear gestos.
       if (document.body.classList.contains('navigation-mode')) {
         acompanharPosicao = true;
         return;
@@ -2845,7 +2845,7 @@
           const ponto = mostrarPosicaoGps(posicao);
           mapFollowEnabled = true;
           iniciarAcompanhamentoMapa();
-          map.setView(ponto, Math.max(map.getZoom(), 16), {animate:true});
+          centralizarPosicao(ponto, Math.max(map.getZoom(), 16));
           aviso('Sua localização foi marcada no mapa.', 'ok');
         },
         erro => {
@@ -2862,11 +2862,7 @@
       mapFollowEnabled = true;
       iniciarAcompanhamentoMapa();
       if (navigationMarker) {
-        if (document.body.classList.contains('navigation-mode')) {
-          centralizarPosicao(navigationMarker.getLatLng(), 17);
-        } else {
-          map.setView(navigationMarker.getLatLng(), 17, {animate: true});
-        }
+        centralizarPosicao(navigationMarker.getLatLng(), 17);
       } else {
         localizarMinhaPosicao();
       }
@@ -2906,10 +2902,66 @@
       }
     }
 
+    function ancoraVerticalVeiculo(altura, topo, base) {
+      // Reserve the largest visible area ahead, without hiding the real position behind the ETA.
+      const margem = Math.min(24, altura * 0.08);
+      const inicio = Math.max(0, Math.min(altura, topo));
+      const fim = Math.max(inicio, Math.min(altura, base));
+      if (fim - inicio < margem * 2) return (inicio + fim) / 2;
+      return Math.min(fim - margem, inicio + (fim - inicio) * 0.82);
+    }
+
+    function pontoAncoraVeiculo() {
+      const tamanho = map.getSize();
+      const ret = map.getContainer().getBoundingClientRect();
+      const x = tamanho.x / 2;
+      const telaX = ret.left + x;
+      const navegando = document.body.classList.contains('navigation-mode');
+      let topo = 0, base = tamanho.y;
+      function reservar(seletor, superior) {
+        const elemento = document.querySelector(seletor);
+        if (!elemento || !elemento.getClientRects().length || getComputedStyle(elemento).visibility === 'hidden') return;
+        const r = elemento.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0 || telaX < r.left || telaX > r.right || r.bottom <= ret.top || r.top >= ret.bottom) return;
+        if (superior) topo = Math.max(topo, r.bottom - ret.top);
+        else base = Math.min(base, r.top - ret.top);
+      }
+      reservar(navegando ? '#navigationHud' : '.topbar', true);
+      // ETA on small portrait screens is fixed near the bottom; in desktop/PiP it can be inside the HUD.
+      const eta = document.getElementById('navigationEta');
+      if (navegando && eta?.getClientRects().length && eta.getBoundingClientRect().top - ret.top > tamanho.y * 0.5) reservar('#navigationEta', false);
+      reservar('.bottom-nav', false);
+      if (!navegando) reservar('.route-box', true);
+      return L.point(x, ancoraVerticalVeiculo(tamanho.y, topo, base));
+    }
+
     function centralizarPosicao(posicao, zoomEscolhido = null) {
-      // O marcador fica no centro exato do mapa em qualquer tamanho de janela.
+      if (!map) return;
       const zoom = Math.max(3, Math.min(zoomEscolhido ?? map.getZoom() ?? 17, 19));
-      map.setView(posicao, zoom, {animate:false});
+      const alvo = pontoAncoraVeiculo();
+      const centroTela = map.getSize().divideBy(2);
+      if (!centroTela.x || !centroTela.y) return;
+      if (map.getZoom() !== zoom) map.setView(posicao, zoom, {animate:false});
+      // Container conversions account for Leaflet's rotation, unlike a fixed latitude offset.
+      const pontoAtual = map.latLngToContainerPoint(posicao);
+      const deslocamento = pontoAtual.subtract(alvo);
+      if (Math.abs(deslocamento.x) < 1.5 && Math.abs(deslocamento.y) < 1.5) return;
+      const novoCentro = map.containerPointToLatLng(centroTela.add(deslocamento));
+      map.setView(novoCentro, zoom, {animate:false});
+    }
+
+    let ajusteAncoraAgendado = false;
+    function agendarAjusteAncoraVeiculo() {
+      if (ajusteAncoraAgendado) return;
+      ajusteAncoraAgendado = true;
+      requestAnimationFrame(() => {
+        ajusteAncoraAgendado = false;
+        const body = document.body;
+        const navegando = body.classList.contains('navigation-mode');
+        if (!map || !navigationMarker || (navegando ? !acompanharPosicao : !mapFollowEnabled) ||
+            body.classList.contains('route-preview-mode') || body.classList.contains('route-options-open') || adminPinTarget || reportPin) return;
+        centralizarPosicao(navigationMarker.getLatLng());
+      });
     }
 
     let restauracaoMapaAgendada = false;
@@ -2926,7 +2978,6 @@
             map.eachLayer(camada => {
               if (camada instanceof L.TileLayer) camada.redraw();
             });
-            if (document.body.classList.contains('navigation-mode')) acompanharPosicao = true;
             const coords = ultimaPosicaoGps?.coords;
             const posicaoAtual = navigationMarker?.getLatLng() || (coords &&
               Number.isFinite(coords.latitude) && Number.isFinite(coords.longitude)
@@ -7649,6 +7700,14 @@
         'Radares e lombadas': roadAlertLayer
       }, {collapsed: true, position: 'topright'}).addTo(map);
       map.on('moveend', agendarCarregamentoCamadasMapa);
+      map.on('rotate zoomend resize', agendarAjusteAncoraVeiculo);
+      if (window.ResizeObserver) {
+        const observadorAncora = new ResizeObserver(agendarAjusteAncoraVeiculo);
+        for (const seletor of ['#navigationHud','#navigationEta','.bottom-nav','.topbar']) {
+          const elemento = document.querySelector(seletor);
+          if (elemento) observadorAncora.observe(elemento);
+        }
+      }
       map.on('zoomend', () => {
         renderFuelStationMarkers();
         atualizarRotulosPostosCombustivel();
