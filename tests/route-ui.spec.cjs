@@ -503,3 +503,20 @@ test('busca GPS não aceita preenchimento de e-mail e mantém login separado', a
   await expect(dest).toHaveValue('');
   await expect(page.locator('#emailInput')).toHaveValue('conta@example.com');
 });
+
+
+test('auditoria da exclusão converte coordenadas importadas em GeoPoint', () => {
+  const fs=require('node:fs'), path=require('node:path');
+  const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+  const cut=(a,b)=>{const start=html.indexOf(a), end=html.indexOf(b,start+1); expect(start).toBeGreaterThan(-1); expect(end).toBeGreaterThan(start);return html.slice(start,end);};
+  const prefix="const currentUser={uid:'master-test',email:'test@example.com'};const firebase={firestore:{GeoPoint:class GeoPoint{constructor(latitude,longitude){this.latitude=latitude;this.longitude=longitude}},FieldValue:{serverTimestamp:()=>123}}};";
+  const audit=new Function(prefix+cut('  function pontoParaCampoAdmin(','  function dataParaCampoAdmin(')+cut('  function coordenadasRegistroAdmin(','  function limparDestaqueRegistroAdmin(')+cut('  function criarRegistroAuditoria(','  const definicoesCategoriasAuditoria')+'return criarRegistroAuditoria;')();
+  for(const record of [{location:{latitude:-19,longitude:-51}},{location:{lat:-19,lng:-51}},{latitude:-19,longitude:-51},{start_location:{lat:-19,lng:-51},end_location:{lat:-20,lng:-52}},{geometry:[[-19,-51],[-20,-52]]}]) {
+    const result=audit('delete','road_restrictions','test-point',record,'police_base');
+    expect(result.location.constructor.name).toBe('GeoPoint');
+    expect(result.location.latitude).toBe(-19);
+    expect(result.record_type).toBe('police_base');
+    if(record.end_location||record.geometry) expect(result.end_location.longitude).toBe(-52);
+  }
+  expect(()=>audit('delete','road_restrictions','test-point',{},'police_base')).toThrow(/localização válida/);
+});
