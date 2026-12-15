@@ -1769,7 +1769,7 @@
     .route-actions { display:grid; grid-template-columns:minmax(0,1fr); }
     .route-actions > button { width:100%; }
     @media (max-width:600px) {
-      body:not(.navigation-mode) .route-box.mobile-expanded {
+      body.mobile-route-expanded:not(.navigation-mode) .route-box.mobile-expanded {
         top:var(--compact-route-top, calc(58px + env(safe-area-inset-top)));
         left:var(--compact-route-left, 12px);
         width:var(--compact-route-width, calc(100vw - 24px));
@@ -1779,12 +1779,13 @@
         border:1px solid #dce5df; border-radius:0 0 14px 14px; background:#fff;
         box-shadow:0 6px 18px rgba(20,40,32,.22); z-index:3000;
       }
-      html[data-theme="dark"] body:not(.navigation-mode) .route-box.mobile-expanded { background:#18231d; border-color:#405047; }
+      html[data-theme="dark"] body.mobile-route-expanded:not(.navigation-mode) .route-box.mobile-expanded { background:#18231d; border-color:#405047; }
       body.mobile-route-expanded:not(.navigation-mode) .topbar { z-index:4000; }
       body.mobile-route-expanded:not(.navigation-mode) .topbar-search { border-radius:18px 18px 0 0; }
       body.mobile-route-expanded .route-origin-row .route-box-dismiss { margin:7px 0 0; }
       .route-box .origin-search #originInput { min-height:44px; margin:0; padding:0 68px 0 9px; font-size:14px; }
       .route-box .origin-search:has(#clearOriginButton[hidden]) #originInput { padding-right:37px; }
+      .route-box .origin-search #originInput::-webkit-search-cancel-button { display:none; }
       .route-box .origin-search #clearOriginButton { right:35px; width:26px; height:26px; }
       .route-box .origin-locate-button { right:3px; width:30px; height:34px; }
       .route-box .stop-row { margin:5px 0; }
@@ -10567,6 +10568,7 @@
         stopSuggestionControllers.get(inputId)?.abort();
       }
       sincronizarBotaoLimparCampo(campo);
+      if (inputId === 'destinationInput') campo.dispatchEvent(new Event('input', {bubbles:true}));
       campo.focus();
     }
 
