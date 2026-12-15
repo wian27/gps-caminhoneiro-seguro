@@ -546,9 +546,9 @@ class NavigationLocationService : Service(), LocationListener {
                 )
             }
 
-            if (firstWarning && ttsReady && voiceEnabled) {
+            if (firstWarning && ttsReady && voiceEnabled && (!nativeMonitoringActive || voiceAllowed())) {
                 tts?.speak(
-                    RadarAlertPolicy.radarVoiceMessage(limit, speedKmh),
+                    RadarAlertPolicy.radarVoiceMessage(limit, speedKmh, distance),
                     TextToSpeech.QUEUE_ADD, null, hazard.id
                 )
             }
@@ -587,6 +587,13 @@ class NavigationLocationService : Service(), LocationListener {
                     ?: " Reduza a velocidade ao se aproximar.")
             tts?.speak(voiceText, TextToSpeech.QUEUE_ADD, null, hazard.id)
         }
+    }
+
+    private fun voiceAllowed(): Boolean {
+        val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        return am.ringerMode == AudioManager.RINGER_MODE_NORMAL &&
+            am.getStreamVolume(AudioManager.STREAM_NOTIFICATION) > 0 &&
+            notifications.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL
     }
 
     private fun playChime(level: Int) {
