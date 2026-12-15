@@ -4811,11 +4811,12 @@
   let pedagiosAnttDisponiveis = [];
 
   function carregarPedagiosAntt() {
-    catalogoPedagios ??= fetch('./dados/pedagios-antt.json', {signal: AbortSignal.timeout(4000)})
-      .then(resposta => {
+    catalogoPedagios ??= Promise.all(['./dados/pedagios-antt.json','./dados/pedagios-sp.json'].map(path =>
+      fetch(path, {signal: AbortSignal.timeout(8000)}).then(resposta => {
         if (!resposta.ok) throw new Error('Catálogo de pedágios indisponível');
         return resposta.json();
-      })
+      }).catch(() => [])))
+      .then(partes => partes.flat())
       .then(pracas => {
         pedagiosAnttDisponiveis = pracas.map(row => ({
           name: row.nome,
@@ -4825,7 +4826,7 @@
           km: row.km,
           latitude: row.latitude,
           longitude: row.longitude,
-          description: [row.concessionaria, row.sentido, 'ANTT'].filter(Boolean).join(' · '),
+          description: [row.concessionaria, row.sentido, row.fonte || 'ANTT'].filter(Boolean).join(' · '),
           verification_status: 'official'
         }));
         return pedagiosAnttDisponiveis;
@@ -5311,14 +5312,15 @@
   let catalogoRadaresPrf;
 
   function carregarRadaresPrf() {
-    catalogoRadaresPrf ??= fetch('./dados/radares-prf.json', {signal: AbortSignal.timeout(5000)})
-      .then(resposta => {
+    catalogoRadaresPrf ??= Promise.all(['./dados/radares-prf.json','./dados/radares-der-sp.json'].map(path =>
+      fetch(path, {signal: AbortSignal.timeout(8000)}).then(resposta => {
         if (!resposta.ok) throw new Error('Catálogo de radares indisponível');
         return resposta.json();
-      })
+      }).catch(() => [])))
+      .then(partes => partes.flat())
       .then(radares => radares.map(row => ({
         id: `prf:${row.uf}:${row.rodovia}:${row.codigo}`,
-        name: `Radar ${row.codigo}`,
+        name: `${row.tipo_equipamento === 'REV' ? 'Lombada eletrônica' : 'Radar'} ${row.codigo}`,
         record_type: 'radar',
         verification_status: 'official',
         road_name: row.rodovia,
@@ -5411,7 +5413,7 @@
 
   function carregarCatalogoBasesPoliciaisPublicas() {
     catalogoBasesPoliciaisPublicas ??= Promise.all(
-      ['./dados/bases-policiais-mg.json','./dados/bases-pmrv-mg-osm.json','./dados/bases-policiais-mt.json'].map(path =>
+      ['./dados/bases-policiais-mg.json','./dados/bases-pmrv-mg-osm.json','./dados/bases-policiais-mt.json','./dados/bases-policiais-sp.json','./dados/bases-pmrv-sp-osm.json'].map(path =>
         fetch(path,{signal:AbortSignal.timeout(5000)}).then(response => {
           if (!response.ok) throw new Error('HTTP '+response.status);
           return response.json();
@@ -5426,7 +5428,7 @@
     })
       .then(rows => {
         if (!Array.isArray(rows)) throw new Error('Catálogo inválido');
-        return rows.filter(row => row.record_type === 'police_base' && ['MG','MT'].includes(row.state_code) &&
+        return rows.filter(row => row.record_type === 'police_base' && ['MG','MT','SP'].includes(row.state_code) &&
           ['official','mapped'].includes(row.verification_status) && row.id && restrictionCoordinates(row)?.every(Number.isFinite));
       }).catch(error => {
         console.warn('Catálogo público de bases indisponível:',error.message);
@@ -8179,13 +8181,13 @@
     function enderecoPostoRodoviario(address, city) {
       const norm = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
       const value = norm(address);
-      return /\b(?:RODOVIA|ROD\.?|ESTRADA\s+(?:FEDERAL|ESTADUAL)|(?:BR|MT|MG|MGC|LMG|AMG|CMG|L MG)\s*[- ]?\s*\d{2,4}|ANEL\s+(?:RODO(?:VIARIO)?|VIARIO)|CONTORNO\s+RODOVIARIO)\b/.test(value) ||
+      return /\b(?:RODOVIA|ROD\.?|ESTRADA\s+(?:FEDERAL|ESTADUAL)|(?:BR|MT|MG|SP|MGC|LMG|AMG|CMG|L MG)\s*[- ]?\s*\d{2,4}|ANEL\s+(?:RODO(?:VIARIO)?|VIARIO)|CONTORNO\s+RODOVIARIO)\b/.test(value) ||
         (norm(city) === 'GOVERNADOR VALADARES' && /\bRIO\s*\/?\s*BAHIA\b/.test(value) && /\bKM\b/.test(value));
     }
 
     function carregarPostosAnp() {
       consultaPostosAnp ??= Promise.allSettled(
-        ['./dados/postos-anp-mg.json','./dados/postos-anp-mt.json'].map(path =>
+        ['./dados/postos-anp-mg.json','./dados/postos-anp-mt.json','./dados/postos-anp-sp.json'].map(path =>
           fetch(path,{signal:AbortSignal.timeout(8000)}).then(response => {
             if (!response.ok) throw new Error('HTTP '+response.status);
             return response.json();
@@ -8200,7 +8202,7 @@
         return rows;
       }).then(rows => {
           if (!Array.isArray(rows)) throw new Error('Catálogo inválido');
-          catalogoPostosAnp = rows.filter(row => row.source === 'ANP' && ['MG','MT'].includes(row.state_code) &&
+          catalogoPostosAnp = rows.filter(row => row.source === 'ANP' && ['MG','MT','SP'].includes(row.state_code) &&
             row.name && enderecoPostoRodoviario(row.address,row.city) && Array.isArray(row.diesel) &&
             row.diesel.some(product => /diesel/i.test(product)) && restrictionCoordinates(row)?.every(Number.isFinite));
           renderPostosAnp();
