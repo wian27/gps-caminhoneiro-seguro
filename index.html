@@ -2419,7 +2419,8 @@
           <button id="saveUnpavedDraftButton" class="btn secondary full" type="button" onclick="salvarRascunhoTrecho()" hidden>Salvar início como rascunho e voltar ao mapa</button>
           <button class="btn full" type="submit">Salvar registro verificado</button>
           <button id="cancelAdminRecordEdit" class="btn secondary full" type="button" hidden onclick="cancelarEdicaoRegistroAdmin()">Cancelar edição</button>
-          <style>#cancelAdminRecordEdit[hidden]{display:none!important}</style>
+          <button id="deleteAdminRecordEdit" class="btn danger full" type="button" hidden onclick="excluirRegistroEmEdicaoAdmin()">Excluir este ponto</button>
+          <style>#cancelAdminRecordEdit[hidden],#deleteAdminRecordEdit[hidden]{display:none!important}</style>
           <button type="button" class="btn" id="adminRadarPrf" hidden>Usar dados da PRF</button>
           <p class="small" id="adminFormStatus" aria-live="polite"></p>
         </form>
@@ -5975,6 +5976,7 @@
   async function carregarAcessoAdmin(user) {
     currentAdminUid = user?.uid || null;
     currentAdminRole = null;
+    document.getElementById('deleteAdminRecordEdit').hidden = true;
     limparDestaqueRegistroAdmin();
     currentAdminIsPrimary = false;
     const menuButton = document.getElementById('adminMenuButton');
@@ -6428,7 +6430,8 @@
     remove.type = 'button';
     remove.textContent = 'Excluir';
     remove.addEventListener('click', () => excluirRegistroAdmin(row.collection, row.id, title.textContent));
-    actions.append(edit, remove);
+    actions.append(edit);
+    if (masterPodeEditarMapa()) actions.append(remove);
     item.append(copy, actions);
     return item;
   }
@@ -6567,6 +6570,7 @@
     document.getElementById('adminRecordType').value = type;
     document.getElementById('adminRecordType').disabled = true;
     document.getElementById('cancelAdminRecordEdit').hidden = false;
+    document.getElementById('deleteAdminRecordEdit').hidden = !masterPodeEditarMapa();
     atualizarCamposAdmin();
     const point = coordenadasRegistroAdmin(row)[0];
     set('adminName', row.name || '');
@@ -6629,6 +6633,7 @@
     adminRecordEdit = null;
     document.getElementById('adminRecordType').disabled = false;
     document.getElementById('cancelAdminRecordEdit').hidden = true;
+    document.getElementById('deleteAdminRecordEdit').hidden = true;
     const submit = document.querySelector('#adminRoadForm button[type="submit"]');
     submit.textContent = 'Salvar registro verificado';
   }
@@ -6719,27 +6724,62 @@
     }
   }
 
+  const colecoesExclusaoMaster = new Set(['road_clearances','road_restrictions','road_segments','fuel_stations']);
+  let exclusaoRegistroAdminEmAndamento = false;
+
+  async function excluirRegistroEmEdicaoAdmin() {
+    const edit = adminRecordEdit;
+    if (!edit || !masterPodeEditarMapa()) return;
+    const button = document.getElementById('deleteAdminRecordEdit');
+    const row = edit.original;
+    button.disabled = true;
+    try {
+      await excluirRegistroAdmin(edit.collection, edit.id, row.name || row.road_name || row.description || 'este ponto');
+    } finally { button.disabled = false; }
+  }
+
   async function excluirRegistroAdmin(collection, id, label) {
-    if (!['master', 'admin'].includes(currentAdminRole)) return;
-    if (!confirm(`Excluir ${label}? Essa ação remove o registro do mapa.`)) return;
+    if (!masterPodeEditarMapa() || !db || !colecoesExclusaoMaster.has(collection) || !id || exclusaoRegistroAdminEmAndamento) return false;
+    const uid = currentUser.uid;
+    if (!window.confirm('Excluir definitivamente "' + label + '"? Confira se é o ponto correto. Somente este registro será removido; a exclusão será registrada na auditoria.')) return false;
+    exclusaoRegistroAdminEmAndamento = true;
     try {
       const ref = db.collection(collection).doc(id);
+      const roleRef = db.collection('admin_users').doc(uid);
+      const auditRef = db.collection('admin_audit_logs').doc();
       await db.runTransaction(async transaction => {
-        const snapshot = await transaction.get(ref);
+        const [role, snapshot] = await Promise.all([transaction.get(roleRef), transaction.get(ref)]);
+        if (!masterPodeEditarMapa() || currentUser.uid !== uid || !role.exists || role.data()?.role !== 'master') throw new Error('Acesso master necessário.');
         if (!snapshot.exists) throw new Error('Registro não encontrado.');
-        const auditRef = db.collection('admin_audit_logs').doc();
+        const record = snapshot.data();
+        transaction.set(auditRef, criarRegistroAuditoria('delete', collection, id, record, record.record_type || record.alert_type));
         transaction.delete(ref);
-        transaction.set(auditRef, criarRegistroAuditoria('delete', collection, id, snapshot.data()));
       });
-      aviso('Registro removido e ação incluída na auditoria.', 'ok');
+    } catch (error) {
+      aviso('Não foi possível excluir. Confira a conexão e a permissão de master.', 'error');
+      console.warn('Exclusão administrativa recusada:', error.code || error.message);
+      return false;
+    } finally { exclusaoRegistroAdminEmAndamento = false; }
+    if (adminRecordEdit?.collection === collection && adminRecordEdit?.id === id) {
+      encerrarEdicaoRegistroAdmin();
+      document.getElementById('adminRoadForm').reset();
+      atualizarCamposAdmin();
+      abrirPainel('adminPanel'); abrirSecaoAdmin('points');
+    }
+    limparDestaqueRegistroAdmin();
+    aviso('Registro removido e ação incluída na auditoria.', 'ok');
+    try {
       if (collection === 'road_segments') await carregarSegmentosAdministrativos();
       if (collection === 'road_restrictions') await loadOfficialAlerts();
       if (collection === 'road_clearances') await carregarViadutosOficiais();
+      if (collection === 'fuel_stations') { voltarListaPostos(); await carregarPostosCombustivel(); }
       await carregarRegistrosAdmin();
+      await atualizarAuditoriasAdmin();
     } catch (error) {
-      aviso('Não foi possível excluir. Verifique seu acesso administrativo.', 'error');
-      console.warn('Exclusão administrativa recusada:', error.code);
+      console.warn('Registro excluído, mas a atualização da lista falhou:', error.code || error.message);
+      aviso('Registro excluído. Atualize o mapa para recarregar a lista.', 'warn');
     }
+    return true;
   }
 
   function criarRegistroAuditoria(action, entityCollection, recordId, record, typeOverride) {
@@ -9130,6 +9170,16 @@
         void abrirDetalhesPosto(station.id);
       });
       actions.append(save, cancel);
+      if (masterPodeEditarMapa()) {
+        const remove = document.createElement('button');
+        remove.type = 'button'; remove.className = 'btn danger full'; remove.textContent = 'Excluir este ponto';
+        remove.addEventListener('click', async () => {
+          remove.disabled = true;
+          try { await excluirRegistroAdmin('fuel_stations', station.id, station.name || 'este posto'); }
+          finally { remove.disabled = false; }
+        });
+        actions.append(remove);
+      }
       form.append(
         heading, explanation, nameLabel, nameInput, ...(masterMapEditUid ? [cityLabel,cityInput,stateLabel,stateInput] : []), modeLabel, modeSelect,
         osmLabel, candidateSelect, mapPick, preview, status, actions
