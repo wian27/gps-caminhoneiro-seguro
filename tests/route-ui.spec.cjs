@@ -299,3 +299,30 @@ test('sound gallery follows explicit dark and light themes', async ({page}) => {
   await expect(card).toHaveCSS('background-color','rgb(249, 252, 250)');
   await expect(card).toHaveCSS('color','rgb(24, 49, 38)');
 });
+
+
+test('mobile route form only expands when destination is entered and matches destination width', async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  await mockServices(page);
+  await page.goto('/');
+  const field = page.locator('#destinationInput');
+  const box = page.locator('.route-box');
+  await expect(box).toBeHidden();
+  await field.click();
+  await expect(box).toBeHidden();
+  await field.fill('P');
+  await expect(box).toBeVisible();
+  await expect.poll(async () => {
+    const a = await field.boundingBox(), b = await box.boundingBox();
+    return a && b ? Math.max(Math.abs(a.x-b.x),Math.abs(a.width-b.width),Math.abs(a.y+a.height-b.y)) : 999;
+  }).toBeLessThan(3);
+  const b = await box.boundingBox();
+  expect(b.height).toBeLessThan(300);
+  await expect(box.locator('#locateButton')).toBeVisible();
+  await expect(box.locator('.origin-search #locateButton')).toHaveCount(1);
+  await expect(box.locator('#homeVoiceHelp')).toHaveCount(0);
+  await page.getByRole('button',{name:'+ Adicionar parada',exact:true}).click();
+  await expect(box.locator('.stop-row')).toHaveCount(1);
+  await page.locator('#clearDestinationButton').click();
+  await expect(box).toBeHidden();
+});
