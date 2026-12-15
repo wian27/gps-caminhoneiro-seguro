@@ -1,7 +1,9 @@
-const CACHE_NAME = 'gps-caminhoneiro-shell-v31-offline-preview';
+const CACHE_NAME = 'gps-caminhoneiro-shell-v32-menu-dark';
 const VENDOR_CACHE = 'gps-caminhoneiro-vendor-v1';
 const APP_SHELL = [
   './index.html',
+  './notification-sounds.js?v=20261215-dark',
+  './notification-sounds.css?v=20261215-dark',
   './offline-maps.js?v=1',
   './community.js?v=community-fix-20261214e',
   './lib/geofire-common-6.0.0.min.js',
