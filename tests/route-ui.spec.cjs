@@ -390,3 +390,30 @@ test('road point pictograms use one shared offline-safe mapping', () => {
   expect(html).toContain('<option value="radar">📷 Radar fixo');
   expect(html).toContain('<option value="toll">🛣️ Pedágio');
 });
+
+
+test('areas de escape aparecem apenas na rota selecionada ou com zoom proximo', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const start = html.indexOf('  function areaDeEscapeVisivel(');
+  const end = html.indexOf('  function renderizarAreasDeEscape(', start);
+  expect(start).toBeGreaterThan(-1);
+  expect(end).toBeGreaterThan(start);
+  const constants = html.match(/const (?:ZOOM_AREAS_DE_ESCAPE|DISTANCIA_AREA_DE_ESCAPE_ROTA_METROS) = \d+;/g);
+  expect(constants).toHaveLength(2);
+  const visible = new Function(constants.join('\n') +
+    '\nfunction pontosDeProgressoDaRota(ponto, limite, indice) { if (limite !== 150) throw Error("limite inesperado"); return indice.proxima ? [0] : []; }\n' +
+    html.slice(start,end) + '\nreturn areaDeEscapeVisivel;')();
+  const point = [-23.9, -46.4];
+  expect(visible(null, 15, null)).toBe(false);
+  expect(visible(point, 4, null)).toBe(false);
+  expect(visible(point, 13, null)).toBe(false);
+  expect(visible(point, 14, null)).toBe(true);
+  expect(visible(point, 4, {proxima:true})).toBe(true);
+  expect(visible(point, 4, {proxima:false})).toBe(false);
+  expect(visible(point, 14, {proxima:false})).toBe(true);
+  expect(html).toMatch(/map\.on\('zoomend', \(\) => \{\s*renderizarAreasDeEscape\(\);/);
+  expect(html).toMatch(/currentRoute = null;\s*renderizarAreasDeEscape\(\);/);
+  expect(html).toMatch(/limitesRotas\.extend\(routeLayer\.getBounds\(\)\);\s*renderizarAreasDeEscape\(\);/);
+});
