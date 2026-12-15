@@ -5363,15 +5363,24 @@
   let basesPoliciaisFirestore = [];
 
   function carregarCatalogoBasesPoliciaisMg() {
-    catalogoBasesPoliciaisMg ??= fetch('./dados/bases-policiais-mg.json', {signal:AbortSignal.timeout(5000)})
-      .then(response => {
-        if (!response.ok) throw new Error('HTTP '+response.status);
-        return response.json();
-      })
+    catalogoBasesPoliciaisMg ??= Promise.all(
+      ['./dados/bases-policiais-mg.json','./dados/bases-pmrv-mg-osm.json'].map(path =>
+        fetch(path,{signal:AbortSignal.timeout(5000)}).then(response => {
+          if (!response.ok) throw new Error('HTTP '+response.status);
+          return response.json();
+        }).catch(error => {
+          console.warn('Catálogo de bases indisponível:',path,error.message);
+          return [];
+        })
+      )
+    ).then(parts => {
+      if (parts.some(part => !Array.isArray(part))) throw new Error('Catálogo inválido');
+      return parts.flat();
+    })
       .then(rows => {
         if (!Array.isArray(rows)) throw new Error('Catálogo inválido');
         return rows.filter(row => row.record_type === 'police_base' && row.state_code === 'MG' &&
-          row.verification_status === 'official' && row.id && restrictionCoordinates(row)?.every(Number.isFinite));
+          ['official','mapped'].includes(row.verification_status) && row.id && restrictionCoordinates(row)?.every(Number.isFinite));
       }).catch(error => {
         console.warn('Catálogo público de bases indisponível:',error.message);
         catalogoBasesPoliciaisMg = undefined;
@@ -5513,7 +5522,7 @@
     });
     if (map.getZoom() < MIN_ZOOM_PONTOS_MAPA) return;
     for (const row of policeBaseRows) {
-      if (!['official', 'verified', 'admin_verified'].includes(String(row.verification_status || '').toLowerCase())) continue;
+      if (!['official', 'verified', 'admin_verified', 'mapped'].includes(String(row.verification_status || '').toLowerCase())) continue;
       const point = restrictionCoordinates(row);
       if (!point || !point.every(Number.isFinite)) continue;
       const popup = document.createElement('div');
@@ -7640,7 +7649,7 @@
           if (!point || !Number.isFinite(Number(point.lat)) || !Number.isFinite(Number(point.lon))) continue;
           if (policeBaseRows.some(row => {
             const q = restrictionCoordinates(row);
-            return ['official','verified','admin_verified'].includes(String(row.verification_status||'').toLowerCase()) &&
+            return ['official','verified','admin_verified','mapped'].includes(String(row.verification_status||'').toLowerCase()) &&
               q && distanciaBasesPoliciaisMetros([Number(point.lat),Number(point.lon)],q) <= 150;
           })) continue;
           const popup = document.createElement('div');
@@ -8698,7 +8707,7 @@
       const list = document.getElementById('policeBaseList');
       const pagination = document.getElementById('policeBasePagination');
       const rows = policeBaseRows
-        .filter(row => ['official', 'verified', 'admin_verified'].includes(String(row.verification_status || '').toLowerCase()))
+        .filter(row => ['official', 'verified', 'admin_verified', 'mapped'].includes(String(row.verification_status || '').toLowerCase()))
         .map(row => ({row, point:restrictionCoordinates(row)}))
         .filter(item => item.point && item.point.every(Number.isFinite))
         .map(item => ({...item, distance:policeBaseCenter ? distanciaBasesPoliciaisMetros(policeBaseCenter, item.point) : null}))
