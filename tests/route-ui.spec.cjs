@@ -326,3 +326,44 @@ test('mobile route form only expands when destination is entered and matches des
   await page.locator('#clearDestinationButton').click();
   await expect(box).toBeHidden();
 });
+
+
+test('vehicle anchor stays in lower visible map area for phone, desktop and PiP', async ({page}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable:true,
+      value:{
+        getCurrentPosition: success => success({coords:{latitude:-23.89,longitude:-46.42,accuracy:15}}),
+        watchPosition: () => 1,
+        clearWatch: () => {}
+      }
+    });
+  });
+  await page.setViewportSize({width:390,height:844});
+  await mockServices(page);
+  await prepareRoute(page);
+  await page.locator('#routePreviewStartButton').click();
+  await expect(page.locator('body')).toHaveClass(/navigation-mode/);
+  for (const [width,height,pip] of [[390,844,false],[1100,740,false],[360,230,true]]) {
+    await page.setViewportSize({width,height});
+    await page.evaluate(pip => {
+      document.body.classList.toggle('native-pip-mode',pip);
+      map.invalidateSize({pan:false});
+    },pip);
+    for (const bearing of [0,90,220]) {
+      await expect.poll(async () => page.evaluate(bearing => {
+        if (typeof map.setBearing === 'function' && Math.abs(map.getBearing()-bearing)>1) map.setBearing(bearing);
+        const pos = L.latLng(-23.89,-46.42);
+        centralizarPosicao(pos,17);
+        const target = pontoAncoraVeiculo(), actual = map.latLngToContainerPoint(pos);
+        return Math.max(Math.abs(actual.x-target.x),Math.abs(actual.y-target.y));
+      },bearing)).toBeLessThan(5);
+      const anchor = await page.evaluate(() => {
+        const p=pontoAncoraVeiculo();
+        return p.y/map.getSize().y;
+      });
+      expect(anchor).toBeGreaterThan(0.55);
+      expect(anchor).toBeLessThan(1);
+    }
+  }
+});
