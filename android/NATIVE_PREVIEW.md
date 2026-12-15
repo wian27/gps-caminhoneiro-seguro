@@ -32,3 +32,7 @@ da distribuição. O protótipo não inclui essas funções.
 
 ## GNSS
 O painel nativo mostra satélites detectados e usados, constelações e precisão horizontal estimada. A seleção das constelações é feita pelo hardware/Android. Não requer internet nem grava histórico de coordenadas. No protótipo, os alertas usam apenas posições recentes do provedor GPS, com idade máxima de 10 segundos e precisão estimada de até 50 metros. Esses limites são experimentais; validar em campo. Testar perda de sinal, recuperação e bloqueio de tela. Não há navegação inercial ou RTK.
+
+## Sensores e frequências
+O painel informa bandas L1/E1/B1C e L5/E5a/B2a observadas, quando o aparelho fornece a frequência. Não força o uso de duas bandas nem prova que ambas participam da solução. A-GNSS é gerenciado pelo sistema.
+Acelerômetro (preferencialmente aceleração linear) e giroscópio são lidos durante a sessão; os valores são do aparelho, não do caminhão. A projeção experimental usa velocidade constante da última posição confiável por até oito segundos; não é navegação inercial completa, não altera posição nem emite alertas. Para fusão inercial real será necessária calibração, validação e tratamento de deriva.
