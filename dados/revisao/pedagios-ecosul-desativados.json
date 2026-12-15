@@ -1,0 +1,67 @@
+{
+  "descricao": "Praças históricas da concessão encerrada. Não cobrar, alertar como pedágio ativo ou reimportar sem confirmação de nova autorização.",
+  "data_desativacao": "2026-03-04",
+  "source_url": "https://www.gov.br/dnit/pt-br/assuntos/noticias/no-rio-grande-do-sul-trechos-da-br-116-e-da-br-392-passam-a-ser-administrados-pelo-dnit-a-partir-desta-quarta-feira-4/",
+  "registros": [
+    {
+      "nome": "Praça Glória",
+      "concessionaria": "ECOSUL",
+      "rodovia": "BR-392",
+      "uf": "RS",
+      "km": 111.4,
+      "municipio": "Canguçu",
+      "sentido": "Crescente/Decrescente",
+      "latitude": -31.449786,
+      "longitude": -52.640644,
+      "situacao": "Desativado"
+    },
+    {
+      "nome": "Praça Pavão",
+      "concessionaria": "ECOSUL",
+      "rodovia": "BR-116",
+      "uf": "RS",
+      "km": 541.2,
+      "municipio": "Capão do Leão",
+      "sentido": "Crescente/Decrescente",
+      "latitude": -31.820075,
+      "longitude": -52.526711,
+      "situacao": "Desativado"
+    },
+    {
+      "nome": "Praça Cristal",
+      "concessionaria": "ECOSUL",
+      "rodovia": "BR-116",
+      "uf": "RS",
+      "km": 430.8,
+      "municipio": "Cristal",
+      "sentido": "Crescente/Decrescente",
+      "latitude": -31.026386,
+      "longitude": -52.04943,
+      "situacao": "Desativado"
+    },
+    {
+      "nome": "Praça Retiro",
+      "concessionaria": "ECOSUL",
+      "rodovia": "BR-116",
+      "uf": "RS",
+      "km": 510.7,
+      "municipio": "Pelotas",
+      "sentido": "Crescente/Decrescente",
+      "latitude": -31.625261,
+      "longitude": -52.318116,
+      "situacao": "Desativado"
+    },
+    {
+      "nome": "Praça Capão Seco",
+      "concessionaria": "ECOSUL",
+      "rodovia": "BR-392",
+      "uf": "RS",
+      "km": 52.3,
+      "municipio": "Rio Grande",
+      "sentido": "Crescente/Decrescente",
+      "latitude": -31.851958,
+      "longitude": -52.326177,
+      "situacao": "Desativado"
+    }
+  ]
+}
