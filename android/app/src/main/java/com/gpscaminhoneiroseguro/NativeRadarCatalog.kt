@@ -23,11 +23,10 @@ object NativeRadarCatalog {
             alerts.put(alert)
         }
         check(alerts.length() > 0) { "Catálogo PRF vazio" }
-        return JSONObject().put("safetyOnly", true).put("audioEnabled", true)
-            .put("voiceEnabled", true).put("warningDistanceM", 1500)
-            .put("preferences", JSONObject().put("enabled", true).put("background", true)
-                .put("radar", true).put("speed_bump", false).put("policia", false)
-                .put("restriction", false).put("balanca", false))
+        val settings = NativeAlertSettings.load(context)
+        return JSONObject().put("safetyOnly", true).put("audioEnabled", settings.sound)
+            .put("voiceEnabled", settings.voice).put("warningDistanceM", 1500)
+            .put("preferences", settings.preferences())
             .put("alerts", alerts).toString()
     }
 }
