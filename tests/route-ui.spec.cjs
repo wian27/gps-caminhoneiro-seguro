@@ -367,3 +367,26 @@ test('vehicle anchor stays in lower visible map area for phone, desktop and PiP'
     }
   }
 });
+
+
+test('road point pictograms use one shared offline-safe mapping', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const start = html.indexOf('  function roadPointEmoji(');
+  const end = html.indexOf('  const reportMarkerStyles', start);
+  expect(start).toBeGreaterThan(-1);
+  expect(end).toBeGreaterThan(start);
+  const {roadPointEmoji, roadPointIconHtml} = new Function(html.slice(start,end) +
+    '\nfunction textoSeguro(s){return String(s)}\nreturn {roadPointEmoji,roadPointIconHtml};')();
+  const expected = {"toll":"🛣️","speed_camera":"📷","local_gas_station":"⛽","warning":"🚧","alt_route":"🌉","mountain_pass":"⛰️","escape_area":"🚛","local_police":"👮","dirt":"🏜️"};
+  for (const [kind, emoji] of Object.entries(expected)) {
+    expect(roadPointEmoji(kind)).toBe(emoji);
+    expect(roadPointIconHtml(kind)).toContain('class="point-emoji"');
+    expect(roadPointIconHtml(kind)).toContain(emoji);
+  }
+  expect(roadPointEmoji('unknown')).toBeNull();
+  expect(roadPointIconHtml('location_on')).toContain('material-symbol');
+  expect(html).toContain('<option value="radar">📷 Radar fixo');
+  expect(html).toContain('<option value="toll">🛣️ Pedágio');
+});
