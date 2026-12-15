@@ -5414,7 +5414,7 @@
 
   function carregarCatalogoBasesPoliciaisPublicas() {
     catalogoBasesPoliciaisPublicas ??= Promise.all(
-      ['./dados/bases-policiais-mg.json','./dados/bases-pmrv-mg-osm.json','./dados/bases-policiais-mt.json','./dados/bases-policiais-sp.json','./dados/bases-pmrv-sp-osm.json'].map(path =>
+      ['./dados/bases-policiais-mg.json','./dados/bases-pmrv-mg-osm.json','./dados/bases-policiais-mt.json','./dados/bases-policiais-sp.json','./dados/bases-pmrv-sp-osm.json','./dados/bases-pmrv-sp-atlas.json'].map(path =>
         fetch(path,{signal:AbortSignal.timeout(5000)}).then(response => {
           if (!response.ok) throw new Error('HTTP '+response.status);
           return response.json();
@@ -5444,7 +5444,7 @@
     for (const row of catalogo) {
       const p = restrictionCoordinates(row);
       if (!p || resultado.some(existing => {
-        if (!['official','verified','admin_verified'].includes(String(existing.verification_status || '').toLowerCase())) return false;
+        if (!['official','verified','admin_verified','mapped'].includes(String(existing.verification_status || '').toLowerCase())) return false;
         const q = restrictionCoordinates(existing);
         return q && distanciaBasesPoliciaisMetros(p,q) <= 150;
       })) continue;
