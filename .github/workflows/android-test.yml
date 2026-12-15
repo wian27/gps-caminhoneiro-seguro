@@ -2,7 +2,7 @@ name: Android test APK
 
 on:
   push:
-    branches: [main, 'ws/restricoes-rodoviarias-veiculos']
+    branches: [main, 'ws/restricoes-rodoviarias-veiculos', 'ws/mapas-offline']
     paths:
       - "android/**"
       - "index.html"
