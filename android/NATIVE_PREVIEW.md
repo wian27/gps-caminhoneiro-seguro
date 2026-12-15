@@ -36,3 +36,17 @@ O painel nativo mostra satélites detectados e usados, constelações e precisã
 ## Sensores e frequências
 O painel informa bandas L1/E1/B1C e L5/E5a/B2a observadas, quando o aparelho fornece a frequência. Não força o uso de duas bandas nem prova que ambas participam da solução. A-GNSS é gerenciado pelo sistema.
 Acelerômetro (preferencialmente aceleração linear) e giroscópio são lidos durante a sessão; os valores são do aparelho, não do caminhão. A projeção experimental usa velocidade constante da última posição confiável por até oito segundos; não é navegação inercial completa, não altera posição nem emite alertas. Para fusão inercial real será necessária calibração, validação e tratamento de deriva.
+
+## Plano técnico permanente
+- [x] GNSS interno, frequências observadas, acelerômetro, giroscópio, magnetômetro e pressão atmosférica: código de diagnóstico.
+- [x] Filtro Kalman experimental: estimativa independente, sem substituir o GNSS bruto nos alertas. Incerteza do modelo não equivale a precisão real.
+- [x] Algoritmo de map matching isolado: rejeita ambiguidades; falta integrar geometria real e mapa.
+- [x] Base de navegação offline: busca em grafo dirigido com limites de altura, largura e peso explícitos. Ainda não contém malha real, horários, restrições por eixo ou cobertura brasileira. Não usar em viagem.
+- [x] Parser externo NMEA GGA com checksum e parser OBD-II de respostas de leitura de RPM, velocidade, temperatura e posição do acelerador.
+- [ ] GNSS Bluetooth: descoberta/pareamento com consentimento, transporte SPP/BLE conforme receptor, reconexão, validade temporal, avaliação do hardware e integração de fonte sem substituir GNSS interno automaticamente.
+- [ ] OBD-II/CAN: conexão com adaptador compatível, leitura somente, testar protocolo J1939 ou específico do fabricante. Não enviar comandos de atuação, programação ou alteração de ECU. CAN bruto não implementado.
+- [ ] Android Auto: integrar navegação e mapas primeiro, implementar Car App Library e telas permitidas, testar DHU e cumprir os critérios Google Play para navegação. Não espelhar a tela do telefone.
+- [ ] Navegação offline completa: dados rodoviários licenciados, download regional, atualização, limites verificados, recálculo, instruções e testes reais.
+- [ ] Fusão inercial calibrada, recuperação de sinal e validação em campo.
+- [ ] Preservar aplicativo oficial; publicar somente após validação e aprovação.
+Nenhum serviço pago foi contratado. Hardware externo e eventual infraestrutura de dados podem ter custos.
