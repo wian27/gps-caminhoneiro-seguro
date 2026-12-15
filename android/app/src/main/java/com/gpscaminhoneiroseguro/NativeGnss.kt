@@ -48,6 +48,7 @@ object NativeGnss {
         val age = SystemClock.elapsedRealtimeNanos() - it.elapsedRealtimeNanos
         age in 0L..10_000_000_000L
     } == true
+    fun currentFix(): Location? = fix?.takeIf { positionFresh() && it.hasAccuracy() && it.accuracy <= 50f }?.let { Location(it) }
     fun summary(): String {
         val now = SystemClock.elapsedRealtime()
         val s = satellites?.takeIf { now - it.at in 0L..15_000L }
