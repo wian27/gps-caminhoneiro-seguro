@@ -5018,6 +5018,7 @@
           tariff_source_url: row.tariff_source_url,
           tariff_source_updated_at: row.tariff_source_updated_at,
           tariff_note: row.tariff_note,
+          toll_mode: row.toll_mode,
           verification_status: 'official'
         }));
         return pedagiosAnttDisponiveis;
@@ -5533,7 +5534,7 @@
       if (row.tariff_source_url) {
         const unit = Number(row.toll_price_by_axle?.['2']) / 2;
         if (Number.isFinite(unit)) { const line = document.createElement('p'); line.textContent = 'Tarifa cheia por eixo: ' + unit.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); popup.append(line); }
-        const note = document.createElement('p'); note.textContent = row.tariff_note || 'Confirme a tarifa vigente com a concessionária.'; popup.append(note);
+        const note = document.createElement('p'); note.textContent = (row.toll_mode === 'free_flow' ? 'Pedágio eletrônico sem cancela. ' : '') + (row.tariff_note || 'Confirme a tarifa vigente com a concessionária.'); popup.append(note);
         const source = document.createElement('a'); source.href = row.tariff_source_url; source.target = '_blank'; source.rel = 'noopener noreferrer'; source.textContent = 'Tabela ANTT' + (row.tariff_source_updated_at ? ' · ' + row.tariff_source_updated_at.split('-').reverse().join('/') : ''); popup.append(source);
       }
       const marker = L.marker(point, {
