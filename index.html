@@ -1752,6 +1752,55 @@
         background: rgba(24, 35, 29, .99);
       }
     }
+
+    /* The route sheet follows the actual search field, not the full viewport. */
+    .route-origin-row { display:flex; gap:4px; align-items:flex-start; }
+    .route-origin-row .origin-search { flex:1; min-width:0; }
+    .route-origin-row .route-box-dismiss { flex:none; position:static; margin:5px 0 0; padding:0; background:transparent !important; }
+    .route-origin-row .route-box-dismiss button { width:30px; height:30px; font-size:21px; }
+    .origin-search #originInput { padding-right:74px; }
+    .origin-search:has(#clearOriginButton[hidden]) #originInput { padding-right:40px; }
+    .origin-search #clearOriginButton { right:39px; width:28px; height:28px; }
+    .origin-locate-button { position:absolute; right:4px; top:50%; transform:translateY(-50%); display:grid; place-items:center; width:32px; height:34px; padding:0; border:0; border-radius:9px; background:#e4efe8; color:#146c43; cursor:pointer; }
+    .origin-locate-button .material-symbol { font-size:22px; }
+    .origin-locate-button:disabled { opacity:.5; }
+    html[data-theme="dark"] .origin-locate-button { background:#30463a; color:#a7e5c3; }
+    html[data-theme="dark"] .route-origin-row .route-box-dismiss button { background:#30463a; color:#e8f0eb; }
+    .route-actions { display:grid; grid-template-columns:minmax(0,1fr); }
+    .route-actions > button { width:100%; }
+    @media (max-width:600px) {
+      body:not(.navigation-mode) .route-box.mobile-expanded {
+        top:var(--compact-route-top, calc(58px + env(safe-area-inset-top)));
+        left:var(--compact-route-left, 12px);
+        width:var(--compact-route-width, calc(100vw - 24px));
+        right:auto; bottom:auto; height:auto; min-height:0; max-width:none;
+        max-height:max(116px, calc(100dvh - var(--compact-route-top, 58px) - 76px - env(safe-area-inset-bottom)));
+        padding:6px 7px 8px; overflow-y:auto; overflow-x:hidden;
+        border:1px solid #dce5df; border-radius:0 0 14px 14px; background:#fff;
+        box-shadow:0 6px 18px rgba(20,40,32,.22); z-index:3000;
+      }
+      html[data-theme="dark"] body:not(.navigation-mode) .route-box.mobile-expanded { background:#18231d; border-color:#405047; }
+      body.mobile-route-expanded:not(.navigation-mode) .topbar { z-index:4000; }
+      body.mobile-route-expanded:not(.navigation-mode) .topbar-search { border-radius:18px 18px 0 0; }
+      body.mobile-route-expanded .route-origin-row .route-box-dismiss { margin:7px 0 0; }
+      .route-box .origin-search #originInput { min-height:44px; margin:0; padding:0 68px 0 9px; font-size:14px; }
+      .route-box .origin-search:has(#clearOriginButton[hidden]) #originInput { padding-right:37px; }
+      .route-box .origin-search #clearOriginButton { right:35px; width:26px; height:26px; }
+      .route-box .origin-locate-button { right:3px; width:30px; height:34px; }
+      .route-box .stop-row { margin:5px 0; }
+      .route-box .stop-row input { min-height:42px; margin:0; padding:0 34px 0 8px; font-size:13px; }
+      .route-box .stop-row .route-field-clear { right:3px; width:28px; height:28px; }
+      .route-box .stop-row .remove-stop-button { flex-basis:32px; width:32px; min-width:32px; height:38px; }
+      .route-box .suggestion-list.open { position:relative; top:auto; max-height:min(25dvh,180px); margin-top:3px; }
+      .route-box .origin-search:has(.suggestion-list.open) > #clearOriginButton,
+      .route-box .origin-search:has(.suggestion-list.open) > #locateButton { top:22px; }
+      .route-box .stop-search:has(.suggestion-list.open) > .route-field-clear { top:21px; }
+      .route-box > .btn.secondary.full, .route-box .route-actions > .btn { min-height:40px; padding:7px 4px; font-size:13px; }
+      .route-box .route-alternatives:empty, .route-box .route-summary:empty { display:none; }
+      body.mobile-route-expanded .leaflet-top { top:calc(70px + env(safe-area-inset-top)); }
+      body.mobile-route-expanded .home-shortcuts { display:none !important; }
+      body.mobile-route-expanded #shareRouteButton { display:none !important; }
+    }
     .settings-toggle { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid #83938940; }
     .settings-toggle label { flex:1; margin:0; }
     .settings-toggle input[type=checkbox] { width:22px; height:22px; flex:none; accent-color:#16834b; }
@@ -1801,16 +1850,16 @@
     <button onclick="compartilharRota()">↗ Compartilhar rota</button>
   </nav>
 
-  <section class="route-box">
-    <div class="route-box-dismiss"><button type="button" onclick="sairDasRotas()" aria-label="Fechar rotas e voltar ao mapa" title="Fechar rotas">×</button></div>
+  <section class="route-box" hidden>
+    <div class="route-origin-row">
     <div class="route-field-with-clear origin-search">
-      <input type="search" id="originInput" name="gps_origin_location" inputmode="search" placeholder="Meu local ou informe a origem" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" aria-label="Origem da viagem" aria-autocomplete="list" aria-controls="originSuggestions" />
+      <input type="search" id="originInput" name="gps_origin_location" inputmode="search" placeholder="Origem" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" aria-label="Origem da viagem" aria-autocomplete="list" aria-controls="originSuggestions" />
       <button id="clearOriginButton" class="route-field-clear" type="button" aria-label="Limpar origem" title="Limpar origem" onclick="limparCampoRota('originInput')" hidden>×</button>
+      <button id="locateButton" type="button" class="origin-locate-button" onclick="usarLocalizacaoAtual()" aria-label="Usar minha localização como origem" title="Minha localização"><span class="material-symbol" aria-hidden="true">my_location</span></button>
       <div class="suggestion-list" id="originSuggestions" role="listbox" aria-label="Sugestões de origem"></div>
     </div>
-
-    <p id="homeVoiceHelp" class="small" hidden>Fale o que deseja cadastrar. Se estiver no local, diga “aqui”. Depois confira os campos na Administração e salve.</p>
-    <p id="homeVoiceStatus" class="small" aria-live="polite" hidden></p>
+    <div class="route-box-dismiss"><button type="button" onclick="sairDasRotas()" aria-label="Fechar rotas e voltar ao mapa" title="Fechar rotas">×</button></div>
+    </div>
 
     <div id="stopsContainer"></div>
 
@@ -1819,10 +1868,6 @@
     </button>
 
     <div class="route-actions">
-      <button id="locateButton" type="button" class="btn secondary" onclick="usarLocalizacaoAtual()">
-        📍 Minha localização
-      </button>
-
       <button class="btn" onclick="calcularRota()">
         Traçar rotas
       </button>
@@ -10421,16 +10466,32 @@
       document.body.classList.add('mobile-route-expanded');
     }
 
+    const destinationSlot = document.querySelector('.topbar-search-slot');
+    function syncCompactRouteBounds() {
+      const field = document.getElementById('destinationInput');
+      if (!field || !window.matchMedia('(max-width: 600px)').matches) return;
+      const r = field.getBoundingClientRect();
+      if (r.width <= 0) return;
+      const root = document.documentElement.style;
+      root.setProperty('--compact-route-left', r.left + 'px');
+      root.setProperty('--compact-route-width', r.width + 'px');
+      root.setProperty('--compact-route-top', r.bottom + 'px');
+    }
+    if (destinationSlot && window.ResizeObserver) new ResizeObserver(syncCompactRouteBounds).observe(destinationSlot);
+    window.addEventListener('resize', syncCompactRouteBounds);
+    window.visualViewport?.addEventListener('resize', syncCompactRouteBounds);
+    syncCompactRouteBounds();
+
     function expandirBuscaDeRota() {
       document.body.classList.remove('route-preview-mode');
       if (routeAlternatives.length) document.body.classList.add('route-edit-open');
       document.getElementById('routePreviewDock').hidden = true;
       const caixa = document.querySelector('.route-box');
-      caixa.hidden = false;
       sincronizarBotaoReabrirPrevia();
-      if (!window.matchMedia('(max-width: 600px)').matches) return;
+      caixa.hidden = false;
       caixa.classList.add('mobile-expanded');
       document.body.classList.add('mobile-route-expanded');
+      syncCompactRouteBounds();
     }
 
     function sincronizarBotaoReabrirPrevia() {
@@ -10473,9 +10534,10 @@
         botao.hidden = false;
         return;
       }
-      body.classList.remove('route-preview-mode', 'route-edit-open', 'mobile-route-expanded');
-      routeBox.classList.remove('mobile-expanded');
-      routeBox.hidden = false;
+      const buscaAberta = routeBox.classList.contains('mobile-expanded');
+      body.classList.remove('route-preview-mode', 'route-edit-open');
+      body.classList.toggle('mobile-route-expanded', buscaAberta);
+      routeBox.hidden = !buscaAberta;
       dock.hidden = true;
       botao.hidden = true;
     }
@@ -10526,13 +10588,21 @@
         suggestionTimer = setTimeout(() => { void carregarSugestoesDestino(evento.target.value.trim(), 'originInput', 'originSuggestions'); }, 250);
       }
     });
-    document.getElementById('destinationInput').addEventListener('click', expandirBuscaDeRota);
-    document.getElementById('destinationInput').addEventListener('focus', expandirBuscaDeRota);
+    document.getElementById('destinationInput').addEventListener('focus', evento => {
+      if (evento.target.value.trim()) expandirBuscaDeRota();
+    });
     document.getElementById('destinationInput').addEventListener('input', evento => {
       selectedRoutePointCoordinates.delete(evento.target.id);
       selectedFixedRouteDestination = null;
       sincronizarBotaoLimparDestino();
       const consulta = evento.target.value.trim();
+      if (consulta) expandirBuscaDeRota();
+      else if (!routeAlternatives.length) {
+        const caixa = document.querySelector('.route-box');
+        caixa.classList.remove('mobile-expanded');
+        caixa.hidden = true;
+        document.body.classList.remove('mobile-route-expanded');
+      }
       clearTimeout(suggestionTimer);
       suggestionController?.abort();
       if (consulta.length < 3) {
@@ -10715,6 +10785,7 @@
       if (parametros.has('destino')) document.getElementById('destinationInput').value = parametros.get('destino');
       selectedFixedRouteDestination = null;
       sincronizarBotaoLimparDestino();
+      if (parametros.get('destino') && !document.body.classList.contains('navigation-mode')) expandirBuscaDeRota();
       if (parametros.get('action') === 'route') setTimeout(() => document.getElementById('destinationInput').focus(), 250);
       atualizarBotaoVoz();
 
