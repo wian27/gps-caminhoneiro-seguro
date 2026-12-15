@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gps-caminhoneiro-shell-v40-mt-expansao-rodoviaria';
+const CACHE_NAME = 'gps-caminhoneiro-shell-v41-catalogos-sp';
 const VENDOR_CACHE = 'gps-caminhoneiro-vendor-v1';
 const APP_SHELL = [
   './index.html',
@@ -14,6 +14,11 @@ const APP_SHELL = [
   './dados/bases-pmrv-mg-osm.json',
   './dados/postos-anp-mg.json',
   './dados/postos-anp-mt.json',
+  './dados/postos-anp-sp.json',
+  './dados/bases-policiais-sp.json',
+  './dados/bases-pmrv-sp-osm.json',
+  './dados/pedagios-sp.json',
+  './dados/radares-der-sp.json',
   './dados/radares-prf.json',
   './dados/areas-de-escape-antt.json',
   './politica-privacidade.html',
@@ -95,6 +100,20 @@ self.addEventListener('fetch', event => {
   }
 
   if (url.origin !== self.location.origin) return;
+
+  if (url.pathname.endsWith('/dados/postos-anp-sp.json') || url.pathname.endsWith('/dados/bases-pmrv-sp-osm.json')) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const response = await fetch(request);
+        if (response.ok) await cache.put(request, response.clone());
+        return response;
+      } catch {
+        return (await cache.match(request)) || Response.error();
+      }
+    })());
+    return;
+  }
 
   if (request.mode === 'navigate') {
     event.respondWith(
