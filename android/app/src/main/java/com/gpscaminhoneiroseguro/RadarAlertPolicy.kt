@@ -28,6 +28,7 @@ internal object RadarAlertPolicy {
             currentSpeedKmh > referenceLimitKmh) {
             " Velocidade atual: $currentSpeedKmh quilômetros por hora. Reduza a velocidade."
         } else ""
-        return "Radar a aproximadamente $distanceMeters metros. $limitText$currentSpeedText"
+        val distanceText = if (distanceMeters == FIRST_WARNING_METERS) "1.500" else distanceMeters.toString()
+        return "Radar a aproximadamente $distanceText metros. $limitText$currentSpeedText"
     }
 }
