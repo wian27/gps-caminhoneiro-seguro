@@ -5406,12 +5406,12 @@
   }
 
   let alertasFixosCadastrados = [];
-  let catalogoBasesPoliciaisMg;
+  let catalogoBasesPoliciaisPublicas;
   let basesPoliciaisFirestore = [];
 
-  function carregarCatalogoBasesPoliciaisMg() {
-    catalogoBasesPoliciaisMg ??= Promise.all(
-      ['./dados/bases-policiais-mg.json','./dados/bases-pmrv-mg-osm.json'].map(path =>
+  function carregarCatalogoBasesPoliciaisPublicas() {
+    catalogoBasesPoliciaisPublicas ??= Promise.all(
+      ['./dados/bases-policiais-mg.json','./dados/bases-pmrv-mg-osm.json','./dados/bases-policiais-mt.json'].map(path =>
         fetch(path,{signal:AbortSignal.timeout(5000)}).then(response => {
           if (!response.ok) throw new Error('HTTP '+response.status);
           return response.json();
@@ -5426,14 +5426,14 @@
     })
       .then(rows => {
         if (!Array.isArray(rows)) throw new Error('Catálogo inválido');
-        return rows.filter(row => row.record_type === 'police_base' && row.state_code === 'MG' &&
+        return rows.filter(row => row.record_type === 'police_base' && ['MG','MT'].includes(row.state_code) &&
           ['official','mapped'].includes(row.verification_status) && row.id && restrictionCoordinates(row)?.every(Number.isFinite));
       }).catch(error => {
         console.warn('Catálogo público de bases indisponível:',error.message);
-        catalogoBasesPoliciaisMg = undefined;
+        catalogoBasesPoliciaisPublicas = undefined;
         return [];
       });
-    return catalogoBasesPoliciaisMg;
+    return catalogoBasesPoliciaisPublicas;
   }
 
   function combinarBasesPoliciais(cadastradas, catalogo) {
@@ -5452,7 +5452,7 @@
 
   async function loadOfficialAlerts() {
     const radaresPrf = carregarRadaresPrf();
-    const basesMg = carregarCatalogoBasesPoliciaisMg();
+    const basesPublicas = carregarCatalogoBasesPoliciaisPublicas();
     try {
       const snapshot = await db.collection("road_restrictions").limit(500).get();
       const roadRows = snapshot.docs.map(doc => {
@@ -5471,7 +5471,7 @@
     } catch {
       officialRoadError = true;
     }
-    policeBaseRows = combinarBasesPoliciais(basesPoliciaisFirestore, await basesMg);
+    policeBaseRows = combinarBasesPoliciais(basesPoliciaisFirestore, await basesPublicas);
     fixedRoadAlertRows = combinarRadaresPrf(alertasFixosCadastrados, await radaresPrf);
     if (document.body.classList.contains('navigation-mode')) iniciarServicoNativoDeNavegacao();
     else sincronizarMonitoramentoNativo(true);
@@ -7826,8 +7826,8 @@
         'Radares e lombadas': roadAlertLayer
       }, {collapsed: true, position: 'topright'}).addTo(map);
       map.on('moveend', agendarCarregamentoCamadasMapa);
-      map.on('moveend', renderPostosAnpMg);
-      void carregarPostosAnpMg();
+      map.on('moveend', renderPostosAnp);
+      void carregarPostosAnp();
       map.on('rotate zoomend resize', agendarAjusteAncoraVeiculo);
       if (window.ResizeObserver) {
         const observadorAncora = new ResizeObserver(agendarAjusteAncoraVeiculo);
@@ -8145,7 +8145,7 @@
         fuelStations = [];
         fuelNameMarkers = [];
         fuelStationLayer?.clearLayers();
-        renderPostosAnpMg();
+        renderPostosAnp();
         renderFuelStationList();
         atualizarSugestoesAbertas();
         return;
@@ -8170,45 +8170,55 @@
       }
     }
 
-    let catalogoPostosAnpMg = [];
-    let camadaPostosAnpMg = null;
-    let consultaPostosAnpMg;
+    let catalogoPostosAnp = [];
+    let camadaPostosAnp = null;
+    let consultaPostosAnp;
 
     // O catálogo automático é rodoviário: não incluir postos de bairro.
     // Endereço rodoviário e venda de diesel são indícios, não prova de acesso para carretas.
     function enderecoPostoRodoviario(address, city) {
       const norm = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
       const value = norm(address);
-      return /\b(?:RODOVIA|ROD\.?|ESTRADA\s+(?:FEDERAL|ESTADUAL)|(?:BR|MG|MGC|LMG|AMG|CMG|L MG)\s*[- ]?\s*\d{2,4}|ANEL\s+(?:RODO(?:VIARIO)?|VIARIO)|CONTORNO\s+RODOVIARIO)\b/.test(value) ||
+      return /\b(?:RODOVIA|ROD\.?|ESTRADA\s+(?:FEDERAL|ESTADUAL)|(?:BR|MT|MG|MGC|LMG|AMG|CMG|L MG)\s*[- ]?\s*\d{2,4}|ANEL\s+(?:RODO(?:VIARIO)?|VIARIO)|CONTORNO\s+RODOVIARIO)\b/.test(value) ||
         (norm(city) === 'GOVERNADOR VALADARES' && /\bRIO\s*\/?\s*BAHIA\b/.test(value) && /\bKM\b/.test(value));
     }
 
-    function carregarPostosAnpMg() {
-      consultaPostosAnpMg ??= fetch('./dados/postos-anp-mg.json', {signal:AbortSignal.timeout(8000)})
-        .then(response => {
-          if (!response.ok) throw new Error('HTTP '+response.status);
-          return response.json();
-        }).then(rows => {
+    function carregarPostosAnp() {
+      consultaPostosAnp ??= Promise.allSettled(
+        ['./dados/postos-anp-mg.json','./dados/postos-anp-mt.json'].map(path =>
+          fetch(path,{signal:AbortSignal.timeout(8000)}).then(response => {
+            if (!response.ok) throw new Error('HTTP '+response.status);
+            return response.json();
+          }).then(rows => {
+            if (!Array.isArray(rows)) throw new Error('Catálogo inválido');
+            return rows;
+          })
+        )
+      ).then(parts => {
+        const rows = parts.flatMap(part => part.status === 'fulfilled' ? part.value : []);
+        if (parts.every(part => part.status === 'rejected')) throw new Error('Catálogos indisponíveis');
+        return rows;
+      }).then(rows => {
           if (!Array.isArray(rows)) throw new Error('Catálogo inválido');
-          catalogoPostosAnpMg = rows.filter(row => row.source === 'ANP' && row.state_code === 'MG' &&
+          catalogoPostosAnp = rows.filter(row => row.source === 'ANP' && ['MG','MT'].includes(row.state_code) &&
             row.name && enderecoPostoRodoviario(row.address,row.city) && Array.isArray(row.diesel) &&
             row.diesel.some(product => /diesel/i.test(product)) && restrictionCoordinates(row)?.every(Number.isFinite));
-          renderPostosAnpMg();
+          renderPostosAnp();
         }).catch(error => {
-          consultaPostosAnpMg = undefined;
+          consultaPostosAnp = undefined;
           console.warn('Catálogo público de postos indisponível:',error.message);
         });
-      return consultaPostosAnpMg;
+      return consultaPostosAnp;
     }
 
-    function renderPostosAnpMg() {
+    function renderPostosAnp() {
       if (!map || !fuelStationLayer) return;
-      camadaPostosAnpMg ??= L.layerGroup();
-      if (!fuelStationLayer.hasLayer(camadaPostosAnpMg)) camadaPostosAnpMg.addTo(fuelStationLayer);
-      camadaPostosAnpMg.clearLayers();
+      camadaPostosAnp ??= L.layerGroup();
+      if (!fuelStationLayer.hasLayer(camadaPostosAnp)) camadaPostosAnp.addTo(fuelStationLayer);
+      camadaPostosAnp.clearLayers();
       if (map.getZoom() < Math.max(11,MIN_ZOOM_PONTOS_MAPA)) return;
       const bounds = map.getBounds().pad(.1);
-      for (const station of catalogoPostosAnpMg) {
+      for (const station of catalogoPostosAnp) {
         const point = restrictionCoordinates(station);
         if (!point || !bounds.contains(point)) continue;
         if (fuelStations.some(manual => {
@@ -8218,13 +8228,13 @@
         const popup = document.createElement('div');
         const title = document.createElement('strong'); title.textContent = station.name;
         const address = document.createElement('p');
-        address.textContent = [station.address,station.city,'MG'].filter(Boolean).join(' · ');
+        address.textContent = [station.address,station.city,station.state_code].filter(Boolean).join(' · ');
         const products = document.createElement('p');
         products.textContent = (station.diesel || []).join(' · ');
         const note = document.createElement('p');
         note.textContent = 'Fonte: cadastro público ANP. Coordenadas não confirmadas em campo; confirme o acesso para caminhões e a disponibilidade do combustível.';
         popup.append(title,address,products,note);
-        L.marker(point,{icon:L.divIcon({className:'fuel-marker',html:'<span class="material-symbol" aria-hidden="true">local_gas_station</span>',iconSize:[36,36],iconAnchor:[18,18]}),title:station.name}).bindPopup(popup).addTo(camadaPostosAnpMg);
+        L.marker(point,{icon:L.divIcon({className:'fuel-marker',html:'<span class="material-symbol" aria-hidden="true">local_gas_station</span>',iconSize:[36,36],iconAnchor:[18,18]}),title:station.name}).bindPopup(popup).addTo(camadaPostosAnp);
       }
     }
 
@@ -8232,7 +8242,7 @@
       if (!fuelStationLayer) return;
       fuelStationLayer.clearLayers();
       fuelNameMarkers = [];
-      renderPostosAnpMg();
+      renderPostosAnp();
       if (!map || map.getZoom() < MIN_ZOOM_PONTOS_MAPA) return;
       for (const group of agruparPontosFixos(fuelStations, station => [station.location.latitude, station.location.longitude])) {
         const groupedMarker = criarMarcadorGrupoFixo(group, 'postos'); if (groupedMarker) { groupedMarker.addTo(fuelStationLayer); continue; }
@@ -11100,7 +11110,7 @@
           if (!user) {
             fuelStations = [];
             fuelStationLayer?.clearLayers();
-        renderPostosAnpMg();
+        renderPostosAnp();
             restaurarPainelAtivo(null);
             sincronizarMonitoramentoNativo(true);
             return;
