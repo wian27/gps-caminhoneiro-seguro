@@ -1,0 +1,192 @@
+[
+  {
+    "city": "Vespasiano",
+    "state_code": "MG",
+    "name": "Posto de Policiamento Rodoviário",
+    "address_as_published": "Rodovia MG 010, km 23",
+    "source_url": "https://www.mg.gov.br/instituicao_unidade/posto-de-policiamento-rodoviario",
+    "source_date": "2021-07-30",
+    "status": "pending_coordinate_and_current_operation_review",
+    "location": null
+  },
+  {
+    "city": "Uberaba",
+    "state_code": "MG",
+    "name": "Posto de Policiamento Rodoviário",
+    "address_as_published": "Rodovia MG 427, km 06",
+    "source_url": "https://www.mg.gov.br/instituicao_unidade/posto-de-policiamento-rodoviario-1",
+    "source_date": "2021-07-30",
+    "status": "pending_coordinate_and_current_operation_review",
+    "location": null
+  },
+  {
+    "city": "Tombos",
+    "state_code": "MG",
+    "name": "Posto de Policiamento Rodoviário",
+    "address_as_published": "Rodovia MG 111, km 183",
+    "source_url": "https://www.mg.gov.br/instituicao_unidade/posto-de-policiamento-rodoviario-2",
+    "source_date": "2021-07-30",
+    "status": "pending_coordinate_and_current_operation_review",
+    "location": null
+  },
+  {
+    "city": "São João da Mata",
+    "state_code": "MG",
+    "name": "Posto de Policiamento Rodoviário",
+    "address_as_published": "Rodovia MG 424, km 24",
+    "source_url": "https://www.mg.gov.br/instituicao_unidade/posto-de-policiamento-rodoviario-3",
+    "source_date": "2021-07-30",
+    "status": "pending_coordinate_and_current_operation_review",
+    "location": null
+  },
+  {
+    "city": "Sabará",
+    "state_code": "MG",
+    "name": "Posto de Policiamento Rodoviário",
+    "address_as_published": "Rodovia MG 262, km 06",
+    "source_url": "https://www.mg.gov.br/instituicao_unidade/posto-de-policiamento-rodoviario-4",
+    "source_date": "2021-07-30",
+    "status": "pending_coordinate_and_current_operation_review",
+    "location": null
+  },
+  {
+    "city": "Rio Casca",
+    "state_code": "MG",
+    "name": "Posto de Policiamento Rodoviário",
+    "address_as_published": "Rodovia MG 329, km 34",
+    "source_url": "https://www.mg.gov.br/instituicao_unidade/posto-de-policiamento-rodoviario-5",
+    "source_date": "2021-07-30",
+    "status": "pending_coordinate_and_current_operation_review",
+    "location": null
+  },
+  {
+    "city": "Piumhi",
+    "state_code": "MG",
+    "name": "Posto de Policiamento Rodoviário",
+    "address_as_published": "Rodovia MG 050, km 232",
+    "source_url": "https://www.mg.gov.br/instituicao_unidade/posto-de-policiamento-rodoviario-6",
+    "source_date": "2021-07-30",
+    "status": "pending_coordinate_and_current_operation_review",
+    "location": null
+  },
+  {
+    "city": "Patos de Minas",
+    "state_code": "MG",
+    "name": "Posto de Policiamento Rodoviário",
+    "address_as_published": "Rodovia MG T3 54, km 171",
+    "source_url": "https://www.mg.gov.br/instituicao_unidade/posto-de-policiamento-rodoviario-7",
+    "source_date": "2021-07-30",
+    "status": "pending_coordinate_and_current_operation_review",
+    "location": null
+  },
+  {
+    "city": "Passos",
+    "state_code": "MG",
+    "name": "Posto de Policiamento Rodoviário",
+    "address_as_published": "Rua Sete de Setembro, 1461",
+    "source_url": "https://www.mg.gov.br/instituicao_unidade/posto-de-policiamento-rodoviario-8",
+    "source_date": "2021-07-30",
+    "status": "pending_coordinate_and_current_operation_review",
+    "location": null
+  },
+  {
+    "city": "Pará de Minas",
+    "state_code": "MG",
+    "name": "Posto de Policiamento Rodoviário",
+    "address_as_published": "Rodovia MG 341, km 24",
+    "source_url": "https://www.mg.gov.br/instituicao_unidade/posto-de-policiamento-rodoviario-9",
+    "source_date": "2021-07-30",
+    "status": "pending_coordinate_and_current_operation_review",
+    "location": null
+  },
+  {
+    "city": "Ouro Preto",
+    "state_code": "MG",
+    "name": "Posto de Policiamento Rodoviário",
+    "address_as_published": "Rodovia BR 356, km 63, Cachoeira do Campo",
+    "source_url": "https://www.mg.gov.br/instituicao_unidade/posto-de-policiamento-rodoviario-10",
+    "source_date": "2021-07-30",
+    "status": "pending_coordinate_and_current_operation_review",
+    "location": null
+  },
+  {
+    "city": "Nova Lima",
+    "state_code": "MG",
+    "name": "Posto de Policiamento Rodoviário",
+    "address_as_published": "Rodovia MG 030, km 23",
+    "source_url": "https://www.mg.gov.br/instituicao_unidade/posto-de-policiamento-rodoviario-11",
+    "source_date": "2021-07-30",
+    "status": "pending_coordinate_and_current_operation_review",
+    "location": null
+  },
+  {
+    "city": "Itabirito",
+    "state_code": "MG",
+    "name": "Posto de Policiamento Rodoviário",
+    "address_as_published": "Rodovia BR 256, km 40",
+    "source_url": "https://www.mg.gov.br/instituicao_unidade/posto-de-policiamento-rodoviario-12",
+    "source_date": "2021-07-30",
+    "status": "pending_coordinate_and_current_operation_review",
+    "location": null
+  },
+  {
+    "city": "Dores de Guanhães",
+    "state_code": "MG",
+    "name": "Posto de Policiamento Rodoviário",
+    "address_as_published": "Rodovia BR 120, km 122",
+    "source_url": "https://www.mg.gov.br/instituicao_unidade/posto-de-policiamento-rodoviario-13",
+    "source_date": "2021-07-30",
+    "status": "pending_coordinate_and_current_operation_review",
+    "location": null
+  },
+  {
+    "city": "Diamantina",
+    "state_code": "MG",
+    "name": "Posto de Policiamento Rodoviário",
+    "address_as_published": "Rodovia BR 367, km 581",
+    "source_url": "https://www.mg.gov.br/instituicao_unidade/posto-de-policiamento-rodoviario-14",
+    "source_date": "2021-07-30",
+    "status": "pending_coordinate_and_current_operation_review",
+    "location": null
+  },
+  {
+    "city": "Carmo do Cajuru",
+    "state_code": "MG",
+    "name": "Posto de Policiamento Rodoviário",
+    "address_as_published": "Rodovia MG 050, km 73",
+    "source_url": "https://www.mg.gov.br/instituicao_unidade/posto-de-policiamento-rodoviario-15",
+    "source_date": "2021-07-30",
+    "status": "pending_coordinate_and_current_operation_review",
+    "location": null
+  },
+  {
+    "city": "Borda da Mata",
+    "state_code": "MG",
+    "name": "Posto de Policiamento Rodoviário",
+    "address_as_published": "Rodovia MG 290, km 29",
+    "source_url": "https://www.mg.gov.br/instituicao_unidade/posto-de-policiamento-rodoviario-16",
+    "source_date": "2021-07-30",
+    "status": "pending_coordinate_and_current_operation_review",
+    "location": null
+  },
+  {
+    "city": "Bom Despacho",
+    "state_code": "MG",
+    "name": "Posto de Policiamento Rodoviário",
+    "address_as_published": "Alameda Coronel Fulgêncio, s/n",
+    "source_url": "https://www.mg.gov.br/instituicao_unidade/posto-de-policiamento-rodoviario-17",
+    "source_date": "2021-07-30",
+    "status": "pending_coordinate_and_current_operation_review",
+    "location": null
+  },
+  {
+    "city": "Barbacena",
+    "state_code": "MG",
+    "name": "Posto de Policiamento Rodoviário",
+    "address_as_published": "Rodovia BR 265, km 205",
+    "source_url": "https://www.mg.gov.br/instituicao_unidade/posto-de-policiamento-rodoviario-18",
+    "source_date": "2021-07-30",
+    "status": "pending_coordinate_and_current_operation_review",
+    "location": null
+  }
+]
