@@ -1,0 +1,453 @@
+{
+  "descricao": "Fila documental de unidades fixas. Não carregar no mapa até verificar.",
+  "registros": [
+    {
+      "id": "prf-sc-revisao-1",
+      "state_code": "SC",
+      "name": "PRF – Rancho Queimado",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/santa-catarina"
+    },
+    {
+      "id": "prf-sc-revisao-2",
+      "state_code": "SC",
+      "name": "PRF – Guaramirim",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/santa-catarina"
+    },
+    {
+      "id": "prf-sc-revisao-3",
+      "state_code": "SC",
+      "name": "PRF – Blumenau",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/santa-catarina"
+    },
+    {
+      "id": "prf-sc-revisao-4",
+      "state_code": "SC",
+      "name": "PRF – Itajaí",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/santa-catarina"
+    },
+    {
+      "id": "prf-sc-revisao-5",
+      "state_code": "SC",
+      "name": "PRF – Rio do Sul",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/santa-catarina"
+    },
+    {
+      "id": "prf-sc-revisao-6",
+      "state_code": "SC",
+      "name": "PRF – Lages",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/santa-catarina"
+    },
+    {
+      "id": "prf-sc-revisao-7",
+      "state_code": "SC",
+      "name": "PRF – Canoinhas",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/santa-catarina"
+    },
+    {
+      "id": "prf-sc-revisao-8",
+      "state_code": "SC",
+      "name": "PRF – Rio Negrinho",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/santa-catarina"
+    },
+    {
+      "id": "prf-sc-revisao-9",
+      "state_code": "SC",
+      "name": "PRF – Água Doce",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/santa-catarina"
+    },
+    {
+      "id": "prf-sc-revisao-10",
+      "state_code": "SC",
+      "name": "PRF – Campos Novos",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/santa-catarina"
+    },
+    {
+      "id": "prf-sc-revisao-11",
+      "state_code": "SC",
+      "name": "PRF – Concórdia",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/santa-catarina"
+    },
+    {
+      "id": "prf-sc-revisao-12",
+      "state_code": "SC",
+      "name": "PRF – Guaraciaba",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/santa-catarina"
+    },
+    {
+      "id": "prf-sc-revisao-13",
+      "state_code": "SC",
+      "name": "PRF – Joaçaba",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/santa-catarina"
+    },
+    {
+      "id": "prf-sc-revisao-14",
+      "state_code": "SC",
+      "name": "PRF – Maravilha",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/santa-catarina"
+    },
+    {
+      "id": "prf-sc-revisao-15",
+      "state_code": "SC",
+      "name": "PRF – Xanxerê",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/santa-catarina"
+    },
+    {
+      "id": "prf-rs-revisao-1",
+      "state_code": "RS",
+      "name": "PRF – São Leopoldo",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul"
+    },
+    {
+      "id": "prf-rs-revisao-2",
+      "state_code": "RS",
+      "name": "PRF – Camaquã",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul"
+    },
+    {
+      "id": "prf-rs-revisao-3",
+      "state_code": "RS",
+      "name": "PRF – Eldorado do Sul",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul"
+    },
+    {
+      "id": "prf-rs-revisao-4",
+      "state_code": "RS",
+      "name": "PRF – Pantano Grande",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul"
+    },
+    {
+      "id": "prf-rs-revisao-5",
+      "state_code": "RS",
+      "name": "PRF – Tabaí",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade descrita como apoio; confirmar acesso e atendimento antes de ativar.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul"
+    },
+    {
+      "id": "prf-rs-revisao-6",
+      "state_code": "RS",
+      "name": "PRF – Caxias do Sul",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul"
+    },
+    {
+      "id": "prf-rs-revisao-7",
+      "state_code": "RS",
+      "name": "PRF – Nova Petrópolis",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul"
+    },
+    {
+      "id": "prf-rs-revisao-8",
+      "state_code": "RS",
+      "name": "PRF – Vacaria",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul"
+    },
+    {
+      "id": "prf-rs-revisao-9",
+      "state_code": "RS",
+      "name": "PRF – Bento Gonçalves",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul"
+    },
+    {
+      "id": "prf-rs-revisao-10",
+      "state_code": "RS",
+      "name": "PRF – Veranópolis",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul"
+    },
+    {
+      "id": "prf-rs-revisao-11",
+      "state_code": "RS",
+      "name": "PRF – Santa Vitória do Palmar",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul"
+    },
+    {
+      "id": "prf-rs-revisao-12",
+      "state_code": "RS",
+      "name": "PRF – Erechim",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul"
+    },
+    {
+      "id": "prf-rs-revisao-13",
+      "state_code": "RS",
+      "name": "PRF – Lagoa Vermelha",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul"
+    },
+    {
+      "id": "prf-rs-revisao-14",
+      "state_code": "RS",
+      "name": "PRF – Passo Fundo",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul"
+    },
+    {
+      "id": "prf-rs-revisao-15",
+      "state_code": "RS",
+      "name": "PRF – Sarandi",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul"
+    },
+    {
+      "id": "prf-rs-revisao-16",
+      "state_code": "RS",
+      "name": "PRF – Seberi",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul"
+    },
+    {
+      "id": "prf-rs-revisao-17",
+      "state_code": "RS",
+      "name": "PRF – Caçapava do Sul",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul"
+    },
+    {
+      "id": "prf-rs-revisao-18",
+      "state_code": "RS",
+      "name": "PRF – Santa Maria",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul"
+    },
+    {
+      "id": "prf-rs-revisao-19",
+      "state_code": "RS",
+      "name": "PRF – Cruz Alta",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul"
+    },
+    {
+      "id": "prf-rs-revisao-20",
+      "state_code": "RS",
+      "name": "PRF – Ijuí",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul"
+    },
+    {
+      "id": "prf-rs-revisao-21",
+      "state_code": "RS",
+      "name": "PRF – Bagé",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul"
+    },
+    {
+      "id": "prf-rs-revisao-22",
+      "state_code": "RS",
+      "name": "PRF – Rosário do Sul",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul"
+    },
+    {
+      "id": "prf-rs-revisao-23",
+      "state_code": "RS",
+      "name": "PRF – Santana do Livramento",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul"
+    },
+    {
+      "id": "prf-rs-revisao-24",
+      "state_code": "RS",
+      "name": "PRF – Santiago",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul"
+    },
+    {
+      "id": "prf-rs-revisao-25",
+      "state_code": "RS",
+      "name": "PRF – São Borja",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul"
+    },
+    {
+      "id": "prf-rs-revisao-26",
+      "state_code": "RS",
+      "name": "PRF – Alegrete",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul"
+    },
+    {
+      "id": "prf-rs-revisao-27",
+      "state_code": "RS",
+      "name": "PRF – Uruguaiana",
+      "record_type": "police_base",
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "reason": "Unidade relacionada pela PRF; confirmar coordenadas oficiais.",
+      "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul"
+    },
+    {
+      "id": "antt-rs-review-47.7",
+      "state_code": "RS",
+      "name": "PRF – Rio Grande",
+      "road_name": "BR-392",
+      "km": 47.7,
+      "location": {
+        "latitude": -31.890948,
+        "longitude": -52.318425
+      },
+      "verification_status": "pending_review",
+      "reason": "Localização adicional da ANTT diverge do endereço da unidade operacional no portal da PRF; confirmar se há outra instalação ativa.",
+      "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481"
+    },
+    {
+      "id": "antt-rs-review-524",
+      "state_code": "RS",
+      "name": "PRF – Pelotas",
+      "road_name": "BR-116",
+      "km": 524,
+      "location": {
+        "latitude": -31.728165,
+        "longitude": -52.387854
+      },
+      "verification_status": "pending_review",
+      "reason": "Localização adicional da ANTT diverge do endereço da unidade operacional no portal da PRF; confirmar se há outra instalação ativa.",
+      "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481"
+    }
+  ]
+}
