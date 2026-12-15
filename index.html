@@ -6230,6 +6230,35 @@
   }
   let cacheAuditoriaRegionalAdmin = null;
 
+  // As consultas são limitadas no servidor e usam o mesmo cursor de data/ID.
+  // Quando há filtro regional, um trecho pode aparecer em ambas as consultas.
+  function compararDocsAuditoria(a,b) {
+    const x = a.data().created_at, y = b.data().created_at;
+    const time = (y?.seconds ?? Math.floor(dataOrdenacaoRegistroAdmin(y)/1000)) - (x?.seconds ?? Math.floor(dataOrdenacaoRegistroAdmin(x)/1000));
+    if (time) return time;
+    const nano = (y?.nanoseconds ?? 0) - (x?.nanoseconds ?? 0);
+    return nano || (a.id === b.id ? 0 : a.id > b.id ? -1 : 1);
+  }
+  async function consultarPaginaAuditoria(ref, types, ufs, size, cursor = null) {
+    const groups = [];
+    const step = ufs.length ? Math.max(1, Math.floor(30 / ufs.length)) : types.length;
+    for (let i=0;i<types.length;i+=step) groups.push(types.slice(i,i+step));
+    const queries = groups.flatMap(group => {
+      const base = ref.where('record_type','in',group);
+      return ufs.length ? ['state_code','end_state_code'].map(field => base.where(field,'in',ufs)) : [base];
+    });
+    const pages = await Promise.all(queries.map(base => {
+      let q = base.orderBy('created_at','desc').orderBy(firebase.firestore.FieldPath.documentId(),'desc');
+      if (cursor) q = q.startAfter(cursor);
+      return q.limit(size+1).get({source:'server'});
+    }));
+    const docs = new Map();
+    pages.forEach(part => part.docs.forEach(doc => docs.set(doc.id,doc)));
+    const ordered = [...docs.values()].sort(compararDocsAuditoria);
+    const page = ordered.slice(0,size);
+    return {docs:page,cursor:page[page.length-1] || cursor,more:ordered.length>size};
+  }
+
   function atualizarSolicitacoesFiltroLocalAdmin() {
     const host = document.getElementById('adminChangeRequests');
     if (!host) return;
@@ -6305,7 +6334,7 @@
       if (state.serverKey !== key) { state.loaded = false; state.allRows = []; state.rows = []; renderizarRegistrosCategoriaAdmin(state); }
     });
     adminAuditCategories.forEach(state => {
-      if (state.serverKey !== key) { state.loaded = false; state.allRows = []; state.rows = []; renderizarAuditoriaCategoriaAdmin(state); }
+      if (state.serverKey !== key) { state.loaded = false; state.serverPaged = false; state.hasMore = false; state.cursor = null; state.allRows = []; state.rows = []; renderizarAuditoriaCategoriaAdmin(state); }
     });
     if (!document.getElementById('adminRecordsSection')?.hidden) {
       const aberta = adminRecordCategories.find(state => state.details.open);
@@ -6951,7 +6980,8 @@
     select.addEventListener('change', () => {
       state.pageSize = Number(select.value);
       state.page = 0;
-      renderizarAuditoriaCategoriaAdmin(state);
+      if (state.serverPaged) void carregarAuditoriaCategoriaAdmin(state,true);
+      else renderizarAuditoriaCategoriaAdmin(state);
     });
     sizeLabel.append(select);
     const previous = document.createElement('button');
@@ -6971,6 +7001,7 @@
     next.addEventListener('click', () => {
       const count = Math.max(1, Math.ceil(state.rows.length / state.pageSize));
       if (state.page < count - 1) { state.page++; renderizarAuditoriaCategoriaAdmin(state); }
+      else if (state.serverPaged && state.hasMore) void carregarProximaPaginaAuditoria(state);
     });
     toolbar.append(sizeLabel, previous, label, next);
     state.controls.push({select, previous, label, next});
@@ -7030,14 +7061,14 @@
     for (const events of grouped.values()) state.list.append(criarCartaoAuditoriaPonto(events[0], events));
     if (state.error) state.list.textContent = 'Não foi possível carregar esta auditoria. Confira a conexão e tente novamente.';
     else if (state.loaded && !state.rows.length) state.list.textContent = 'Nenhuma ação desta categoria no filtro selecionado.';
-    state.count.textContent = state.error ? 'Falha ao carregar' : state.loaded ? state.rows.length + ' ação(ões)' : state.loading ? 'Carregando…' : 'Abra para carregar';
+    state.count.textContent = state.error ? 'Falha ao carregar' : state.loaded ? state.rows.length + ' ação(ões)' + (state.hasMore ? ' carregadas · há mais' : '') : state.loading ? 'Carregando…' : 'Abra para carregar';
     state.controls.forEach(control => {
       control.select.value = String(state.pageSize);
       control.label.textContent = state.rows.length
-        ? 'Página ' + (state.page + 1) + ' de ' + pageCount + ' · ' + pageRows.length + ' ação(ões)'
+        ? 'Página ' + (state.page + 1) + (state.hasMore ? ' · mais disponíveis' : ' de ' + pageCount) + ' · ' + pageRows.length + ' ação(ões)'
         : 'Sem ações';
       control.previous.disabled = state.loading || state.error || state.page === 0;
-      control.next.disabled = state.loading || state.error || state.page >= pageCount - 1;
+      control.next.disabled = state.loading || state.error || (state.page >= pageCount - 1 && !state.hasMore);
       control.select.disabled = state.loading || state.error;
     });
   }
@@ -7050,11 +7081,26 @@
     state.allRows = [];
     state.rows = [];
     state.page = 0;
+    state.serverPaged = false; state.hasMore = false; state.cursor = null;
     const key = chaveFiltroServidorAdmin(), ufs = estadosFiltroServidorAdmin(), uid = currentUser?.uid;
     renderizarAuditoriaCategoriaAdmin(state);
     try {
       const ref = db.collection('admin_audit_logs');
       let snapshot;
+      if (key !== 'sem-uf') {
+        try {
+          const page = await consultarPaginaAuditoria(ref,state.definition.types,ufs,state.pageSize);
+          if (uid !== currentUser?.uid || key !== chaveFiltroServidorAdmin()) return;
+          state.serverKey = key; state.serverPaged = true; state.hasMore = page.more; state.cursor = page.cursor;
+          state.allRows = page.docs.map(doc => ({id:doc.id,...doc.data()}));
+          aplicarFiltroLocalCategoriaAdmin(state); state.loaded = true;
+          return;
+        } catch (error) {
+          if (!String(error.code).endsWith('failed-precondition')) throw error;
+          console.warn('Índice da paginação ainda indisponível; usando consulta anterior.',error.message);
+        }
+      }
+      if (uid !== currentUser?.uid || key !== chaveFiltroServidorAdmin()) return;
       if (ufs.length) {
         if (!cacheAuditoriaRegionalAdmin || cacheAuditoriaRegionalAdmin.key !== key || cacheAuditoriaRegionalAdmin.uid !== uid) {
           const promise = consultarDocumentosPorUfAdmin(ref,ufs,['state_code','end_state_code']);
@@ -7077,6 +7123,28 @@
     } finally {
       state.loading = false;
       renderizarAuditoriaCategoriaAdmin(state);
+      if (uid === currentUser?.uid && key !== chaveFiltroServidorAdmin() && state.details.open && !document.getElementById('adminAuditSection')?.hidden) void carregarAuditoriaCategoriaAdmin(state);
+    }
+  }
+
+  async function carregarProximaPaginaAuditoria(state) {
+    if (state.loading || !state.serverPaged || !state.hasMore || !['master','admin'].includes(currentAdminRole)) return;
+    const key = chaveFiltroServidorAdmin(), uid = currentUser?.uid;
+    state.loading = true;
+    renderizarAuditoriaCategoriaAdmin(state);
+    try {
+      const page = await consultarPaginaAuditoria(db.collection('admin_audit_logs'),state.definition.types,estadosFiltroServidorAdmin(),state.pageSize,state.cursor);
+      if (uid !== currentUser?.uid || key !== chaveFiltroServidorAdmin()) return;
+      const ids = new Set(state.allRows.map(row => row.id));
+      state.allRows.push(...page.docs.filter(doc => !ids.has(doc.id)).map(doc => ({id:doc.id,...doc.data()})));
+      state.cursor = page.cursor; state.hasMore = page.more;
+      aplicarFiltroLocalCategoriaAdmin(state);
+      if (state.page+1 < Math.ceil(state.rows.length/state.pageSize)) state.page++;
+    } catch(error) {
+      console.warn('Próxima página indisponível:',error.code || error.message);
+      aviso('Não foi possível carregar a próxima página da auditoria. Tente novamente.', 'warn');
+    } finally {
+      state.loading = false; renderizarAuditoriaCategoriaAdmin(state);
       if (uid === currentUser?.uid && key !== chaveFiltroServidorAdmin() && state.details.open && !document.getElementById('adminAuditSection')?.hidden) void carregarAuditoriaCategoriaAdmin(state);
     }
   }
@@ -12009,7 +12077,7 @@
           if (currentUser?.uid !== user?.uid) {
             encerrarEdicaoRegistroAdmin(); adminPinTarget = null; adminMapPointDraft = null;
             cacheAuditoriaRegionalAdmin = null;
-            [...adminRecordCategories,...adminAuditCategories].forEach(state => { state.loaded = false; state.serverKey = null; state.allRows = []; state.rows = []; state.page = 0; state.list.replaceChildren(); });
+            [...adminRecordCategories,...adminAuditCategories].forEach(state => { state.loaded = false; state.serverKey = null; state.serverPaged = false; state.hasMore = false; state.cursor = null; state.allRows = []; state.rows = []; state.page = 0; state.list.replaceChildren(); });
           }
           currentUser = user;
           cacheConsultaPostos = {uid:null,at:0};
