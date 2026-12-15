@@ -1,0 +1,60 @@
+package com.gpscaminhoneiroseguro
+
+import android.location.GnssStatus
+import android.location.Location
+import android.os.SystemClock
+
+/** In-memory diagnostic snapshot; no coordinates are persisted or transmitted. */
+object NativeGnss {
+    private data class Satellites(val total: Int, val used: Int, val groups: String, val at: Long)
+    @Volatile private var satellites: Satellites? = null
+    @Volatile private var fix: Location? = null
+    @Volatile private var availability = "Aguardando satélites"
+    fun reset(message: String = "Aguardando satélites") {
+        satellites = null; fix = null; availability = message
+    }
+    fun update(status: GnssStatus) {
+        val groups = sortedMapOf<Int, IntArray>()
+        var used = 0
+        for (i in 0 until status.satelliteCount) {
+            val counts = groups.getOrPut(status.getConstellationType(i)) { IntArray(2) }
+            counts[0]++
+            if (status.usedInFix(i)) { counts[1]++; used++ }
+        }
+        satellites = Satellites(status.satelliteCount, used,
+            groups.entries.joinToString(" · ") { (type, counts) ->
+                val name = when (type) {
+                    GnssStatus.CONSTELLATION_GPS -> "GPS"
+                    GnssStatus.CONSTELLATION_GLONASS -> "GLONASS"
+                    GnssStatus.CONSTELLATION_GALILEO -> "Galileo"
+                    GnssStatus.CONSTELLATION_BEIDOU -> "BeiDou"
+                    GnssStatus.CONSTELLATION_QZSS -> "QZSS"
+                    GnssStatus.CONSTELLATION_IRNSS -> "NavIC"
+                    GnssStatus.CONSTELLATION_SBAS -> "SBAS"
+                    else -> "Outro"
+                }
+                name + " " + counts[1] + "/" + counts[0]
+            }, SystemClock.elapsedRealtime())
+        availability = "Diagnóstico GNSS ativo"
+    }
+    fun acceptFix(location: Location) { fix = Location(location) }
+    fun positionFresh(): Boolean = fix?.let {
+        val age = SystemClock.elapsedRealtimeNanos() - it.elapsedRealtimeNanos
+        age in 0L..10_000_000_000L
+    } == true
+    fun summary(): String {
+        val now = SystemClock.elapsedRealtime()
+        val s = satellites?.takeIf { now - it.at in 0L..15_000L }
+        val f = fix?.takeIf { positionFresh() }
+        val accuracy = f?.takeIf { it.hasAccuracy() }?.accuracy
+        return buildString {
+            append(if (f == null) "Sem posição GNSS recente" else "Posição GNSS recebida")
+            append("\nPrecisão horizontal estimada: ")
+            append(accuracy?.let { "±" + kotlin.math.round(it).toInt() + " m" } ?: "indisponível")
+            append("\nSatélites usados / detectados: ")
+            append(s?.let { "${it.used}/${it.total}" } ?: "indisponível")
+            append("\n")
+            append(s?.groups?.takeIf { it.isNotBlank() } ?: availability)
+        }
+    }
+}
