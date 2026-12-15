@@ -21,6 +21,7 @@ import androidx.core.content.ContextCompat
 /** Experimental native screen. No WebView, login, routing or network required. */
 class NativeMonitorActivity : Activity() {
     private lateinit var status: TextView
+    private lateinit var gnssStatus: TextView
     private lateinit var start: Button
     private lateinit var stop: Button
     private val handler = Handler(Looper.getMainLooper())
@@ -28,8 +29,10 @@ class NativeMonitorActivity : Activity() {
     private val refresh = object : Runnable {
         override fun run() {
             val active = NavigationLocationService.nativeMonitoringActive
-            status.text = if (active) NavigationLocationService.nativeStatus
+            status.text = if (active && !NativeGnss.positionFresh()) "Aguardando posição GNSS recente"
+                else if (active) NavigationLocationService.nativeStatus
                 else "Monitoramento desligado. Inicie antes de dirigir."
+            gnssStatus.text = if (active) NativeGnss.summary() else "Inicie o monitoramento para ver os satélites."
             start.isEnabled = !active
             stop.isEnabled = active
             handler.postDelayed(this, 1000L)
@@ -55,6 +58,9 @@ class NativeMonitorActivity : Activity() {
             setBackgroundColor(Color.rgb(28, 64, 51))
         }
         root.addView(status)
+        root.addView(label("Diagnóstico GNSS", 20f))
+        gnssStatus = label("Inicie o monitoramento para ver os satélites.", 16f)
+        root.addView(gnssStatus)
         start = Button(this).apply {
             text = "Iniciar monitoramento"
             setOnClickListener { requestStart() }
