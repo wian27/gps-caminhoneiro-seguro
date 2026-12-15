@@ -267,3 +267,35 @@ test('regras rodoviárias combinam veículo, eixos e PBTC sem presumir dados aus
   ctx.estimarChegadaRestricao = () => new Date(2026,11,11,12,0);
   expect(ctx.horarioDentroDaRestricao(scheduled, {})).toBe(false);
 });
+
+
+test('menu closes on outside tap without opening underlying controls', async ({page}) => {
+  await page.goto('/');
+  const menu = page.locator('#menu');
+  await page.locator('#menuButton').click();
+  await expect(menu).toBeVisible();
+  await expect(page.locator('#menuButton')).toHaveAttribute('aria-expanded','true');
+  await page.locator('#settingsButton').click();
+  await expect(menu).toBeHidden();
+  await expect(page.locator('#settingsPanel')).toBeHidden();
+  await expect(page.locator('#menuButton')).toHaveAttribute('aria-expanded','false');
+  await expect.poll(() => page.evaluate(() => history.state?.gpsView || '')).not.toBe('menu');
+  await page.locator('#menuButton').click();
+  await expect(menu).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+});
+
+test('sound gallery follows explicit dark and light themes', async ({page}) => {
+  await page.goto('/');
+  await page.locator('#settingsButton').click();
+  const card = page.locator('.ws-sound-card');
+  await expect(card).toBeVisible();
+  await page.evaluate(() => document.documentElement.dataset.theme = 'dark');
+  await expect(card).toHaveCSS('background-color','rgb(32, 45, 38)');
+  await expect(card.locator('h3')).toHaveCSS('color','rgb(241, 245, 242)');
+  await expect(card.locator('.ws-sound-note')).toHaveCSS('color','rgb(195, 208, 199)');
+  await page.evaluate(() => document.documentElement.dataset.theme = 'light');
+  await expect(card).toHaveCSS('background-color','rgb(249, 252, 250)');
+  await expect(card).toHaveCSS('color','rgb(24, 49, 38)');
+});
