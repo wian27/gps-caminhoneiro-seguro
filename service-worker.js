@@ -1,11 +1,11 @@
-const CACHE_NAME = 'gps-caminhoneiro-shell-v57-balanca-antecedencia';
+const CACHE_NAME = 'gps-caminhoneiro-shell-v58-quota';
 const VENDOR_CACHE = 'gps-caminhoneiro-vendor-v1';
 const APP_SHELL = [
   './index.html',
   './notification-sounds.js?v=20261215-dark',
   './notification-sounds.css?v=20261215-dark',
   './offline-maps.js?v=1',
-  './community.js?v=community-fix-20261214e',
+  './community.js?v=community-quota-20261215',
   './lib/geofire-common-6.0.0.min.js',
   './dados/municipios.json',
   './dados/pedagios-antt.json',
