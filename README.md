@@ -50,3 +50,8 @@ rota indica as áreas próximas ao traçado, com o sentido de acesso publicado.
 - [Postos ANP](dados/postos-anp-sp.json) são filtrados por endereço rodoviário, diesel e coordenadas disponíveis. Endereços explicitamente urbanos são excluídos. A ANP não confirma espaço de manobra ou facilidade de acesso para carretas; confira a entrada antes de sair da rota.
 
 O script `scripts/atualizar-catalogos-sp.py` consulta a ANP e tenta atualizar o catálogo complementar do OpenStreetMap. Em caso de falha, preserva o catálogo anterior.
+
+
+### Locais de parada e descanso em São Paulo
+
+O catálogo [locais-descanso-sp.json](dados/locais-descanso-sp.json) reúne 15 pontos da [relação do Ministério dos Transportes](https://www.gov.br/transportes/pt-br/assuntos/rodovias/locais-adequados-a-espera-repouso-e-descanso-dos-motoristas-profissionais), consultada em 15/12/2026. São 2 PPA e 1 PPD certificados e 12 LRD identificados pela PRF, sem certificação SNTR. O registro Brasil Petro, com município Campo Grande e UF SP na planilha, foi excluído por inconsistência. As coordenadas e vagas são as informadas na fonte; confirme o acesso para carretas e a disponibilidade no local.
