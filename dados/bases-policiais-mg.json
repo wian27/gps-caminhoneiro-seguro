@@ -448,5 +448,255 @@
     "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
     "description": "Base fixa informada no cadastro público da ANTT; situação ativa na fonte (28/08/2026).",
     "source_record_id": 172
+  },
+  {
+    "id": "prf-mg-uop-frutal",
+    "record_type": "police_base",
+    "name": "PRF – Frutal",
+    "city": "Frutal",
+    "state_code": "MG",
+    "road_name": "BR-153",
+    "km": 195,
+    "location": {
+      "latitude": -19.9205,
+      "longitude": -48.961111
+    },
+    "verification_status": "official",
+    "source": "PRF – mapa de unidades",
+    "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/minas-gerais",
+    "map_source_url": "https://www.google.com/maps/d/u/0/viewer?mid=1rEcCTcAr10ip6w9O-7SpbaD1ZlMbohOm",
+    "description": "Unidade operacional do mapa público oficial da PRF; funcionamento não confirmado em campo."
+  },
+  {
+    "id": "prf-mg-uop-governador-valadares",
+    "record_type": "police_base",
+    "name": "PRF – Governador Valadares",
+    "city": "Governador Valadares",
+    "state_code": "MG",
+    "road_name": "BR-116",
+    "km": 419,
+    "location": {
+      "latitude": -18.917493,
+      "longitude": -41.940722
+    },
+    "verification_status": "official",
+    "source": "PRF – mapa de unidades",
+    "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/minas-gerais",
+    "map_source_url": "https://www.google.com/maps/d/u/0/viewer?mid=1rEcCTcAr10ip6w9O-7SpbaD1ZlMbohOm",
+    "description": "Unidade operacional do mapa público oficial da PRF; funcionamento não confirmado em campo."
+  },
+  {
+    "id": "prf-mg-uop-itaobim",
+    "record_type": "police_base",
+    "name": "PRF – Itaobim",
+    "city": "Itaobim",
+    "state_code": "MG",
+    "road_name": "BR-116",
+    "km": 117,
+    "location": {
+      "latitude": -16.581357,
+      "longitude": -41.5022
+    },
+    "verification_status": "official",
+    "source": "PRF – mapa de unidades",
+    "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/minas-gerais",
+    "map_source_url": "https://www.google.com/maps/d/u/0/viewer?mid=1rEcCTcAr10ip6w9O-7SpbaD1ZlMbohOm",
+    "description": "Unidade operacional do mapa público oficial da PRF; funcionamento não confirmado em campo."
+  },
+  {
+    "id": "prf-mg-uop-jaguaracu",
+    "record_type": "police_base",
+    "name": "PRF – Jaguaraçu",
+    "city": "Jaguaraçu",
+    "state_code": "MG",
+    "road_name": "BR-381",
+    "km": 277,
+    "location": {
+      "latitude": -19.59664,
+      "longitude": -42.745487
+    },
+    "verification_status": "official",
+    "source": "PRF – mapa de unidades",
+    "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/minas-gerais",
+    "map_source_url": "https://www.google.com/maps/d/u/0/viewer?mid=1rEcCTcAr10ip6w9O-7SpbaD1ZlMbohOm",
+    "description": "Unidade operacional do mapa público oficial da PRF; funcionamento não confirmado em campo."
+  },
+  {
+    "id": "prf-mg-uop-joao-monlevade",
+    "record_type": "police_base",
+    "name": "PRF – João Monlevade",
+    "city": "João Monlevade",
+    "state_code": "MG",
+    "road_name": "BR-381",
+    "km": 347,
+    "location": {
+      "latitude": -19.850139,
+      "longitude": -43.1505
+    },
+    "verification_status": "official",
+    "source": "PRF – mapa de unidades",
+    "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/minas-gerais",
+    "map_source_url": "https://www.google.com/maps/d/u/0/viewer?mid=1rEcCTcAr10ip6w9O-7SpbaD1ZlMbohOm",
+    "description": "Unidade operacional do mapa público oficial da PRF; funcionamento não confirmado em campo."
+  },
+  {
+    "id": "prf-mg-uop-joao-pinheiro",
+    "record_type": "police_base",
+    "name": "PRF – João Pinheiro",
+    "city": "João Pinheiro",
+    "state_code": "MG",
+    "location": {
+      "latitude": -17.9858763,
+      "longitude": -45.6078319
+    },
+    "verification_status": "official",
+    "source": "PRF – mapa de unidades",
+    "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/minas-gerais",
+    "map_source_url": "https://www.google.com/maps/d/u/0/viewer?mid=1rEcCTcAr10ip6w9O-7SpbaD1ZlMbohOm",
+    "description": "Unidade operacional do mapa público oficial da PRF; funcionamento não confirmado em campo."
+  },
+  {
+    "id": "prf-mg-uop-realeza",
+    "record_type": "police_base",
+    "name": "PRF – Manhuaçu",
+    "city": "Manhuaçu",
+    "state_code": "MG",
+    "road_name": "BR-116",
+    "km": 589,
+    "location": {
+      "latitude": -20.250306,
+      "longitude": -42.14225
+    },
+    "verification_status": "official",
+    "source": "PRF – mapa de unidades",
+    "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/minas-gerais",
+    "map_source_url": "https://www.google.com/maps/d/u/0/viewer?mid=1rEcCTcAr10ip6w9O-7SpbaD1ZlMbohOm",
+    "description": "Unidade operacional do mapa público oficial da PRF; funcionamento não confirmado em campo."
+  },
+  {
+    "id": "prf-mg-uop-nova-lima",
+    "record_type": "police_base",
+    "name": "PRF – Nova Lima",
+    "city": "Nova Lima",
+    "state_code": "MG",
+    "road_name": "BR-040",
+    "km": 554,
+    "location": {
+      "latitude": -20.081861,
+      "longitude": -43.979111
+    },
+    "verification_status": "official",
+    "source": "PRF – mapa de unidades",
+    "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/minas-gerais",
+    "map_source_url": "https://www.google.com/maps/d/u/0/viewer?mid=1rEcCTcAr10ip6w9O-7SpbaD1ZlMbohOm",
+    "description": "Unidade operacional do mapa público oficial da PRF; funcionamento não confirmado em campo."
+  },
+  {
+    "id": "prf-mg-uop-patos-de-minas",
+    "record_type": "police_base",
+    "name": "PRF – Patos de Minas",
+    "city": "Patos de Minas",
+    "state_code": "MG",
+    "road_name": "BR-365",
+    "km": 413,
+    "location": {
+      "latitude": -18.666451,
+      "longitude": -46.53107
+    },
+    "verification_status": "official",
+    "source": "PRF – mapa de unidades",
+    "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/minas-gerais",
+    "map_source_url": "https://www.google.com/maps/d/u/0/viewer?mid=1rEcCTcAr10ip6w9O-7SpbaD1ZlMbohOm",
+    "description": "Unidade operacional do mapa público oficial da PRF; funcionamento não confirmado em campo."
+  },
+  {
+    "id": "prf-mg-uop-pocos-de-caldas",
+    "record_type": "police_base",
+    "name": "PRF – Poços de Caldas",
+    "city": "Poços de Caldas",
+    "state_code": "MG",
+    "road_name": "BR-146",
+    "km": 517.5,
+    "location": {
+      "latitude": -21.808333,
+      "longitude": -46.47
+    },
+    "verification_status": "official",
+    "source": "PRF – mapa de unidades",
+    "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/minas-gerais",
+    "map_source_url": "https://www.google.com/maps/d/u/0/viewer?mid=1rEcCTcAr10ip6w9O-7SpbaD1ZlMbohOm",
+    "description": "Unidade operacional do mapa público oficial da PRF; funcionamento não confirmado em campo."
+  },
+  {
+    "id": "prf-mg-uop-pouso-alto",
+    "record_type": "police_base",
+    "name": "PRF – Pouso Alto",
+    "city": "Pouso Alto",
+    "state_code": "MG",
+    "road_name": "BR-354",
+    "km": 744,
+    "location": {
+      "latitude": -22.245006,
+      "longitude": -44.935281
+    },
+    "verification_status": "official",
+    "source": "PRF – mapa de unidades",
+    "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/minas-gerais",
+    "map_source_url": "https://www.google.com/maps/d/u/0/viewer?mid=1rEcCTcAr10ip6w9O-7SpbaD1ZlMbohOm",
+    "description": "Unidade operacional do mapa público oficial da PRF; funcionamento não confirmado em campo."
+  },
+  {
+    "id": "prf-mg-uop-rio-casca",
+    "record_type": "police_base",
+    "name": "PRF – Rio Casca",
+    "city": "Rio Casca",
+    "state_code": "MG",
+    "road_name": "BR-262",
+    "km": 121,
+    "location": {
+      "latitude": -20.214272,
+      "longitude": -42.656014
+    },
+    "verification_status": "official",
+    "source": "PRF – mapa de unidades",
+    "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/minas-gerais",
+    "map_source_url": "https://www.google.com/maps/d/u/0/viewer?mid=1rEcCTcAr10ip6w9O-7SpbaD1ZlMbohOm",
+    "description": "Unidade operacional do mapa público oficial da PRF; funcionamento não confirmado em campo."
+  },
+  {
+    "id": "prf-mg-uop-sabara",
+    "record_type": "police_base",
+    "name": "PRF – Sabará",
+    "city": "Sabará",
+    "state_code": "MG",
+    "road_name": "BR-381",
+    "km": 442,
+    "location": {
+      "latitude": -19.827588,
+      "longitude": -43.838224
+    },
+    "verification_status": "official",
+    "source": "PRF – mapa de unidades",
+    "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/minas-gerais",
+    "map_source_url": "https://www.google.com/maps/d/u/0/viewer?mid=1rEcCTcAr10ip6w9O-7SpbaD1ZlMbohOm",
+    "description": "Unidade operacional do mapa público oficial da PRF; funcionamento não confirmado em campo."
+  },
+  {
+    "id": "prf-mg-uop-teofilo-otoni",
+    "record_type": "police_base",
+    "name": "PRF – Teófilo Otoni",
+    "city": "Teófilo Otoni",
+    "state_code": "MG",
+    "road_name": "BR-116",
+    "km": 278,
+    "location": {
+      "latitude": -17.872028,
+      "longitude": -41.519861
+    },
+    "verification_status": "official",
+    "source": "PRF – mapa de unidades",
+    "source_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/minas-gerais",
+    "map_source_url": "https://www.google.com/maps/d/u/0/viewer?mid=1rEcCTcAr10ip6w9O-7SpbaD1ZlMbohOm",
+    "description": "Unidade operacional do mapa público oficial da PRF; funcionamento não confirmado em campo."
   }
 ]
