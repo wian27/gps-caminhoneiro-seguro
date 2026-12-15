@@ -5467,7 +5467,22 @@
     return resultado;
   }
 
+  let locaisDescansoSp = [];
+  let consultaLocaisDescansoSp;
+  function carregarLocaisDescansoSp() {
+    consultaLocaisDescansoSp ??= fetch('./dados/locais-descanso-sp.json', {signal: AbortSignal.timeout(8000)})
+      .then(response => {
+        if (!response.ok) throw new Error('Catálogo de descanso indisponível');
+        return response.json();
+      })
+      .then(rows => Array.isArray(rows) ? rows.filter(row => row.state_code === 'SP' &&
+        ['PPA', 'PPD', 'LRD'].includes(row.place_category) && restrictionCoordinates(row)?.every(Number.isFinite)) : [])
+      .catch(error => { consultaLocaisDescansoSp = undefined; console.warn(error); return []; });
+    return consultaLocaisDescansoSp;
+  }
+
   async function loadOfficialAlerts() {
+    const consultaDescanso = carregarLocaisDescansoSp();
     const radaresPrf = carregarRadaresPrf();
     const basesPublicas = carregarCatalogoBasesPoliciaisPublicas();
     try {
@@ -5488,6 +5503,7 @@
     } catch {
       officialRoadError = true;
     }
+    locaisDescansoSp = await consultaDescanso;
     policeBaseRows = combinarBasesPoliciais(basesPoliciaisFirestore, await basesPublicas);
     fixedRoadAlertRows = combinarRadaresPrf(alertasFixosCadastrados, await radaresPrf);
     if (document.body.classList.contains('navigation-mode')) iniciarServicoNativoDeNavegacao();
@@ -5518,7 +5534,7 @@
       road_support_base: {label: 'Base de apoio da rodovia', icon: 'support'},
       parking: {label: 'Estacionamento', icon: 'local_parking'}
     };
-    const validRows = roadsidePlaceRows.filter(row => config[String(row.record_type || '').toLowerCase()] && ['official', 'verified', 'admin_verified'].includes(String(row.verification_status || '').toLowerCase()) && restrictionCoordinates(row)?.every(Number.isFinite));
+    const validRows = [...roadsidePlaceRows, ...locaisDescansoSp].filter(row => config[String(row.record_type || '').toLowerCase()] && ['official', 'verified', 'admin_verified'].includes(String(row.verification_status || '').toLowerCase()) && restrictionCoordinates(row)?.every(Number.isFinite));
     for (const group of agruparPontosFixos(validRows, restrictionCoordinates)) {
       const groupedMarker = criarMarcadorGrupoFixo(group, 'serviços'); if (groupedMarker) { groupedMarker.addTo(targetLayer); continue; }
       const row = group.rows[0]; const type = String(row.record_type || '').toLowerCase();
@@ -5545,7 +5561,15 @@
       routeButton.addEventListener('click', event => { event.stopPropagation(); routeToFixedPoint(row.name || item.label, point[0], point[1]); });
       reviewForm.addEventListener('submit', event => void salvarAvaliacaoServico(event, row, reviewSummary, reviewList, reviewRating, reviewComment));
       actions.append(reviewsButton, routeButton);
-      popup.append(title, detail, actions, reviewsPanel);
+      popup.append(title, detail);
+      if (row.place_category) {
+        const source = officialSource(row);
+        if (source) {
+          const link = document.createElement('a'); link.href = source; link.target = '_blank'; link.rel = 'noopener noreferrer';
+          link.textContent = 'Fonte: Ministério dos Transportes'; popup.append(link);
+        }
+      }
+      popup.append(actions, reviewsPanel);
       registrarPontoEditavel(L.marker(point, {
         icon: L.divIcon({className: 'road-asset-marker road-asset-marker--' + type, html: roadPointIconHtml(item.icon), iconSize: [36,36], iconAnchor: [18,18]}),
         title: row.name || item.label
