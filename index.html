@@ -953,6 +953,10 @@
     .admin-audit-category[open] summary::after { content:'expand_less'; }
     .admin-audit-category-count { color:#b4c1b9; font-size:12px; text-align:right; }
     .admin-audit-category-content { padding:0 12px 12px; }
+    .admin-region-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:12px 0; }
+    .admin-region-filters label { min-width:0; display:grid; gap:4px; font-weight:700; }
+    .admin-region-filters select { width:100%; min-width:0; }
+    .admin-region-filters .small { grid-column:1 / -1; margin:0; }
     .admin-audit-category-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:10px 0; }
     .admin-audit-category-toolbar select { width:auto; min-width:76px; }
     .admin-audit-category-toolbar .small { margin:0 auto; }
@@ -2250,7 +2254,7 @@
           <button class="admin-quick-link" type="button" onclick="abrirSecaoAdmin('road')"><span class="material-symbol" aria-hidden="true">add_location_alt</span><span><strong>Cadastro de rodovia</strong><small>Restrições, terra, radares, pedágios e mais</small></span></button>
           <button class="admin-quick-link" type="button" onclick="abrirSecaoAdmin('fuel')"><span class="material-symbol" aria-hidden="true">local_gas_station</span><span><strong>Postos de combustível</strong><small>Cadastrar e conferir postos</small></span></button>
           <button class="admin-quick-link" type="button" onclick="abrirSecaoAdmin('users')"><span class="material-symbol" aria-hidden="true">manage_accounts</span><span><strong>Acessos administrativos</strong><small>Gerenciar usuários e permissões</small></span></button>
-          <button class="admin-quick-link" type="button" onclick="abrirSecaoAdmin('audit')"><span class="material-symbol" aria-hidden="true">history</span><span><strong>Auditoria</strong><small>Ver alterações separadas por categoria</small></span></button>
+          <button class="admin-quick-link" type="button" onclick="abrirSecaoAdmin('audit')"><span class="material-symbol" aria-hidden="true">history</span><span><strong>Auditoria</strong><small>Ver alterações por região, UF e categoria</small></span></button>
           <button class="admin-quick-link" type="button" onclick="abrirSecaoAdmin('points')"><span class="material-symbol" aria-hidden="true">edit_location_alt</span><span><strong>Gerenciar pontos</strong><small>Editar, excluir e revisar cadastros</small></span></button>
         </div>
         <div id="adminSubpageHeader" class="admin-subpage-header" hidden>
@@ -2437,16 +2441,18 @@
         <p id="adminUsersNote" class="small" hidden>A gestão de contas está disponível para usuários com função master.</p>
         </section>
         <section id="adminAuditSection" class="admin-section-card" aria-labelledby="adminAuditSectionTitle" hidden>
-          <div class="admin-section-heading"><span class="admin-section-icon material-symbol" aria-hidden="true">history</span><div><h3 id="adminAuditSectionTitle">Auditoria por categoria</h3><p class="small">Abra um quadro para consultar somente as ações daquela categoria. Cada quadro tem sua própria paginação, da mais recente para a mais antiga.</p></div></div>
+          <div class="admin-section-heading"><span class="admin-section-icon material-symbol" aria-hidden="true">history</span><div><h3 id="adminAuditSectionTitle">Auditoria por região e categoria</h3><p class="small">Selecione uma região e um estado para consultar as ações por categoria. Cada quadro tem sua própria paginação, da mais recente para a mais antiga.</p></div></div>
           <button class="btn secondary" type="button" onclick="atualizarAuditoriasAdmin()">Atualizar auditorias</button>
+          <div id="adminAuditRegionFilters" class="admin-region-filters"></div>
           <div id="adminAuditCategories" class="admin-audit-categories" aria-live="polite"></div>
         </section>
         <section id="adminRecordsSection" class="admin-section-card" aria-labelledby="adminRecordsSectionTitle" hidden>
         <div class="admin-section-heading"><span class="admin-section-icon material-symbol" aria-hidden="true">fact_check</span><div><h3 id="adminRecordsSectionTitle">Registros do mapa</h3><p class="small">Revise os pontos cadastrados e as solicitações de alteração.</p></div></div>
+        <div id="adminRecordsRegionFilters" class="admin-region-filters"></div>
         <h3 id="adminChangesHeading" hidden>Alterações aguardando aprovação</h3>
         <p id="adminChangesHelp" class="small" hidden>Somente masters podem aprovar alterações enviadas por administradores.</p>
         <div id="adminChangeRequests"></div>
-        <p class="small">Os registros aparecem separados por tipo de ponto e do mais recente para o mais antigo. Cada quadro tem paginação própria.</p>
+        <p class="small">Selecione a região e a UF. Os registros continuam separados por tipo de ponto, do mais recente para o mais antigo, com paginação própria.</p>
         <div id="adminRecordCategories" class="admin-audit-categories" aria-live="polite"></div>
         </section>
       </div>
@@ -5946,6 +5952,107 @@
   ];
   let adminRecordCategories = [];
 
+  // BEGIN ADMIN REGION FILTER
+  const adminRegioes = {
+    'Norte': ['AC','AP','AM','PA','RO','RR','TO'],
+    'Nordeste': ['AL','BA','CE','MA','PB','PE','PI','RN','SE'],
+    'Centro-Oeste': ['DF','GO','MT','MS'],
+    'Sudeste': ['ES','MG','RJ','SP'],
+    'Sul': ['PR','RS','SC']
+  };
+  const adminUfs = Object.values(adminRegioes).flat().sort();
+  const adminFiltroLocal = {regiao:'', uf:''};
+
+  function ufsRegistroAdmin(row) {
+    return [...new Set([row?.state_code, row?.uf, row?.end_state_code]
+      .map(value => String(value ?? '').trim().toUpperCase())
+      .filter(uf => adminUfs.includes(uf)))];
+  }
+
+  function correspondeFiltroLocalAdmin(row, filtro = adminFiltroLocal) {
+    const ufs = ufsRegistroAdmin(row);
+    if (filtro.regiao === 'sem-uf') return !ufs.length;
+    if (filtro.uf) return ufs.includes(filtro.uf);
+    if (filtro.regiao) return ufs.some(uf => (adminRegioes[filtro.regiao] || []).includes(uf));
+    return true;
+  }
+  // END ADMIN REGION FILTER
+
+  function aplicarFiltroLocalCategoriaAdmin(state) {
+    state.rows = (state.allRows || []).filter(row => correspondeFiltroLocalAdmin(row));
+  }
+
+  function atualizarSolicitacoesFiltroLocalAdmin() {
+    const host = document.getElementById('adminChangeRequests');
+    if (!host) return;
+    const cards = [...host.querySelectorAll('[data-admin-request-ufs]')];
+    cards.forEach(card => {
+      const [state_code, uf, end_state_code] = card.dataset.adminRequestUfs.split(',');
+      card.hidden = !correspondeFiltroLocalAdmin({state_code,uf,end_state_code});
+      card.style.display = card.hidden ? 'none' : '';
+    });
+    const empty = host.querySelector('[data-admin-request-empty]');
+    if (empty) empty.hidden = cards.some(card => !card.hidden);
+  }
+
+  function montarFiltrosLocaisAdmin() {
+    for (const id of ['adminAuditRegionFilters','adminRecordsRegionFilters']) {
+      const host = document.getElementById(id);
+      if (!host) continue;
+      if (!host.children.length) {
+        const regionLabel = document.createElement('label');
+        regionLabel.textContent = 'Região';
+        const region = document.createElement('select');
+        region.setAttribute('aria-label','Região');
+        region.add(new Option('Todas as regiões',''));
+        Object.keys(adminRegioes).forEach(name => region.add(new Option(name,name)));
+        region.add(new Option('Sem UF identificada','sem-uf'));
+        regionLabel.append(region);
+        const ufLabel = document.createElement('label');
+        ufLabel.textContent = 'Estado (UF)';
+        const uf = document.createElement('select');
+        uf.setAttribute('aria-label','Estado (UF)');
+        ufLabel.append(uf);
+        const hint = document.createElement('p');
+        hint.className = 'small';
+        hint.textContent = 'O filtro vale para auditoria e gerenciamento. Trechos entre estados aparecem nos dois; pontos sem UF ficam em Sem UF identificada.';
+        region.addEventListener('change', () => {
+          adminFiltroLocal.regiao = region.value;
+          adminFiltroLocal.uf = '';
+          atualizarFiltroLocalAdmin();
+        });
+        uf.addEventListener('change', () => {
+          adminFiltroLocal.uf = uf.value;
+          atualizarFiltroLocalAdmin();
+        });
+        host.append(regionLabel,ufLabel,hint);
+      }
+      const [region,uf] = host.querySelectorAll('select');
+      region.value = adminFiltroLocal.regiao;
+      uf.replaceChildren(new Option('Todos os estados',''));
+      const choices = adminFiltroLocal.regiao === 'sem-uf' ? [] :
+        adminFiltroLocal.regiao ? adminRegioes[adminFiltroLocal.regiao] : adminUfs;
+      [...choices].sort().forEach(code => uf.add(new Option(code,code)));
+      uf.disabled = adminFiltroLocal.regiao === 'sem-uf';
+      uf.value = adminFiltroLocal.uf;
+    }
+  }
+
+  function atualizarFiltroLocalAdmin() {
+    montarFiltrosLocaisAdmin();
+    adminRecordCategories.forEach(state => {
+      state.page = 0;
+      aplicarFiltroLocalCategoriaAdmin(state);
+      renderizarRegistrosCategoriaAdmin(state);
+    });
+    adminAuditCategories.forEach(state => {
+      state.page = 0;
+      aplicarFiltroLocalCategoriaAdmin(state);
+      renderizarAuditoriaCategoriaAdmin(state);
+    });
+    atualizarSolicitacoesFiltroLocalAdmin();
+  }
+
   function dataOrdenacaoRegistroAdmin(value) {
     if (!value) return 0;
     if (typeof value.toMillis === 'function') return value.toMillis();
@@ -6044,8 +6151,9 @@
     const start = state.page * state.pageSize;
     const rows = state.rows.slice(start, start + state.pageSize);
     state.list.replaceChildren();
-    if (!state.loaded) state.list.textContent = state.loading ? 'Carregando registros…' : 'Abra o quadro para carregar.';
-    else if (!state.rows.length) state.list.textContent = 'Nenhum registro deste tipo disponível.';
+    if (state.error) state.list.textContent = 'Não foi possível carregar os registros. Abra novamente para tentar.';
+    else if (!state.loaded) state.list.textContent = state.loading ? 'Carregando registros…' : 'Abra o quadro para carregar.';
+    else if (!state.rows.length) state.list.textContent = 'Nenhum registro deste tipo no filtro selecionado.';
     else rows.forEach(row => state.list.append(criarCartaoRegistroAdmin(row)));
     const pageCount = Math.max(1, Math.ceil(state.rows.length / state.pageSize));
     const label = state.loaded
@@ -6062,6 +6170,7 @@
 
   function renderizarCategoriasRegistrosAdmin() {
     const host = document.getElementById('adminRecordCategories');
+    montarFiltrosLocaisAdmin();
     if (!host || adminRecordCategories.length) return;
     host.replaceChildren();
     adminRecordCategories = definicoesCategoriasAuditoria.map(definition => {
@@ -6078,7 +6187,7 @@
       content.className = 'admin-audit-category-content';
       const list = document.createElement('div');
       list.setAttribute('aria-live', 'polite');
-      const state = {definition,details,count,list,rows:[],page:0,pageSize:25,loaded:false,loading:false,controls:[]};
+      const state = {definition,details,count,list,allRows:[],rows:[],page:0,pageSize:25,loaded:false,loading:false,controls:[]};
       content.append(criarToolbarRegistrosCategoriaAdmin(state),list,criarToolbarRegistrosCategoriaAdmin(state));
       details.append(summary,content);
       details.addEventListener('toggle', () => {
@@ -6122,7 +6231,8 @@
         String(a.collection + ':' + a.id).localeCompare(String(b.collection + ':' + b.id))
       );
       adminRecordCategories.forEach(category => {
-        category.rows = orderedRows.filter(row => categoriaRegistroAdmin(row) === category.definition.id);
+        category.allRows = orderedRows.filter(row => categoriaRegistroAdmin(row) === category.definition.id);
+        aplicarFiltroLocalCategoriaAdmin(category);
         category.loaded = true;
         category.page = 0;
         category.error = false;
@@ -6247,12 +6357,13 @@
         const request = doc.data();
         const card = document.createElement('article');
         card.className = 'card admin-record';
+        card.dataset.adminRequestUfs = ufsRegistroAdmin(request.proposed_data || {}).join(',');
         const info = document.createElement('div');
         const title = document.createElement('strong');
         title.textContent = 'Alteração: ' + (request.record_name || request.target_collection);
         const detail = document.createElement('p');
         detail.className = 'small';
-        detail.textContent = 'Solicitada por ' + (request.submitter_name || request.created_by || 'administrador') + ' · ' + (request.target_collection || '') + ' · ' + (request.target_id || '');
+        detail.textContent = 'Solicitada por ' + (request.submitter_name || request.created_by || 'administrador') + ' · ' + (request.target_collection || '') + ' · ' + (request.target_id || '') + ' · ' + (card.dataset.adminRequestUfs || 'Sem UF identificada');
         info.append(title, detail);
         const approve = document.createElement('button');
         approve.className = 'btn';
@@ -6270,6 +6381,12 @@
         card.append(info, actions);
         host.append(card);
       });
+      const empty = document.createElement('p');
+      empty.dataset.adminRequestEmpty = 'true';
+      empty.className = 'small';
+      empty.textContent = 'Nenhuma alteração pendente no filtro selecionado.';
+      host.append(empty);
+      atualizarSolicitacoesFiltroLocalAdmin();
     } catch (error) {
       host.textContent = 'Não foi possível carregar as alterações pendentes.';
       console.warn('Fila de aprovação indisponível:', error.code || error.message);
@@ -6362,7 +6479,7 @@
     {id:'mapa', title:'Mapa e rodovias', types:['viaduto','restriction','road_clearances','road_restrictions']},
     {id:'policia', title:'Bases policiais', types:['police_base']},
     {id:'gps', title:'GPS · trechos de terra e serra', types:['dirt','mountain_pass','trecho sem pavimento','road_segments']},
-    {id:'postos', title:'Postos de combustível', types:['fuel_stations']},
+    {id:'postos', title:'Postos de combustível', types:['fuel_stations','posto de combustível']},
     {id:'alimentacao', title:'Restaurantes e lanchonetes', types:['restaurant','snack_bar']},
     {id:'pedagios', title:'Pedágios', types:['toll']},
     {id:'alertas', title:'Radares e lombadas', types:['radar','speed_bump']},
@@ -6421,7 +6538,7 @@
     const endLat = Number(row.end_location && row.end_location.latitude);
     const endLng = Number(row.end_location && row.end_location.longitude);
     const end = Number.isFinite(endLat) && Number.isFinite(endLng) ? ' · fim ' + endLat.toFixed(6) + ', ' + endLng.toFixed(6) : '';
-    pointInfo.textContent = 'Ponto: ' + [row.record_type || row.entity_collection, row.road_name, row.km && 'KM ' + row.km, row.city, row.state_code, coordinates + end].filter(Boolean).join(' · ');
+    pointInfo.textContent = 'Ponto: ' + [row.record_type || row.entity_collection, row.road_name, row.km && 'KM ' + row.km, row.city, row.state_code, row.end_state_code && 'UF final: ' + row.end_state_code, coordinates + end].filter(Boolean).join(' · ');
     const eventList = document.createElement('div');
     eventList.className = 'admin-audit-point-events';
     for (const eventRow of events) {
@@ -6459,7 +6576,7 @@
     });
     for (const events of grouped.values()) state.list.append(criarCartaoAuditoriaPonto(events[0], events));
     if (state.error) state.list.textContent = 'Não foi possível carregar esta auditoria. Confira a conexão e tente novamente.';
-    else if (state.loaded && !state.rows.length) state.list.textContent = 'Nenhuma ação registrada nesta categoria.';
+    else if (state.loaded && !state.rows.length) state.list.textContent = 'Nenhuma ação desta categoria no filtro selecionado.';
     state.count.textContent = state.error ? 'Falha ao carregar' : state.loaded ? state.rows.length + ' ação(ões)' : state.loading ? 'Carregando…' : 'Abra para carregar';
     state.controls.forEach(control => {
       control.select.value = String(state.pageSize);
@@ -6477,14 +6594,16 @@
     state.loading = true;
     state.loaded = false;
     state.error = false;
+    state.allRows = [];
     state.rows = [];
     state.page = 0;
     renderizarAuditoriaCategoriaAdmin(state);
     try {
       const snapshot = await db.collection('admin_audit_logs').where('record_type', 'in', state.definition.types).get();
-      state.rows = snapshot.docs.map(doc => ({id:doc.id, ...doc.data()}));
+      state.allRows = snapshot.docs.map(doc => ({id:doc.id, ...doc.data()}));
       const timestamp = value => value?.toMillis?.() ?? (value?.toDate?.().getTime() || (value ? Date.parse(value) : 0) || 0);
-      state.rows.sort((a, b) => timestamp(b.created_at) - timestamp(a.created_at));
+      state.allRows.sort((a, b) => timestamp(b.created_at) - timestamp(a.created_at));
+      aplicarFiltroLocalCategoriaAdmin(state);
       state.loaded = true;
     } catch (error) {
       state.loaded = false;
@@ -6498,6 +6617,7 @@
 
   function renderizarCategoriasAuditoriaAdmin() {
     const host = document.getElementById('adminAuditCategories');
+    montarFiltrosLocaisAdmin();
     if (!host || adminAuditCategories.length) return;
     host.replaceChildren();
     adminAuditCategories = definicoesCategoriasAuditoria.map(definition => {
@@ -6514,7 +6634,7 @@
       content.className = 'admin-audit-category-content';
       const list = document.createElement('div');
       list.setAttribute('aria-live', 'polite');
-      const state = {definition, details, count, list, rows:[], page:0, pageSize:25, loaded:false, loading:false, error:false, controls:[]};
+      const state = {definition, details, count, list, allRows:[], rows:[], page:0, pageSize:25, loaded:false, loading:false, error:false, controls:[]};
       content.append(criarToolbarAuditoriaCategoria(state), list, criarToolbarAuditoriaCategoria(state));
       details.append(summary, content);
       details.addEventListener('toggle', () => {
@@ -6589,7 +6709,7 @@
       road:['adminRoadSection','Cadastro de rodovia'],
       fuel:['adminFuelSection','Postos de combustível'],
       users:['adminUsersSection','Acessos administrativos'],
-      audit:['adminAuditSection','Auditoria por categoria'],
+      audit:['adminAuditSection','Auditoria por região e categoria'],
       points:['adminRecordsSection','Gerenciar pontos']
     };
     const [targetId, title] = pageInfo[page] || [null,''];
