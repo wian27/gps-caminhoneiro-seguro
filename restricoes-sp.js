@@ -76,7 +76,8 @@
       }
       return {name:r.name,box:bounds(r.lines.flat()),edges};
     });
-    const result={area,roads};cache.set(d,result);return result;
+    const extent=bounds([[area[0],area[1]],[area[2],area[3]],...roads.flatMap(r=>[[r.box[0],r.box[1]],[r.box[2],r.box[3]]])]);
+    const result={area,extent,roads};cache.set(d,result);return result;
   }
   function avaliarRota(route,d=dados,agora=Date.now()) {
     const pts=route?.geometry?.coordinates;
@@ -90,8 +91,8 @@
     for(let i=1;i<pts.length;i++) {
       const a=pts[i-1],b=pts[i],len=lengths[i-1], passos=Math.max(1,Math.ceil(len/20));
       const ax=xy(a),bx=xy(b),vlen=Math.hypot(bx[0]-ax[0],bx[1]-ax[1]);
-      if (vlen && Math.max(a[0],b[0])>=prepared.area[0]-0.002 && Math.min(a[0],b[0])<=prepared.area[2]+0.002 &&
-          Math.max(a[1],b[1])>=prepared.area[1]-0.002 && Math.min(a[1],b[1])<=prepared.area[3]+0.002) {
+      if (vlen && Math.max(a[0],b[0])>=prepared.extent[0]-0.002 && Math.min(a[0],b[0])<=prepared.extent[2]+0.002 &&
+          Math.max(a[1],b[1])>=prepared.extent[1]-0.002 && Math.min(a[1],b[1])<=prepared.extent[3]+0.002) {
         const dx=(bx[0]-ax[0])/vlen,dy=(bx[1]-ax[1])/vlen;
         for(let j=0;j<passos;j++){
           const t=(j+.5)/passos,p=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
