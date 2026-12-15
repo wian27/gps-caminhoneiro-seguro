@@ -10767,7 +10767,7 @@
       }).join('');
       const rotaEscolhida = routeAlternatives[selectedRouteIndex];
       document.getElementById('routePreviewSummary').textContent = rotaEscolhida
-        ? `Rota ${selectedRouteIndex+1} · ${formatarDistancia(rotaEscolhida.distance)} · ${descricaoAvaliacaoRota(selectedRouteIndex)}. ${informarLiberacaoRota(selectedRouteIndex)}`
+        ? `Exibindo ${selectedRouteIndex === 0 ? "rota principal" : `alternativa ${selectedRouteIndex}`} · ${formatarDistancia(rotaEscolhida.distance)} · ${descricaoAvaliacaoRota(selectedRouteIndex)}. ${informarLiberacaoRota(selectedRouteIndex)}`
         : 'Toque em uma opção para ver no mapa';
       document.getElementById('routePreviewDock').hidden = false;
       sincronizarBotaoReabrirPrevia();
