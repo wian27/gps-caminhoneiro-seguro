@@ -5665,7 +5665,7 @@
 
   function carregarCatalogoBasesPoliciaisPublicas() {
     catalogoBasesPoliciaisPublicas ??= Promise.all(
-      ['./dados/bases-policiais-mg.json','./dados/bases-pmrv-mg-osm.json','./dados/bases-policiais-mt.json','./dados/bases-policiais-sp.json','./dados/bases-pmrv-sp-osm.json','./dados/bases-pmrv-sp-atlas.json'].map(path =>
+      ['./dados/bases-policiais-mg.json','./dados/bases-pmrv-mg-osm.json','./dados/bases-policiais-mt.json','./dados/bases-policiais-sp.json','./dados/bases-pmrv-sp-osm.json','./dados/bases-pmrv-sp-atlas.json','./dados/bases-policiais-pr.json'].map(path =>
         fetch(path,{signal:AbortSignal.timeout(5000)}).then(response => {
           if (!response.ok) throw new Error('HTTP '+response.status);
           return response.json();
@@ -5680,7 +5680,7 @@
     })
       .then(rows => {
         if (!Array.isArray(rows)) throw new Error('Catálogo inválido');
-        return rows.filter(row => row.record_type === 'police_base' && ['MG','MT','SP'].includes(row.state_code) &&
+        return rows.filter(row => row.record_type === 'police_base' && ['MG','MT','SP','PR'].includes(row.state_code) &&
           ['official','mapped'].includes(row.verification_status) && row.id && restrictionCoordinates(row)?.every(Number.isFinite));
       }).catch(error => {
         console.warn('Catálogo público de bases indisponível:',error.message);
@@ -5707,13 +5707,13 @@
   let locaisDescansoSp = [];
   let consultaLocaisDescansoSp;
   function carregarLocaisDescansoSp() {
-    consultaLocaisDescansoSp ??= fetch('./dados/locais-descanso-sp.json', {signal: AbortSignal.timeout(8000)})
-      .then(response => {
-        if (!response.ok) throw new Error('Catálogo de descanso indisponível');
+    consultaLocaisDescansoSp ??= Promise.all(['./dados/locais-descanso-sp.json','./dados/locais-descanso-pr.json'].map(path =>
+      fetch(path, {signal: AbortSignal.timeout(8000)}).then(response => {
+        if (!response.ok) throw new Error('Catálogo de descanso indisponível: '+path);
         return response.json();
-      })
-      .then(rows => Array.isArray(rows) ? rows.filter(row => row.state_code === 'SP' &&
-        ['PPA', 'PPD', 'LRD'].includes(row.place_category) && restrictionCoordinates(row)?.every(Number.isFinite)) : [])
+      }).catch(error => { console.warn(error); return []; })
+    )).then(parts => parts.flat().filter(row => ['SP','PR'].includes(row.state_code) &&
+        ['PPA', 'PPD', 'LRD'].includes(row.place_category) && restrictionCoordinates(row)?.every(Number.isFinite)))
       .catch(error => { consultaLocaisDescansoSp = undefined; console.warn(error); return []; });
     return consultaLocaisDescansoSp;
   }
