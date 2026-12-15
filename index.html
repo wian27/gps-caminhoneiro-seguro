@@ -2536,6 +2536,7 @@
     let navigationMapLayersBeforeStart = null;
     let currentAdminRole = null;
     let adminRecordEdit = null;
+    const pontosEditaveisMapa = new WeakMap();
     let currentAdminIsPrimary = false;
     let adminPinTarget = null;
     let adminMapPointDraft = null;
@@ -5127,6 +5128,49 @@
     return null;
   }
 
+  function registrarPontoEditavel(layer, row) {
+    if (!row?._gpsEditCollection || !row.id) return layer;
+    const register = () => {
+      const element = layer.getElement?.();
+      if (element) pontosEditaveisMapa.set(element, {collection:row._gpsEditCollection, id:row.id, layer});
+    };
+    layer.on('add', register);
+    register();
+    return layer;
+  }
+  function pontoEditavelDoEvento(event) {
+    const element = event.target?.closest?.('.leaflet-marker-icon, .leaflet-interactive');
+    return element ? pontosEditaveisMapa.get(element) : null;
+  }
+  function masterPodeEditarMapa() {
+    return temAcessoAoPainelAdmin() && currentAdminRole === 'master';
+  }
+  async function abrirEdicaoPontoMapa(point) {
+    if (!masterPodeEditarMapa() || !db || !point) return;
+    const uid = currentUser.uid;
+    if (!['road_restrictions','road_clearances','road_segments','fuel_stations'].includes(point.collection)) return;
+    point.layer.closePopup?.();
+    try {
+      const snapshot = await db.collection(point.collection).doc(point.id).get({source:'server'});
+      if (!masterPodeEditarMapa() || currentUser.uid !== uid) return;
+      if (!snapshot.exists) { aviso('Este ponto não está mais cadastrado.', 'warn'); return; }
+      const row = {...snapshot.data(), id:snapshot.id, collection:point.collection};
+      if (adminRecordEdit && !window.confirm('Descartar a edição anterior e abrir este ponto?')) return;
+      adminMapPointDraft = null;
+      adminPinTarget = null;
+      encerrarEdicaoRegistroAdmin();
+      if (point.collection === 'fuel_stations') {
+        abrirPainel('fuelPanel');
+        await editarAssociacaoPosto(row.id, uid);
+      } else {
+        iniciarEdicaoRegistroAdmin(row);
+        if (adminRecordEdit) adminRecordEdit.masterMapEditUid = uid;
+      }
+    } catch (error) {
+      aviso('Não foi possível abrir este ponto para edição. Verifique a conexão e as permissões.', 'error');
+      console.warn('Edição de ponto do mapa:', error.code || error.message);
+    }
+  }
   function renderRestrictionMarkers() {
     if (!restrictionLayer) return;
     restrictionLayer.clearLayers();
@@ -5136,22 +5180,22 @@
       if (row.is_road_segment || tipoAlertaFixo(row) || row.record_type === 'police_base') continue;
       const point = restrictionCoordinates(row);
       if (point) {
-        L.marker(point, {
+        registrarPontoEditavel(L.marker(point, {
           icon: L.divIcon({className: 'road-asset-marker road-asset-marker--restriction', html: '<span class="material-symbol" aria-hidden="true">warning</span>', iconSize: [36,36], iconAnchor: [18,18]}),
           title: row.description || row.road_name || 'Restrição de rodovia'
-        }).bindPopup(montarPopupRestricao(row)).addTo(restrictionLayer);
+        }).bindPopup(montarPopupRestricao(row)), row).addTo(restrictionLayer);
       }
       if (row.end_location) {
         const end = [Number(row.end_location.latitude ?? row.end_location.lat),Number(row.end_location.longitude ?? row.end_location.lng)];
-        if (end.every(Number.isFinite)) L.marker(end, {icon:L.divIcon({className:'road-asset-marker road-asset-marker--restriction',html:'<span class="material-symbol" aria-hidden="true">warning</span>',iconSize:[36,36],iconAnchor:[18,18]}),title:'Fim da restrição'}).bindPopup(montarPopupRestricao(row)).addTo(restrictionLayer);
+        if (end.every(Number.isFinite)) registrarPontoEditavel(L.marker(end, {icon:L.divIcon({className:'road-asset-marker road-asset-marker--restriction',html:'<span class="material-symbol" aria-hidden="true">warning</span>',iconSize:[36,36],iconAnchor:[18,18]}),title:'Fim da restrição'}).bindPopup(montarPopupRestricao(row)), row).addTo(restrictionLayer);
       }
       const line = row.geometry || row.path;
       if (Array.isArray(line) && line.length > 1) {
         const coordinates = line.map(value => [Number(value.latitude ?? value.lat), Number(value.longitude ?? value.lng)])
           .filter(value => value.every(Number.isFinite));
         if (coordinates.length > 1) {
-          L.polyline(coordinates, {color: '#ba3b35', weight: 7, dashArray: '5 7'})
-            .bindPopup(montarPopupRestricao(row)).addTo(restrictionLayer);
+          registrarPontoEditavel(L.polyline(coordinates, {color: '#ba3b35', weight: 7, dashArray: '5 7'})
+            .bindPopup(montarPopupRestricao(row)), row).addTo(restrictionLayer);
         }
       }
     }
@@ -5194,7 +5238,7 @@
         icon: L.divIcon({className: 'road-asset-marker road-asset-marker--' + type, html: '<span class="material-symbol" aria-hidden="true">' + iconName + '</span>', iconSize: [36,36], iconAnchor: [18,18]}),
         title: row.name || label
       }).bindPopup(popup);
-      marker.addTo(roadAlertLayer);
+      registrarPontoEditavel(marker, row).addTo(roadAlertLayer);
     }
   }
 
@@ -5234,7 +5278,7 @@
         icon: L.divIcon({className:'road-asset-marker road-asset-marker--toll', html:'<span class="material-symbol" aria-hidden="true">toll</span>', iconSize:[36,36], iconAnchor:[18,18]}),
         title: row.name || 'Praça de pedágio'
       }).bindPopup(popup);
-      marker.addTo(targetLayer);
+      registrarPontoEditavel(marker, row).addTo(targetLayer);
     }
   }
 
@@ -5410,7 +5454,7 @@
       const snapshot = await db.collection("road_restrictions").limit(500).get();
       const roadRows = snapshot.docs.map(doc => {
         const row = doc.data();
-        return {...row, id: doc.id, source: row.source_url,
+        return {...row, id: doc.id, _gpsEditCollection:'road_restrictions', source: row.source_url,
           valid_from: row.valid_from?.toDate?.() ?? row.valid_from,
           valid_until: row.valid_until?.toDate?.() ?? row.valid_until};
       });
@@ -5482,10 +5526,10 @@
       reviewForm.addEventListener('submit', event => void salvarAvaliacaoServico(event, row, reviewSummary, reviewList, reviewRating, reviewComment));
       actions.append(reviewsButton, routeButton);
       popup.append(title, detail, actions, reviewsPanel);
-      L.marker(point, {
+      registrarPontoEditavel(L.marker(point, {
         icon: L.divIcon({className: 'road-asset-marker road-asset-marker--' + type, html: '<span class="material-symbol" aria-hidden="true">' + item.icon + '</span>', iconSize: [36,36], iconAnchor: [18,18]}),
         title: row.name || item.label
-      }).bindPopup(popup).addTo(targetLayer);
+      }).bindPopup(popup), row).addTo(targetLayer);
     }
   }
 
@@ -5531,12 +5575,12 @@
       const detail = document.createElement('p');
       detail.textContent = [row.road_name, row.km && 'KM ' + row.km, row.city, row.state_code, row.description].filter(Boolean).join(' · ');
       popup.append(title, detail);
-      L.marker(point, {
+      registrarPontoEditavel(L.marker(point, {
         icon: L.divIcon({className:'police-base-icon', html:'<span class="material-symbol" aria-hidden="true">local_police</span>', iconSize:[34,34], iconAnchor:[17,17]}),
         title: row.name || 'Base policial cadastrada',
         zIndexOffset: 1000,
         adminPoliceBaseId: row.id
-      }).bindPopup(popup).addTo(policeLayer);
+      }).bindPopup(popup), row).addTo(policeLayer);
     }
   }
 
@@ -5834,7 +5878,7 @@
     if (!db) return;
     try {
       const snapshot = await db.collection('road_segments').where('verification_status', 'in', ['official', 'verified']).limit(500).get();
-      roadSegmentRows = snapshot.docs.map(doc => ({id: doc.id, is_road_segment: true, ...doc.data()}))
+      roadSegmentRows = snapshot.docs.map(doc => ({...doc.data(), id: doc.id, is_road_segment: true, _gpsEditCollection:'road_segments'}))
         .filter(row => ['official', 'verified', 'admin_verified'].includes(String(row.verification_status || '').toLowerCase()));
       restrictionRows = [...officialRoadRows, ...roadSegmentRows.map(row => ({...row, surface: row.surface || 'unpaved', is_road_segment: true}))];
       renderRestrictionMarkers();
@@ -6099,6 +6143,7 @@
       currentAdminRole === 'master' ? 'Registro carregado para edição. Ao salvar, a alteração será aplicada imediatamente.' : 'Registro carregado para edição. Ao enviar, um master precisará aprovar a alteração.',
       'success');
     abrirPainel('adminPanel');
+    abrirSecaoAdmin('road');
     document.getElementById('adminRoadForm').scrollIntoView({behavior: 'smooth', block: 'start'});
   }
 
@@ -7355,6 +7400,7 @@
     event.preventDefault();
     if (!['master', 'admin'].includes(currentAdminRole) || !currentUser) { aviso('Acesso administrativo necessário.', 'error'); return; }
     const type = document.getElementById('adminRecordType').value;
+    if (adminRecordEdit?.masterMapEditUid && (!masterPodeEditarMapa() || currentUser.uid !== adminRecordEdit.masterMapEditUid)) return aviso('Apenas masters podem salvar esta edição.', 'error');
     const submittedAsNewRecord = !adminRecordEdit;
     const latText = document.getElementById('adminLat').value.trim();
     const lngText = document.getElementById('adminLng').value.trim();
@@ -7698,8 +7744,8 @@
         const detail = document.createElement('p');
         detail.textContent = [row.description, row.road_name, row.km && 'KM ' + row.km].filter(Boolean).join(' · ');
         popup.append(title, detail);
-        L.polyline(line, {color: isMountain ? '#7e57c2' : '#d97706', weight: 7, opacity: .95, dashArray: isMountain ? '4 6' : '9 7'})
-          .bindPopup(popup).addTo(dirtRoadLayer);
+        registrarPontoEditavel(L.polyline(line, {color: isMountain ? '#7e57c2' : '#d97706', weight: 7, opacity: .95, dashArray: isMountain ? '4 6' : '9 7'})
+          .bindPopup(popup), row).addTo(dirtRoadLayer);
       }
     } catch (error) {
       if (error.name !== 'AbortError') console.warn('Camadas de bases e pavimento indisponíveis:', error.message);
@@ -7820,6 +7866,7 @@
         document.getElementById(prefix + 'Lat').value = latlng.lat.toFixed(6);
         document.getElementById(prefix + 'Lng').value = latlng.lng.toFixed(6);
         abrirPainel('adminPanel');
+        abrirSecaoAdmin('road');
         const status = document.getElementById('adminFormStatus');
         const geocodeTarget = target === 'end' ? 'end' : 'road';
         status.textContent = target === 'end'
@@ -7834,39 +7881,58 @@
       });
       const mapContainer = map.getContainer();
       let longPressTimer = null;
-      let longPressStart = null;
-      const cancelarToqueLongo = () => {
-        if (longPressTimer) clearTimeout(longPressTimer);
-        longPressTimer = null;
-        longPressStart = null;
-      };
-      mapContainer.addEventListener('pointerdown', event => {
-        if (!event.isPrimary || event.button !== 0 || !['touch', 'pen'].includes(event.pointerType)
-            || adminPinTarget || reportPin
-            || event.target.closest('.leaflet-control, .leaflet-popup, button, a, input, select, textarea')) return;
-        const point = map.mouseEventToLatLng(event);
-        longPressStart = {x:event.clientX, y:event.clientY, latlng:point};
-        longPressTimer = setTimeout(() => {
-          if (!longPressStart) return;
-          const selectedPoint = longPressStart.latlng;
-          cancelarToqueLongo();
-          suppressMapReportClick = true;
-          abrirMenuCadastroNoPonto(selectedPoint);
-        }, 700);
-      }, {passive:true});
-      mapContainer.addEventListener('pointermove', event => {
-        if (!longPressStart) return;
-        if (Math.hypot(event.clientX - longPressStart.x, event.clientY - longPressStart.y) > 12) cancelarToqueLongo();
-      }, {passive:true});
-      mapContainer.addEventListener('pointerup', cancelarToqueLongo, {passive:true});
-      mapContainer.addEventListener('pointercancel', cancelarToqueLongo, {passive:true});
-      mapContainer.addEventListener('contextmenu', event => {
-        if (!['master', 'admin'].includes(currentAdminRole) || adminPinTarget || reportPin) return;
-        event.preventDefault();
-        cancelarToqueLongo();
-        abrirMenuCadastroNoPonto(map.mouseEventToLatLng(event));
-      });
-      map.on('dragstart', () => {
+       let longPressStart = null;
+       let suppressLongPressClick = false;
+       const cancelarToqueLongo = () => {
+         if (longPressTimer) clearTimeout(longPressTimer);
+         longPressTimer = null;
+         longPressStart = null;
+       };
+       document.addEventListener('pointerdown', () => { suppressLongPressClick = false; }, true);
+       document.addEventListener('click', event => {
+         if (!suppressLongPressClick) return;
+         suppressLongPressClick = false;
+         event.preventDefault();
+         event.stopImmediatePropagation();
+       }, true);
+       mapContainer.addEventListener('pointerdown', event => {
+         cancelarToqueLongo();
+         if (!event.isPrimary || event.button !== 0 || adminPinTarget || reportPin
+             || event.target.closest('.leaflet-control, .leaflet-popup, button, a, input, select, textarea')) return;
+         const marker = event.target.closest('.leaflet-marker-icon, .leaflet-interactive');
+         const selected = pontoEditavelDoEvento(event);
+         if (marker ? (!selected || !masterPodeEditarMapa()) : (!temAcessoAoPainelAdmin() || !['touch','pen'].includes(event.pointerType))) return;
+         const point = map.mouseEventToLatLng(event);
+         longPressStart = {x:event.clientX, y:event.clientY, latlng:point, selected};
+         longPressTimer = setTimeout(() => {
+           if (!longPressStart) return;
+           const {selected,latlng} = longPressStart;
+           cancelarToqueLongo();
+           if (selected && !masterPodeEditarMapa()) return;
+           suppressLongPressClick = true;
+           if (selected) void abrirEdicaoPontoMapa(selected);
+           else abrirMenuCadastroNoPonto(latlng);
+         }, 700);
+       }, {passive:true, capture:true});
+       window.addEventListener('pointermove', event => {
+         if (!longPressStart) return;
+         if (Math.hypot(event.clientX - longPressStart.x, event.clientY - longPressStart.y) > 12) cancelarToqueLongo();
+       }, {passive:true});
+       window.addEventListener('pointerup', cancelarToqueLongo, {passive:true});
+       window.addEventListener('pointercancel', cancelarToqueLongo, {passive:true});
+       mapContainer.addEventListener('contextmenu', event => {
+         if (adminPinTarget || reportPin || !temAcessoAoPainelAdmin()) return;
+         const marker = event.target.closest('.leaflet-marker-icon, .leaflet-interactive');
+         if (marker) {
+           if (masterPodeEditarMapa() && pontoEditavelDoEvento(event)) event.preventDefault();
+           return;
+         }
+         event.preventDefault();
+         if (suppressLongPressClick) return;
+         cancelarToqueLongo();
+         abrirMenuCadastroNoPonto(map.mouseEventToLatLng(event));
+       });
+       map.on('dragstart', () => {
         cancelarToqueLongo();
         pausarAcompanhamentoPorGesto();
       });
@@ -8059,7 +8125,7 @@
       try {
         const snapshot = await db.collection('fuel_stations')
           .where('verification_status', '==', 'verified').limit(300).get();
-        fuelStations = snapshot.docs.map(doc => ({id: doc.id, ...doc.data()}))
+        fuelStations = snapshot.docs.map(doc => ({...doc.data(), id: doc.id, _gpsEditCollection:'fuel_stations'}))
           .filter(row => Number.isFinite(row.location?.latitude) && Number.isFinite(row.location?.longitude));
         if (!currentUser) return;
         renderFuelStationMarkers();
@@ -8158,7 +8224,7 @@
           abrirPainel('fuelPanel');
           void abrirDetalhesPosto(station.id);
         });
-        marker.addTo(fuelStationLayer);
+        registrarPontoEditavel(marker, station).addTo(fuelStationLayer);
       }
 
     }
@@ -8358,7 +8424,8 @@
       selectedFuelStationId = null;
     }
 
-    async function editarAssociacaoPosto(stationId) {
+    async function editarAssociacaoPosto(stationId, masterMapEditUid = null) {
+      if (masterMapEditUid && (!masterPodeEditarMapa() || currentUser.uid !== masterMapEditUid)) return;
       if (!['master', 'admin'].includes(currentAdminRole) || !currentUser) {
         aviso('Acesso administrativo necessário.', 'error');
         return;
@@ -8422,7 +8489,7 @@
       mapPick.type = 'button';
       mapPick.textContent = 'Marcar manualmente a posição real no mapa';
       mapPick.addEventListener('click', () => {
-        if (!['master', 'admin'].includes(currentAdminRole)) {
+        if ((masterMapEditUid && (!masterPodeEditarMapa() || currentUser.uid !== masterMapEditUid)) || !['master', 'admin'].includes(currentAdminRole)) {
           aviso('Acesso administrativo necessário.', 'error');
           return;
         }
@@ -8536,7 +8603,7 @@
 
       form.addEventListener('submit', async event => {
         event.preventDefault();
-        if (!['master', 'admin'].includes(currentAdminRole) || !currentUser) {
+        if ((masterMapEditUid && (!masterPodeEditarMapa() || currentUser.uid !== masterMapEditUid)) || !['master', 'admin'].includes(currentAdminRole) || !currentUser) {
           status.textContent = 'Acesso administrativo necessário.';
           return;
         }
@@ -9532,7 +9599,7 @@
           .where("verification_status", "in", ["official", "verified"]).get();
         data = snapshot.docs.map(doc => {
           const row = doc.data();
-          return {...row, latitude: row.location?.latitude, longitude: row.location?.longitude};
+          return {...row, id:doc.id, _gpsEditCollection:'road_clearances', latitude: row.location?.latitude, longitude: row.location?.longitude};
         }).filter(row => Number.isFinite(row.latitude) && Number.isFinite(row.longitude));
         clearanceRows = data;
       } catch (error) {
@@ -9597,11 +9664,11 @@
           ${linkFonte}
         `;
 
-        L.marker(
+        registrarPontoEditavel(L.marker(
           [Number(viaduto.latitude), Number(viaduto.longitude)],
           { icon: iconeViaduto(classe) }
         )
-          .bindPopup(popup)
+          .bindPopup(popup), viaduto)
           .addTo(clearanceLayer);
       });
     }
@@ -10964,6 +11031,7 @@
           console.warn('Não foi possível manter o login neste aparelho:', error.code || error.message);
         }
         auth.onAuthStateChanged(async user => {
+          if (currentUser?.uid !== user?.uid) { encerrarEdicaoRegistroAdmin(); adminPinTarget = null; adminMapPointDraft = null; }
           currentUser = user;
           const acessoAdmin = carregarAcessoAdmin(user);
           atualizarResumoPontosAdminPendentes();
