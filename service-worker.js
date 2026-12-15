@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gps-caminhoneiro-shell-v42-sp-mt-estradas-terra';
+const CACHE_NAME = 'gps-caminhoneiro-shell-v43-pmrv-sp';
 const VENDOR_CACHE = 'gps-caminhoneiro-vendor-v1';
 const APP_SHELL = [
   './index.html',
@@ -18,6 +18,7 @@ const APP_SHELL = [
   './dados/postos-anp-sp.json',
   './dados/bases-policiais-sp.json',
   './dados/bases-pmrv-sp-osm.json',
+  './dados/bases-pmrv-sp-atlas.json',
   './dados/pedagios-sp.json',
   './dados/radares-der-sp.json',
   './dados/radares-prf.json',
