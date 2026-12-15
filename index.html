@@ -1776,7 +1776,7 @@
       <button id="headerInstallButton" type="button" onclick="instalarAplicativo()" aria-label="Instalar aplicativo"><span class="material-symbol" aria-hidden="true">install_mobile</span></button>
       <button id="headerAdminButton" type="button" aria-label="Acessos administrativos" title="Acessos administrativos" onclick="abrirPainel('adminPanel')" hidden><span class="material-symbol" aria-hidden="true">admin_panel_settings</span></button>
       <button id="settingsButton" type="button" aria-label="Configurações" title="Configurações" onclick="abrirPainel('settingsPanel')"><span class="material-symbol" aria-hidden="true">settings</span></button>
-      <button id="menuButton" type="button" aria-label="Abrir menu">
+      <button id="menuButton" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="menu">
         <span id="menuAccountInitial" class="menu-account-initial" aria-hidden="true" hidden></span>
         <span class="material-symbol" aria-hidden="true">menu</span><span class="visually-hidden">Menu da conta</span>
       </button>
@@ -10327,16 +10327,47 @@
       aviso('Histórico local apagado.');
     }
 
-    document.getElementById('menuButton').addEventListener('click', () => {
-      const menu = document.getElementById('menu');
-      if (menu.classList.contains('open')) {
-        menu.classList.remove('open');
-        if (history.state?.gpsView === 'menu') history.back();
+    let menuDismissPending = false;
+    const mainMenu = document.getElementById('menu');
+    const mainMenuButton = document.getElementById('menuButton');
+
+    function dismissMainMenu() {
+      if (!mainMenu.classList.contains('open')) return;
+      mainMenu.classList.remove('open');
+      if (history.state?.gpsView === 'menu') {
+        menuDismissPending = true;
+        history.back();
+      }
+    }
+
+    mainMenuButton.addEventListener('click', () => {
+      if (menuDismissPending) return;
+      if (mainMenu.classList.contains('open')) {
+        dismissMainMenu();
         return;
       }
       history.pushState({...(history.state || {}), gpsApp:true, gpsView:'menu'}, '', location.href);
-      menu.classList.add('open');
+      mainMenu.classList.add('open');
     });
+
+    // A tap outside dismisses the menu only; do not activate a map pin or another control underneath.
+    document.addEventListener('click', event => {
+      if (!mainMenu.classList.contains('open') || mainMenu.contains(event.target) || mainMenuButton.contains(event.target)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      dismissMainMenu();
+    }, true);
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && mainMenu.classList.contains('open')) {
+        event.preventDefault();
+        dismissMainMenu();
+        mainMenuButton.focus();
+      }
+    });
+    new MutationObserver(() => {
+      mainMenuButton.setAttribute('aria-expanded', String(mainMenu.classList.contains('open')));
+    }).observe(mainMenu, {attributes:true, attributeFilter:['class']});
 
     window.addEventListener('beforeinstallprompt', evento => {
       evento.preventDefault();
@@ -10555,6 +10586,10 @@
       });
       history.replaceState({...(history.state || {}), gpsApp:true, gpsHome:true}, '', location.href);
       window.addEventListener('popstate', evento => {
+        if (menuDismissPending) {
+          menuDismissPending = false;
+          return;
+        }
         const estadoAnterior = evento.state || {};
         const menu = document.getElementById('menu');
         const painelAberto = document.getElementById('panelBackdrop').classList.contains('open');
@@ -10752,5 +10787,5 @@
       }
     });
   </script>
-<script src="./notification-sounds.js" defer></script><script src="./community.js?v=community-fix-20261214e" defer></script><script src="./offline-maps.js?v=1" defer></script></body>
+<script src="./notification-sounds.js?v=20261215-dark" defer></script><script src="./community.js?v=community-fix-20261214e" defer></script><script src="./offline-maps.js?v=1" defer></script></body>
 </html>
