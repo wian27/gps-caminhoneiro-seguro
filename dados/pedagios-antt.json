@@ -866,7 +866,22 @@
     "municipio": "Prudentópolis",
     "sentido": "Crescente/Decrescente",
     "latitude": -25.309611,
-    "longitude": -51.168325
+    "longitude": -51.168325,
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/ActionDatalegis.php?acao=abrirTextoAto&cod_menu=9230&cod_modulo=623&numeroAto=00001846&orgao=SUROD%2FANTT%2FMT&seqAto=000&tipo=DCS&valorAno=2026",
+    "tariff_source_updated_at": "2026-11-06",
+    "tariff_effective_at": "2026-11-08",
+    "tariff_checked_at": "2026-12-15",
+    "toll_price_by_axle": {
+      "2": 35.4,
+      "3": 53.1,
+      "4": 70.8,
+      "5": 88.5,
+      "6": 106.2,
+      "7": 123.9,
+      "8": 141.6,
+      "9": 159.3
+    },
+    "tariff_note": "Tarifa integral para rodagem dupla, 2 a 8 eixos conforme tabela e 9 eixos conforme regra contratual 19.3.9; sem descontos ou isenções."
   },
   {
     "nome": "P9 FREEFLOW VITORINO ",
@@ -877,7 +892,23 @@
     "municipio": "Vitorino",
     "sentido": "Crescente/Decrescente",
     "latitude": -26.204017,
-    "longitude": -52.845956
+    "longitude": -52.845956,
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/ActionDatalegis.php?acao=abrirTextoAto&cod_menu=9230&cod_modulo=623&numeroAto=00001846&orgao=SUROD%2FANTT%2FMT&seqAto=000&tipo=DCS&valorAno=2026",
+    "tariff_source_updated_at": "2026-11-06",
+    "tariff_effective_at": "2026-11-08",
+    "tariff_checked_at": "2026-12-15",
+    "toll_mode": "free_flow",
+    "toll_price_by_axle": {
+      "2": 23.2,
+      "3": 34.8,
+      "4": 46.4,
+      "5": 58,
+      "6": 69.6,
+      "7": 81.2,
+      "8": 92.8,
+      "9": 104.4
+    },
+    "tariff_note": "Tarifa integral para rodagem dupla, 2 a 8 eixos conforme tabela e 9 eixos conforme regra contratual 19.3.9; sem descontos ou isenções."
   },
   {
     "nome": "P07 SÃO MIQUEL DO IGUAÇU",
@@ -888,7 +919,22 @@
     "municipio": "São Miguel do Iguaçu",
     "sentido": "Crescente/Decrescente",
     "latitude": -25.426994,
-    "longitude": -54.364086
+    "longitude": -54.364086,
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/ActionDatalegis.php?acao=abrirTextoAto&cod_menu=9230&cod_modulo=623&numeroAto=00001846&orgao=SUROD%2FANTT%2FMT&seqAto=000&tipo=DCS&valorAno=2026",
+    "tariff_source_updated_at": "2026-11-06",
+    "tariff_effective_at": "2026-11-08",
+    "tariff_checked_at": "2026-12-15",
+    "toll_price_by_axle": {
+      "2": 36.8,
+      "3": 55.2,
+      "4": 73.6,
+      "5": 92,
+      "6": 110.4,
+      "7": 128.8,
+      "8": 147.2,
+      "9": 165.6
+    },
+    "tariff_note": "Tarifa integral para rodagem dupla, 2 a 8 eixos conforme tabela e 9 eixos conforme regra contratual 19.3.9; sem descontos ou isenções."
   },
   {
     "nome": "P01 FREEFLOW SANTA LUCIA - NORTE ",
@@ -899,7 +945,23 @@
     "municipio": "Santa Lúcia",
     "sentido": "Crescente",
     "latitude": -25.359202,
-    "longitude": -53.575788
+    "longitude": -53.575788,
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/ActionDatalegis.php?acao=abrirTextoAto&cod_menu=9230&cod_modulo=623&numeroAto=00001846&orgao=SUROD%2FANTT%2FMT&seqAto=000&tipo=DCS&valorAno=2026",
+    "tariff_source_updated_at": "2026-11-06",
+    "tariff_effective_at": "2026-11-08",
+    "tariff_checked_at": "2026-12-15",
+    "toll_mode": "free_flow",
+    "tariff_pending_by_axle": {
+      "2": 38.2,
+      "3": 57.3,
+      "4": 76.4,
+      "5": 95.5,
+      "6": 114.6,
+      "7": 133.7,
+      "8": 152.8,
+      "9": 171.9
+    },
+    "tariff_note": "Tarifa por passagem no sentido correspondente. A estimativa automática aguarda validação de sentido para não cobrar ambos os pórticos."
   },
   {
     "nome": "P01 FREEFLOW SANTA LUCIA - SUL ",
@@ -910,7 +972,23 @@
     "municipio": "Santa Lúcia",
     "sentido": "Decrescente",
     "latitude": -25.345684,
-    "longitude": -53.586687
+    "longitude": -53.586687,
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/ActionDatalegis.php?acao=abrirTextoAto&cod_menu=9230&cod_modulo=623&numeroAto=00001846&orgao=SUROD%2FANTT%2FMT&seqAto=000&tipo=DCS&valorAno=2026",
+    "tariff_source_updated_at": "2026-11-06",
+    "tariff_effective_at": "2026-11-08",
+    "tariff_checked_at": "2026-12-15",
+    "toll_mode": "free_flow",
+    "tariff_pending_by_axle": {
+      "2": 38.2,
+      "3": 57.3,
+      "4": 76.4,
+      "5": 95.5,
+      "6": 114.6,
+      "7": 133.7,
+      "8": 152.8,
+      "9": 171.9
+    },
+    "tariff_note": "Tarifa por passagem no sentido correspondente. A estimativa automática aguarda validação de sentido para não cobrar ambos os pórticos."
   },
   {
     "nome": "P03 CANDOI",
@@ -921,7 +999,22 @@
     "municipio": "Candói",
     "sentido": "Crescente/Decrescente",
     "latitude": -25.443731,
-    "longitude": -51.859064
+    "longitude": -51.859064,
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/ActionDatalegis.php?acao=abrirTextoAto&cod_menu=9230&cod_modulo=623&numeroAto=00001846&orgao=SUROD%2FANTT%2FMT&seqAto=000&tipo=DCS&valorAno=2026",
+    "tariff_source_updated_at": "2026-11-06",
+    "tariff_effective_at": "2026-11-08",
+    "tariff_checked_at": "2026-12-15",
+    "toll_price_by_axle": {
+      "2": 34,
+      "3": 51,
+      "4": 68,
+      "5": 85,
+      "6": 102,
+      "7": 119,
+      "8": 136,
+      "9": 153
+    },
+    "tariff_note": "Tarifa integral para rodagem dupla, 2 a 8 eixos conforme tabela e 9 eixos conforme regra contratual 19.3.9; sem descontos ou isenções."
   },
   {
     "nome": "P05 CASCAVEL",
@@ -932,7 +1025,22 @@
     "municipio": "Cascavel",
     "sentido": "Crescente/Decrescente",
     "latitude": -25.021742,
-    "longitude": -53.278772
+    "longitude": -53.278772,
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/ActionDatalegis.php?acao=abrirTextoAto&cod_menu=9230&cod_modulo=623&numeroAto=00001846&orgao=SUROD%2FANTT%2FMT&seqAto=000&tipo=DCS&valorAno=2026",
+    "tariff_source_updated_at": "2026-11-06",
+    "tariff_effective_at": "2026-11-08",
+    "tariff_checked_at": "2026-12-15",
+    "toll_price_by_axle": {
+      "2": 32,
+      "3": 48,
+      "4": 64,
+      "5": 80,
+      "6": 96,
+      "7": 112,
+      "8": 128,
+      "9": 144
+    },
+    "tariff_note": "Tarifa integral para rodagem dupla, 2 a 8 eixos conforme tabela e 9 eixos conforme regra contratual 19.3.9; sem descontos ou isenções."
   },
   {
     "nome": "P06 CÉU AZUL",
@@ -943,7 +1051,22 @@
     "municipio": "Céu Azul",
     "sentido": "Crescente/Decrescente",
     "latitude": -25.084119,
-    "longitude": -53.713553
+    "longitude": -53.713553,
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/ActionDatalegis.php?acao=abrirTextoAto&cod_menu=9230&cod_modulo=623&numeroAto=00001846&orgao=SUROD%2FANTT%2FMT&seqAto=000&tipo=DCS&valorAno=2026",
+    "tariff_source_updated_at": "2026-11-06",
+    "tariff_effective_at": "2026-11-08",
+    "tariff_checked_at": "2026-12-15",
+    "toll_price_by_axle": {
+      "2": 32,
+      "3": 48,
+      "4": 64,
+      "5": 80,
+      "6": 96,
+      "7": 112,
+      "8": 128,
+      "9": 144
+    },
+    "tariff_note": "Tarifa integral para rodagem dupla, 2 a 8 eixos conforme tabela e 9 eixos conforme regra contratual 19.3.9; sem descontos ou isenções."
   },
   {
     "nome": "P8 FREEFLOW AMPERE  ",
@@ -954,7 +1077,23 @@
     "municipio": "Ampére",
     "sentido": "Crescente/Decrescente",
     "latitude": -25.988737,
-    "longitude": -53.382903
+    "longitude": -53.382903,
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/ActionDatalegis.php?acao=abrirTextoAto&cod_menu=9230&cod_modulo=623&numeroAto=00001846&orgao=SUROD%2FANTT%2FMT&seqAto=000&tipo=DCS&valorAno=2026",
+    "tariff_source_updated_at": "2026-11-06",
+    "tariff_effective_at": "2026-11-08",
+    "tariff_checked_at": "2026-12-15",
+    "toll_mode": "free_flow",
+    "toll_price_by_axle": {
+      "2": 28.4,
+      "3": 42.6,
+      "4": 56.8,
+      "5": 71,
+      "6": 85.2,
+      "7": 99.4,
+      "8": 113.6,
+      "9": 127.8
+    },
+    "tariff_note": "Tarifa integral para rodagem dupla, 2 a 8 eixos conforme tabela e 9 eixos conforme regra contratual 19.3.9; sem descontos ou isenções."
   },
   {
     "nome": "P04 LARANJEIRAS DO SUL",
@@ -965,7 +1104,22 @@
     "municipio": "Laranjeiras do Sul",
     "sentido": "Crescente/Decrescente",
     "latitude": -25.346486,
-    "longitude": -52.491192
+    "longitude": -52.491192,
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/ActionDatalegis.php?acao=abrirTextoAto&cod_menu=9230&cod_modulo=623&numeroAto=00001846&orgao=SUROD%2FANTT%2FMT&seqAto=000&tipo=DCS&valorAno=2026",
+    "tariff_source_updated_at": "2026-11-06",
+    "tariff_effective_at": "2026-11-08",
+    "tariff_checked_at": "2026-12-15",
+    "toll_price_by_axle": {
+      "2": 32.2,
+      "3": 48.3,
+      "4": 64.4,
+      "5": 80.5,
+      "6": 96.6,
+      "7": 112.7,
+      "8": 128.8,
+      "9": 144.9
+    },
+    "tariff_note": "Tarifa integral para rodagem dupla, 2 a 8 eixos conforme tabela e 9 eixos conforme regra contratual 19.3.9; sem descontos ou isenções."
   },
   {
     "nome": "Free Flow Marialva_",
@@ -1432,7 +1586,23 @@
     "municipio": "Mauá da Serra",
     "sentido": "Crescente/Decrescente",
     "latitude": -23.905773,
-    "longitude": -51.199273
+    "longitude": -51.199273,
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/ActionDatalegis.php?acao=abrirTextoAto&cod_menu=9230&cod_modulo=623&numeroAto=00001955&orgao=SUROD%2FANTT%2FMT&seqAto=000&tipo=DCS&valorAno=2026",
+    "tariff_source_updated_at": "2026-12-01",
+    "tariff_effective_at": "2026-12-04",
+    "tariff_checked_at": "2026-12-15",
+    "toll_mode": "free_flow",
+    "toll_price_by_axle": {
+      "2": 22.8,
+      "3": 34.2,
+      "4": 45.6,
+      "5": 57,
+      "6": 68.4,
+      "7": 79.8,
+      "8": 91.2,
+      "9": 102.6
+    },
+    "tariff_note": "Tarifa integral para rodagem dupla, 2 a 8 eixos conforme tabela e 9 eixos conforme regra contratual 19.3.9; sem descontos ou isenções."
   },
   {
     "nome": "FREE FLOW P7 LONDRINA",
@@ -1443,7 +1613,23 @@
     "municipio": "Mauá da Serra",
     "sentido": "Crescente/Decrescente",
     "latitude": -23.889283,
-    "longitude": -51.183664
+    "longitude": -51.183664,
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/ActionDatalegis.php?acao=abrirTextoAto&cod_menu=9230&cod_modulo=623&numeroAto=00001955&orgao=SUROD%2FANTT%2FMT&seqAto=000&tipo=DCS&valorAno=2026",
+    "tariff_source_updated_at": "2026-12-01",
+    "tariff_effective_at": "2026-12-04",
+    "tariff_checked_at": "2026-12-15",
+    "toll_mode": "free_flow",
+    "toll_price_by_axle": {
+      "2": 22.8,
+      "3": 34.2,
+      "4": 45.6,
+      "5": 57,
+      "6": 68.4,
+      "7": 79.8,
+      "8": 91.2,
+      "9": 102.6
+    },
+    "tariff_note": "Tarifa integral para rodagem dupla, 2 a 8 eixos conforme tabela e 9 eixos conforme regra contratual 19.3.9; sem descontos ou isenções."
   },
   {
     "nome": "P03 ORTIGUEIRA",
@@ -1454,7 +1640,22 @@
     "municipio": "Ortigueira",
     "sentido": "Crescente/Decrescente",
     "latitude": -24.034399,
-    "longitude": -51.089008
+    "longitude": -51.089008,
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/ActionDatalegis.php?acao=abrirTextoAto&cod_menu=9230&cod_modulo=623&numeroAto=00001955&orgao=SUROD%2FANTT%2FMT&seqAto=000&tipo=DCS&valorAno=2026",
+    "tariff_source_updated_at": "2026-12-01",
+    "tariff_effective_at": "2026-12-04",
+    "tariff_checked_at": "2026-12-15",
+    "toll_price_by_axle": {
+      "2": 27,
+      "3": 40.5,
+      "4": 54,
+      "5": 67.5,
+      "6": 81,
+      "7": 94.5,
+      "8": 108,
+      "9": 121.5
+    },
+    "tariff_note": "Tarifa integral para rodagem dupla, 2 a 8 eixos conforme tabela e 9 eixos conforme regra contratual 19.3.9; sem descontos ou isenções."
   },
   {
     "nome": "P04 IMBAÚ",
@@ -1465,7 +1666,22 @@
     "municipio": "Ortigueira",
     "sentido": "Crescente/Decrescente",
     "latitude": -24.382178,
-    "longitude": -50.790301
+    "longitude": -50.790301,
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/ActionDatalegis.php?acao=abrirTextoAto&cod_menu=9230&cod_modulo=623&numeroAto=00001955&orgao=SUROD%2FANTT%2FMT&seqAto=000&tipo=DCS&valorAno=2026",
+    "tariff_source_updated_at": "2026-12-01",
+    "tariff_effective_at": "2026-12-04",
+    "tariff_checked_at": "2026-12-15",
+    "toll_price_by_axle": {
+      "2": 27,
+      "3": 40.5,
+      "4": 54,
+      "5": 67.5,
+      "6": 81,
+      "7": 94.5,
+      "8": 108,
+      "9": 121.5
+    },
+    "tariff_note": "Tarifa integral para rodagem dupla, 2 a 8 eixos conforme tabela e 9 eixos conforme regra contratual 19.3.9; sem descontos ou isenções."
   },
   {
     "nome": "P06 WITMARSUM",
@@ -1476,7 +1692,22 @@
     "municipio": "Palmeira",
     "sentido": "Crescente/Decrescente",
     "latitude": -25.346974,
-    "longitude": -49.843065
+    "longitude": -49.843065,
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/ActionDatalegis.php?acao=abrirTextoAto&cod_menu=9230&cod_modulo=623&numeroAto=00001955&orgao=SUROD%2FANTT%2FMT&seqAto=000&tipo=DCS&valorAno=2026",
+    "tariff_source_updated_at": "2026-12-01",
+    "tariff_effective_at": "2026-12-04",
+    "tariff_checked_at": "2026-12-15",
+    "toll_price_by_axle": {
+      "2": 25.4,
+      "3": 38.1,
+      "4": 50.8,
+      "5": 63.5,
+      "6": 76.2,
+      "7": 88.9,
+      "8": 101.6,
+      "9": 114.3
+    },
+    "tariff_note": "Tarifa integral para rodagem dupla, 2 a 8 eixos conforme tabela e 9 eixos conforme regra contratual 19.3.9; sem descontos ou isenções."
   },
   {
     "nome": "P01 SERTANEJA",
@@ -1487,7 +1718,22 @@
     "municipio": "Sertaneja",
     "sentido": "Crescente/Decrescente",
     "latitude": -22.915601,
-    "longitude": -50.817212
+    "longitude": -50.817212,
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/ActionDatalegis.php?acao=abrirTextoAto&cod_menu=9230&cod_modulo=623&numeroAto=00001955&orgao=SUROD%2FANTT%2FMT&seqAto=000&tipo=DCS&valorAno=2026",
+    "tariff_source_updated_at": "2026-12-01",
+    "tariff_effective_at": "2026-12-04",
+    "tariff_checked_at": "2026-12-15",
+    "toll_price_by_axle": {
+      "2": 24.8,
+      "3": 37.2,
+      "4": 49.6,
+      "5": 62,
+      "6": 74.4,
+      "7": 86.8,
+      "8": 99.2,
+      "9": 111.6
+    },
+    "tariff_note": "Tarifa integral para rodagem dupla, 2 a 8 eixos conforme tabela e 9 eixos conforme regra contratual 19.3.9; sem descontos ou isenções."
   },
   {
     "nome": "P05 TIBAGI",
@@ -1498,7 +1744,22 @@
     "municipio": "Tibagi",
     "sentido": "Crescente/Decrescente",
     "latitude": -24.923695,
-    "longitude": -50.409044
+    "longitude": -50.409044,
+    "tariff_source_url": "https://anttlegis.antt.gov.br/action/ActionDatalegis.php?acao=abrirTextoAto&cod_menu=9230&cod_modulo=623&numeroAto=00001955&orgao=SUROD%2FANTT%2FMT&seqAto=000&tipo=DCS&valorAno=2026",
+    "tariff_source_updated_at": "2026-12-01",
+    "tariff_effective_at": "2026-12-04",
+    "tariff_checked_at": "2026-12-15",
+    "toll_price_by_axle": {
+      "2": 27,
+      "3": 40.5,
+      "4": 54,
+      "5": 67.5,
+      "6": 81,
+      "7": 94.5,
+      "8": 108,
+      "9": 121.5
+    },
+    "tariff_note": "Tarifa integral para rodagem dupla, 2 a 8 eixos conforme tabela e 9 eixos conforme regra contratual 19.3.9; sem descontos ou isenções."
   },
   {
     "nome": "Free Flow Itapuã - P02",
