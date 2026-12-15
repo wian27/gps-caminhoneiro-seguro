@@ -9408,6 +9408,7 @@
         try { localStorage.setItem('gpsLastOrigin', JSON.stringify(origin)); } catch {}
         document.getElementById('originInput').value = 'Meu local';
         sincronizarBotaoLimparCampo(document.getElementById('originInput'));
+        limparDestinoPesquisa();
         document.getElementById('destinationInput').value = name;
         selectedRoutePointCoordinates.clear();
         selectedRoutePointCoordinates.set('destinationInput', [Number(latitude), Number(longitude)]);
@@ -9425,6 +9426,7 @@
       const endereco = obterLugaresSalvos()[tipo];
       if (!endereco) return aviso('Salve esse endereço primeiro.', 'warn');
       expandirBuscaDeRota();
+      limparDestinoPesquisa();
       document.getElementById('destinationInput').value = endereco;
       selectedRoutePointCoordinates.delete('destinationInput');
       selectedFixedRouteDestination = null;
@@ -9622,6 +9624,58 @@
       return [...exatos, ...prefixos].slice(0, 6);
     }
 
+    let marcadorDestinoPesquisa = null;
+    let sequenciaDestinoPesquisa = 0;
+
+    function limparDestinoPesquisa() {
+      sequenciaDestinoPesquisa++;
+      if (marcadorDestinoPesquisa && map?.hasLayer(marcadorDestinoPesquisa)) map.removeLayer(marcadorDestinoPesquisa);
+      marcadorDestinoPesquisa = null;
+    }
+
+    function zoomDestinoPesquisa(tipo) {
+      return ['Município','Cidade'].includes(tipo) ? 12 : 16;
+    }
+
+    async function mostrarDestinoPesquisa(item, campo) {
+      limparDestinoPesquisa();
+      if (!map || document.body.classList.contains('navigation-mode')) return;
+      const token = sequenciaDestinoPesquisa;
+      const texto = campo.value;
+      const aindaValido = () => token === sequenciaDestinoPesquisa && campo.value === texto &&
+        !document.body.classList.contains('navigation-mode');
+      try {
+        const coords = item.coordinates || lerCoordenadas(texto) || await buscarEndereco(texto, 'destination');
+        if (!aindaValido()) return;
+        const ponto = pontoParaCampoAdmin(coords);
+        if (!ponto) throw erroDeRota('place-not-found','destination');
+        const latLng = [ponto.lat,ponto.lng];
+        selectedRoutePointCoordinates.set(campo.id, latLng);
+        mapFollowEnabled = false;
+        limparDestaqueRegistroAdmin();
+        marcadorDestinoPesquisa = L.marker(latLng, {
+          icon:L.divIcon({className:'route-destination-pin',html:'<span class="material-symbol" aria-hidden="true">location_on</span>',iconSize:[36,44],iconAnchor:[18,42]}),
+          title:item.name || texto,zIndexOffset:1500
+        }).addTo(map);
+        const label = document.createElement('strong'); label.textContent = item.name || texto;
+        marcadorDestinoPesquisa.bindTooltip(label,{direction:'top',offset:[0,-36],permanent:true});
+        const zoom = zoomDestinoPesquisa(item.type);
+        map.invalidateSize({pan:false});
+        const rect = map.getContainer().getBoundingClientRect();
+        const panel = document.querySelector('.route-box')?.getBoundingClientRect();
+        let left=28, top=76, right=28, bottom=80;
+        if (panel?.width && panel.height) {
+          if (panel.width < rect.width * .55 && panel.height > panel.width) left = Math.max(left,panel.right-rect.left+20);
+          else top = Math.max(top,Math.min(panel.bottom-rect.top+20,rect.height-110));
+        }
+        if (left+right >= rect.width-50) left=28;
+        if (top+bottom >= rect.height-50) { top=28; bottom=28; }
+        map.fitBounds(L.latLngBounds([latLng,latLng]),{maxZoom:zoom,paddingTopLeft:[left,top],paddingBottomRight:[right,bottom],animate:false});
+      } catch (error) {
+        if (aindaValido()) aviso('Não foi possível localizar o destino no mapa. Confira o nome e a conexão ou escolha outra sugestão.', 'warn');
+      }
+    }
+
     function adicionarOpcaoDePesquisa(lista, campo, item, fonte, consulta) {
       const opcao = document.createElement('button');
       opcao.type = 'button';
@@ -9653,7 +9707,10 @@
         campo.value = item.value || item.name;
         if (item.coordinates) selectedRoutePointCoordinates.set(campo.id, item.coordinates);
         else selectedRoutePointCoordinates.delete(campo.id);
-        if (campo.id === 'destinationInput') selectedFixedRouteDestination = null;
+        if (campo.id === 'destinationInput') {
+          selectedFixedRouteDestination = null;
+          void mostrarDestinoPesquisa(item, campo);
+        }
         sincronizarBotaoLimparCampo(campo);
         document.querySelectorAll('.destination-search .suggestion-list.open, .stop-search .suggestion-list.open, .origin-search .suggestion-list.open')
           .forEach(outraLista => outraLista.classList.remove('open'));
@@ -10579,6 +10636,7 @@
       selectedRoutePointCoordinates.clear();
       sincronizarBotaoLimparCampo(document.getElementById('originInput'));
       document.getElementById('destinationInput').value = '';
+      limparDestinoPesquisa();
       sincronizarBotaoLimparDestino();
       document.getElementById('routeDetails').textContent = '';
       document.getElementById('routeAlternatives').replaceChildren();
@@ -10625,6 +10683,7 @@
       const rotaAlterada = selectedRouteIndex !== indice;
       selectedRouteIndex = indice;
       currentRoute = routeAlternatives[indice];
+      limparDestinoPesquisa();
       if (emNavegacao && rotaAlterada) navigationStartedAt = Date.now();
       if (emNavegacao) salvarSessaoNavegacaoAtiva();
       atualizarETAdeChegada();
@@ -11282,6 +11341,7 @@
       if (evento.target.value.trim()) expandirBuscaDeRota();
     });
     document.getElementById('destinationInput').addEventListener('input', evento => {
+      limparDestinoPesquisa();
       selectedRoutePointCoordinates.delete(evento.target.id);
       selectedFixedRouteDestination = null;
       sincronizarBotaoLimparDestino();
@@ -11306,6 +11366,20 @@
         clearTimeout(suggestionTimer);
         suggestionTimer = setTimeout(() => { void carregarSugestoesDestino(evento.target.value.trim()); }, 250);
       }
+    });
+    document.getElementById('destinationInput').addEventListener('keydown', evento => {
+      if (evento.key !== 'Enter' || evento.isComposing || document.body.classList.contains('navigation-mode')) return;
+      evento.preventDefault();
+      const campo = evento.target;
+      const texto = campo.value.trim();
+      if (!texto) return;
+      const lista = document.getElementById('destinationSuggestions');
+      const opcao = lista.classList.contains('open') ? lista.querySelector('.suggestion-item') : null;
+      if (opcao) { opcao.click(); return; }
+      clearTimeout(suggestionTimer); suggestionController?.abort();
+      lista.classList.remove('open');
+      expandirBuscaDeRota();
+      void mostrarDestinoPesquisa({name:texto,coordinates:selectedRoutePointCoordinates.get(campo.id)},campo);
     });
     document.addEventListener('click', evento => {
       if (evento.target.closest('.origin-search, .destination-search, .stop-search')) return;
