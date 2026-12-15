@@ -28,6 +28,7 @@ import android.webkit.GeolocationPermissions
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
+import android.webkit.ValueCallback
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -47,6 +48,7 @@ class MainActivity : Activity() {
     private var pendingMicrophonePermissionRequest: PermissionRequest? = null
     private var pendingGeolocationCallback: GeolocationPermissions.Callback? = null
     private var pendingGeolocationOrigin: String? = null
+    private var offlineMapFileCallback: ValueCallback<Array<Uri>>? = null
     private var stopNavigationAfterLoad = false
     private var textToSpeech: TextToSpeech? = null
     private var speechRecognizer: SpeechRecognizer? = null
@@ -82,6 +84,26 @@ class MainActivity : Activity() {
             settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
             addJavascriptInterface(NavigationBridge(), "AndroidNavigation")
             webChromeClient = object : WebChromeClient() {
+                override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
+                    val current = runCatching { Uri.parse(view.url.orEmpty()) }.getOrNull()
+                    if (current == null || !isTrustedAppUri(current) || params.mode != FileChooserParams.MODE_OPEN) return false
+                    // This app only uses the document picker for local file inputs; no broad storage permission.
+                    offlineMapFileCallback?.onReceiveValue(null)
+                    offlineMapFileCallback = callback
+                    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "*/*"
+                    }
+                    return try {
+                        startActivityForResult(intent, REQUEST_OFFLINE_MAP_FILE)
+                        true
+                    } catch (_: Exception) {
+                        offlineMapFileCallback?.onReceiveValue(null)
+                        offlineMapFileCallback = null
+                        true
+                    }
+                }
+
                 override fun onPermissionRequest(request: PermissionRequest) {
                     mainHandler.post {
                         val currentUri = runCatching { Uri.parse(webView.url.orEmpty()) }.getOrNull()
@@ -158,6 +180,16 @@ class MainActivity : Activity() {
         setContentView(FrameLayout(this).apply { addView(webView) })
         webView.loadUrl(APP_URL)
         updatePictureInPictureParams()
+    }
+
+    @Deprecated("Document picker callback")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_OFFLINE_MAP_FILE) {
+            val result = if (resultCode == Activity.RESULT_OK) data?.data?.takeIf { it.scheme == "content" }?.let { arrayOf(it) } else null
+            offlineMapFileCallback?.onReceiveValue(result)
+            offlineMapFileCallback = null
+        }
     }
 
     override fun onResume() {
@@ -449,6 +481,8 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        offlineMapFileCallback?.onReceiveValue(null)
+        offlineMapFileCallback = null
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             onBackInvokedDispatcher.unregisterOnBackInvokedCallback(backInvokedCallback)
         }
@@ -604,6 +638,7 @@ class MainActivity : Activity() {
         private const val EXIT_CONFIRMATION_WINDOW_MS = 2500L
         private const val REQUEST_NAVIGATION_PERMISSIONS = 5201
         private const val REQUEST_MICROPHONE_PERMISSION = 5202
+        private const val REQUEST_OFFLINE_MAP_FILE = 5203
         private const val APP_URL = "https://wian27.github.io/gps-caminhoneiro-seguro/"
         private const val APP_HOST = "wian27.github.io"
         private const val APP_PATH = "/gps-caminhoneiro-seguro"

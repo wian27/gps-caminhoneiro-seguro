@@ -1,7 +1,8 @@
-const CACHE_NAME = 'gps-caminhoneiro-shell-v30-community-dark-bottom';
+const CACHE_NAME = 'gps-caminhoneiro-shell-v31-offline-preview';
 const VENDOR_CACHE = 'gps-caminhoneiro-vendor-v1';
 const APP_SHELL = [
   './index.html',
+  './offline-maps.js?v=1',
   './community.js?v=community-fix-20261214e',
   './lib/geofire-common-6.0.0.min.js',
   './dados/municipios.json',
@@ -15,6 +16,9 @@ const APP_SHELL = [
   './icons/icon-512.png'
 ];
 const OFFLINE_VENDOR_URLS = [
+  'https://unpkg.com/maplibre-gl@5.11.0/dist/maplibre-gl.css',
+  'https://unpkg.com/maplibre-gl@5.11.0/dist/maplibre-gl.js',
+  'https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
   'https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js',
@@ -69,6 +73,7 @@ self.addEventListener('fetch', event => {
     event.respondWith((async () => {
       const cache = await caches.open(VENDOR_CACHE);
       const cached = await cache.match(request);
+      if (cached && (url.pathname.startsWith('/maplibre-gl@5.11.0/') || url.pathname.startsWith('/pmtiles@4.3.0/'))) return cached;
       try {
         const response = await fetch(request);
         if (response.ok || response.type === 'opaque') {
