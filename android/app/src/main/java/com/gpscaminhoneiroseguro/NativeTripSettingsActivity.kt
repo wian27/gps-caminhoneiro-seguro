@@ -29,12 +29,21 @@ class NativeTripSettingsActivity:Activity() {
         val weight=edit("Peso bruto total combinado (t)",decimal,saved?.weight?.toString()?:"")
         val axles=edit("Número de eixos",InputType.TYPE_CLASS_NUMBER,saved?.axles?.toString()?:"")
         val speed=edit("Limite de referência do veículo (km/h)",InputType.TYPE_CLASS_NUMBER,saved?.speed?.toString()?:"")
+        val etaPrefs=getSharedPreferences("native_trip_eta",MODE_PRIVATE)
+        val average=edit("Velocidade média de viagem (km/h)",InputType.TYPE_CLASS_NUMBER,etaPrefs.getString("average","")?:"")
+        root.addView(TextView(this).apply { text="Usada apenas para estimar a chegada, não como limite de velocidade." })
         val dirt=CheckBox(this).apply { text="Evitar estradas de terra";isChecked=saved?.avoidDirt?:true };root.addView(dirt)
         root.addView(Button(this).apply { text="Salvar perfil";setOnClickListener {
             fun number(e:EditText)=e.text.toString().replace(',','.').toDoubleOrNull()?:Double.NaN
             val p=NativeTruckProfile(kinds.selectedItem.toString(),number(height),number(width),number(weight),
                 axles.text.toString().toIntOrNull()?:0,speed.text.toString().toIntOrNull()?:0,dirt.isChecked)
+            val averageText=average.text.toString().trim()
+            if(averageText.isNotEmpty() && averageText.toIntOrNull()?.let { it in 1..120 }!=true) {
+                average.error="Informe uma média entre 1 e 120 km/h"
+                return@setOnClickListener
+            }
             val ok=NativeTruckProfile.save(this@NativeTripSettingsActivity,p)
+            if(ok) etaPrefs.edit().putString("average",averageText).apply()
             Toast.makeText(this@NativeTripSettingsActivity,if(ok) "Perfil salvo. Reinicie o monitoramento para aplicar." else "Confira todos os valores.",Toast.LENGTH_LONG).show()
         } })
         title("Planejamento de viagem • municípios offline")
