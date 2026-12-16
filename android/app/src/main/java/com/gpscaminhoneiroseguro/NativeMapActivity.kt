@@ -60,6 +60,7 @@ class NativeMapActivity : Activity() {
     private lateinit var mapView: MapView
     private lateinit var info: TextView
     private lateinit var speedView: TextView
+    private lateinit var alertView: TextView
     private var map: MapLibreMap? = null
     private var follow = true
     private var perspective = true
@@ -131,6 +132,10 @@ class NativeMapActivity : Activity() {
             }
             speedView.text=if(fix!=null && fix.hasSpeed()) "${kotlin.math.round(fix.speed * 3.6).toInt()}\nkm/h" else "—\nkm/h"
             val active = NavigationLocationService.nativeMonitoringActive
+            val status=NavigationLocationService.nativeStatus
+            val showAlert=active && fix!=null && status.contains(Regex(" a [0-9]+ m"))
+            alertView.visibility=if(showAlert) View.VISIBLE else View.GONE
+            if(showAlert) alertView.text=status
             val mode = if(online) "" else " • dados locais"
             info.text = when {
                 fix != null -> "GPS ±${fix.accuracy.toInt()} m$mode"
@@ -230,6 +235,12 @@ class NativeMapActivity : Activity() {
                 },LinearLayout.LayoutParams(0,dp(52),1f))
             }
         }
+        alertView=TextView(this).apply {
+            textSize=18f;gravity=Gravity.CENTER;setTextColor(Color.WHITE)
+            setBackgroundColor(Color.rgb(130,65,0));setPadding(dp(12),dp(10),dp(12),dp(10))
+            visibility=View.GONE
+        }
+        root.addView(alertView,LinearLayout.LayoutParams(-1,-2))
         root.addView(mapFrame,LinearLayout.LayoutParams(-1,0,1f))
         root.addView(controls)
         setContentView(root)
