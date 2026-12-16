@@ -6608,7 +6608,9 @@
   async function consultarDocumentosPorUfAdmin(ref, ufs, campos = ['state_code','uf','end_state_code']) {
     if (!ufs.length) return ref.get();
     // Consultas de campo único evitam dependência de novos índices compostos.
-    const parts = await Promise.all(campos.map(campo => ref.where(campo, 'in', ufs).get()));
+    const estados=[...new Set(ufs)];
+    const camposUnicos=[...new Set(campos)];
+    const parts = await Promise.all(camposUnicos.map(campo => ref.where(campo, 'in', estados).get()));
     const docs = new Map();
     parts.forEach(part => part.docs.forEach(doc => docs.set(doc.id,doc)));
     return {docs:[...docs.values()]};
@@ -6997,7 +6999,7 @@
   }
 
   async function carregarRegistrosCategoriaAdmin(state, refresh = false) {
-    if (!db || !['master','admin'].includes(currentAdminRole) || adminRecordCategories.some(category => category.loading) || (state.loaded && !refresh)) return;
+    if (!db || !['master','admin'].includes(currentAdminRole) || adminRecordCategories.some(category => category.loading) || (state.loaded && state.serverKey===chaveFiltroServidorAdmin() && !refresh)) return;
     state.loading = true;
     state.error = false;
     const key = chaveFiltroServidorAdmin(), ufs = estadosFiltroServidorAdmin(), uid = currentUser?.uid;
