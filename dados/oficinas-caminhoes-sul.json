@@ -254,5 +254,23 @@
     "source": "https://www.dafbarigui.com.br/",
     "coordinate_source": "Coordenadas do local no link de mapa publicado pela concessionária",
     "description": "Oficina autorizada DAF · BR-153, km 96, São José · Seg–sex 08–18 · telefone da rede/unidade (49) 3090-3376. Confirme serviço, horário e entrada antes de deslocar-se."
+  },
+  {
+    "id": "oficina-volvo-rs-ijui",
+    "name": "Volvo Dipesul – Ijuí",
+    "record_type": "truck_workshop",
+    "place_category": "OFICINA",
+    "state_code": "RS",
+    "city": "Ijuí",
+    "road_name": "BR-285",
+    "km": 461,
+    "address": "BR-285, km 461, s/n",
+    "latitude": -28.4125298,
+    "longitude": -53.9062596,
+    "phone": "(55) 3331-8100",
+    "verification_status": "official",
+    "source": "https://www.dealer.volvotrucks.com.br/dipesul/pt-br/our-depots/ijui-rs.html",
+    "coordinate_source": "https://www.benditoguia.com.br/empresa/dipesul-veiculos-ijui-rs",
+    "description": "Oficina Volvo com endereço e telefone publicados pela rede; coordenadas de referência de diretório externo, não verificadas em campo. BR-285, km 461 · telefone (55) 3331-8100. Confirme entrada e horário antes de deslocar-se."
   }
 ]
