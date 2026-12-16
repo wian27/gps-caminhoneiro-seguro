@@ -41,6 +41,8 @@ class NativeOfflineActivity:Activity(){
     private lateinit var status:TextView
     private lateinit var origin:EditText
     private lateinit var destination:EditText
+    private lateinit var intermediate:EditText
+    private fun itineraryPoints()=listOf(origin.text.toString().trim())+intermediate.text.toString().split(",").map{it.trim()}.filter{it.isNotEmpty()}+listOf(destination.text.toString().trim())
     private var graph:List<NativeOfflineRouter.Edge> = emptyList()
     private var nodes=emptyMap<String,NativeGuidance.Node>()
     private var links=emptyList<NativeGuidance.Link>()
@@ -81,6 +83,7 @@ class NativeOfflineActivity:Activity(){
         label("Importe pacote JSON da região. Pacotes de referência mostram estradas reais, mas não autorizam cálculo de rota.")
         root.addView(Button(this).apply{text="Importar pacote JSON";setOnClickListener{startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply{type="application/json";addCategory(Intent.CATEGORY_OPENABLE)},41)}})
         origin=EditText(this).apply{hint="Identificador do nó de origem";root.addView(this)}
+        intermediate=EditText(this).apply{hint="Nós das paradas (separados por vírgula, opcional)";root.addView(this)}
         destination=EditText(this).apply{hint="Identificador do nó de destino";root.addView(this)}
         label("Velocidade média de viagem (km/h)")
         root.addView(EditText(this).apply {
@@ -182,7 +185,9 @@ class NativeOfflineActivity:Activity(){
         val profile=NativeTruckProfile.load(this)?:run{status.text="Configure o perfil do caminhão primeiro.";return}
         val a=origin.text.toString().trim();val b=destination.text.toString().trim()
         if(graph.isEmpty()||a==b||a.isEmpty()||b.isEmpty()||graph.none{it.from==a}||graph.none{it.to==b}){status.text="Selecione um pacote e dois nós distintos válidos.";return}
-        val meters=if(links.isNotEmpty()) NativeGuidance.plan(a,b,links,profile)?.meters else NativeOfflineRouter.route(a,b,graph,NativeOfflineRouter.Truck(profile.height,profile.width,profile.weight),profile.avoidDirt)?.meters
+        val points=itineraryPoints()
+        if(points.size>2 && (links.isEmpty() || points.any{it !in nodes})){status.text="Paradas exigem nós válidos em pacote schema 2.";return}
+        val meters=if(links.isNotEmpty()) NativeGuidance.planItinerary(points,links,profile)?.meters else NativeOfflineRouter.route(a,b,graph,NativeOfflineRouter.Truck(profile.height,profile.width,profile.weight),profile.avoidDirt)?.meters
         status.text=if(meters==null)"Nenhuma rota compatível nos dados locais. Não prossiga com base neste teste." else
             "Resultado experimental: %.1f km. Resultado experimental; não use como instrução de direção.".format(meters/1000)
     }
@@ -191,6 +196,7 @@ class NativeOfflineActivity:Activity(){
         val p=NativeTruckProfile.load(this)?:run{status.text="Configure o caminhão.";return}
         val a=origin.text.toString().trim();val b=destination.text.toString().trim()
         if(links.isEmpty()||a !in nodes||b !in nodes){status.text="Importe pacote schema 2 e selecione IDs válidos.";return}
+        if(itineraryPoints().size>2){status.text="Cálculo de múltiplas paradas disponível; acompanhamento por etapas ainda em desenvolvimento.";return}
         active=NativeGuidance.plan(a,b,links,p)
         if(active==null){status.text="Não existe trajeto compatível no pacote.";return}
         target=b;profile=p;status.text="Simulação GNSS iniciada. Não usar para dirigir."
