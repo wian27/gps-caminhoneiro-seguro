@@ -9,7 +9,7 @@ function setup(){
  expect(start).toBeGreaterThan(-1);expect(end).toBeGreaterThan(start);
  const storage=new Map();
  const localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
- const api=new Function('localStorage','indexedDB','Date',html.slice(start,end)+'return {lerCatalogoRodoviario,invalidarCacheCatalogo};')(localStorage,undefined,{now:()=>now});
+ const api=new Function('localStorage','indexedDB','Date',html.slice(start,end)+'return {lerCatalogoRodoviario,invalidarCacheCatalogo,particionarCatalogoPorUf};')(localStorage,undefined,{now:()=>now});
  let reads=0;
  const query={get:async()=>{const name='Ponto '+(++reads);return {docs:[{id:'a',data:()=>({name})}],metadata:{fromCache:false}};}};
  return {...api,query,reads:()=>reads,advance:ms=>{now+=ms;}};
@@ -60,4 +60,17 @@ test('IndexedDB catalog survives reload without a network read',async({page})=>{
   return snapshot.docs[0].data().name;
  },source);
  expect(result).toBe('Persistido');
+});
+
+test('regional index preserves interstate and unclassified records',()=>{
+ const a=setup();
+ const buckets=a.particionarCatalogoPorUf([
+  {id:'border',data:{state_code:'MS',end_state_code:'SP'}},
+  {id:'local',data:{uf:'ms'}},
+  {id:'unknown',data:{}},
+  {id:'duplicate',data:{state_code:'SP',uf:'SP'}}
+ ]);
+ expect(buckets.MS).toEqual(['border','local']);
+ expect(buckets.SP).toEqual(['border','duplicate']);
+ expect(buckets['sem-uf']).toEqual(['unknown']);
 });
