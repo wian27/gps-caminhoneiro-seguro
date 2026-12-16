@@ -14,8 +14,27 @@ android {
         applicationId = "com.gpscaminhoneiroseguro.nativepreview"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.4.3-native-preview"
+        versionCode = 9
+        versionName = "1.4.4-native-preview"
+    }
+
+    // For repeatable test APK updates, supply a dedicated test keystore through CI secrets.
+    val pilotStore = System.getenv("NATIVE_PREVIEW_KEYSTORE_PATH")
+    val pilotPassword = System.getenv("NATIVE_PREVIEW_KEYSTORE_PASSWORD")
+    val pilotAlias = System.getenv("NATIVE_PREVIEW_KEY_ALIAS")
+    val pilotKeyPassword = System.getenv("NATIVE_PREVIEW_KEY_PASSWORD")
+    val pilotSigning = listOf(pilotStore,pilotPassword,pilotAlias,pilotKeyPassword)
+    require(pilotSigning.all { it.isNullOrBlank() } || pilotSigning.none { it.isNullOrBlank() }) {
+        "Incomplete native preview signing configuration"
+    }
+    if (!pilotStore.isNullOrBlank()) {
+        signingConfigs.create("pilot") {
+            storeFile = file(pilotStore)
+            storePassword = pilotPassword
+            keyAlias = pilotAlias
+            keyPassword = pilotKeyPassword
+        }
+        buildTypes.getByName("debug").signingConfig = signingConfigs.getByName("pilot")
     }
 
     compileOptions {
@@ -34,6 +53,9 @@ dependencies {
     implementation("androidx.core:core-ktx:1.16.0")
     implementation(platform("com.google.firebase:firebase-bom:34.12.0"))
     implementation("com.google.firebase:firebase-auth")
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     implementation("com.google.firebase:firebase-firestore")
     implementation("org.maplibre.gl:android-sdk:11.11.0")
     testImplementation("junit:junit:4.13.2")

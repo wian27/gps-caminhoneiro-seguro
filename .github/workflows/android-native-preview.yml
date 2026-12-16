@@ -38,6 +38,28 @@ jobs:
           else
             echo "::warning::Firebase Android client not configured; account, community and remote reports remain unavailable."
           fi
+      - name: Configure optional stable pilot signing
+        env:
+          KEYSTORE_B64: ${{ secrets.NATIVE_PREVIEW_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.NATIVE_PREVIEW_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.NATIVE_PREVIEW_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.NATIVE_PREVIEW_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            test -n "$STORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD"
+            umask 077
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/native-pilot.jks"
+            {
+              printf 'NATIVE_PREVIEW_KEYSTORE_PATH=%s\n' "$RUNNER_TEMP/native-pilot.jks"
+              printf 'NATIVE_PREVIEW_KEYSTORE_PASSWORD=%s\n' "$STORE_PASSWORD"
+              printf 'NATIVE_PREVIEW_KEY_ALIAS=%s\n' "$KEY_ALIAS"
+              printf 'NATIVE_PREVIEW_KEY_PASSWORD=%s\n' "$KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
+          elif [ -n "$STORE_PASSWORD$KEY_ALIAS$KEY_PASSWORD" ]; then
+            echo "::error::Incomplete native preview signing secrets"; exit 1
+          else
+            echo "::warning::Using temporary debug signing; do not register this ephemeral certificate for pilot distribution."
+          fi
       - name: Compile and run unit tests
         working-directory: android
         run: gradle --no-daemon :app:testDebugUnitTest
@@ -45,11 +67,14 @@ jobs:
         if: contains(github.event.head_commit.message, '[apk]')
         working-directory: android
         run: gradle --no-daemon :app:assembleDebug
+      - name: Report APK public signing fingerprints
+        if: contains(github.event.head_commit.message, '[apk]')
+        run: "${ANDROID_HOME}/build-tools/36.0.0/apksigner verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk"
       - name: Upload native test APK
         if: contains(github.event.head_commit.message, '[apk]')
         uses: actions/upload-artifact@v4
         with:
-          name: gps-seguro-native-preview-1.4.3
+          name: gps-seguro-native-preview-1.4.4
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30

@@ -2,6 +2,20 @@ package com.gpscaminhoneiroseguro
 
 import android.app.Activity
 import android.os.Bundle
+import android.os.CancellationSignal
+import androidx.core.content.ContextCompat
+import androidx.credentials.CredentialManager
+import androidx.credentials.CredentialManagerCallback
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.GetCredentialResponse
+import androidx.credentials.ClearCredentialStateRequest
+import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.ClearCredentialException
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.google.firebase.auth.GoogleAuthProvider
 import android.view.View
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FieldValue
@@ -15,6 +29,7 @@ import com.google.firebase.auth.FirebaseAuth
 class NativeAccountActivity:Activity() {
     private var auth:FirebaseAuth?=null
     private var listener:FirebaseAuth.AuthStateListener?=null
+    private var googleRequest:CancellationSignal?=null
     override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState)
         val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;setPadding(24,24,24,24) }
@@ -30,7 +45,12 @@ class NativeAccountActivity:Activity() {
         val status=label("Consultando sessão…")
         val email=EditText(this).apply { hint="E-mail";inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS;root.addView(this) }
         val password=EditText(this).apply { hint="Senha";inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD;root.addView(this) }
-        val login=Button(this).apply { text="Entrar";root.addView(this) }
+        val login=Button(this).apply { text="Entrar com e-mail";root.addView(this) }
+        val google=Button(this).apply { text="Entrar com Google";root.addView(this) }
+        val googleClientResource=resources.getIdentifier("default_web_client_id","string",packageName)
+        val googleClient=if(googleClientResource!=0) getString(googleClientResource) else ""
+        val manager=CredentialManager.create(this)
+        var signingIn=false
         val reset=Button(this).apply { text="Recuperar senha";root.addView(this) }
         val logout=Button(this).apply { text="Sair da conta";root.addView(this) }
         val preferences=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;visibility=View.GONE;root.addView(this) }
@@ -92,7 +112,11 @@ class NativeAccountActivity:Activity() {
         fun refresh() {
             val user=a.currentUser
             status.text=if(user==null) "Entre com sua conta existente" else "Conta conectada" + if(user.isEmailVerified) " • e-mail verificado" else " • e-mail ainda não verificado"
-            login.isEnabled=user==null;reset.isEnabled=user==null;logout.isEnabled=user!=null
+            login.isEnabled=user==null&&!signingIn
+            google.isEnabled=user==null&&!signingIn&&googleClient.isNotBlank()
+            reset.isEnabled=user==null&&!signingIn;logout.isEnabled=user!=null&&!signingIn
+            email.isEnabled=user==null&&!signingIn;password.isEnabled=user==null&&!signingIn
+            if(user==null&&googleClient.isBlank()&&!signingIn)status.text="Entre com e-mail e senha. Google indisponível nesta compilação: falta configuração OAuth."
             preferences.visibility=if(user==null)View.GONE else View.VISIBLE
             if(user==null){generation++;loadedUid=null;ready=false;number.text.clear();consent.isChecked=false;form.visibility=View.GONE;preferenceStatus.text=""}
             else if(loadedUid!=user.uid){save.isEnabled=true;clear.isEnabled=true;loadPreferences(user.uid)}
@@ -101,11 +125,47 @@ class NativeAccountActivity:Activity() {
         login.setOnClickListener {
             val address=email.text.toString().trim();val secret=password.text.toString()
             if(address.isBlank()||secret.isBlank()) {status.text="Preencha e-mail e senha.";return@setOnClickListener}
-            login.isEnabled=false;status.text="Entrando…";password.text.clear()
+            signingIn=true;refresh();status.text="Entrando…";password.text.clear()
             a.signInWithEmailAndPassword(address,secret).addOnCompleteListener(this) {
-                refresh()
+                signingIn=false;refresh()
                 if(!it.isSuccessful) status.text="Não foi possível entrar. Confira as credenciais, a conexão e a configuração."
             }
+        }
+        google.setOnClickListener {
+            if(signingIn||a.currentUser!=null||googleClient.isBlank())return@setOnClickListener
+            signingIn=true;refresh();status.text="Escolha sua conta Google…"
+            val request=GetCredentialRequest.Builder().addCredentialOption(
+                GetGoogleIdOption.Builder().setServerClientId(googleClient)
+                    .setFilterByAuthorizedAccounts(false).setAutoSelectEnabled(false).build()
+            ).build()
+            val signal=CancellationSignal()
+            googleRequest=signal
+            fun failed(message:String) {
+                googleRequest=null;signingIn=false
+                if(!isDestroyed){refresh();status.text=message}
+            }
+            try {
+                manager.getCredentialAsync(this,request,signal,ContextCompat.getMainExecutor(this),
+                    object:CredentialManagerCallback<GetCredentialResponse,GetCredentialException>{
+                        override fun onResult(result:GetCredentialResponse) {
+                            if(isDestroyed||signal.isCanceled)return
+                            val c=result.credential
+                            if(c !is CustomCredential||c.type!=GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+                                failed("Credencial Google não reconhecida.");return
+                            }
+                            val token=runCatching{GoogleIdTokenCredential.createFrom(c.data).idToken}.getOrNull()
+                            if(token.isNullOrBlank()){failed("Não foi possível validar a conta Google.");return}
+                            googleRequest=null
+                            a.signInWithCredential(GoogleAuthProvider.getCredential(token,null)).addOnCompleteListener(this@NativeAccountActivity){task->
+                                signingIn=false;refresh()
+                                if(!task.isSuccessful) status.text="Não foi possível entrar com Google. Confira a conexão e a configuração. Se já possui conta, entre com seu método original."
+                            }
+                        }
+                        override fun onError(e:GetCredentialException) {
+                            failed(if(e is GetCredentialCancellationException)"Login Google cancelado." else "Login Google indisponível. Confira Google Play Services, conexão e configuração do APK.")
+                        }
+                    })
+            } catch(_:Exception){failed("Não foi possível abrir o login Google.")}
         }
         reset.setOnClickListener {
             val address=email.text.toString().trim()
@@ -116,9 +176,18 @@ class NativeAccountActivity:Activity() {
                 status.text=if(it.isSuccessful) "Se a conta estiver cadastrada, siga as instruções enviadas." else "Não foi possível solicitar a recuperação. Tente novamente."
             }
         }
-        logout.setOnClickListener { a.signOut();password.text.clear();refresh() }
+        logout.setOnClickListener {
+            a.signOut();password.text.clear();refresh()
+            runCatching {
+                manager.clearCredentialStateAsync(ClearCredentialStateRequest(),null,ContextCompat.getMainExecutor(this),
+                    object:CredentialManagerCallback<Void?,ClearCredentialException>{
+                        override fun onResult(result:Void?)=Unit
+                        override fun onError(e:ClearCredentialException)=Unit
+                    })
+            }
+        }
         label("Login não concede acesso administrativo por si só. A preferência do WhatsApp é privada e só pode ser alterada pelo titular da conta.")
         refresh()
     }
-    override fun onDestroy() { listener?.let { auth?.removeAuthStateListener(it) };super.onDestroy() }
+    override fun onDestroy() { googleRequest?.cancel();listener?.let { auth?.removeAuthStateListener(it) };super.onDestroy() }
 }
