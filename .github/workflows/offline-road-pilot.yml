@@ -1,0 +1,34 @@
+name: Offline road reference pilot
+on:
+  push:
+    branches: [android-native-preview]
+    paths:
+      - 'scripts/build_osm_reference.py'
+      - 'scripts/test_build_osm_reference.py'
+      - '.github/workflows/offline-road-pilot.yml'
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test reference-only graph
+        run: python -m unittest discover -s scripts -p test_build_osm_reference.py
+      - name: Install PBF reader
+        run: pip install osmium==4.2.0
+      - name: Download public Centro-Oeste extract
+        run: curl --fail --location --retry 2 --max-time 600 https://download.geofabrik.de/south-america/brazil/centro-oeste-latest.osm.pbf -o centro-oeste.osm.pbf
+      - name: Extract Paranaiba pilot reference
+        run: python scripts/build_osm_reference.py centro-oeste.osm.pbf output/MS-paranaiba-reference.json --uf MS --bbox -51.35 -19.85 -51.05 -19.55
+      - name: Upload reference-only package, not a navigation database
+        uses: actions/upload-artifact@v4
+        with:
+          name: ms-paranaiba-osm-reference
+          path: output/MS-paranaiba-reference.json
+          if-no-files-found: error
+          retention-days: 30

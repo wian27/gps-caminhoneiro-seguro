@@ -53,7 +53,7 @@ class NativeOfflineActivity:Activity(){
                 if(region!=selectedRegion){stopGuidance();selectedRegion=region;NativeRegionalStore.select(this@NativeOfflineActivity,region);origin.text.clear();destination.text.clear();load()}
             }
         }
-        label("Importe arquivos JSON preparados e revisados. Não há download automático de malha real nesta versão.")
+        label("Importe pacote JSON da região. Pacotes de referência mostram estradas reais, mas não autorizam cálculo de rota.")
         root.addView(Button(this).apply{text="Importar pacote JSON";setOnClickListener{startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply{type="application/json";addCategory(Intent.CATEGORY_OPENABLE)},41)}})
         origin=EditText(this).apply{hint="Identificador do nó de origem";root.addView(this)}
         destination=EditText(this).apply{hint="Identificador do nó de destino";root.addView(this)}
@@ -108,7 +108,7 @@ class NativeOfflineActivity:Activity(){
         runCatching{
         val data=file.readText();val es=parse(data);val g=geometry(data,es)
         graph=es;nodes=g.first;links=g.second
-        status.text="Pacote local: ${graph.size} trechos • ${nodes.size} nós com geometria."
+        status.text="Pacote local: ${graph.size} trechos • ${nodes.size} nós. "+if(JSONObject(data).optBoolean("referenceOnly"))"Somente referência visual; nenhuma rota autorizada." else "Dados experimentais."
     }.onFailure{graph=emptyList();nodes=emptyMap();links=emptyList();status.text="Pacote inválido."}}
     @Deprecated("Activity result API")
     override fun onActivityResult(request:Int,result:Int,data:Intent?){

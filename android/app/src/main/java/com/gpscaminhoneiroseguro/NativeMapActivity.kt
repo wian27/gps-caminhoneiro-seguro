@@ -147,7 +147,7 @@ class NativeMapActivity : Activity() {
         }
         root.addView(stateFilter)
         val legend=TextView(this).apply {
-            text="Vermelho: radar • amarelo: pedágio • verde: área de escape • roxo: posto de combustível • azul: posição; marrom: referência histórica de terra (MT, PR, RS, SC), piso atual não confirmado; linhas cinzas: pacote local experimental (não representam rota validada). Mapa online: OpenFreeMap / OpenMapTiles / © OpenStreetMap."
+            text="Vermelho: radar • amarelo: pedágio • verde: área de escape • roxo: posto de combustível • azul: posição; marrom: referência histórica de terra (MT, PR, RS, SC), piso atual não confirmado; linhas cinzas: geometria local não validada para tráfego de caminhões. Dados OSM: © OpenStreetMap contributors (ODbL). Mapa online: OpenFreeMap / OpenMapTiles / © OpenStreetMap."
             setPadding(12,8,12,8)
         }
         root.addView(legend)
@@ -206,7 +206,7 @@ class NativeMapActivity : Activity() {
             val es=j.getJSONArray("edges")
             (0 until es.length()).mapNotNull{i->
                 val e=es.getJSONObject(i)
-                if(!e.optBoolean("truckVerified"))return@mapNotNull null
+                // Reference geometry is visible, but is never permission to drive.
                 val a=points[e.getString("from")]?:return@mapNotNull null
                 val b=points[e.getString("to")]?:return@mapNotNull null
                 Feature.fromGeometry(LineString.fromLngLats(listOf(a,b)))

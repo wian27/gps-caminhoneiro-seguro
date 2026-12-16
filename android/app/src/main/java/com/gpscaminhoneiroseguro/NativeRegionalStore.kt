@@ -22,7 +22,11 @@ object NativeRegionalStore {
         if(uf!="LEGACY"){
             require(j.getInt("schema")==2)
             require(j.getString("source").isNotBlank()&&j.getString("license").isNotBlank())
-            require(!LocalDate.parse(j.getString("reviewedAt")).isAfter(LocalDate.now()))
+            if(j.optBoolean("referenceOnly",false)){
+                require(!LocalDate.parse(j.getString("generatedAt")).isAfter(LocalDate.now()))
+                val edges=j.getJSONArray("edges")
+                require((0 until edges.length()).all{!edges.getJSONObject(it).getBoolean("truckVerified")})
+            }else require(!LocalDate.parse(j.getString("reviewedAt")).isAfter(LocalDate.now()))
         }
         return uf
     }
