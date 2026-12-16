@@ -89,6 +89,49 @@ class NativeTripSettingsActivity:Activity() {
             })
         }
         cityField("Origem","origin");cityField("Destino","destination")
+        val stops=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;visibility=View.GONE }
+        val stopList=mutableListOf<NativeCityIndex.City>()
+        runCatching {
+            val arr=JSONArray(prefs.getString("waypoints","[]"))
+            for(i in 0 until arr.length()) cities.firstOrNull { it.code==arr.getString(i) }?.let { stopList.add(it) }
+        }
+        val toggle=Button(this)
+        val rows=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
+        fun refreshStops() {
+            toggle.text="Paradas intermediárias ("+stopList.size+")"
+            rows.removeAllViews()
+            stopList.forEachIndexed { i,city ->
+                rows.addView(Button(this).apply {
+                    text="${i+1}. $city  • Remover"
+                    setOnClickListener { stopList.removeAt(i);prefs.edit().putString("waypoints",JSONArray(stopList.map { it.code }).toString()).apply();refreshStops() }
+                })
+            }
+        }
+        toggle.setOnClickListener { stops.visibility=if(stops.visibility==View.VISIBLE) View.GONE else View.VISIBLE }
+        root.addView(toggle);root.addView(stops);stops.addView(rows)
+        val stopSearch=EditText(this).apply { hint="Adicionar município de parada";inputType=InputType.TYPE_CLASS_TEXT }
+        stops.addView(stopSearch)
+        val matches=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL };stops.addView(matches)
+        stopSearch.addTextChangedListener(object:TextWatcher {
+            override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int)=Unit
+            override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int) {
+                matches.removeAllViews()
+                NativeCityIndex.search(cities,s?.toString().orEmpty(),8).forEach { city ->
+                    matches.addView(Button(this@NativeTripSettingsActivity).apply {
+                        text=city.toString()
+                        setOnClickListener {
+                            if(stopList.size>=10) { Toast.makeText(this@NativeTripSettingsActivity,"Limite inicial de 10 paradas.",Toast.LENGTH_SHORT).show();return@setOnClickListener }
+                            stopList.add(city);prefs.edit().putString("waypoints",JSONArray(stopList.map { it.code }).toString()).apply()
+                            stopSearch.setText("");refreshStops()
+                        }
+                    })
+                }
+            }
+            override fun afterTextChanged(s:Editable?)=Unit
+        })
+        refreshStops()
+        stops.addView(TextView(this).apply { text="Paradas salvas na ordem de inclusão. Cálculo por paradas ainda não integrado." })
+
         root.addView(Button(this).apply {
             text="Inverter origem e destino"
             setOnClickListener {
@@ -101,7 +144,8 @@ class NativeTripSettingsActivity:Activity() {
                     val toLabel=prefs.getString("destination_label","")
                     prefs.edit().putString("origin",to).putString("origin_label",toLabel)
                         .putString("destination",from).putString("destination_label",fromLabel)
-                        .putString("origin_mode","city").remove("origin_lat").remove("origin_lon").apply()
+                        .putString("origin_mode","city").remove("origin_lat").remove("origin_lon")
+                        .putString("waypoints",JSONArray(stopList.asReversed().map { it.code }).toString()).apply()
                     recreate()
                 }
             }
