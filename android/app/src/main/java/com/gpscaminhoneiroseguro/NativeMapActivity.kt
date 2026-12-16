@@ -63,6 +63,7 @@ class NativeMapActivity : Activity() {
     private var follow = true
     private var perspective = true
     private var fuelVisible = true
+    private val mapPreferences by lazy { getSharedPreferences("native_map_ui",MODE_PRIVATE) }
     private var centerOnNextFix = true
     private var online = true
     private var requestedStart = false
@@ -139,6 +140,11 @@ class NativeMapActivity : Activity() {
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        perspective=mapPreferences.getBoolean("perspective",true)
+        fuelVisible=mapPreferences.getBoolean("fuel",true)
+        dirtVisible=mapPreferences.getBoolean("dirt",false)
+        region=mapPreferences.getString("region","Todas as UFs") ?: "Todas as UFs"
+        visibleLayers.keys.toList().forEach { visibleLayers[it]=mapPreferences.getBoolean(it,true) }
         MapLibre.getInstance(this)
         val green=Color.rgb(14,62,47)
         val root=LinearLayout(this).apply {
@@ -193,6 +199,7 @@ class NativeMapActivity : Activity() {
             contentDescription="Alternar perspectiva do mapa"
             setOnClickListener {
                 perspective=!perspective
+                mapPreferences.edit().putBoolean("perspective",perspective).apply()
                 map?.let { m -> m.cameraPosition=CameraPosition.Builder(m.cameraPosition)
                     .tilt(if(perspective) 45.0 else 0.0).bearing(if(perspective) m.cameraPosition.bearing else 0.0).build() }
                 Toast.makeText(this@NativeMapActivity,if(perspective) "Perspectiva 3D" else "Mapa 2D",Toast.LENGTH_SHORT).show()
@@ -283,17 +290,17 @@ class NativeMapActivity : Activity() {
         for((id,label) in listOf("ws-radars" to "Radares","ws-tolls" to "Pedágios","ws-escape" to "Áreas de escape","ws-police" to "Bases policiais fixas (Sul)","ws-weigh" to "Postos de pesagem (Sul)","ws-rest" to "Paradas e descanso (Sul)")) {
             body.addView(CheckBox(this).apply {
                 text=label;isChecked=visibleLayers[id]==true
-                setOnCheckedChangeListener { _,checked -> visibleLayers[id]=checked;applyFilters() }
+                setOnCheckedChangeListener { _,checked -> visibleLayers[id]=checked;mapPreferences.edit().putBoolean(id,checked).apply();applyFilters() }
             })
         }
         body.addView(CheckBox(this).apply {
             text="Postos de combustível";isChecked=fuelVisible
-            setOnCheckedChangeListener { _,checked -> fuelVisible=checked;applyFuelFilter() }
+            setOnCheckedChangeListener { _,checked -> fuelVisible=checked;mapPreferences.edit().putBoolean("fuel",checked).apply();applyFuelFilter() }
         })
         body.addView(CheckBox(this).apply {
             text="Referências históricas de estradas de terra"
             isChecked=dirtVisible
-            setOnCheckedChangeListener { _,checked -> dirtVisible=checked;applyFilters() }
+            setOnCheckedChangeListener { _,checked -> dirtVisible=checked;mapPreferences.edit().putBoolean("dirt",checked).apply();applyFilters() }
         })
         body.addView(TextView(this).apply { text="Estado";setPadding(0,dp(12),0,0) })
         val states=listOf("Todas as UFs","AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO")
@@ -303,7 +310,7 @@ class NativeMapActivity : Activity() {
             onItemSelectedListener=object:AdapterView.OnItemSelectedListener {
                 override fun onNothingSelected(parent:AdapterView<*>?)=Unit
                 override fun onItemSelected(parent:AdapterView<*>?,view:View?,position:Int,id:Long) {
-                    if(region!=states[position]) { region=states[position];applyFilters() }
+                    if(region!=states[position]) { region=states[position];mapPreferences.edit().putString("region",region).apply();applyFilters() }
                 }
             }
         })
