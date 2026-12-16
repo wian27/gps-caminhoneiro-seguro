@@ -1,0 +1,52 @@
+{
+  "descricao": "PPDs com localização incorreta ou abertura não confirmada",
+  "registros": [
+    {
+      "id": "dnit-ms-ppd-sao-gabriel",
+      "record_type": "road_support_base",
+      "place_category": "PPD",
+      "state_code": "MS",
+      "city": "São Gabriel do Oeste",
+      "name": "PPD Motiva Pantanal",
+      "road_name": "BR-163",
+      "km": 638.6,
+      "parking_spaces": 62,
+      "parking_certified": true,
+      "reported_location": {
+        "latitude": -20.933076,
+        "longitude": -43.816104
+      },
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+      "reference_url": "https://rodovias.motiva.com.br/pantanal/noticias/2026/setembro/motiva-pantanal-inicia-operacao-do-primeiro-ponto-de-parada-e-de/",
+      "reason": "DNIT publicou coordenada incompatível com MS. Operação gratuita anunciada pela concessionária em setembro de 2026; confirmar entrada correta."
+    },
+    {
+      "id": "motiva-ms-ppd-projeto-246",
+      "record_type": "road_support_base",
+      "place_category": "PPD",
+      "state_code": "MS",
+      "city": "Dourados",
+      "road_name": "BR-163",
+      "km": 246,
+      "location": null,
+      "verification_status": "pending_opening_and_geolocation",
+      "source_url": "https://rodovias.motiva.com.br/obras-motiva/Pontos-de-Parada-e-Descanso-para-Caminhoneiros/",
+      "reason": "Em implantação; não apresentar como disponível."
+    },
+    {
+      "id": "motiva-ms-ppd-projeto-514",
+      "record_type": "road_support_base",
+      "place_category": "PPD",
+      "state_code": "MS",
+      "city": "Jaraguari",
+      "road_name": "BR-163",
+      "km": 514,
+      "location": null,
+      "verification_status": "pending_opening_and_geolocation",
+      "source_url": "https://rodovias.motiva.com.br/obras-motiva/Pontos-de-Parada-e-Descanso-para-Caminhoneiros/",
+      "reason": "Em implantação; não apresentar como disponível."
+    }
+  ]
+}
