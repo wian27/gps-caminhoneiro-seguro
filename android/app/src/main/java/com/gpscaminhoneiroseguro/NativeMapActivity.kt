@@ -224,7 +224,7 @@ class NativeMapActivity : Activity() {
                 val marker=m.queryRenderedFeatures(xy,"ws-radars-marker","ws-tolls-marker","ws-escape-marker","ws-fuel-marker","ws-police-marker","ws-weigh-marker","ws-rest-marker").firstOrNull()
                 if(marker!=null){
                     AlertDialog.Builder(this).setTitle(marker.getStringProperty("name") ?: "Ponto rodoviário")
-                        .setMessage("Localização: %.5f, %.5f".format(java.util.Locale.US,point.latitude,point.longitude) + "\nConsulte a sinalização e as condições reais da via.")
+                        .setMessage(listOfNotNull(marker.getStringProperty("details")?.takeIf { it.isNotBlank() }, (marker.geometry() as? Point)?.let { "Localização: %.5f, %.5f".format(java.util.Locale.US,it.latitude(),it.longitude()) }, "Consulte a sinalização e as condições reais da via.").joinToString("\n\n"))
                         .setPositiveButton("Fechar",null).show();true
                 } else false
             }
@@ -312,7 +312,7 @@ class NativeMapActivity : Activity() {
     }
     private fun showLegend() {
         AlertDialog.Builder(this).setTitle("Legenda do mapa").setMessage(
-            "Vermelho: radares\\nMarrom: pedágios\\nLaranja: áreas de escape\\nVerde: postos de combustível\\nAzul: sua posição GNSS\\nMarrom: referência histórica de terra; piso atual não confirmado\\nCinza: geometria local não validada para caminhões.\\n\\nMapa online: OpenFreeMap / OpenMapTiles / © OpenStreetMap. Dados OSM (ODbL). As restrições e sinalização reais prevalecem."
+            "Vermelho: radares\\nMarrom: pedágios\\nLaranja: áreas de escape\\nVerde: postos de combustível\\nAzul: sua posição GNSS\\n🚓 Bases policiais fixas (Sul)\\n⚖ Postos de pesagem (Sul)\\n🅿 Paradas e descanso (Sul)\\nMarrom: referência histórica de terra; piso atual não confirmado\\nCinza: geometria local não validada para caminhões.\\n\\nMapa online: OpenFreeMap / OpenMapTiles / © OpenStreetMap. Dados OSM (ODbL). As restrições e sinalização reais prevalecem."
         ).setPositiveButton("Fechar",null).show()
     }
     private fun fineGranted()=ContextCompat.checkSelfPermission(this,Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED
@@ -456,6 +456,7 @@ class NativeMapActivity : Activity() {
                 val details=listOf(p.optString("rodovia",p.optString("road_name")),p.optString("km").takeIf { it.isNotBlank() }?.let { "km $it" }.orEmpty())
                     .filter { it.isNotBlank() && it!="null" }.joinToString(" • ")
                 addStringProperty("name",listOf(p.optString("name",kind),details).filter { it.isNotBlank() }.joinToString(" • "))
+                addStringProperty("details",listOf(p.optString("city"),p.optString("state_code",p.optString("uf")),p.optString("description"),if(p.optString("verification_status")=="official") "Cadastro oficial de referência; situação em tempo real não confirmada." else "").filter { it.isNotBlank() }.joinToString("\n"))
             } else null
         }
         return FeatureCollection.fromFeatures(points)
