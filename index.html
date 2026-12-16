@@ -6126,32 +6126,42 @@
     catalogosOfflineAviso.set(nome,at);
     atualizarAvisoCatalogosOffline();
   }
+  // Session-local estimates only; no telemetry writes or personal data.
+  const metricasCatalogoRodoviario = new Map();
+  function contarCatalogo(nome,campo,quantidade=1){
+    const m=metricasCatalogoRodoviario.get(nome)||{consultas:0,documentosServidor:0,reusos:0,offline:0,erros:0};
+    m[campo]+=quantidade;
+    metricasCatalogoRodoviario.set(nome,m);
+  }
   async function lerCatalogoRodoviario(nome, query, reutilizar = false) {
     const key = 'gpsPublicRoadCatalog:v1:' + nome;
     if (reutilizar) {
       const memory = memoriaCatalogoRodoviario.get(nome);
-      if (memory && Date.now()-memory.at >= 0 && Date.now()-memory.at < CACHE_CATALOGO_RODOVIARIO_MS) return snapshotCatalogoLocal(memory);
+      if (memory && Date.now()-memory.at >= 0 && Date.now()-memory.at < CACHE_CATALOGO_RODOVIARIO_MS) { contarCatalogo(nome,'reusos'); return snapshotCatalogoLocal(memory); }
       try {
         const cache = JSON.parse(localStorage.getItem(key) || 'null');
         if (cache && Array.isArray(cache.rows) && Date.now()-cache.at >= 0 && Date.now()-cache.at < CACHE_CATALOGO_RODOVIARIO_MS) {
           memoriaCatalogoRodoviario.set(nome,cache);
+          contarCatalogo(nome,'reusos');
           return snapshotCatalogoLocal(cache);
         }
       } catch {}
       const persisted=await operacaoCacheCatalogo(nome,'readonly');
       if (persisted && Array.isArray(persisted.rows) && Date.now()-persisted.at>=0 && Date.now()-persisted.at<CACHE_CATALOGO_RODOVIARIO_MS) {
         memoriaCatalogoRodoviario.set(nome,persisted);
+        contarCatalogo(nome,'reusos');
         return snapshotCatalogoLocal(persisted);
       }
     } else { await invalidarCacheCatalogo(nome); }
     if (consultasCatalogoRodoviario.has(nome)) {
-      if (reutilizar) return consultasCatalogoRodoviario.get(nome);
+      if (reutilizar) { contarCatalogo(nome,'reusos'); return consultasCatalogoRodoviario.get(nome); }
       await consultasCatalogoRodoviario.get(nome).catch(()=>{});
     }
     // Expired local data is retained for explicit offline reuse, never marked fresh.
     const offlineFallback = async () => {
       const persisted=await operacaoCacheCatalogo(nome,'readonly');
       if(!persisted || !Array.isArray(persisted.rows))return null;
+      contarCatalogo(nome,'offline');
       indicarCatalogoOffline(nome,persisted.at);
       return {...snapshotCatalogoLocal(persisted),cacheRecente:false,cacheDesatualizado:true};
     };
@@ -6159,8 +6169,10 @@
       const offline=await offlineFallback();
       if(offline)return offline;
     }
+    contarCatalogo(nome,'consultas');
     const promise = query.get().then(async snapshot => {
       if (!snapshot.metadata?.fromCache) {
+        contarCatalogo(nome,'documentosServidor',snapshot.docs.length);
         catalogosOfflineAviso.delete(nome);
         atualizarAvisoCatalogosOffline();
         try {
@@ -6180,6 +6192,7 @@
       }
       return snapshot;
     }).catch(async error=>{
+      contarCatalogo(nome,'erros');
       if(reutilizar && typeof navigator!=='undefined' && navigator.onLine===false){
         const offline=await offlineFallback();
         if(offline)return offline;
