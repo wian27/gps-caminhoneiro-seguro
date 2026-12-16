@@ -6107,6 +6107,24 @@
     try { localStorage.removeItem('gpsPublicRoadCatalog:v1:'+nome); } catch {}
     await operacaoCacheCatalogo(nome,'readwrite',null);
   }
+  const catalogosOfflineAviso = new Map();
+  function atualizarAvisoCatalogosOffline(){
+    if(typeof document==='undefined'||!document.body)return;
+    let el=document.getElementById('aviso-catalogos-offline');
+    if(!catalogosOfflineAviso.size){if(el)el.remove();return;}
+    if(!el){
+      el=document.createElement('div');
+      el.id='aviso-catalogos-offline';
+      el.setAttribute('role','status');
+      el.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:env(safe-area-inset-bottom,0px);z-index:1200;max-width:90%;padding:6px 12px;background:#fff3cd;color:#563c00;border-radius:8px;font-size:12px;pointer-events:none;text-align:center';
+      document.body.appendChild(el);
+    }
+    el.textContent='Dados rodoviários offline: podem estar desatualizados. Confira a sinalização.';
+  }
+  function indicarCatalogoOffline(nome,at){
+    catalogosOfflineAviso.set(nome,at);
+    atualizarAvisoCatalogosOffline();
+  }
   async function lerCatalogoRodoviario(nome, query, reutilizar = false) {
     const key = 'gpsPublicRoadCatalog:v1:' + nome;
     if (reutilizar) {
@@ -6133,6 +6151,7 @@
     const offlineFallback = async () => {
       const persisted=await operacaoCacheCatalogo(nome,'readonly');
       if(!persisted || !Array.isArray(persisted.rows))return null;
+      indicarCatalogoOffline(nome,persisted.at);
       return {...snapshotCatalogoLocal(persisted),cacheRecente:false,cacheDesatualizado:true};
     };
     if(reutilizar && typeof navigator!=='undefined' && navigator.onLine===false){
@@ -6141,6 +6160,8 @@
     }
     const promise = query.get().then(async snapshot => {
       if (!snapshot.metadata?.fromCache) {
+        catalogosOfflineAviso.delete(nome);
+        atualizarAvisoCatalogosOffline();
         try {
           const rows = snapshot.docs.map(doc=>({id:doc.id,data:doc.data()}));
           const serialized = JSON.stringify({at:Date.now(),rows},(k,value)=> {
