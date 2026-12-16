@@ -18,6 +18,9 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.graphics.Color
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.Toast
@@ -45,6 +48,7 @@ import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.geojson.LineString
 import org.maplibre.android.style.layers.PropertyFactory.*
 import org.maplibre.geojson.FeatureCollection
@@ -70,7 +74,7 @@ class NativeMapActivity : Activity() {
     private var fuelRetryAt=0L
     private fun refreshFuel() {
         val currentMap=map?:return
-        if(currentMap.cameraPosition.zoom<8.0||fuelLoading||System.currentTimeMillis()<fuelRetryAt)return
+        if(currentMap.cameraPosition.zoom<11.0||fuelLoading||System.currentTimeMillis()<fuelRetryAt)return
         val target=currentMap.cameraPosition.target?:return
         val key=round(target.latitude*2)/2
         if(fuelKey==key&&System.currentTimeMillis()-fuelLoadedAt<900_000L)return
@@ -201,8 +205,11 @@ class NativeMapActivity : Activity() {
             m.addOnCameraMoveStartedListener { reason -> if(reason==MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) { follow=false; centerOnNextFix=false } }
             m.addOnCameraIdleListener { refreshFuel() }
             m.addOnMapClickListener { point ->
-                val fuel=m.queryRenderedFeatures(m.projection.toScreenLocation(point),"ws-fuel-circle").firstOrNull()
-                if(fuel!=null){Toast.makeText(this,fuel.getStringProperty("name"),Toast.LENGTH_SHORT).show();true}else false
+                val xy=m.projection.toScreenLocation(point)
+                val marker=m.queryRenderedFeatures(xy,"ws-radars-marker","ws-tolls-marker","ws-escape-marker","ws-fuel-marker").firstOrNull()
+                if(marker!=null){
+                    Toast.makeText(this,marker.getStringProperty("name") ?: "Ponto rodoviário",Toast.LENGTH_SHORT).show();true
+                } else false
             }
             loadStyle()
         }
@@ -334,10 +341,10 @@ class NativeMapActivity : Activity() {
         val builder=if(online) Style.Builder().fromUri("https://tiles.openfreemap.org/styles/liberty")
             else Style.Builder().fromJson("""{"version":8,"sources":{},"layers":[{"id":"background","type":"background","paint":{"background-color":"#e6eee9"}}]}""")
         map?.setStyle(builder) { s ->
-            addPoints(s,"ws-radars",readPoints("radares-prf.json"),Color.rgb(190,40,40))
-            addPoints(s,"ws-tolls",readPoints("pedagios-antt.json"),Color.rgb(200,145,0))
-            addPoints(s,"ws-escape",readPoints("areas-de-escape-antt.json"),Color.rgb(20,140,70))
-            addPoints(s,"ws-fuel",FeatureCollection.fromFeatures(fuelFeatures),Color.rgb(115,65,160))
+            addPoints(s,"ws-radars",readPoints("radares-prf.json"),Color.rgb(179,38,30))
+            addPoints(s,"ws-tolls",readPoints("pedagios-antt.json"),Color.rgb(123,78,0))
+            addPoints(s,"ws-escape",readPoints("areas-de-escape-antt.json"),Color.rgb(164,67,11))
+            addPoints(s,"ws-fuel",FeatureCollection.fromFeatures(fuelFeatures),Color.rgb(20,118,79))
             addLocalRoads(s)
             s.addSource(GeoJsonSource("ws-dirt-reference",FeatureCollection.fromFeatures(emptyList<Feature>())))
             s.addLayer(LineLayer("ws-dirt-reference-line","ws-dirt-reference").withProperties(lineColor(Color.rgb(166,99,36)),lineWidth(2f)).apply { setMinZoom(9f) })
@@ -398,7 +405,7 @@ class NativeMapActivity : Activity() {
         style.getSourceAs<GeoJsonSource>("ws-dirt-reference")?.setGeoJson(if(dirtVisible) dirtFeatures() else FeatureCollection.fromFeatures(emptyList<Feature>()))
         for((id,file) in catalogFiles) {
             style.getSourceAs<GeoJsonSource>(id)?.setGeoJson(readPoints(file))
-            style.getLayer(id+"-circle")?.setProperties(visibility(if(visibleLayers[id]==true) Property.VISIBLE else Property.NONE))
+            style.getLayer(id+"-marker")?.setProperties(visibility(if(visibleLayers[id]==true) Property.VISIBLE else Property.NONE))
         }
     }
     private fun readPoints(file:String):FeatureCollection {
@@ -412,16 +419,61 @@ class NativeMapActivity : Activity() {
         val points=rows.mapNotNull { p ->
             if(region!="Todas as UFs" && !p.optString("uf").equals(region,true)) return@mapNotNull null
             val lat=p.optDouble("latitude",Double.NaN); val lon=p.optDouble("longitude",Double.NaN)
-            if(lat in -85.0..85.0 && lon in -180.0..180.0) Feature.fromGeometry(Point.fromLngLat(lon,lat)) else null
+            if(lat in -85.0..85.0 && lon in -180.0..180.0) Feature.fromGeometry(Point.fromLngLat(lon,lat)).apply {
+                val kind=when(file){
+                    "radares-prf.json" -> "Radar fixo"
+                    "pedagios-antt.json" -> "Pedágio"
+                    else -> "Área de escape"
+                }
+                val details=listOf(p.optString("rodovia"),p.optString("km").takeIf { it.isNotBlank() }?.let { "km $it" }.orEmpty())
+                    .filter { it.isNotBlank() && it!="null" }.joinToString(" • ")
+                addStringProperty("name",if(details.isBlank()) kind else "$kind • $details")
+            } else null
         }
         return FeatureCollection.fromFeatures(points)
     }
+    // Same pictograms and colors as roadPointEmoji in the WS web map. Rasterize
+    // once per style using Android's local emoji font, so these icons also work
+    // without a webfont, network sprite sheet, or WebView.
+    private fun markerBitmap(symbol:String,color:Int):Bitmap {
+        val size=dp(36).coerceAtLeast(36)
+        val bitmap=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888).apply {
+            density=resources.displayMetrics.densityDpi
+        }
+        val c=Canvas(bitmap)
+        val paint=Paint(Paint.ANTI_ALIAS_FLAG)
+        val center=size/2f
+        paint.color=color
+        c.drawCircle(center,center,center-dp(2),paint)
+        paint.color=Color.WHITE
+        paint.style=Paint.Style.STROKE;paint.strokeWidth=dp(2).toFloat()
+        c.drawCircle(center,center,center-dp(2),paint)
+        paint.style=Paint.Style.FILL;paint.textAlign=Paint.Align.CENTER
+        paint.textSize=dp(22).toFloat()
+        val metrics=paint.fontMetrics
+        c.drawText(symbol,center,center-(metrics.ascent+metrics.descent)/2f,paint)
+        return bitmap
+    }
     private fun addPoints(style:Style,id:String,features:FeatureCollection,color:Int) {
         style.addSource(GeoJsonSource(id,features))
-        val layer=CircleLayer(id+"-circle",id).withProperties(circleColor(color),
-            circleRadius(if(id=="ws-position") 8f else 4f),circleStrokeWidth(1f),circleStrokeColor(Color.WHITE))
-        // At a national overview, dense roadside markers are not actionable.
-        if(id!="ws-position") layer.setMinZoom(if(id=="ws-escape" || id=="ws-fuel") 11f else 10f)
+        if(id=="ws-position"){
+            style.addLayer(CircleLayer(id+"-circle",id).withProperties(
+                circleColor(color),circleRadius(8f),circleStrokeWidth(2f),circleStrokeColor(Color.WHITE)))
+            return
+        }
+        val symbol=when(id) {
+            "ws-radars" -> "📷"
+            "ws-tolls" -> "🛣️"
+            "ws-escape" -> "🚛"
+            "ws-fuel" -> "⛽"
+            else -> "●"
+        }
+        val imageId=id+"-pictogram"
+        style.addImage(imageId,markerBitmap(symbol,color))
+        val layer=SymbolLayer(id+"-marker",id).withProperties(
+            iconImage(imageId),iconSize(1f),iconAllowOverlap(false),iconIgnorePlacement(false))
+        // Road names and highway geometry are the priority at country and state scale.
+        layer.setMinZoom(if(id=="ws-escape" || id=="ws-fuel") 11f else 10f)
         style.addLayer(layer)
     }
     override fun onStart(){super.onStart();mapView.onStart()}
