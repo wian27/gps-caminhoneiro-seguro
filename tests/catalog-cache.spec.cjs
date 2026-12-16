@@ -11,7 +11,7 @@ function setup(){
  const localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
  const api=new Function('localStorage','indexedDB','Date',html.slice(start,end)+'return {lerCatalogoRodoviario,invalidarCacheCatalogo};')(localStorage,undefined,{now:()=>now});
  let reads=0;
- const query={get:async()=>({docs:[{id:'a',data:()=>({name:'Ponto '+(++reads)})}],metadata:{fromCache:false}})};
+ const query={get:async()=>{const name='Ponto '+(++reads);return {docs:[{id:'a',data:()=>({name})}],metadata:{fromCache:false}};}};
  return {...api,query,reads:()=>reads,advance:ms=>{now+=ms;}};
 }
 test('fresh catalog is reused and forced refresh reads again',async()=>{
