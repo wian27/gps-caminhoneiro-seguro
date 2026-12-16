@@ -1,0 +1,30 @@
+const {test,expect}=require('@playwright/test');
+const fs=require('node:fs');
+const path=require('node:path');
+function setup(){
+ const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+ const start=html.indexOf('  const CACHE_CATALOGO_RODOVIARIO_MS');
+ const end=html.indexOf('  async function loadOfficialAlerts(',start);
+ expect(start).toBeGreaterThan(-1);expect(end).toBeGreaterThan(start);
+ const storage=new Map();
+ const localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
+ const api=new Function('localStorage','indexedDB',html.slice(start,end)+'return {lerCatalogoRodoviario,invalidarCacheCatalogo};')(localStorage,undefined);
+ let reads=0;
+ const query={get:async()=>({docs:[{id:'a',data:()=>({name:'Ponto '+(++reads)})}],metadata:{fromCache:false}})};
+ return {...api,query,reads:()=>reads};
+}
+test('fresh catalog is reused and forced refresh reads again',async()=>{
+ const a=setup();
+ await a.lerCatalogoRodoviario('test',a.query,true);
+ const cached=await a.lerCatalogoRodoviario('test',a.query,true);
+ expect(a.reads()).toBe(1);expect(cached.docs[0].data().name).toBe('Ponto 1');
+ await a.lerCatalogoRodoviario('test',a.query,false);
+ expect(a.reads()).toBe(2);
+});
+test('administrative invalidation prevents reuse of old catalog',async()=>{
+ const a=setup();
+ await a.lerCatalogoRodoviario('test',a.query,true);
+ await a.invalidarCacheCatalogo('test');
+ const next=await a.lerCatalogoRodoviario('test',a.query,true);
+ expect(a.reads()).toBe(2);expect(next.docs[0].data().name).toBe('Ponto 2');
+});
