@@ -48,6 +48,7 @@ class NativeOfflineActivity:Activity(){
     private var links=emptyList<NativeGuidance.Link>()
     private var active:NativeGuidance.Plan?=null
     private var target=""
+    private var queue:NativeWaypointQueue<String>?=null
     private var profile:NativeTruckProfile?=null
     private var lastOff=""
     private var offCount=0
@@ -196,12 +197,15 @@ class NativeOfflineActivity:Activity(){
         val p=NativeTruckProfile.load(this)?:run{status.text="Configure o caminhão.";return}
         val a=origin.text.toString().trim();val b=destination.text.toString().trim()
         if(links.isEmpty()||a !in nodes||b !in nodes){status.text="Importe pacote schema 2 e selecione IDs válidos.";return}
-        if(itineraryPoints().size>2){status.text="Cálculo de múltiplas paradas disponível; acompanhamento por etapas ainda em desenvolvimento.";return}
-        active=NativeGuidance.plan(a,b,links,p)
+        val points=itineraryPoints()
+        if(points.any{it !in nodes} || points.zipWithNext().any{it.first==it.second}){status.text="Selecione nós válidos e consecutivos distintos.";return}
+        val itinerary=NativeGuidance.planItinerary(points,links,p)?:run{status.text="Itinerário incompatível.";return}
+        queue=NativeWaypointQueue(points.drop(1).dropLast(1),b)
+        active=itinerary.legs.first()
         if(active==null){status.text="Não existe trajeto compatível no pacote.";return}
-        target=b;profile=p;status.text="Simulação GNSS iniciada. Não usar para dirigir."
+        target=queue?.nextTarget?:b;profile=p;status.text="Simulação GNSS iniciada. Não usar para dirigir."
     }
-    private fun stopGuidance(){lastRemainingMeters=null;etaSamples.clear();active=null;lastOff="";offCount=0;lastCue="";lastFixTime=0;tts?.stop()}
+    private fun stopGuidance(){queue=null;lastRemainingMeters=null;etaSamples.clear();active=null;lastOff="";offCount=0;lastCue="";lastFixTime=0;tts?.stop()}
     private fun guide(){
         val plan=active?:return
         val p=profile?:return
@@ -237,7 +241,18 @@ class NativeOfflineActivity:Activity(){
         if(voiceReady&&band>0&&cue!=lastCue){
             lastCue=cue;tts?.speak("Teste. ${pr.instruction} em ${pr.distance.toInt()} metros",TextToSpeech.QUEUE_FLUSH,null,cue)
         }
-        if(pr.arrived){status.text="Destino próximo • fim da simulação.";stopGuidance()}
+        if(pr.arrived){
+            val q=queue
+            if(q!=null && q.canSkip){
+                val reached=target
+                q.arriveAtNext()
+                target=q.nextTarget
+                active=NativeGuidance.plan(reached,target,links,p)
+                lastCue="";lastOff="";offCount=0;lastRemainingMeters=null
+                if(active==null){status.text="Próximo trecho indisponível; simulação suspensa.";stopGuidance()}
+                else status.text="Parada alcançada • próximo ponto: $target"
+            }else{status.text="Destino próximo • fim da simulação.";stopGuidance()}
+        }
     }
     override fun onResume(){super.onResume();handler.removeCallbacks(tick);handler.post(tick)}
     override fun onPause(){handler.removeCallbacks(tick);tts?.stop();super.onPause()}
