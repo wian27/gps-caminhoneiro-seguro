@@ -57,6 +57,20 @@ class NativeTripSettingsActivity:Activity() {
             val field=edit("Digite município ou UF",InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
             field.importantForAutofill=View.IMPORTANT_FOR_AUTOFILL_NO
             val selected=TextView(this).apply { text=prefs.getString(key+"_label","Nenhum município selecionado") };root.addView(selected)
+            if(key=="origin") root.addView(Button(this).apply {
+                text="Usar minha localização"
+                setOnClickListener {
+                    val fix=NativeGnss.currentFix()
+                    if(fix==null) {
+                        Toast.makeText(this@NativeTripSettingsActivity,"Localização indisponível. Ative o GPS e aguarde um sinal preciso.",Toast.LENGTH_LONG).show()
+                    } else {
+                        prefs.edit().remove("origin").putString("origin_mode","gps")
+                            .putString("origin_lat",fix.latitude.toString()).putString("origin_lon",fix.longitude.toString())
+                            .putString("origin_label","Minha localização").apply()
+                        selected.text="Minha localização";field.setText("")
+                    }
+                }
+            })
             val suggestions=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL };root.addView(suggestions)
             field.addTextChangedListener(object:TextWatcher {
                 override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int)=Unit
@@ -64,7 +78,9 @@ class NativeTripSettingsActivity:Activity() {
                     suggestions.removeAllViews()
                     for(city in NativeCityIndex.search(cities,s?.toString()?:"",8)) suggestions.addView(Button(this@NativeTripSettingsActivity).apply {
                         text=city.toString();setOnClickListener {
-                            prefs.edit().putString(key,city.code).putString(key+"_label",city.toString()).apply()
+                            prefs.edit().putString(key,city.code).putString(key+"_label",city.toString()).apply {
+                                if(key=="origin") putString("origin_mode","city").remove("origin_lat").remove("origin_lon")
+                            }.apply()
                             selected.text=city.toString();field.setText("");suggestions.removeAllViews()
                         }
                     })
