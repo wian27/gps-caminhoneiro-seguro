@@ -6004,16 +6004,23 @@
   // Cache exclusivamente de catálogos rodoviários públicos/verificados. Nunca de permissões.
   const CACHE_CATALOGO_RODOVIARIO_MS = 10*60000;
   const consultasCatalogoRodoviario = new Map();
+  const memoriaCatalogoRodoviario = new Map();
+  function snapshotCatalogoLocal(cache) {
+    return {docs:cache.rows.map(row=>({id:row.id,data:()=>row.data})),metadata:{fromCache:true},cacheRecente:true};
+  }
   async function lerCatalogoRodoviario(nome, query, reutilizar = false) {
     const key = 'gpsPublicRoadCatalog:v1:' + nome;
     if (reutilizar) {
+      const memory = memoriaCatalogoRodoviario.get(nome);
+      if (memory && Date.now()-memory.at >= 0 && Date.now()-memory.at < CACHE_CATALOGO_RODOVIARIO_MS) return snapshotCatalogoLocal(memory);
       try {
         const cache = JSON.parse(localStorage.getItem(key) || 'null');
         if (cache && Array.isArray(cache.rows) && Date.now()-cache.at >= 0 && Date.now()-cache.at < CACHE_CATALOGO_RODOVIARIO_MS) {
-          return {docs:cache.rows.map(row=>({id:row.id,data:()=>row.data})),metadata:{fromCache:true},cacheRecente:true};
+          memoriaCatalogoRodoviario.set(nome,cache);
+          return snapshotCatalogoLocal(cache);
         }
       } catch {}
-    } else { try { localStorage.removeItem(key); } catch {} }
+    } else { memoriaCatalogoRodoviario.delete(nome); try { localStorage.removeItem(key); } catch {} }
     if (consultasCatalogoRodoviario.has(nome)) {
       if (reutilizar) return consultasCatalogoRodoviario.get(nome);
       await consultasCatalogoRodoviario.get(nome).catch(()=>{});
@@ -6026,7 +6033,9 @@
             if (value && typeof value === 'object' && Number.isFinite(value.seconds) && Number.isFinite(value.nanoseconds) && (k==='valid_from'||k==='valid_until')) return new Date(value.seconds*1000+value.nanoseconds/1e6).toISOString();
             return value;
           });
+          memoriaCatalogoRodoviario.set(nome,JSON.parse(serialized));
           if (serialized.length<1500000) localStorage.setItem(key,serialized);
+          else localStorage.removeItem(key);
         } catch {}
       }
       return snapshot;
