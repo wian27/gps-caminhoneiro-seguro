@@ -62,6 +62,7 @@ class NativeMapActivity : Activity() {
     private var map: MapLibreMap? = null
     private var follow = true
     private var perspective = true
+    private var fuelVisible = true
     private var centerOnNextFix = true
     private var online = true
     private var requestedStart = false
@@ -104,7 +105,7 @@ class NativeMapActivity : Activity() {
     }
     private fun applyFuelFilter(){
         val style=map?.style?:return
-        val points=if(region=="Todas as UFs")fuelFeatures else fuelFeatures.filter { it.getStringProperty("uf").equals(region,true) }
+        val points=if(!fuelVisible) emptyList() else if(region=="Todas as UFs")fuelFeatures else fuelFeatures.filter { it.getStringProperty("uf").equals(region,true) }
         style.getSourceAs<GeoJsonSource>("ws-fuel")?.setGeoJson(FeatureCollection.fromFeatures(points))
     }
     private val visibleLayers = mutableMapOf("ws-radars" to true,"ws-tolls" to true,"ws-escape" to true)
@@ -222,7 +223,9 @@ class NativeMapActivity : Activity() {
                 val xy=m.projection.toScreenLocation(point)
                 val marker=m.queryRenderedFeatures(xy,"ws-radars-marker","ws-tolls-marker","ws-escape-marker","ws-fuel-marker").firstOrNull()
                 if(marker!=null){
-                    Toast.makeText(this,marker.getStringProperty("name") ?: "Ponto rodoviário",Toast.LENGTH_SHORT).show();true
+                    AlertDialog.Builder(this).setTitle(marker.getStringProperty("name") ?: "Ponto rodoviário")
+                        .setMessage("Localização: %.5f, %.5f".format(java.util.Locale.US,point.latitude,point.longitude) + "\nConsulte a sinalização e as condições reais da via.")
+                        .setPositiveButton("Fechar",null).show();true
                 } else false
             }
             loadStyle()
@@ -283,6 +286,10 @@ class NativeMapActivity : Activity() {
                 setOnCheckedChangeListener { _,checked -> visibleLayers[id]=checked;applyFilters() }
             })
         }
+        body.addView(CheckBox(this).apply {
+            text="Postos de combustível";isChecked=fuelVisible
+            setOnCheckedChangeListener { _,checked -> fuelVisible=checked;applyFuelFilter() }
+        })
         body.addView(CheckBox(this).apply {
             text="Referências históricas de estradas de terra"
             isChecked=dirtVisible
