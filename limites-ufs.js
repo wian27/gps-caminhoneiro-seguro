@@ -19,7 +19,24 @@
  function create(data){
   const features=(data.features||[]).map(f=>({uf:codes[String(f.properties?.codarea)],polygons:f.geometry?.type==='Polygon'?[f.geometry.coordinates]:f.geometry?.type==='MultiPolygon'?f.geometry.coordinates:[]}));
   if(features.length!==27||new Set(features.map(f=>f.uf)).size!==27||features.some(f=>!f.uf||!f.polygons.length))throw new Error('Malha estadual incompleta');
-  return {estadosNoPonto(lon,lat){
+  return {estadosNaRota(coords, margemKm=20){
+   if(!Array.isArray(coords)||coords.length<2||coords.some(p=>!Array.isArray(p)||!Number.isFinite(p[0])||!Number.isFinite(p[1])))return {ufs:[],coberturaConfirmada:false};
+   const ufs=new Set();
+   // Conservative bounding boxes of each segment expanded by a safety margin.
+   for(const f of features){
+    for(const p of f.polygons){
+     let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+     for(const [x,y] of p[0]){minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);}
+     for(let i=1;i<coords.length;i++){
+      const [a,b]=coords[i-1],[c,d]=coords[i];
+      const dy=Math.max(20,margemKm)/110,dx=dy/Math.max(0.1,Math.cos(Math.max(Math.abs(b),Math.abs(d))*Math.PI/180));
+      if(Math.min(a,c)-dx<=maxX&&Math.max(a,c)+dx>=minX&&Math.min(b,d)-dy<=maxY&&Math.max(b,d)+dy>=minY){ufs.add(f.uf);break;}
+     }
+     if(ufs.has(f.uf))break;
+    }
+   }
+   return {ufs:[...ufs].sort(),coberturaConfirmada:false};
+  },estadosNoPonto(lon,lat){
    if(!Number.isFinite(lon)||!Number.isFinite(lat))return [];
    return features.filter(f=>f.polygons.some(p=>inPolygon(lon,lat,p))).map(f=>f.uf);
   }};
