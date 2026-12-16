@@ -46,7 +46,7 @@ jobs:
           else
             echo "::warning::Firebase Android client not configured; account, community and remote reports remain unavailable."
           fi
-      - name: Configure optional stable pilot signing
+      - name: Configure and verify dedicated native signing
         env:
           KEYSTORE_B64: ${{ secrets.NATIVE_PREVIEW_KEYSTORE_B64 }}
           STORE_PASSWORD: ${{ secrets.NATIVE_PREVIEW_KEYSTORE_PASSWORD }}
@@ -57,6 +57,10 @@ jobs:
             test -n "$STORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD"
             umask 077
             printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/native-pilot.jks"
+            set -o pipefail
+            CERT_SHA256=$(keytool -exportcert -alias "$KEY_ALIAS" -keystore "$RUNNER_TEMP/native-pilot.jks" -storepass:env STORE_PASSWORD | sha256sum | cut -d' ' -f1)
+            test "$CERT_SHA256" = "3b241636e026fcea1a7ead4d9e81790a89a62ff1821c84969bf878b12ee85364" || { echo "::error::Unexpected native preview signing certificate"; exit 1; }
+            echo "Dedicated native signing certificate verified."
             {
               printf 'NATIVE_PREVIEW_KEYSTORE_PATH=%s\n' "$RUNNER_TEMP/native-pilot.jks"
               printf 'NATIVE_PREVIEW_KEYSTORE_PASSWORD=%s\n' "$STORE_PASSWORD"
@@ -71,8 +75,8 @@ jobs:
       - name: Require Firebase for any distributed APK
         if: contains(github.event.head_commit.message, '[apk]')
         run: test -s android/app/google-services.json || { echo "::error::Native Firebase configuration is required to generate APK"; exit 1; }
-      - name: Require integration for field-ready APK
-        if: contains(github.event.head_commit.message, '[pilot]')
+      - name: Require stable signing and OAuth for APK distribution
+        if: contains(github.event.head_commit.message, '[apk]')
         run: |
           test -s android/app/google-services.json || { echo "::error::Missing native Firebase config"; exit 1; }
           test -n "$NATIVE_PREVIEW_KEYSTORE_PATH" || { echo "::error::Missing persistent pilot signing key"; exit 1; }
@@ -82,6 +86,7 @@ jobs:
           assert d["project_info"]["project_id"]=="gps-caminhoneiro-seguro", "Wrong project"
           c=next(c for c in d["client"] if c["client_info"]["android_client_info"]["package_name"]=="com.gpscaminhoneiroseguro.nativepreview")
           assert any(o.get("client_type")==3 for o in c.get("oauth_client",[])), "Missing Google OAuth web client"
+          assert any(o.get("client_type")==1 and o.get("android_info",{}).get("certificate_hash","").replace(":","").lower()=="71741a6d2b98324003635f40f39ece7c7fa9a866" for o in c.get("oauth_client",[])), "Download updated Firebase JSON with the dedicated Android OAuth certificate"
           PY
       - name: Compile and run unit tests
         working-directory: android
@@ -92,13 +97,10 @@ jobs:
         run: gradle --no-daemon :app:assembleDebug
       - name: Report APK public signing fingerprints
         if: contains(github.event.head_commit.message, '[apk]')
-        env:
-          IS_PILOT_BUILD: ${{ contains(github.event.head_commit.message, '[pilot]') }}
         run: |
           set -o pipefail
           "${ANDROID_HOME}/build-tools/36.0.0/apksigner" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | tee "$RUNNER_TEMP/native-cert.txt"
-          if [ "$IS_PILOT_BUILD" = "true" ]; then
-            python3 - "$RUNNER_TEMP/native-cert.txt" <<'PY'
+          python3 - "$RUNNER_TEMP/native-cert.txt" <<'PY'
           import json, re, sys
           text=open(sys.argv[1]).read()
           match=re.search(r"Signer #1 certificate SHA-1 digest:\s*([0-9a-fA-F:]+)",text)
@@ -108,7 +110,6 @@ jobs:
           c=next(c for c in d["client"] if c["client_info"]["android_client_info"]["package_name"]=="com.gpscaminhoneiroseguro.nativepreview")
           assert any(o.get("client_type")==1 and o.get("android_info",{}).get("package_name")=="com.gpscaminhoneiroseguro.nativepreview" and o.get("android_info",{}).get("certificate_hash","").replace(":","").lower()==fingerprint for o in c.get("oauth_client",[])), "APK signer is not registered for native Google login"
           PY
-          fi
       - name: Upload native test APK
         if: contains(github.event.head_commit.message, '[apk]')
         uses: actions/upload-artifact@v4
