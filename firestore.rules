@@ -252,8 +252,8 @@ service cloud.firestore {
           && (!('whatsapp_business_number' in request.resource.data) || (request.resource.data.whatsapp_business_number is string && request.resource.data.whatsapp_business_number.size() <= 16))
           && (!('whatsapp_police_alerts_opt_in' in request.resource.data) || request.resource.data.whatsapp_police_alerts_opt_in is bool)
           && (!('whatsapp_alerts_status' in request.resource.data) || request.resource.data.whatsapp_alerts_status in ['pending_official_integration', 'not_opted_in'])
-          && (!('updated_at' in request.resource.data) || request.resource.data.updated_at == request.time)
-          && (!('whatsapp_preference_updated_at' in request.resource.data) || request.resource.data.whatsapp_preference_updated_at == request.time);
+          && (!('updated_at' in request.resource.data) || (request.resource.data.updated_at == request.time || (resource != null && resource.data.get('updated_at', null) == request.resource.data.updated_at)))
+          && (!('whatsapp_preference_updated_at' in request.resource.data) || (request.resource.data.whatsapp_preference_updated_at == request.time || (resource != null && resource.data.get('whatsapp_preference_updated_at', null) == request.resource.data.whatsapp_preference_updated_at)));
       }
       allow read: if dono(uid);
       allow create, update: if dono(uid) && perfilValido();
@@ -414,7 +414,8 @@ service cloud.firestore {
           && textoOsmValido('city', 80)
           && textoOsmValido('state_code', 2);
       }
-      allow read: if request.auth != null;
+      // Public read only for verified roadside fuel records; reviews and writes remain protected.
+      allow read: if resource.data.verification_status == 'verified' || adminAtivo();
       // A administração pode gravar dados essenciais vindos do OpenStreetMap.
       // Perfis comerciais verificados continuam separados deste cadastro.
       allow create: if adminAtivo()
