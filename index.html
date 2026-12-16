@@ -1856,6 +1856,8 @@
     .map-legend-icon .fixed-point-cluster span { width:36px; height:36px; }
     .map-legend-row strong { display:block; font-size:14px; }
     .map-legend-row p { margin:3px 0 0; line-height:1.4; }
+    .map-legend-icon .gps-position { width:38px; height:38px; }
+    .map-legend-stop { display:grid; place-items:center; width:32px; height:32px; border-radius:50%; background:#146c43; border:3px solid #fff; color:#fff; font-weight:800; box-shadow:0 2px 8px #0005; }
     .map-legend-line { width:40px; border-top:5px solid #1a73e8; border-radius:2px; }
     .map-legend-line.dirt { border-top:5px dashed #d97706; }
     .map-legend-line.mountain { border-top:5px dashed #7e57c2; }
@@ -4157,6 +4159,9 @@
         ['Estacionamento','Local cadastrado para estacionar.','local_parking','road-asset-marker road-asset-marker--parking']
       ]],
       ['Rotas e linhas do mapa',[
+        ['Sua localização','Ponto azul ou seta que indica sua posição e direção.',null,'gps-position'],
+        ['Destino','Local pesquisado ou destino final.','location_on','route-destination-pin'],
+        ['Parada intermediária','Marcador numerado de uma parada inserida na rota.',null,'map-legend-stop'],
         ['Rota selecionada','Caminho escolhido para o trajeto.',null,'map-legend-line'],
         ['Rota alternativa','Outra opção de caminho; a cor pode variar.',null,'map-legend-line alternative'],
         ['Trecho de terra','Linha tracejada indicando pavimento não asfaltado.',null,'map-legend-line dirt'],
@@ -4177,6 +4182,8 @@
         const icon=document.createElement('div'); icon.className='map-legend-icon';icon.setAttribute('aria-hidden','true');
         const sample=document.createElement('div');sample.className=classes;
         if(symbol) sample.innerHTML=roadPointIconHtml(symbol);
+        if(classes==='gps-position') sample.innerHTML='<svg viewBox="0 0 38 38" aria-hidden="true"><path class="gps-position-arrow" d="M19 4 32 30 19 24 6 30Z"/></svg>';
+        if(classes==='map-legend-stop') sample.textContent='1';
         if(classes==='fixed-point-cluster'){const count=document.createElement('span');count.textContent='5';sample.append(count);}
         if(color){sample.style.backgroundColor=color;sample.style.outline='2px solid '+color;sample.style.outlineOffset='1px';}
         icon.append(sample);
