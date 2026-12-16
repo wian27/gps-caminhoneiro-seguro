@@ -133,9 +133,15 @@ class NativeMapActivity : Activity() {
             speedView.text=if(fix!=null && fix.hasSpeed()) "${kotlin.math.round(fix.speed * 3.6).toInt()}\nkm/h" else "—\nkm/h"
             val active = NavigationLocationService.nativeMonitoringActive
             val status=NavigationLocationService.nativeStatus
-            val showAlert=active && fix!=null && status.contains(Regex(" a [0-9]+ m"))
+            val notice=NavigationLocationService.nativeRoadNotice?.takeIf {
+                android.os.SystemClock.elapsedRealtime()-it.createdAt in 0L..15000L
+            }
+            val showAlert=active && fix!=null && (notice!=null || status.contains(Regex(" a [0-9]+ m")))
             alertView.visibility=if(showAlert) View.VISIBLE else View.GONE
-            if(showAlert) {
+            if(showAlert && notice!=null) {
+                alertView.text=notice.title+"\n"+notice.message
+                alertView.setBackgroundColor(Color.rgb(130,65,0))
+            } else if(showAlert) {
                 val distance=Regex(" a ([0-9]+) m").find(status)?.groupValues?.getOrNull(1)?.toIntOrNull()
                 val radar=status.contains("radar",ignoreCase=true)
                 val bump=status.contains("lombada",ignoreCase=true)
