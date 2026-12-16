@@ -1827,6 +1827,40 @@
     .settings-level-controls button { flex:none; }
     @keyframes gpsLocationAutofillDetected { from { opacity: .999; } to { opacity: 1; } }
     input[data-gps-location-search]:-webkit-autofill { animation-name:gpsLocationAutofillDetected; animation-duration:.01s; }
+    /* Keep every menu option reachable, including on short notebook screens. */
+    #menu {
+      --gps-menu-top:65px;
+      --gps-menu-bottom:calc(86px + env(safe-area-inset-bottom));
+      top:var(--gps-menu-top);
+      z-index:3300;
+      box-sizing:border-box;
+      max-width:calc(100vw - 24px);
+      max-height:calc(100vh - var(--gps-menu-top) - var(--gps-menu-bottom));
+      max-height:calc(100dvh - var(--gps-menu-top) - var(--gps-menu-bottom));
+      overflow-y:auto;
+      overflow-x:hidden;
+      overscroll-behavior:contain;
+      scrollbar-width:auto;
+      scrollbar-gutter:stable;
+      -webkit-overflow-scrolling:touch;
+    }
+    #menu button { min-height:40px; padding:10px 12px; }
+    @media (max-width:600px) { #menu { --gps-menu-top:calc(62px + env(safe-area-inset-top)); } }
+    @media (min-width:900px) and (min-height:540px) { #menu { --gps-menu-top:78px; --gps-menu-bottom:104px; } }
+    body.navigation-mode #menu { --gps-menu-bottom:12px; }
+    .map-legend-section { margin:18px 0 24px; }
+    .map-legend-section h3 { margin:0 0 10px; font-size:16px; }
+    .map-legend-row { display:grid; grid-template-columns:52px minmax(0,1fr); align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid rgba(110,130,120,.22); }
+    .map-legend-icon { display:grid; place-items:center; width:44px; min-height:44px; flex:none; }
+    .map-legend-icon > :is(.road-asset-marker,.community-report-icon,.police-base-icon,.fuel-marker,.fixed-point-cluster) { width:36px; height:36px; position:relative; }
+    .map-legend-icon .fixed-point-cluster span { width:36px; height:36px; }
+    .map-legend-row strong { display:block; font-size:14px; }
+    .map-legend-row p { margin:3px 0 0; line-height:1.4; }
+    .map-legend-line { width:40px; border-top:5px solid #1a73e8; border-radius:2px; }
+    .map-legend-line.dirt { border-top:5px dashed #d97706; }
+    .map-legend-line.mountain { border-top:5px dashed #7e57c2; }
+    .map-legend-line.restriction { border-top:5px dashed #ba3b35; }
+    .map-legend-line.alternative { border-top:5px dashed #e88422; }
   </style>
 </head>
 
@@ -1865,6 +1899,7 @@
     <button onclick="abrirPainel('historyPanel')">🕘 Histórico de viagens</button>
     <button onclick="abrirPainel('sourcesPanel')">🏗️ Alturas e fontes</button>
     <button onclick="abrirPainel('roadAlertPanel')">⚠️ Alertas de rodovia</button>
+    <button id="mapLegendMenuButton" type="button" onclick="abrirPainel('mapLegendPanel')">🗺️ Legenda do mapa</button>
     <button id="installAppButton" onclick="instalarAplicativo()">📲 Instalar aplicativo</button>
     <button onclick="compartilharRota()">↗ Compartilhar rota</button>
   </nav>
@@ -2020,6 +2055,11 @@
         <summary>Comunicados oficiais</summary>
         <div id="officialRoadList"></div>
       </details>
+    </section>
+    <section class="panel" id="mapLegendPanel" style="display:none" aria-labelledby="mapLegendTitle">
+      <div class="panel-header"><h2 id="mapLegendTitle">Legenda do mapa</h2><button class="btn close-btn" type="button" onclick="fecharPaineis()" aria-label="Fechar legenda">✕</button></div>
+      <p class="small">Conheça os símbolos e as cores usados pelo GPS. Toque em um ponto no mapa para consultar suas informações. Respeite sempre a sinalização da via.</p>
+      <div id="mapLegendContent"></div>
     </section>
     <section class="panel" id="accountPanel" style="display:none">
       <div class="panel-header">
@@ -4084,6 +4124,68 @@
     deslizamento:["landslide","#795548"], pista_escorregadia:["oil_barrel","#6b5b00"], neblina:["foggy","#5f6368"],
     animal:["pets","#548235"], vento_forte:["air","#4b6c8b"], outro:["warning","#7e57c2"]
   };
+
+  function renderizarLegendaMapa() {
+    const host=document.getElementById('mapLegendContent');
+    if(!host || host.childElementCount) return;
+    const sections=[
+      ['Segurança e rodovias',[
+        ['Radar fixo','Fiscalização de velocidade cadastrada; confira o limite sinalizado.','speed_camera','road-asset-marker road-asset-marker--radar'],
+        ['Lombada / quebra-molas','Redutor de velocidade na pista.','speed','road-asset-marker road-asset-marker--speed_bump'],
+        ['Base policial','Unidade policial cadastrada no mapa.','local_police','police-base-icon'],
+        ['Balança fixa','Local cadastrado de pesagem de veículos; a operação pode variar.','weigh_scale','road-asset-marker road-asset-marker--weigh_station'],
+        ['Pedágio','Praça de cobrança ou ponto de pedágio eletrônico.','toll','road-asset-marker road-asset-marker--toll'],
+        ['Área de escape','Estrutura de emergência para veículos com perda de capacidade de frenagem.','escape_area','road-asset-marker road-asset-marker--escape'],
+        ['Restrição para caminhões','Limitação de circulação, dimensões, peso ou horário.','warning','road-asset-marker road-asset-marker--restriction'],
+        ['Viaduto: verde','Dimensões cadastradas compatíveis com o perfil informado; confirme a sinalização.','alt_route','marker-viaduto safe'],
+        ['Viaduto: vermelho','Dimensões ou condições cadastradas incompatíveis com o caminhão.','alt_route','marker-viaduto blocked'],
+        ['Viaduto: laranja','Dados insuficientes para confirmar a passagem.','alt_route','marker-viaduto unknown'],
+        ['Trecho de serra','Trecho cadastrado com característica de serra.','mountain_pass','road-asset-marker road-asset-marker--mountain'],
+        ['Estrada de terra','Trecho cadastrado sem pavimentação.','dirt','road-asset-marker road-asset-marker--dirt']
+      ]],
+      ['Serviços e apoio ao motorista',[
+        ['Posto de combustível','Local de abastecimento; confirme o acesso para caminhões.','local_gas_station','fuel-marker'],
+        ['Restaurante','Estabelecimento de refeições.','restaurant','road-asset-marker road-asset-marker--restaurant'],
+        ['Lanchonete','Local de lanches e alimentação rápida.','fastfood','road-asset-marker road-asset-marker--snack_bar'],
+        ['Cabana','Ponto de apoio cadastrado como cabana.','cabin','road-asset-marker road-asset-marker--cabana'],
+        ['Concessionária','Concessionária de veículos ou caminhões.','store','road-asset-marker road-asset-marker--dealership'],
+        ['Borracharia','Serviço de pneus.','tire_repair','road-asset-marker road-asset-marker--tire_shop'],
+        ['Oficina mecânica','Manutenção mecânica para caminhões.','handyman','road-asset-marker road-asset-marker--truck_workshop'],
+        ['Autoelétrico','Serviço elétrico automotivo.','electrical_services','road-asset-marker road-asset-marker--auto_electrician'],
+        ['Acessórios para caminhões','Comércio de acessórios.','shopping_bag','road-asset-marker road-asset-marker--truck_accessories'],
+        ['Base de apoio','Local cadastrado de apoio ou descanso na rodovia.','support','road-asset-marker road-asset-marker--road_support_base'],
+        ['Estacionamento','Local cadastrado para estacionar.','local_parking','road-asset-marker road-asset-marker--parking']
+      ]],
+      ['Rotas e linhas do mapa',[
+        ['Rota selecionada','Caminho escolhido para o trajeto.',null,'map-legend-line'],
+        ['Rota alternativa','Outra opção de caminho; a cor pode variar.',null,'map-legend-line alternative'],
+        ['Trecho de terra','Linha tracejada indicando pavimento não asfaltado.',null,'map-legend-line dirt'],
+        ['Trecho de serra','Linha tracejada roxa de serra cadastrada.',null,'map-legend-line mountain'],
+        ['Trecho com restrição','Linha tracejada vermelha de restrição cadastrada.',null,'map-legend-line restriction'],
+        ['Grupo de pontos','O número indica quantos pontos estão agrupados. Aproxime o mapa para consultar cada um.',null,'fixed-point-cluster']
+      ]],
+      ['Alertas comunitários temporários',Object.entries(reportLabels).map(([kind,label])=>{
+        const [symbol,color]=reportMarkerStyles[kind]||reportMarkerStyles.outro;
+        return [label,'Relato da comunidade, sujeito a expiração e confirmação no local.',symbol,'community-report-icon',color];
+      })]
+    ];
+    for(const [heading,rows] of sections){
+      const section=document.createElement('section'); section.className='map-legend-section';
+      const h=document.createElement('h3');h.textContent=heading;section.append(h);
+      for(const [label,description,symbol,classes,color] of rows){
+        const row=document.createElement('div'); row.className='map-legend-row';
+        const icon=document.createElement('div'); icon.className='map-legend-icon';icon.setAttribute('aria-hidden','true');
+        const sample=document.createElement('div');sample.className=classes;
+        if(symbol) sample.innerHTML=roadPointIconHtml(symbol);
+        if(classes==='fixed-point-cluster'){const count=document.createElement('span');count.textContent='5';sample.append(count);}
+        if(color){sample.style.backgroundColor=color;sample.style.outline='2px solid '+color;sample.style.outlineOffset='1px';}
+        icon.append(sample);
+        const copy=document.createElement('div');const name=document.createElement('strong');name.textContent=label;
+        const desc=document.createElement('p');desc.className='small';desc.textContent=description;copy.append(name,desc);row.append(icon,copy);section.append(row);
+      }
+      host.append(section);
+    }
+  }
 
   function abrirAlertasRapidos() {
     abrirPainel("roadAlertPanel");
@@ -10005,6 +10107,7 @@
       }
 
       if (id === 'roadAlertPanel') renderOfficialRoadAlerts();
+      if (id === 'mapLegendPanel') renderizarLegendaMapa();
       if (id === 'historyPanel') mostrarHistorico();
       if (id === 'accountPanel') { atualizarConta(); void carregarPreferenciaWhatsAppBusiness(); }
       if (id === 'truckPanel') carregarPerfilCaminhao();
