@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-const {plano,consultar,aplicarDelta}=require('../catalogo-regional.js');
+const {plano,consultar,aplicarDelta,aplicarLote}=require('../catalogo-regional.js');
 const manifest={complete:true,schemaVersion:1,includesUnclassified:true};
 test('no queries without verified coverage',async()=>{
  expect(await consultar(null,['MS'],null)).toBeNull();
@@ -20,4 +20,20 @@ test('delta merges updates and tombstones idempotently',()=>{
  const rows=aplicarDelta([{id:'a',data:{}}],changes);
  expect(rows).toEqual([{id:'b',data:{v:2}}]);
  expect(aplicarDelta(rows,changes)).toEqual(rows);
+});
+
+test('incremental batch advances revision and preserves untouched rows',()=>{
+ const cache={revision:10,rows:[{id:'a',data:{}},{id:'keep',data:{v:1}}]};
+ const batch={from:10,to:12,changes:[{revision:11,id:'a',operation:'delete'},{revision:12,id:'b',operation:'upsert',data:{v:2}}]};
+ expect(aplicarLote(cache,batch)).toEqual({revision:12,rows:[{id:'keep',data:{v:1}},{id:'b',data:{v:2}}]});
+ expect(cache.revision).toBe(10);
+ expect(cache.rows).toHaveLength(2);
+});
+test('incremental batch rejects gaps, replay and incomplete feed',()=>{
+ const cache={revision:10,rows:[]};
+ const change={revision:12,id:'b',operation:'upsert',data:{}};
+ expect(()=>aplicarLote(cache,{from:10,to:12,changes:[change]})).toThrow('Lacuna');
+ expect(()=>aplicarLote(cache,{from:9,to:10,changes:[]})).toThrow();
+ expect(()=>aplicarLote(cache,{from:10,to:11,changes:[]})).toThrow('incompleto');
+ expect(()=>aplicarLote(cache,{from:10,to:511,changes:Array(501).fill(change)})).toThrow();
 });
