@@ -130,6 +130,47 @@ class NativeTripSettingsActivity:Activity() {
             override fun afterTextChanged(s:Editable?)=Unit
         })
         refreshStops()
+        root.addView(Button(this).apply {
+            text="Editar ordem da viagem"
+            setOnClickListener {
+                val from=cities.firstOrNull { it.code==prefs.getString("origin",null) }
+                val to=cities.firstOrNull { it.code==prefs.getString("destination",null) }
+                if(from==null || to==null) {
+                    Toast.makeText(this@NativeTripSettingsActivity,"Selecione origem e destino por município para editar a ordem.",Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                val ordered=(listOf(from)+stopList+listOf(to)).toMutableList()
+                val editor=LinearLayout(this@NativeTripSettingsActivity).apply { orientation=LinearLayout.VERTICAL }
+                fun redraw() {
+                    editor.removeAllViews()
+                    ordered.forEachIndexed { i,city ->
+                        val row=LinearLayout(this@NativeTripSettingsActivity).apply { orientation=LinearLayout.HORIZONTAL }
+                        row.addView(TextView(this@NativeTripSettingsActivity).apply {
+                            text=(if(i==0)"Origem" else if(i==ordered.lastIndex)"Destino" else "Parada $i")+" • $city"
+                        },LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1f))
+                        for(delta in listOf(-1,1)) row.addView(Button(this@NativeTripSettingsActivity).apply {
+                            text=if(delta<0)"↑" else "↓";isEnabled=i+delta in ordered.indices
+                            setOnClickListener { java.util.Collections.swap(ordered,i,i+delta);redraw() }
+                        })
+                        editor.addView(row)
+                    }
+                    editor.addView(Button(this@NativeTripSettingsActivity).apply {
+                        text="Inverter viagem completa";setOnClickListener { ordered.reverse();redraw() }
+                    })
+                }
+                redraw()
+                android.app.AlertDialog.Builder(this@NativeTripSettingsActivity).setTitle("Editar viagem")
+                    .setView(ScrollView(this@NativeTripSettingsActivity).apply { addView(editor) })
+                    .setNegativeButton("Cancelar",null)
+                    .setPositiveButton("Salvar"){_,_->
+                        prefs.edit().putString("origin",ordered.first().code).putString("origin_label",ordered.first().toString())
+                            .putString("destination",ordered.last().code).putString("destination_label",ordered.last().toString())
+                            .putString("origin_mode","city").remove("origin_lat").remove("origin_lon")
+                            .putString("waypoints",JSONArray(ordered.drop(1).dropLast(1).map { it.code }).toString()).apply()
+                        recreate()
+                    }.show()
+            }
+        })
         stops.addView(TextView(this).apply { text="Paradas salvas na ordem de inclusão. Cálculo por paradas ainda não integrado." })
 
         root.addView(Button(this).apply {
