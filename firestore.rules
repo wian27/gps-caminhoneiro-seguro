@@ -105,7 +105,8 @@ service cloud.firestore {
         && request.resource.data.actor_email.size() <= 254
         && request.resource.data.action in ['insert', 'update', 'delete']
         && (request.resource.data.action != 'delete' || masterAtivo())
-        && request.resource.data.entity_collection in ['road_clearances', 'road_restrictions', 'road_segments', 'fuel_stations']
+        && request.resource.data.entity_collection in ['road_clearances', 'road_restrictions', 'road_segments', 'fuel_stations', 'catalog_point_overrides']
+        && (request.resource.data.entity_collection != 'catalog_point_overrides' || masterAtivo())
         && request.resource.data.record_id is string
         && request.resource.data.record_id.size() <= 128
         && request.resource.data.record_type is string
@@ -148,6 +149,32 @@ service cloud.firestore {
         && request.resource.data.status in ['approved', 'rejected']
         && request.resource.data.reviewed_by == request.auth.uid
         && request.resource.data.reviewed_at == request.time;
+      allow delete: if false;
+    }
+
+    // Correções locais dos catálogos externos; somente masters podem gravar.
+    match /catalog_point_overrides/{pointId} {
+      allow read: if true;
+      function correcaoValida() {
+        let p = request.resource.data.patch;
+        return request.resource.data.keys().hasOnly(['removed','patch','updated_at'])
+          && request.resource.data.keys().hasAll(['removed','patch','updated_at'])
+          && request.resource.data.removed is bool
+          && request.resource.data.updated_at == request.time
+          && p is map
+          && (request.resource.data.removed == true ? p.size() == 0 :
+            (p.keys().hasAll(['name','road_name','city','state_code','description','latitude','longitude'])
+            && p.keys().hasOnly(['name','road_name','city','state_code','description','latitude','longitude','speed_limit_kmh'])
+            && p.name is string && p.name.size() <= 160
+            && p.road_name is string && p.road_name.size() <= 60
+            && p.city is string && p.city.size() <= 80
+            && p.state_code is string && p.state_code.size() <= 2
+            && p.description is string && p.description.size() <= 500
+            && p.latitude is number && p.latitude >= -90 && p.latitude <= 90
+            && p.longitude is number && p.longitude >= -180 && p.longitude <= 180
+            && (!('speed_limit_kmh' in p) || (p.speed_limit_kmh is number && p.speed_limit_kmh >= 1 && p.speed_limit_kmh <= 200))));
+      }
+      allow create, update: if masterAtivo() && correcaoValida();
       allow delete: if false;
     }
 
