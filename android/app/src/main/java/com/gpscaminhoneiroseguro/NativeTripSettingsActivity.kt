@@ -89,6 +89,30 @@ class NativeTripSettingsActivity:Activity() {
             })
         }
         cityField("Origem","origin");cityField("Destino","destination")
+        root.addView(Button(this).apply {
+            text="Inverter origem e destino"
+            setOnClickListener {
+                val from=prefs.getString("origin",null)
+                val to=prefs.getString("destination",null)
+                if(from.isNullOrBlank() || to.isNullOrBlank()) {
+                    Toast.makeText(this@NativeTripSettingsActivity,"Selecione dois municípios para inverter.",Toast.LENGTH_SHORT).show()
+                } else {
+                    val fromLabel=prefs.getString("origin_label","")
+                    val toLabel=prefs.getString("destination_label","")
+                    prefs.edit().putString("origin",to).putString("origin_label",toLabel)
+                        .putString("destination",from).putString("destination_label",fromLabel)
+                        .putString("origin_mode","city").remove("origin_lat").remove("origin_lon").apply()
+                    recreate()
+                }
+            }
+        })
+        root.addView(Button(this).apply {
+            text="Limpar planejamento"
+            setOnClickListener {
+                prefs.edit().clear().apply()
+                recreate()
+            }
+        })
         root.addView(TextView(this).apply { text="Rascunho salvo neste aparelho. Ainda não calcula rota, coordenadas ou tempo de viagem. Perfil não substitui sinalização e limites legais." })
         setContentView(ScrollView(this).apply { addView(root) })
     }
