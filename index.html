@@ -1864,6 +1864,25 @@
     .map-legend-line.mountain { border-top:5px dashed #7e57c2; }
     .map-legend-line.restriction { border-top:5px dashed #ba3b35; }
     .map-legend-line.alternative { border-top:5px dashed #e88422; }
+    /* Compact Android floating windows: keep GPS control below the map layers and away from the top bar. */
+    @media (max-height:520px) {
+      body:not(.panel-open) #myLocationButton,
+      body:not(.panel-open) #recenterButton {
+        top:auto !important; bottom:calc(12px + env(safe-area-inset-bottom)) !important;
+        right:12px !important; width:44px; height:44px; z-index:1400;
+      }
+      body:not(.panel-open) #shareRouteButton,
+      body:not(.panel-open) #reportAlertButton,
+      body:not(.panel-open) .home-voice-fab,
+      body:not(.panel-open) .community-fab,
+      body:not(.panel-open) .bottom-nav { display:none !important; }
+    }
+    body.native-pip-mode:not(.panel-open) #myLocationButton,
+    body.native-pip-mode:not(.panel-open) #recenterButton {
+      top:auto !important; bottom:8px !important; right:8px !important;
+      width:40px; height:40px; z-index:1400;
+    }
+    #whatsappBusinessCard summary { cursor:pointer; font-weight:700; padding:8px 0; }
   </style>
 </head>
 
@@ -2066,7 +2085,7 @@
     </section>
     <section class="panel" id="accountPanel" style="display:none">
       <div class="panel-header">
-        <h2>Minha conta</h2>
+        <h2>Meu perfil</h2>
         <button class="btn close-btn" onclick="fecharPaineis()">✕</button>
       </div>
 
@@ -2085,6 +2104,8 @@
           <a class="account-delete-link" href="./excluir-conta.html">Excluir minha conta e dados</a>
         </div>
         <div class="card" id="whatsappBusinessCard">
+          <details id="whatsappPreferenceDetails">
+          <summary id="whatsappPreferenceSummary">Configurar alertas pelo WhatsApp</summary>
           <strong>Alertas de polícia pelo WhatsApp Business</strong>
           <span class="whatsapp-premium-label">Premium futuro · em breve</span>
           <p class="small">Cadastre seu número se quiser deixar essa preferência pronta para o futuro. O envio automático ainda não está ativo e nenhuma mensagem será enviada por este cadastro.</p>
@@ -2095,6 +2116,7 @@
           <button class="btn full" type="button" onclick="salvarPreferenciaWhatsAppBusiness()">Salvar preferência</button>
           <button class="btn secondary full" type="button" onclick="limparPreferenciaWhatsAppBusiness()">Limpar número e cancelar preferência</button>
           <p class="small" id="whatsappBusinessStatus" aria-live="polite"></p>
+          </details>
         </div>
       </div>
 
@@ -2841,7 +2863,7 @@
     function mostrarPosicaoGps(posicao) {
       const primeiraPosicao = !ultimaPosicaoGps;
       ultimaPosicaoGps = posicao;
-      if (primeiraPosicao && currentUser && db) void carregarPostosCombustivel(true);
+      if (primeiraPosicao && db) void carregarPostosCombustivel(true);
       const coords = posicao.coords;
       verificarAlertasBalancas(posicao);
       const ponto = [coords.latitude, coords.longitude];
@@ -9111,7 +9133,7 @@
           renderAdminPoliceBaseMarkers(); renderFuelStationMarkers(); atualizarRotulosPostosCombustivel();
           renderizarViadutosOficiais();
           if (map.getZoom() >= 11) renderRestrictionMarkers();
-          if (currentUser && db && map.getZoom() >= MIN_ZOOM_PONTOS_MAPA) void carregarPostosCombustivel(true);
+          if (db && map.getZoom() >= MIN_ZOOM_PONTOS_MAPA) void carregarPostosCombustivel(true);
         }, 350);
       });
       map.on('zoomend', () => {
@@ -9425,7 +9447,7 @@
     let consultaPostosEmCurso = null, proximaConsultaPostos = 0;
     function consultaPostosFaixaLatitude(south,north) {
       const GeoPoint = firebase.firestore.GeoPoint;
-      return db.collection('fuel_stations').where('location','>=',new GeoPoint(Math.max(-90,south),-180))
+      return db.collection('fuel_stations').where('verification_status','==','verified').where('location','>=',new GeoPoint(Math.max(-90,south),-180))
         .where('location','<=',new GeoPoint(Math.min(90,north),180)).orderBy('location');
     }
     function centroConsultaPostos() {
@@ -9446,17 +9468,8 @@
     }
     async function carregarPostosCombustivel(reutilizar = false) {
       const status = document.getElementById('fuelStationStatus');
-      if (!currentUser || !db) {
-        status.textContent = 'Entre na sua conta para consultar e avaliar os postos.';
-        fuelStations = [];
-        fuelNameMarkers = [];
-        fuelStationLayer?.clearLayers();
-        renderPostosAnp();
-        renderFuelStationList();
-        atualizarSugestoesAbertas();
-        return;
-      }
-      const uid = currentUser.uid, center = centroConsultaPostos();
+      if (!db) { status.textContent = 'Base de postos indisponível no momento.'; return; }
+      const uid = currentUser?.uid ?? null, center = centroConsultaPostos();
       if (!center) { status.textContent = 'Aproxime o mapa ou permita a localização para consultar postos próximos.'; return; }
       const faixa = faixaConsultaPostos(center);
       const cacheValido = cacheConsultaPostos.uid === uid && cacheConsultaPostos.key === faixa.key;
@@ -9469,14 +9482,14 @@
       status.textContent = 'Carregando postos próximos…';
       try {
         const snapshot = await consultaPostosFaixaLatitude(faixa.south,faixa.north).limit(301).get();
-        if (currentUser?.uid !== uid || consultaPostosEmCurso !== token) return;
+        if ((currentUser?.uid ?? null) !== uid || consultaPostosEmCurso !== token) return;
         const rows = snapshot.docs.slice(0,300).map(doc => ({...doc.data(),id:doc.id,_gpsEditCollection:'fuel_stations'}))
           .filter(row => row.verification_status === 'verified' && Number.isFinite(row.location?.latitude) && Number.isFinite(row.location?.longitude));
         cacheConsultaPostos = {uid,key:faixa.key,at:Date.now(),rows,partial:snapshot.docs.length>=301 || Boolean(snapshot.metadata?.fromCache)};
         const atual = centroConsultaPostos();
         if (atual && faixaConsultaPostos(atual).key === faixa.key) aplicarPostosDaFaixa(cacheConsultaPostos,atual,status);
       } catch (error) {
-        if (currentUser?.uid !== uid) return;
+        if ((currentUser?.uid ?? null) !== uid) return;
         if (String(error.code).endsWith('resource-exhausted')) proximaConsultaPostos = Date.now()+15*60000;
         else proximaConsultaPostos = Date.now()+60000;
         status.textContent = 'Não foi possível atualizar postos próximos. Os dados já carregados permanecem disponíveis.';
@@ -9485,7 +9498,7 @@
         if (consultaPostosEmCurso === token) {
           consultaPostosEmCurso = null;
           const atual = centroConsultaPostos();
-          if (currentUser?.uid === uid && atual && faixaConsultaPostos(atual).key !== faixa.key) void carregarPostosCombustivel(true);
+          if ((currentUser?.uid ?? null) === uid && atual && faixaConsultaPostos(atual).key !== faixa.key) void carregarPostosCombustivel(true);
         }
       }
     }
@@ -9612,13 +9625,6 @@
       const list = document.getElementById('fuelStationList');
       if (!list) return;
       list.replaceChildren();
-      if (!currentUser) {
-        const note = document.createElement('p');
-        note.className = 'small';
-        note.textContent = 'Entre na conta para carregar a lista de postos e as avaliações.';
-        list.append(note);
-        return;
-      }
       const center = map?.getCenter();
       const rows = [...fuelStations].sort((a, b) => {
         if (!center) return 0;
@@ -9660,7 +9666,7 @@
         const button = document.createElement('button');
         button.className = 'btn secondary full';
         button.type = 'button';
-        button.textContent = 'Ver avaliações e avaliar';
+        button.textContent = currentUser ? 'Ver detalhes e avaliações' : 'Ver detalhes e traçar rota';
         button.addEventListener('click', () => void abrirDetalhesPosto(station.id));
         card.append(title, detail, button);
         list.append(card);
@@ -9668,11 +9674,6 @@
     }
 
     async function abrirDetalhesPosto(stationId) {
-      if (!currentUser) {
-        aviso('Entre na conta para avaliar os postos.', 'warn');
-        abrirPainel('accountPanel');
-        return;
-      }
       const station = fuelStations.find(row => row.id === stationId);
       if (!station) {
         aviso('Este posto não está disponível na lista atual.', 'warn');
@@ -9703,6 +9704,13 @@
         '<p class="small fuel-review-hint">Uma avaliação por conta. Você pode editar sua nota depois.</p>' +
         '<button class="btn full" type="submit">Salvar avaliação</button><p id="fuelReviewStatus" class="small" aria-live="polite"></p></form>';
       detail.querySelector('#fuelStationRouteButton')?.addEventListener('click', () => routeToFixedPoint(station.name || 'Posto de combustível', station.location.latitude, station.location.longitude));
+      if (!currentUser) {
+        document.getElementById('fuelStationList').hidden = true;
+        detail.querySelector('#fuelReviewForm')?.remove();
+        const rating = detail.querySelector('#fuelRatingSummary');
+        if (rating) rating.textContent = 'Entre na sua conta para consultar e enviar avaliações.';
+        return;
+      }
       if (['master', 'admin'].includes(currentAdminRole)) {
         const editButton = document.createElement('button');
         editButton.className = 'btn secondary full';
@@ -10141,8 +10149,8 @@
       if (id === 'fuelPanel') {
         document.getElementById('fuelStationDetail').hidden = true;
         document.getElementById('fuelStationList').hidden = false;
-        if (currentUser) void carregarPostosCombustivel(true);
-        else document.getElementById('fuelStationStatus').textContent = 'Entre na sua conta para consultar e avaliar os postos.';
+        renderFuelStationList();
+        void carregarPostosCombustivel(true);
       }
       if (id === 'policePanel') void carregarBasesPoliciais();
     }
@@ -10938,6 +10946,9 @@
         const snapshot = await db.collection('vehicle_profiles').doc(currentUser.uid).get();
         if (currentUser?.uid !== snapshot.ref.id) return;
         const profile = snapshot.exists ? snapshot.data() : {};
+        const configured = Boolean(profile.whatsapp_preference_updated_at);
+        document.getElementById('whatsappPreferenceDetails').open = !configured;
+        document.getElementById('whatsappPreferenceSummary').textContent = profile.whatsapp_police_alerts_opt_in ? 'WhatsApp configurado · editar preferência' : 'Configurar alertas pelo WhatsApp';
         document.getElementById('whatsappBusinessNumber').value = profile.whatsapp_business_number || '';
         document.getElementById('whatsappPoliceAlertsOptIn').checked = profile.whatsapp_police_alerts_opt_in === true;
         if (status) status.textContent = profile.whatsapp_police_alerts_opt_in
@@ -10982,6 +10993,9 @@
           whatsapp_alerts_status: numero && optIn ? 'pending_official_integration' : 'not_opted_in',
           whatsapp_preference_updated_at: firebase.firestore.FieldValue.serverTimestamp()
         }, {merge: true});
+        campo.value = numero || '';
+        document.getElementById('whatsappPreferenceDetails').open = false;
+        document.getElementById('whatsappPreferenceSummary').textContent = numero ? 'WhatsApp configurado · editar preferência' : 'Preferência cancelada · configurar novamente';
         if (status) status.textContent = numero
           ? 'Preferência salva para o futuro. Nenhuma mensagem será enviada até a integração oficial ser ativada.'
           : 'Número removido e preferência cancelada.';
@@ -11001,7 +11015,7 @@
       const logged = document.getElementById('loggedArea');
       const login = document.getElementById('loginArea');
       const accountInitial = document.getElementById('menuAccountInitial');
-      document.getElementById('accountMenuButton').textContent = currentUser ? '👤 Minha conta' : '👤 Entrar / Criar conta';
+      document.getElementById('accountMenuButton').textContent = currentUser ? '👤 Meu perfil' : '👤 Entrar / Criar conta';
       const menuButton = document.getElementById('menuButton');
 
       if (currentUser) {
@@ -12427,8 +12441,8 @@
           void sincronizarAlertasPendentes();
           void sincronizarPontosAdminPendentes();
           void refreshReports();
-          void carregarPostosCombustivel();
         }
+        void carregarPostosCombustivel();
       });
       window.addEventListener('offline', () => {
         atualizarIndicadorConexao();
@@ -12587,7 +12601,16 @@
             [...adminRecordCategories,...adminAuditCategories].forEach(state => { state.loaded = false; state.serverKey = null; state.serverPaged = false; state.hasMore = false; state.cursor = null; state.allRows = []; state.rows = []; state.page = 0; state.list.replaceChildren(); });
           }
           currentUser = user;
-          cacheConsultaPostos = {uid:null,at:0}; consultaPostosEmCurso = null;
+          cacheConsultaPostos = {uid:null,at:0}; consultaPostosEmCurso = null; proximaConsultaPostos = 0;
+          selectedFuelStationId = null;
+          document.getElementById('fuelStationDetail').replaceChildren();
+          document.getElementById('fuelStationDetail').hidden = true;
+          document.getElementById('fuelStationList').hidden = false;
+          document.getElementById('whatsappBusinessNumber').value = '';
+          document.getElementById('whatsappPoliceAlertsOptIn').checked = false;
+          document.getElementById('whatsappPreferenceDetails').open = false;
+          document.getElementById('whatsappPreferenceSummary').textContent = 'Configurar alertas pelo WhatsApp';
+          document.getElementById('whatsappBusinessStatus').textContent = '';
           acompanharRelatosAoVivo(user);
           const acessoAdmin = carregarAcessoAdmin(user);
           atualizarResumoPontosAdminPendentes();
@@ -12603,11 +12626,11 @@
           if (reportSelectionMarker) { map.removeLayer(reportSelectionMarker); reportSelectionMarker = null; }
           communityLayer.clearLayers();
           atualizarConta();
+          if (user && document.getElementById('accountPanel').classList.contains('is-active')) void carregarPreferenciaWhatsAppBusiness();
           renderizarAlertasPendentes();
           if (!user) {
-            fuelStations = [];
-            fuelStationLayer?.clearLayers();
-        renderPostosAnp();
+            renderFuelStationList();
+            void carregarPostosCombustivel(true);
             restaurarPainelAtivo(null);
             sincronizarMonitoramentoNativo(true);
             return;
@@ -12623,9 +12646,10 @@
             if (currentUser?.uid !== user.uid || !snapshot.exists) return;
             const profile = snapshot.data();
             const localProfile = obterPerfilCaminhao();
+            const withoutWhatsApp = obj => Object.fromEntries(Object.entries(obj).filter(([key]) => !key.startsWith('whatsapp_')));
             localStorage.setItem("truckProfile", JSON.stringify({
-              ...localProfile,
-              ...profile,
+              ...withoutWhatsApp(localProfile),
+              ...withoutWhatsApp(profile),
               margin_m: profile.safety_margin_m ?? localProfile.margin_m,
               speed_limit_kmh: profile.speed_limit_kmh !== undefined ? profile.speed_limit_kmh : localProfile.speed_limit_kmh,
               radar_warning_distance_m: profile.radar_warning_distance_m !== undefined ? profile.radar_warning_distance_m : localProfile.radar_warning_distance_m,
