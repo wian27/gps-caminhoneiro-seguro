@@ -6129,6 +6129,16 @@
       if (reutilizar) return consultasCatalogoRodoviario.get(nome);
       await consultasCatalogoRodoviario.get(nome).catch(()=>{});
     }
+    // Expired local data is retained for explicit offline reuse, never marked fresh.
+    const offlineFallback = async () => {
+      const persisted=await operacaoCacheCatalogo(nome,'readonly');
+      if(!persisted || !Array.isArray(persisted.rows))return null;
+      return {...snapshotCatalogoLocal(persisted),cacheRecente:false,cacheDesatualizado:true};
+    };
+    if(reutilizar && typeof navigator!=='undefined' && navigator.onLine===false){
+      const offline=await offlineFallback();
+      if(offline)return offline;
+    }
     const promise = query.get().then(async snapshot => {
       if (!snapshot.metadata?.fromCache) {
         try {
@@ -6147,6 +6157,12 @@
         } catch {}
       }
       return snapshot;
+    }).catch(async error=>{
+      if(reutilizar && typeof navigator!=='undefined' && navigator.onLine===false){
+        const offline=await offlineFallback();
+        if(offline)return offline;
+      }
+      throw error;
     });
     consultasCatalogoRodoviario.set(nome,promise);
     try { return await promise; } finally { if (consultasCatalogoRodoviario.get(nome)===promise) consultasCatalogoRodoviario.delete(nome); }
