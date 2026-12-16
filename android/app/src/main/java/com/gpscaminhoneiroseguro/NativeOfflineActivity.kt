@@ -13,6 +13,7 @@ import java.io.File
 
 /** Experimental offline planning: no fabricated graph, no navigation instructions. */
 class NativeOfflineActivity:Activity(){
+    private var lastRemainingMeters:Double?=null
     private var confirmedStopMillis=0L
     private var stationarySince:Long?=null
     private fun observeStop(f:android.location.Location?) {
@@ -208,14 +209,18 @@ class NativeOfflineActivity:Activity(){
         if(active==null){status.text="Não existe trajeto compatível no pacote.";return}
         target=b;profile=p;status.text="Simulação GNSS iniciada. Não usar para dirigir."
     }
-    private fun stopGuidance(){confirmedStopMillis=0L;stationarySince=null;etaSamples.clear();active=null;lastOff="";offCount=0;lastCue="";lastFixTime=0;tts?.stop()}
+    private fun stopGuidance(){lastRemainingMeters=null;confirmedStopMillis=0L;stationarySince=null;etaSamples.clear();active=null;lastOff="";offCount=0;lastCue="";lastFixTime=0;tts?.stop()}
     private fun guide(){
         val plan=active?:return
         val p=profile?:return
         val f=NativeGnss.currentFix()
         observeStop(f)
         if(f==null||!f.hasBearing()||!f.hasSpeed()||f.speed<3f||f.accuracy>25f){
-            status.text="Aguardando GNSS preciso e movimento; instruções suspensas.";offCount=0;lastOff="";return
+            val remaining=lastRemainingMeters
+            status.text=if(f!=null && f.hasSpeed() && f.accuracy<=25f && f.speed<0.8f && remaining!=null)
+                "Veículo parado • instruções suspensas\nRestante: %.1f km\nPrevisão de chegada: %s".format(remaining/1000,estimateArrival(remaining))
+                else "Aguardando GNSS preciso e movimento; instruções suspensas."
+            offCount=0;lastOff="";return
         }
         if(f.elapsedRealtimeNanos==lastFixTime)return
         lastFixTime=f.elapsedRealtimeNanos
@@ -233,6 +238,7 @@ class NativeOfflineActivity:Activity(){
         }else{offCount=0;lastOff=""}
         val pr=NativeGuidance.progress(fix,current,match,nodes)?:return
         recordEtaSpeed(f.speed.toDouble()*3.6)
+        lastRemainingMeters=pr.remaining
         val maneuverDistance=if(pr.distance>=1000) "%.1f km".format(pr.distance/1000) else "${pr.distance.toInt()} m"
         status.text="NAVEGAÇÃO EXPERIMENTAL\n${pr.instruction}\nPróxima manobra: $maneuverDistance\nRestante: %.1f km\nPrevisão de chegada: %s".format(pr.remaining/1000,estimateArrival(pr.remaining))
         val band=listOf(200,500,1000,2000,5000).firstOrNull{pr.distance<=it}?:0
