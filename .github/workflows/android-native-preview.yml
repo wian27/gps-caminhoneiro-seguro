@@ -60,6 +60,18 @@ jobs:
           else
             echo "::warning::Using temporary debug signing; do not register this ephemeral certificate for pilot distribution."
           fi
+      - name: Require integration for field-ready APK
+        if: contains(github.event.head_commit.message, '[pilot]')
+        run: |
+          test -s android/app/google-services.json || { echo "::error::Missing native Firebase config"; exit 1; }
+          test -n "$NATIVE_PREVIEW_KEYSTORE_PATH" || { echo "::error::Missing persistent pilot signing key"; exit 1; }
+          python3 - <<'PY'
+          import json
+          d=json.load(open("android/app/google-services.json"))
+          assert d["project_info"]["project_id"]=="gps-caminhoneiro-seguro", "Wrong project"
+          c=next(c for c in d["client"] if c["client_info"]["android_client_info"]["package_name"]=="com.gpscaminhoneiroseguro.nativepreview")
+          assert any(o.get("client_type")==3 for o in c.get("oauth_client",[])), "Missing Google OAuth web client"
+          PY
       - name: Compile and run unit tests
         working-directory: android
         run: gradle --no-daemon :app:testDebugUnitTest
@@ -74,7 +86,7 @@ jobs:
         if: contains(github.event.head_commit.message, '[apk]')
         uses: actions/upload-artifact@v4
         with:
-          name: gps-seguro-native-preview-1.4.4
+          name: gps-seguro-native-preview-1.4.5
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30

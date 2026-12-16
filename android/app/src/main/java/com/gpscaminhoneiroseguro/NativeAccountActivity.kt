@@ -51,6 +51,8 @@ class NativeAccountActivity:Activity() {
         val googleClient=if(googleClientResource!=0) getString(googleClientResource) else ""
         val manager=CredentialManager.create(this)
         var signingIn=false
+        val register=Button(this).apply { text="Criar conta com e-mail";root.addView(this) }
+        val verify=Button(this).apply { text="Enviar e-mail de verificação";root.addView(this) }
         val reset=Button(this).apply { text="Recuperar senha";root.addView(this) }
         val logout=Button(this).apply { text="Sair da conta";root.addView(this) }
         val preferences=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;visibility=View.GONE;root.addView(this) }
@@ -115,6 +117,9 @@ class NativeAccountActivity:Activity() {
             login.isEnabled=user==null&&!signingIn
             google.isEnabled=user==null&&!signingIn&&googleClient.isNotBlank()
             reset.isEnabled=user==null&&!signingIn;logout.isEnabled=user!=null&&!signingIn
+            register.isEnabled=user==null&&!signingIn
+            verify.visibility=if(user!=null&&!user.isEmailVerified)View.VISIBLE else View.GONE
+            verify.isEnabled=!signingIn
             email.isEnabled=user==null&&!signingIn;password.isEnabled=user==null&&!signingIn
             if(user==null&&googleClient.isBlank()&&!signingIn)status.text="Entre com e-mail e senha. Google indisponível nesta compilação: falta configuração OAuth."
             preferences.visibility=if(user==null)View.GONE else View.VISIBLE
@@ -129,6 +134,37 @@ class NativeAccountActivity:Activity() {
             a.signInWithEmailAndPassword(address,secret).addOnCompleteListener(this) {
                 signingIn=false;refresh()
                 if(!it.isSuccessful) status.text="Não foi possível entrar. Confira as credenciais, a conexão e a configuração."
+            }
+        }
+        register.setOnClickListener {
+            val address=email.text.toString().trim();val secret=password.text.toString()
+            if(!android.util.Patterns.EMAIL_ADDRESS.matcher(address).matches()||secret.length<6){
+                status.text="Informe um e-mail válido e uma senha com pelo menos seis caracteres.";return@setOnClickListener
+            }
+            android.app.AlertDialog.Builder(this).setTitle("Criar conta?")
+                .setMessage("Use o mesmo método de acesso da sua conta existente. Se ainda não tem conta, confirme a criação para "+address+".")
+                .setNegativeButton("Cancelar",null).setPositiveButton("Criar"){_,_->
+                    if(signingIn||a.currentUser!=null)return@setPositiveButton
+                    signingIn=true;refresh();password.text.clear();status.text="Criando conta…"
+                    a.createUserWithEmailAndPassword(address,secret).addOnCompleteListener(this){task->
+                        signingIn=false;refresh()
+                        if(task.isSuccessful){
+                            status.text="Conta criada. Você pode solicitar a verificação do e-mail."
+                        } else status.text="Não foi possível criar a conta. Se já possui cadastro, entre ou recupere a senha."
+                    }
+                }.show()
+        }
+        verify.setOnClickListener {
+            val user=a.currentUser?:return@setOnClickListener
+            val uid=user.uid
+            verify.isEnabled=false
+            user.reload().addOnCompleteListener(this){ reload->
+                if(a.currentUser?.uid!=uid){refresh();return@addOnCompleteListener}
+                if(reload.isSuccessful&&a.currentUser?.isEmailVerified==true){refresh();return@addOnCompleteListener}
+                user.sendEmailVerification().addOnCompleteListener(this){ task->
+                    refresh()
+                    status.text=if(task.isSuccessful)"Verificação enviada. Confira a caixa de entrada e reabra o perfil." else "Não foi possível enviar agora. Tente novamente mais tarde."
+                }
             }
         }
         google.setOnClickListener {
