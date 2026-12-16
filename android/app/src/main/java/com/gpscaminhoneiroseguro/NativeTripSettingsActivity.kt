@@ -133,7 +133,11 @@ class NativeTripSettingsActivity:Activity() {
         root.addView(Button(this).apply {
             text="Editar ordem da viagem"
             setOnClickListener {
-                val from=cities.firstOrNull { it.code==prefs.getString("origin",null) }
+                val gpsLat=prefs.getString("origin_lat",null)
+                val gpsLon=prefs.getString("origin_lon",null)
+                val gpsPoint=if(prefs.getString("origin_mode","")=="gps" && gpsLat!=null && gpsLon!=null)
+                    NativeCityIndex.City("GPS:$gpsLat,$gpsLon","Localização capturada","GPS") else null
+                val from=gpsPoint?:cities.firstOrNull { it.code==prefs.getString("origin",null) }
                 val to=cities.firstOrNull { it.code==prefs.getString("destination",null) }
                 if(from==null || to==null) {
                     Toast.makeText(this@NativeTripSettingsActivity,"Selecione origem e destino por município para editar a ordem.",Toast.LENGTH_LONG).show()
@@ -149,13 +153,13 @@ class NativeTripSettingsActivity:Activity() {
                             text=(if(i==0)"Origem" else if(i==ordered.lastIndex)"Destino" else "Parada $i")+" • $city"
                         },LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1f))
                         for(delta in listOf(-1,1)) row.addView(Button(this@NativeTripSettingsActivity).apply {
-                            text=if(delta<0)"↑" else "↓";isEnabled=i+delta in ordered.indices
+                            text=if(delta<0)"↑" else "↓";isEnabled=i+delta in ordered.indices && (gpsPoint==null || (i!=0 && i+delta!=0))
                             setOnClickListener { java.util.Collections.swap(ordered,i,i+delta);redraw() }
                         })
                         editor.addView(row)
                     }
                     editor.addView(Button(this@NativeTripSettingsActivity).apply {
-                        text="Inverter viagem completa";setOnClickListener { ordered.reverse();redraw() }
+                        text="Inverter viagem completa";isEnabled=gpsPoint==null;setOnClickListener { ordered.reverse();redraw() }
                     })
                 }
                 redraw()
@@ -163,11 +167,17 @@ class NativeTripSettingsActivity:Activity() {
                     .setView(ScrollView(this@NativeTripSettingsActivity).apply { addView(editor) })
                     .setNegativeButton("Cancelar",null)
                     .setPositiveButton("Salvar"){_,_->
-                        prefs.edit().putString("origin",ordered.first().code).putString("origin_label",ordered.first().toString())
+                        if(gpsPoint!=null && ordered.first()!=gpsPoint) {
+                            Toast.makeText(this@NativeTripSettingsActivity,"Por enquanto, a localização atual deve permanecer como origem. Selecione um município para mover todos os pontos.",Toast.LENGTH_LONG).show()
+                        } else {
+                        val edit=prefs.edit().putString("origin",ordered.first().code).putString("origin_label",ordered.first().toString())
                             .putString("destination",ordered.last().code).putString("destination_label",ordered.last().toString())
-                            .putString("origin_mode","city").remove("origin_lat").remove("origin_lon")
-                            .putString("waypoints",JSONArray(ordered.drop(1).dropLast(1).map { it.code }).toString()).apply()
+                            .putString("waypoints",JSONArray(ordered.drop(1).dropLast(1).map { it.code }).toString())
+                        if(gpsPoint!=null) edit.remove("origin").putString("origin_mode","gps").putString("origin_label","Minha localização")
+                        else edit.putString("origin_mode","city").remove("origin_lat").remove("origin_lon")
+                        edit.apply()
                         recreate()
+                        }
                     }.show()
             }
         })
