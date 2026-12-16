@@ -29,6 +29,17 @@ function aplicarDelta(rows,changes){
  }
  return [...map.values()];
 }
-root.CatalogoRegional={plano,consultar,aplicarDelta};
+// A contiguous revision feed is required; gaps must trigger a full refresh.
+function aplicarLote(cache,batch){
+ if(!cache||!Array.isArray(cache.rows)||!Number.isSafeInteger(cache.revision)||cache.revision<0)throw new Error('Cache sem revisão válida');
+ if(!batch||batch.from!==cache.revision||!Number.isSafeInteger(batch.to)||batch.to<batch.from||!Array.isArray(batch.changes)||batch.changes.length>500)throw new Error('Lote incremental inválido');
+ let revision=batch.from;
+ for(const change of batch.changes){
+  if(change.revision!==++revision)throw new Error('Lacuna na sincronização');
+ }
+ if(revision!==batch.to)throw new Error('Lote incompleto');
+ return {...cache,rows:aplicarDelta(cache.rows,batch.changes),revision:batch.to};
+}
+root.CatalogoRegional={plano,consultar,aplicarDelta,aplicarLote};
 if(typeof module!=='undefined')module.exports=root.CatalogoRegional;
 })(globalThis);
