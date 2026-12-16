@@ -1,6 +1,18 @@
 package com.gpscaminhoneiroseguro
 
+import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
+import android.content.pm.PackageManager
+import android.content.res.ColorStateList
+import android.location.LocationManager
+import android.os.Build
+import android.widget.PopupMenu
+import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowCompat
+import android.widget.ScrollView
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
@@ -34,7 +46,6 @@ import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.geojson.LineString
-import java.io.File
 import org.maplibre.android.style.layers.PropertyFactory.*
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Feature
@@ -45,8 +56,11 @@ class NativeMapActivity : Activity() {
     private lateinit var mapView: MapView
     private lateinit var info: TextView
     private var map: MapLibreMap? = null
-    private var follow = false
-    private var online = false
+    private var follow = true
+    private var centerOnNextFix = true
+    private var online = true
+    private var requestedStart = false
+    private var dirtVisible = false
     private var styleReady = false
     private var region = "Todas as UFs"
     private var fuelFeatures = emptyList<Feature>()
@@ -98,85 +112,221 @@ class NativeMapActivity : Activity() {
             val fix = if(NavigationLocationService.nativeMonitoringActive) NativeGnss.currentFix() else null
             if(styleReady) map?.style?.getSourceAs<GeoJsonSource>("ws-position")?.setGeoJson(
                 FeatureCollection.fromFeatures(if(fix!=null) listOf(Feature.fromGeometry(Point.fromLngLat(fix.longitude,fix.latitude))) else emptyList()))
-            if(fix!=null && follow) map?.let {
-                it.cameraPosition = CameraPosition.Builder(it.cameraPosition)
-                    .target(LatLng(fix.latitude,fix.longitude)).build()
+            if(fix!=null && follow && styleReady) map?.let {
+                val camera = CameraPosition.Builder(it.cameraPosition)
+                    .target(LatLng(fix.latitude,fix.longitude))
+                if(centerOnNextFix) { camera.zoom(13.0); centerOnNextFix=false }
+                it.cameraPosition = camera.build()
             }
-            info.text = if(fix==null) "Sem posição recente • inicie o monitoramento" else
-                "Posição GNSS • precisão estimada ${fix.accuracy.toInt()} m"
+            val active = NavigationLocationService.nativeMonitoringActive
+            val mode = if(online) "" else " • dados locais"
+            info.text = when {
+                fix != null -> "GPS ativo • precisão ${fix.accuracy.toInt()} m$mode"
+                active -> "GPS ativo • aguardando localização$mode"
+                else -> "GPS desligado • Minha localização$mode"
+            }
             handler.postDelayed(this,1000)
         }
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         MapLibre.getInstance(this)
-        val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
-        info=TextView(this).apply { text="Mapa experimental"; setPadding(12,12,12,12) }
+        val green=Color.rgb(14,62,47)
+        val root=LinearLayout(this).apply {
+            orientation=LinearLayout.VERTICAL
+            setBackgroundColor(green)
+        }
+        // Android 15/16 enforce edge-to-edge. Keep content outside both system bars,
+        // including cutouts and three-button navigation, in portrait and landscape.
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view,insets ->
+            val safe=insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            view.setPadding(safe.left,safe.top,safe.right,safe.bottom)
+            insets
+        }
+        val toolbar=LinearLayout(this).apply {
+            orientation=LinearLayout.HORIZONTAL
+            gravity=Gravity.CENTER_VERTICAL
+            setPadding(dp(12),0,dp(8),0)
+        }
+        toolbar.addView(TextView(this).apply {
+            text="GPS Seguro";textSize=18f;gravity=Gravity.CENTER_VERTICAL;setTextColor(Color.WHITE)
+        },LinearLayout.LayoutParams(0,dp(48),1f).apply { gravity=Gravity.CENTER_VERTICAL })
+        val plan=mapButton("Planejar (teste)",Color.rgb(38,98,76)).apply {
+            contentDescription="Abrir planejamento offline experimental"
+            setOnClickListener { openScreen(NativeOfflineActivity::class.java) }
+        }
+        val menu=mapButton("Menu",Color.rgb(38,98,76)).apply {
+            contentDescription="Abrir menu do GPS"
+            setOnClickListener { showMenu(this) }
+        }
+        toolbar.addView(plan,LinearLayout.LayoutParams(-2,dp(48)))
+        toolbar.addView(menu,LinearLayout.LayoutParams(-2,dp(48)))
+        root.addView(toolbar)
+        info=TextView(this).apply {
+            text="GPS desligado • toque em Minha localização"
+            textSize=13f;setTextColor(Color.WHITE);setPadding(dp(12),0,dp(12),dp(6))
+        }
         root.addView(info)
-        val controls=LinearLayout(this)
-        val locate=Button(this).apply {
-            text="⊕"; contentDescription="Recentralizar minha localização"
-            setOnClickListener {
-                val fix=if(NavigationLocationService.nativeMonitoringActive) NativeGnss.currentFix() else null
-                if(fix==null) { info.text="Inicie o monitoramento primeiro"; return@setOnClickListener }
-                follow=true
-                map?.cameraPosition=CameraPosition.Builder().target(LatLng(fix.latitude,fix.longitude)).zoom(13.0).build()
-            }
-        }
-        val basemap=Button(this).apply {
-            text="Mapa online"
-            setOnClickListener {
-                online=!online
-                text=if(online) "Somente pontos" else "Mapa online"
-                loadStyle()
-            }
-        }
-        controls.addView(basemap,LinearLayout.LayoutParams(0,-2,1f))
-        root.addView(controls)
-        root.addView(Button(this).apply { text="Reportar problema"; setOnClickListener { startActivity(Intent(this@NativeMapActivity, NativeIssueReportActivity::class.java)) } })
-        val filters=LinearLayout(this)
-        for((id,label) in listOf("ws-radars" to "Radares","ws-tolls" to "Pedágios","ws-escape" to "Escape")) {
-            filters.addView(CheckBox(this).apply { text=label;isChecked=true;setOnCheckedChangeListener { _,checked -> visibleLayers[id]=checked;applyFilters() } })
-        }
-        root.addView(filters)
-        val states=listOf("Todas as UFs","AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO")
-        val stateFilter=Spinner(this).apply {
-            adapter=ArrayAdapter(this@NativeMapActivity,android.R.layout.simple_spinner_dropdown_item,states)
-            onItemSelectedListener=object:AdapterView.OnItemSelectedListener {
-                override fun onNothingSelected(parent:AdapterView<*>?)=Unit
-                override fun onItemSelected(parent:AdapterView<*>?,view:View?,position:Int,id:Long) { region=states[position];applyFilters() }
-            }
-        }
-        root.addView(stateFilter)
-        val legend=TextView(this).apply {
-            text="Vermelho: radar • amarelo: pedágio • verde: área de escape • roxo: posto de combustível • azul: posição; marrom: referência histórica de terra (MT, PR, RS, SC), piso atual não confirmado; linhas cinzas: geometria local não validada para tráfego de caminhões. Dados OSM: © OpenStreetMap contributors (ODbL). Mapa online: OpenFreeMap / OpenMapTiles / © OpenStreetMap."
-            setPadding(12,8,12,8)
-        }
-        root.addView(legend)
         mapView=MapView(this)
         val mapFrame=FrameLayout(this)
         mapFrame.addView(mapView,FrameLayout.LayoutParams(-1,-1))
-        val size=(52*resources.displayMetrics.density).toInt()
-        val margin=(12*resources.displayMetrics.density).toInt()
-        mapFrame.addView(locate,FrameLayout.LayoutParams(size,size,Gravity.BOTTOM or Gravity.END).apply { setMargins(margin,margin,margin,margin) })
-        root.addView(mapFrame,LinearLayout.LayoutParams(-1,0,1f))
-        root.addOnLayoutChangeListener { _,_,top,_,bottom,_,_,_,_ ->
-            val compact=(bottom-top)/resources.displayMetrics.density<420
-            val visibility=if(compact)View.GONE else View.VISIBLE
-            listOf(info,controls,filters,stateFilter,legend).forEach { if(it.visibility!=visibility)it.visibility=visibility }
+        val locate=mapButton("⊕  Minha localização",green).apply {
+            contentDescription="Ativar GPS ou recentralizar minha localização"
+            elevation=dp(6).toFloat()
+            setOnClickListener { locateMe() }
         }
+        // Leave the map's attribution visible and keep the control above
+        // the bottom navigation bar; the root additionally consumes system insets.
+        mapFrame.addView(locate,FrameLayout.LayoutParams(-2,dp(52),Gravity.BOTTOM or Gravity.END).apply {
+            setMargins(dp(12),dp(12),dp(16),dp(48))
+        })
+        root.addView(mapFrame,LinearLayout.LayoutParams(-1,0,1f))
         setContentView(root)
+        ViewCompat.requestApplyInsets(root)
+        WindowCompat.getInsetsController(window,root).apply {
+            isAppearanceLightStatusBars=false
+            isAppearanceLightNavigationBars=false
+        }
         mapView.onCreate(savedInstanceState)
+        mapView.addOnDidFailLoadingMapListener { _ ->
+            if(online && !isDestroyed) {
+                online=false
+                Toast.makeText(this,"Mapa online indisponível. Mostrando dados locais; tente novamente pelo menu.",Toast.LENGTH_LONG).show()
+                loadStyle()
+            }
+        }
         mapView.getMapAsync { m ->
             map=m
             m.cameraPosition=CameraPosition.Builder().target(LatLng(-15.8,-47.9)).zoom(4.0).build()
-            m.addOnCameraMoveStartedListener { reason -> if(reason==MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) follow=false }
+            m.addOnCameraMoveStartedListener { reason -> if(reason==MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) { follow=false; centerOnNextFix=false } }
             m.addOnCameraIdleListener { refreshFuel() }
             m.addOnMapClickListener { point ->
                 val fuel=m.queryRenderedFeatures(m.projection.toScreenLocation(point),"ws-fuel-circle").firstOrNull()
                 if(fuel!=null){Toast.makeText(this,fuel.getStringProperty("name"),Toast.LENGTH_SHORT).show();true}else false
             }
             loadStyle()
+        }
+    }
+    private fun dp(value:Int)=(value*resources.displayMetrics.density).toInt()
+    private fun mapButton(label:String,color:Int)=Button(this).apply {
+        text=label;setAllCaps(false);textSize=14f
+        setTextColor(Color.WHITE);backgroundTintList=ColorStateList.valueOf(color)
+        minHeight=dp(48);minimumHeight=dp(48)
+    }
+    private fun openScreen(screen:Class<out Activity>) {
+        startActivity(Intent(this,screen))
+    }
+    private fun showMenu(anchor:View) {
+        val active=NavigationLocationService.nativeMonitoringActive
+        val popup=PopupMenu(this,anchor)
+        val options=listOf(
+            if(active) "Encerrar monitoramento" else "Ativar monitoramento",
+            if(online) "Mapa: somente pontos locais" else "Mapa online",
+            "Camadas e filtros",
+            "Legenda do mapa",
+            "Meu perfil",
+            "Perfil do caminhão e viagem",
+            "Alertas e sons",
+            "Comunidade da estrada",
+            "Planejamento offline (teste)",
+            "Diagnóstico GNSS e sensores",
+            "Reportar problema"
+        )
+        options.forEachIndexed { index,label -> popup.menu.add(0,index,index,label) }
+        popup.setOnMenuItemClickListener { item ->
+            when(item.itemId) {
+                0 -> if(active) startService(Intent(this,NavigationLocationService::class.java).setAction(NavigationLocationService.ACTION_STOP)) else locateMe()
+                1 -> { online=!online;loadStyle() }
+                2 -> showFilters()
+                3 -> showLegend()
+                4 -> openScreen(NativeAccountActivity::class.java)
+                5 -> openScreen(NativeTripSettingsActivity::class.java)
+                6 -> openScreen(NativeAlertSettingsActivity::class.java)
+                7 -> openScreen(NativeCommunityActivity::class.java)
+                8 -> openScreen(NativeOfflineActivity::class.java)
+                9 -> openScreen(NativeMonitorActivity::class.java)
+                10 -> openScreen(NativeIssueReportActivity::class.java)
+            }
+            true
+        }
+        popup.show()
+    }
+    private fun showFilters() {
+        val body=LinearLayout(this).apply {
+            orientation=LinearLayout.VERTICAL
+            setPadding(dp(20),dp(12),dp(20),dp(12))
+        }
+        for((id,label) in listOf("ws-radars" to "Radares","ws-tolls" to "Pedágios","ws-escape" to "Áreas de escape")) {
+            body.addView(CheckBox(this).apply {
+                text=label;isChecked=visibleLayers[id]==true
+                setOnCheckedChangeListener { _,checked -> visibleLayers[id]=checked;applyFilters() }
+            })
+        }
+        body.addView(CheckBox(this).apply {
+            text="Referências históricas de estradas de terra"
+            isChecked=dirtVisible
+            setOnCheckedChangeListener { _,checked -> dirtVisible=checked;applyFilters() }
+        })
+        body.addView(TextView(this).apply { text="Estado";setPadding(0,dp(12),0,0) })
+        val states=listOf("Todas as UFs","AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO")
+        body.addView(Spinner(this).apply {
+            adapter=ArrayAdapter(this@NativeMapActivity,android.R.layout.simple_spinner_dropdown_item,states)
+            setSelection(states.indexOf(region).coerceAtLeast(0))
+            onItemSelectedListener=object:AdapterView.OnItemSelectedListener {
+                override fun onNothingSelected(parent:AdapterView<*>?)=Unit
+                override fun onItemSelected(parent:AdapterView<*>?,view:View?,position:Int,id:Long) {
+                    if(region!=states[position]) { region=states[position];applyFilters() }
+                }
+            }
+        })
+        AlertDialog.Builder(this).setTitle("Camadas e filtros").setView(ScrollView(this).apply { addView(body) })
+            .setPositiveButton("Concluir",null).show()
+    }
+    private fun showLegend() {
+        AlertDialog.Builder(this).setTitle("Legenda do mapa").setMessage(
+            "Vermelho: radares\\nAmarelo: pedágios\\nVerde: áreas de escape\\nRoxo: postos de combustível\\nAzul: sua posição GNSS\\nMarrom: referência histórica de terra; piso atual não confirmado\\nCinza: geometria local não validada para caminhões.\\n\\nMapa online: OpenFreeMap / OpenMapTiles / © OpenStreetMap. Dados OSM (ODbL). As restrições e sinalização reais prevalecem."
+        ).setPositiveButton("Fechar",null).show()
+    }
+    private fun fineGranted()=ContextCompat.checkSelfPermission(this,Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED
+    private fun locateMe() {
+        follow=true;centerOnNextFix=true
+        if(!NavigationLocationService.nativeMonitoringActive) requestMonitoring()
+        else if(NativeGnss.currentFix()==null) Toast.makeText(this,"Aguardando posição GPS",Toast.LENGTH_SHORT).show()
+    }
+    private fun requestMonitoring() {
+        if(!fineGranted()) {
+            requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION),201)
+            return
+        }
+        if(!getSystemService(LocationManager::class.java).isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+            Toast.makeText(this,"Ative a localização do aparelho.",Toast.LENGTH_LONG).show()
+            return
+        }
+        if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED) {
+            requestedStart=true
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS),202)
+            return
+        }
+        startMonitoring()
+    }
+    private fun startMonitoring() {
+        if(isFinishing || !fineGranted())return
+        if(NavigationLocationService.nativeMonitoringActive)return
+        runCatching {
+            ContextCompat.startForegroundService(this,Intent(this,NavigationLocationService::class.java)
+                .setAction(NavigationLocationService.ACTION_START)
+                .putExtra(NavigationLocationService.EXTRA_NATIVE_CATALOG,true))
+        }.onFailure { Toast.makeText(this,"Não foi possível iniciar o serviço GPS.",Toast.LENGTH_LONG).show() }
+    }
+    override fun onRequestPermissionsResult(requestCode:Int,permissions:Array<out String>,grantResults:IntArray) {
+        super.onRequestPermissionsResult(requestCode,permissions,grantResults)
+        when(requestCode) {
+            201 -> if(fineGranted())requestMonitoring() else Toast.makeText(this,"Permita a localização precisa para usar o GPS.",Toast.LENGTH_LONG).show()
+            202 -> if(requestedStart) {
+                requestedStart=false
+                if(Build.VERSION.SDK_INT<33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED)startMonitoring()
+                else Toast.makeText(this,"Autorize notificações para acompanhar o monitoramento.",Toast.LENGTH_LONG).show()
+            }
         }
     }
     private fun loadStyle() {
@@ -189,8 +339,8 @@ class NativeMapActivity : Activity() {
             addPoints(s,"ws-escape",readPoints("areas-de-escape-antt.json"),Color.rgb(20,140,70))
             addPoints(s,"ws-fuel",FeatureCollection.fromFeatures(fuelFeatures),Color.rgb(115,65,160))
             addLocalRoads(s)
-            s.addSource(GeoJsonSource("ws-dirt-reference",dirtFeatures()))
-            s.addLayer(LineLayer("ws-dirt-reference-line","ws-dirt-reference").withProperties(lineColor(Color.rgb(166,99,36)),lineWidth(2f)))
+            s.addSource(GeoJsonSource("ws-dirt-reference",FeatureCollection.fromFeatures(emptyList<Feature>())))
+            s.addLayer(LineLayer("ws-dirt-reference-line","ws-dirt-reference").withProperties(lineColor(Color.rgb(166,99,36)),lineWidth(2f)).apply { setMinZoom(9f) })
             addPoints(s,"ws-position",FeatureCollection.fromFeatures(emptyList<Feature>()),Color.rgb(0,110,240))
             styleReady=true
             applyFilters()
@@ -244,7 +394,8 @@ class NativeMapActivity : Activity() {
         if(!styleReady) return
         val style=map?.style ?: return
         applyFuelFilter()
-        style.getSourceAs<GeoJsonSource>("ws-dirt-reference")?.setGeoJson(dirtFeatures())
+        style.getLayer("ws-dirt-reference-line")?.setProperties(visibility(if(dirtVisible) Property.VISIBLE else Property.NONE))
+        style.getSourceAs<GeoJsonSource>("ws-dirt-reference")?.setGeoJson(if(dirtVisible) dirtFeatures() else FeatureCollection.fromFeatures(emptyList<Feature>()))
         for((id,file) in catalogFiles) {
             style.getSourceAs<GeoJsonSource>(id)?.setGeoJson(readPoints(file))
             style.getLayer(id+"-circle")?.setProperties(visibility(if(visibleLayers[id]==true) Property.VISIBLE else Property.NONE))
@@ -267,8 +418,11 @@ class NativeMapActivity : Activity() {
     }
     private fun addPoints(style:Style,id:String,features:FeatureCollection,color:Int) {
         style.addSource(GeoJsonSource(id,features))
-        style.addLayer(CircleLayer(id+"-circle",id).withProperties(circleColor(color),
-            circleRadius(if(id=="ws-position") 8f else 4f),circleStrokeWidth(1f),circleStrokeColor(Color.WHITE)))
+        val layer=CircleLayer(id+"-circle",id).withProperties(circleColor(color),
+            circleRadius(if(id=="ws-position") 8f else 4f),circleStrokeWidth(1f),circleStrokeColor(Color.WHITE))
+        // At a national overview, dense roadside markers are not actionable.
+        if(id!="ws-position") layer.setMinZoom(if(id=="ws-escape" || id=="ws-fuel") 11f else 10f)
+        style.addLayer(layer)
     }
     override fun onStart(){super.onStart();mapView.onStart()}
     override fun onResume(){super.onResume();mapView.onResume();handler.removeCallbacks(refresh);handler.post(refresh)}

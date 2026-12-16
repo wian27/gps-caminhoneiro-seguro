@@ -751,7 +751,7 @@ class NavigationLocationService : Service(), LocationListener {
         )
         val openIntent = PendingIntent.getActivity(
             this, OPEN_REQUEST_CODE,
-            Intent(this, NativeMonitorActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            Intent(this, NativeMapActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             pendingIntentFlags()
         )
         return NotificationCompat.Builder(this, CHANNEL_NAVIGATION)
@@ -777,7 +777,7 @@ class NavigationLocationService : Service(), LocationListener {
         if (!silent) NotificationSoundPlayer.play(this, soundCategory)
         val openIntent = PendingIntent.getActivity(
             this, alertId.hashCode(),
-            Intent(this, NativeMonitorActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            Intent(this, NativeMapActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             pendingIntentFlags()
         )
         return NotificationCompat.Builder(this, soundChannel)

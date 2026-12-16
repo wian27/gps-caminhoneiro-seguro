@@ -17,6 +17,9 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 
 /** Experimental native screen. No WebView, login, routing or network required. */
 class NativeMonitorActivity : Activity() {
@@ -52,8 +55,8 @@ class NativeMonitorActivity : Activity() {
             text = value; textSize = size; setTextColor(Color.WHITE)
             setPadding(0, dp(10), 0, dp(10))
         }
-        root.addView(label("GPS Caminhoneiro Seguro", 27f))
-        root.addView(label("ANDROID NATIVO • VERSÃO EXPERIMENTAL", 14f))
+        root.addView(label("Diagnóstico GNSS e sensores", 24f))
+        root.addView(label("TESTE DE CAMPO", 14f))
         status = label("Monitoramento desligado.", 22f).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(16), dp(24), dp(16), dp(24))
@@ -81,15 +84,21 @@ class NativeMonitorActivity : Activity() {
         root.addView(start)
         root.addView(stop)
         root.addView(Button(this).apply { text="Reportar problema / testes de campo"; setOnClickListener { startActivity(Intent(this@NativeMonitorActivity, NativeIssueReportActivity::class.java)) } })
-        root.addView(Button(this).apply { text="Meu perfil"; setOnClickListener { startActivity(Intent(this@NativeMonitorActivity, NativeAccountActivity::class.java)) } })
-        root.addView(Button(this).apply { text="Configurar alertas e sons"; setOnClickListener { startActivity(Intent(this@NativeMonitorActivity, NativeAlertSettingsActivity::class.java)) } })
-        root.addView(Button(this).apply { text="Perfil do caminhão e viagem"; setOnClickListener { startActivity(Intent(this@NativeMonitorActivity, NativeTripSettingsActivity::class.java)) } })
-        root.addView(Button(this).apply { text="Comunidade da estrada"; setOnClickListener { startActivity(Intent(this@NativeMonitorActivity, NativeCommunityActivity::class.java)) } })
-        root.addView(Button(this).apply { text="Planejamento offline"; setOnClickListener { startActivity(Intent(this@NativeMonitorActivity, NativeOfflineActivity::class.java)) } })
-        root.addView(Button(this).apply { text="Abrir mapa nativo experimental"; setOnClickListener { startActivity(Intent(this@NativeMonitorActivity, NativeMapActivity::class.java)) } })
+        root.addView(Button(this).apply { text="Voltar ao mapa"; setOnClickListener { startActivity(Intent(this@NativeMonitorActivity, NativeMapActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)); finish() } })
         root.addView(label("Radares fixos do catálogo PRF • dados incluídos no aplicativo. Voz e bipes nativos. Acompanhe a notificação durante o teste.", 16f))
         root.addView(label("Protótipo: planejamento offline exige pacote validado; comunidade e login dependem de Firebase configurado. Não há navegação curva a curva. Alertas podem não identificar a via correta; respeite sempre a sinalização. Configure com o veículo parado.", 15f))
-        setContentView(ScrollView(this).apply { addView(root) })
+        val scroll=ScrollView(this).apply { addView(root);setBackgroundColor(Color.rgb(14,34,29)) }
+        ViewCompat.setOnApplyWindowInsetsListener(scroll) { view,insets ->
+            val safe=insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            view.setPadding(safe.left,safe.top,safe.right,safe.bottom)
+            insets
+        }
+        setContentView(scroll)
+        ViewCompat.requestApplyInsets(scroll)
+        WindowCompat.getInsetsController(window,scroll).apply {
+            isAppearanceLightStatusBars=false
+            isAppearanceLightNavigationBars=false
+        }
     }
 
     override fun onResume() { super.onResume(); handler.removeCallbacks(refresh); handler.post(refresh) }

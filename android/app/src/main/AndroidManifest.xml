@@ -34,9 +34,9 @@
         <activity android:name=".NativeAdminActivity" android:exported="false" />
         <activity android:name=".NativeAlertSettingsActivity" android:exported="false" />
         <activity android:name=".NativeTripSettingsActivity" android:exported="false" />
-        <activity android:name=".NativeMapActivity" android:exported="false" />
+        <activity android:name=".NativeMonitorActivity" android:exported="false" />
         <activity android:name=".MainActivity" android:exported="false" />
-        <activity android:name=".NativeMonitorActivity" android:exported="true" android:launchMode="singleTop">
+        <activity android:name=".NativeMapActivity" android:exported="true" android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
