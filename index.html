@@ -6005,6 +6005,30 @@
   const CACHE_CATALOGO_RODOVIARIO_MS = 10*60000;
   const consultasCatalogoRodoviario = new Map();
   const memoriaCatalogoRodoviario = new Map();
+  let bancoCatalogoPromise;
+  function bancoCatalogoRodoviario(){
+    if (!bancoCatalogoPromise) bancoCatalogoPromise=new Promise((resolve,reject)=>{
+      const req=indexedDB.open('gpsPublicRoadCatalog',1);
+      req.onupgradeneeded=()=>req.result.createObjectStore('catalogs');
+      req.onsuccess=()=>resolve(req.result);
+      req.onerror=()=>reject(req.error);
+      req.onblocked=()=>reject(new Error('Cache bloqueado'));
+    }).catch(error=>{bancoCatalogoPromise=null;throw error;});
+    return bancoCatalogoPromise;
+  }
+  async function operacaoCacheCatalogo(nome, modo, valor){
+    try {
+      const banco=await bancoCatalogoRodoviario();
+      return await new Promise((resolve,reject)=>{
+        const tx=banco.transaction('catalogs',modo);
+        const store=tx.objectStore('catalogs');
+        const req=modo==='readonly'?store.get(nome):valor===null?store.delete(nome):store.put(valor,nome);
+        tx.oncomplete=()=>resolve(req.result);
+        tx.onabort=tx.onerror=()=>reject(tx.error);
+      });
+    } catch { return null; }
+  }
+
   function snapshotCatalogoLocal(cache) {
     return {docs:cache.rows.map(row=>({id:row.id,data:()=>row.data})),metadata:{fromCache:true},cacheRecente:true};
   }
@@ -6020,12 +6044,17 @@
           return snapshotCatalogoLocal(cache);
         }
       } catch {}
-    } else { memoriaCatalogoRodoviario.delete(nome); try { localStorage.removeItem(key); } catch {} }
+      const persisted=await operacaoCacheCatalogo(nome,'readonly');
+      if (persisted && Array.isArray(persisted.rows) && Date.now()-persisted.at>=0 && Date.now()-persisted.at<CACHE_CATALOGO_RODOVIARIO_MS) {
+        memoriaCatalogoRodoviario.set(nome,persisted);
+        return snapshotCatalogoLocal(persisted);
+      }
+    } else { memoriaCatalogoRodoviario.delete(nome); try { localStorage.removeItem(key); } catch {} await operacaoCacheCatalogo(nome,'readwrite',null); }
     if (consultasCatalogoRodoviario.has(nome)) {
       if (reutilizar) return consultasCatalogoRodoviario.get(nome);
       await consultasCatalogoRodoviario.get(nome).catch(()=>{});
     }
-    const promise = query.get().then(snapshot => {
+    const promise = query.get().then(async snapshot => {
       if (!snapshot.metadata?.fromCache) {
         try {
           const rows = snapshot.docs.map(doc=>({id:doc.id,data:doc.data()}));
@@ -6033,7 +6062,9 @@
             if (value && typeof value === 'object' && Number.isFinite(value.seconds) && Number.isFinite(value.nanoseconds) && (k==='valid_from'||k==='valid_until')) return new Date(value.seconds*1000+value.nanoseconds/1e6).toISOString();
             return value;
           });
-          memoriaCatalogoRodoviario.set(nome,JSON.parse(serialized));
+          const cache=JSON.parse(serialized);
+          memoriaCatalogoRodoviario.set(nome,cache);
+          await operacaoCacheCatalogo(nome,'readwrite',cache);
           if (serialized.length<1500000) localStorage.setItem(key,serialized);
           else localStorage.removeItem(key);
         } catch {}
