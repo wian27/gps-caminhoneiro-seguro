@@ -114,7 +114,16 @@ class NativeOfflineActivity:Activity(){
         })
         root.addView(Button(this).apply{text="Calcular offline";setOnClickListener{calculate()}})
         root.addView(Button(this).apply{text="Simular acompanhamento GNSS";setOnClickListener{beginGuidance()}})
-        root.addView(Button(this).apply{text="Encerrar acompanhamento";setOnClickListener{stopGuidance();status.text="Acompanhamento encerrado."}})
+        root.addView(Button(this).apply{text="X • Opções da viagem";setOnClickListener{
+            val q=queue
+            if(active==null){status.text="Nenhuma viagem ativa.";return@setOnClickListener}
+            val options=if(q?.canSkip==true) arrayOf("Ignorar próxima parada","Encerrar viagem") else arrayOf("Encerrar viagem")
+            android.app.AlertDialog.Builder(this@NativeOfflineActivity).setTitle("Opções da viagem").setItems(options){_,i->
+                if(options[i]=="Ignorar próxima parada") skipUpcomingStop()
+                else android.app.AlertDialog.Builder(this@NativeOfflineActivity).setTitle("Encerrar viagem inteira?")
+                    .setNegativeButton("Cancelar",null).setPositiveButton("Encerrar"){_,_->stopGuidance();status.text="Acompanhamento encerrado."}.show()
+            }.setNegativeButton("Cancelar",null).show()
+        }})
         root.addView(Button(this).apply{text="Remover pacote";setOnClickListener{stopGuidance();NativeRegionalStore.delete(this@NativeOfflineActivity,selectedRegion);refreshRegions();load()}})
         setContentView(ScrollView(this).apply{addView(root)})
         tts=TextToSpeech(this){code->if(code==TextToSpeech.SUCCESS){voiceReady=(tts?.setLanguage(Locale("pt","BR"))?:-2)>=0}}
@@ -204,6 +213,21 @@ class NativeOfflineActivity:Activity(){
         active=itinerary.legs.first()
         if(active==null){status.text="Não existe trajeto compatível no pacote.";return}
         target=queue?.nextTarget?:b;profile=p;status.text="Simulação GNSS iniciada. Não usar para dirigir."
+    }
+    private fun skipUpcomingStop(){
+        val q=queue?:return
+        val p=profile?:return
+        if(!q.canSkip)return
+        val f=NativeGnss.currentFix()
+        if(f==null || !f.hasBearing() || f.accuracy>25f || android.os.SystemClock.elapsedRealtimeNanos()-f.elapsedRealtimeNanos>5000000000L){
+            status.text="Aguardando posição recente e precisa para recalcular.";return
+        }
+        val match=NativeGuidance.match(NativeGuidance.Fix(f.latitude,f.longitude,f.bearing.toDouble(),f.accuracy.toDouble()),links,nodes)
+        val next=q.remainingStops.drop(1).firstOrNull()?:q.destination
+        val replacement=match?.let{NativeGuidance.recalculate(it,next,links,p)}
+        if(replacement==null){status.text="Sem recálculo compatível. Parada original mantida.";return}
+        q.skipNext();target=next;active=replacement;lastCue="";lastOff="";offCount=0;lastRemainingMeters=null
+        status.text="Parada ignorada • próximo ponto: $target"
     }
     private fun stopGuidance(){queue=null;lastRemainingMeters=null;etaSamples.clear();active=null;lastOff="";offCount=0;lastCue="";lastFixTime=0;tts?.stop()}
     private fun guide(){
