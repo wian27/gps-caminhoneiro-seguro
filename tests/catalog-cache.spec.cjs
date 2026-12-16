@@ -74,3 +74,25 @@ test('regional index preserves interstate and unclassified records',()=>{
  expect(buckets.SP).toEqual(['border','duplicate']);
  expect(buckets['sem-uf']).toEqual(['unknown']);
 });
+
+test('expired IndexedDB catalog is available offline and explicitly stale',async({page,context})=>{
+ const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+ const source=html.slice(html.indexOf('  const CACHE_CATALOGO_RODOVIARIO_MS'),html.indexOf('  async function loadOfficialAlerts('));
+ await page.route('**/cache-test-expired',route=>route.fulfill({contentType:'text/html',body:'<html><body>Offline test</body></html>'}));
+ await page.goto('http://127.0.0.1:8765/cache-test-expired');
+ await page.evaluate(async source=>{
+  const api=new Function(source+'return {lerCatalogoRodoviario};')();
+  await api.lerCatalogoRodoviario('expired-test',{get:async()=>({docs:[{id:'a',data:()=>({name:'Offline'})}],metadata:{fromCache:false}})},true);
+  localStorage.clear();
+ },source);
+ await context.setOffline(true);
+ try {
+  const result=await page.evaluate(async source=>{
+   const api=new Function('Date',source+'return {lerCatalogoRodoviario};')({now:()=>Date.now()+600001});
+   let reads=0;
+   const snapshot=await api.lerCatalogoRodoviario('expired-test',{get:async()=>{reads++;throw new Error('Unexpected network read');}},true);
+   return {name:snapshot.docs[0].data().name,stale:snapshot.cacheDesatualizado,fresh:snapshot.cacheRecente,reads};
+  },source);
+  expect(result).toEqual({name:'Offline',stale:true,fresh:false,reads:0});
+ } finally {await context.setOffline(false);}
+});
