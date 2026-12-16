@@ -5434,6 +5434,7 @@
   async function atualizarCandidatosRegionaisRota(rotas) {
     const seq=++sequenciaRegiaoRota;
     candidatosRegionaisRota=[];
+    if(!Array.isArray(rotas)||!rotas.length)return;
     try {
       if (!globalThis.LimitesUfs) return;
       malhaUfsPromise ||= fetch('./dados/limites-ufs-ibge.geojson',{signal:AbortSignal.timeout(8000)})
@@ -11791,6 +11792,8 @@
       if (routeDetailsLayer) routeDetailsLayer.clearLayers();
       if (stopsLayer) stopsLayer.clearLayers();
       currentRoute = null;
+      ++sequenciaRegiaoRota;
+      candidatosRegionaisRota=[];
       renderizarAreasDeEscape();
       if (typeof map?.setPitch === 'function') map.setPitch(0, {animate:true, duration:0.45});
       if (typeof map?.setBearing === 'function') map.setBearing(0, {animate:true, duration:0.45});
@@ -11824,6 +11827,7 @@
       const rotaAlterada = selectedRouteIndex !== indice;
       selectedRouteIndex = indice;
       currentRoute = routeAlternatives[indice];
+      void atualizarCandidatosRegionaisRota(currentRoute ? [currentRoute] : []);
       limparDestinoPesquisa();
       if (emNavegacao && rotaAlterada) navigationStartedAt = Date.now();
       if (emNavegacao) salvarSessaoNavegacaoAtiva();
