@@ -768,6 +768,7 @@ class NavigationLocationService : Service(), LocationListener {
     }
 
     private fun buildAlertNotification(title: String, text: String, alertId: String, silent: Boolean = false): Notification {
+        if (nativeMonitoringActive) nativeRoadNotice = RoadNotice(title, text, android.os.SystemClock.elapsedRealtime())
         val soundCategory = when {
             title.contains("radar", true) || title.contains("lombada", true) -> "radar"
             title.contains("polícia", true) || title.contains("policia", true) || title.contains("PRF", true) || title.contains("PMRv", true) -> "policia"
@@ -848,6 +849,9 @@ class NavigationLocationService : Service(), LocationListener {
         const val EXTRA_NATIVE_CATALOG = "native_catalog"
         private const val KEY_NATIVE = "native_catalog_active"
         var nativeMotion: NativeMotion? = null
+            private set
+        data class RoadNotice(val title: String, val message: String, val createdAt: Long)
+        @Volatile var nativeRoadNotice: RoadNotice? = null
             private set
         @Volatile var nativeMonitoringActive = false
             private set
