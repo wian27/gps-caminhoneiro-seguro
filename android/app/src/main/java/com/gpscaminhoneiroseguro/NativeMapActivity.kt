@@ -24,6 +24,9 @@ import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.geojson.LineString
+import java.io.File
 import org.maplibre.android.style.layers.PropertyFactory.*
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Feature
@@ -97,7 +100,7 @@ class NativeMapActivity : Activity() {
             }
         })
         root.addView(TextView(this).apply {
-            text="Vermelho: radar • amarelo: pedágio • verde: área de escape • azul: posição. Mapa online: OpenFreeMap / OpenMapTiles / © OpenStreetMap."
+            text="Vermelho: radar • amarelo: pedágio • verde: área de escape • azul: posição; linhas cinzas: pacote local experimental (não representam rota validada). Mapa online: OpenFreeMap / OpenMapTiles / © OpenStreetMap."
             setPadding(12,8,12,8)
         })
         mapView=MapView(this)
@@ -119,10 +122,31 @@ class NativeMapActivity : Activity() {
             addPoints(s,"ws-radars",readPoints("radares-prf.json"),Color.rgb(190,40,40))
             addPoints(s,"ws-tolls",readPoints("pedagios-antt.json"),Color.rgb(200,145,0))
             addPoints(s,"ws-escape",readPoints("areas-de-escape-antt.json"),Color.rgb(20,140,70))
+            addLocalRoads(s)
             addPoints(s,"ws-position",FeatureCollection.fromFeatures(emptyList<Feature>()),Color.rgb(0,110,240))
             styleReady=true
             applyFilters()
         }
+    }
+    private fun addLocalRoads(style:Style){
+        val features=runCatching{
+            val file=File(filesDir,"native_verified_graph.json")
+            if(!file.exists()||file.length()>5_000_000)return@runCatching emptyList<Feature>()
+            val j=JSONObject(file.readText())
+            if(j.getInt("schema")!=2)return@runCatching emptyList<Feature>()
+            val ns=j.getJSONArray("nodes")
+            val points=(0 until ns.length()).map{ns.getJSONObject(it)}.associate{n->n.getString("id") to Point.fromLngLat(n.getDouble("lon"),n.getDouble("lat"))}
+            val es=j.getJSONArray("edges")
+            (0 until es.length()).mapNotNull{i->
+                val e=es.getJSONObject(i)
+                if(!e.optBoolean("truckVerified"))return@mapNotNull null
+                val a=points[e.getString("from")]?:return@mapNotNull null
+                val b=points[e.getString("to")]?:return@mapNotNull null
+                Feature.fromGeometry(LineString.fromLngLats(listOf(a,b)))
+            }
+        }.getOrDefault(emptyList())
+        style.addSource(GeoJsonSource("ws-local-roads",FeatureCollection.fromFeatures(features)))
+        style.addLayer(LineLayer("ws-local-roads-line","ws-local-roads").withProperties(lineColor(Color.rgb(100,115,105)),lineWidth(2f)))
     }
     private fun applyFilters() {
         if(!styleReady) return

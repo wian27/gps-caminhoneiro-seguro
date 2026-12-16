@@ -103,9 +103,9 @@ class NativeOfflineActivity:Activity(){
         val profile=NativeTruckProfile.load(this)?:run{status.text="Configure o perfil do caminhão primeiro.";return}
         val a=origin.text.toString().trim();val b=destination.text.toString().trim()
         if(graph.isEmpty()||a==b||a.isEmpty()||b.isEmpty()||graph.none{it.from==a}||graph.none{it.to==b}){status.text="Selecione um pacote e dois nós distintos válidos.";return}
-        val r=NativeOfflineRouter.route(a,b,graph,NativeOfflineRouter.Truck(profile.height,profile.width,profile.weight),profile.avoidDirt)
-        status.text=if(r==null)"Nenhuma rota compatível nos dados locais. Não prossiga com base neste teste." else
-            "Resultado experimental: %.1f km • %d nós. Não verifica horários, eixos ou condições atuais; não use como instrução de direção.".format(r.meters/1000,r.nodes.size)
+        val meters=if(links.isNotEmpty()) NativeGuidance.plan(a,b,links,profile)?.meters else NativeOfflineRouter.route(a,b,graph,NativeOfflineRouter.Truck(profile.height,profile.width,profile.weight),profile.avoidDirt)?.meters
+        status.text=if(meters==null)"Nenhuma rota compatível nos dados locais. Não prossiga com base neste teste." else
+            "Resultado experimental: %.1f km. Resultado experimental; não use como instrução de direção.".format(meters/1000)
     }
     private fun beginGuidance(){
         stopGuidance()
@@ -141,7 +141,7 @@ class NativeOfflineActivity:Activity(){
         val pr=NativeGuidance.progress(fix,current,match,nodes)?:return
         status.text="TESTE • ${pr.instruction} • ${pr.distance.toInt()} m\nRestante: %.1f km".format(pr.remaining/1000)
         val band=listOf(200,500,1000,2000,5000).firstOrNull{pr.distance<=it}?:0
-        val cue="${pr.instruction}:$band:${current.links.last().id}"
+        val cue="${pr.instruction}:$band:${pr.maneuverId}"
         if(voiceReady&&band>0&&cue!=lastCue){
             lastCue=cue;tts?.speak("Teste. ${pr.instruction} em ${pr.distance.toInt()} metros",TextToSpeech.QUEUE_FLUSH,null,cue)
         }

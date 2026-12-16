@@ -8,7 +8,7 @@ object NativeGuidance {
     data class Link(val id:String,val edge:NativeOfflineRouter.Edge,val maxAxles:Int,val unrestrictedHours:Boolean)
     data class Plan(val links:List<Link>,val meters:Double)
     data class Fix(val lat:Double,val lon:Double,val heading:Double,val accuracy:Double)
-    data class Progress(val distance:Double,val remaining:Double,val instruction:String,val arrived:Boolean)
+    data class Progress(val distance:Double,val remaining:Double,val instruction:String,val arrived:Boolean,val maneuverId:String)
     private fun angle(a:Double,b:Double)=((b-a+540)%360)-180
     fun distance(a:Node,b:Node):Double {
         val x=sin((b.lat-a.lat)*PI/360).pow(2)+cos(a.lat*PI/180)*cos(b.lat*PI/180)*sin((b.lon-a.lon)*PI/360).pow(2)
@@ -46,15 +46,16 @@ object NativeGuidance {
         val left=link.edge.meters*(1-fraction)
         var nextDistance=left
         var instruction="Continue até o destino"
+        var maneuverId=plan.links.last().id
         for(j in i until plan.links.lastIndex){
             val e=plan.links[j].edge;val n=plan.links[j+1].edge
             val turn=angle(bearing(nodes.getValue(e.from),nodes.getValue(e.to)),bearing(nodes.getValue(n.from),nodes.getValue(n.to)))
-            if(abs(turn)>=30){instruction=when{abs(turn)>=150->"Mudança de sentido prevista; confira a sinalização";turn>0->"Conversão à direita";else->"Conversão à esquerda"};break}
+            if(abs(turn)>=30){maneuverId=plan.links[j].id;instruction=when{abs(turn)>=150->"Mudança de sentido prevista; confira a sinalização";turn>0->"Conversão à direita";else->"Conversão à esquerda"};break}
             nextDistance+=n.meters
         }
         val remain=left+plan.links.drop(i+1).sumOf{it.edge.meters}
         val arrived=i==plan.links.lastIndex&&distance(Node("",f.lat,f.lon),b)<=15&&f.accuracy<=15
-        return Progress(nextDistance,remain,if(arrived)"Destino próximo" else instruction,arrived)
+        return Progress(nextDistance,remain,if(arrived)"Destino próximo" else instruction,arrived,maneuverId)
     }
     /** Only recalculate from a uniquely matched forward edge; never snap across roads. */
     fun recalculate(current:Link,end:String,links:List<Link>,p:NativeTruckProfile):Plan? {
