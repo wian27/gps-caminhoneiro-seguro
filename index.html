@@ -5629,7 +5629,7 @@
           tx.set(auditRef,criarRegistroAuditoria(removed?'delete':'update','catalog_point_overrides',key,auditRow,auditType));
         });
         correcoesCatalogoMapa.set(key,{removed,patch});
-        try {localStorage.removeItem('gpsPublicRoadCatalog:v1:catalog_point_overrides');}catch{}
+        await invalidarCacheCatalogo('catalog_point_overrides');
         fecharPaineis();
         await loadOfficialAlerts(true);
         renderizarAreasDeEscape(); renderPostosAnp();
@@ -6032,6 +6032,13 @@
   function snapshotCatalogoLocal(cache) {
     return {docs:cache.rows.map(row=>({id:row.id,data:()=>row.data})),metadata:{fromCache:true},cacheRecente:true};
   }
+  async function invalidarCacheCatalogo(nome){
+    const pending=consultasCatalogoRodoviario.get(nome);
+    if(pending) await pending.catch(()=>{});
+    memoriaCatalogoRodoviario.delete(nome);
+    try { localStorage.removeItem('gpsPublicRoadCatalog:v1:'+nome); } catch {}
+    await operacaoCacheCatalogo(nome,'readwrite',null);
+  }
   async function lerCatalogoRodoviario(nome, query, reutilizar = false) {
     const key = 'gpsPublicRoadCatalog:v1:' + nome;
     if (reutilizar) {
@@ -6049,7 +6056,7 @@
         memoriaCatalogoRodoviario.set(nome,persisted);
         return snapshotCatalogoLocal(persisted);
       }
-    } else { memoriaCatalogoRodoviario.delete(nome); try { localStorage.removeItem(key); } catch {} await operacaoCacheCatalogo(nome,'readwrite',null); }
+    } else { await invalidarCacheCatalogo(nome); }
     if (consultasCatalogoRodoviario.has(nome)) {
       if (reutilizar) return consultasCatalogoRodoviario.get(nome);
       await consultasCatalogoRodoviario.get(nome).catch(()=>{});
