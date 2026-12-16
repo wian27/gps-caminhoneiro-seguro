@@ -61,6 +61,7 @@ class NativeMapActivity : Activity() {
     private lateinit var info: TextView
     private var map: MapLibreMap? = null
     private var follow = true
+    private var perspective = true
     private var centerOnNextFix = true
     private var online = true
     private var requestedStart = false
@@ -119,13 +120,16 @@ class NativeMapActivity : Activity() {
             if(fix!=null && follow && styleReady) map?.let {
                 val camera = CameraPosition.Builder(it.cameraPosition)
                     .target(LatLng(fix.latitude,fix.longitude))
-                if(centerOnNextFix) { camera.zoom(13.0); centerOnNextFix=false }
+                if(centerOnNextFix) { camera.zoom(16.0); centerOnNextFix=false }
+                camera.tilt(if(perspective) 45.0 else 0.0)
+                if(!perspective) camera.bearing(0.0)
+                else if(fix.hasBearing() && fix.hasSpeed() && fix.speed >= 2.0f) camera.bearing(fix.bearing.toDouble())
                 it.cameraPosition = camera.build()
             }
             val active = NavigationLocationService.nativeMonitoringActive
             val mode = if(online) "" else " • dados locais"
             info.text = when {
-                fix != null -> "GPS ativo • precisão ${fix.accuracy.toInt()} m$mode"
+                fix != null -> "${if(fix.hasSpeed()) kotlin.math.round(fix.speed * 3.6).toInt().toString() + " km/h" else "Velocidade indisponível"} • GPS ±${fix.accuracy.toInt()} m$mode"
                 active -> "GPS ativo • aguardando localização$mode"
                 else -> "GPS desligado • Minha localização$mode"
             }
@@ -184,6 +188,16 @@ class NativeMapActivity : Activity() {
         mapFrame.addView(locate,FrameLayout.LayoutParams(-2,dp(52),Gravity.BOTTOM or Gravity.END).apply {
             setMargins(dp(12),dp(12),dp(16),dp(48))
         })
+        val perspectiveButton=mapButton("2D / 3D",green).apply {
+            contentDescription="Alternar perspectiva do mapa"
+            setOnClickListener {
+                perspective=!perspective
+                map?.let { m -> m.cameraPosition=CameraPosition.Builder(m.cameraPosition)
+                    .tilt(if(perspective) 45.0 else 0.0).bearing(if(perspective) m.cameraPosition.bearing else 0.0).build() }
+                Toast.makeText(this@NativeMapActivity,if(perspective) "Perspectiva 3D" else "Mapa 2D",Toast.LENGTH_SHORT).show()
+            }
+        }
+        mapFrame.addView(perspectiveButton,FrameLayout.LayoutParams(-2,dp(48),Gravity.TOP or Gravity.END).apply { setMargins(dp(12),dp(12),dp(16),0) })
         root.addView(mapFrame,LinearLayout.LayoutParams(-1,0,1f))
         setContentView(root)
         ViewCompat.requestApplyInsets(root)
@@ -291,7 +305,7 @@ class NativeMapActivity : Activity() {
     }
     private fun showLegend() {
         AlertDialog.Builder(this).setTitle("Legenda do mapa").setMessage(
-            "Vermelho: radares\\nAmarelo: pedágios\\nVerde: áreas de escape\\nRoxo: postos de combustível\\nAzul: sua posição GNSS\\nMarrom: referência histórica de terra; piso atual não confirmado\\nCinza: geometria local não validada para caminhões.\\n\\nMapa online: OpenFreeMap / OpenMapTiles / © OpenStreetMap. Dados OSM (ODbL). As restrições e sinalização reais prevalecem."
+            "Vermelho: radares\\nMarrom: pedágios\\nLaranja: áreas de escape\\nVerde: postos de combustível\\nAzul: sua posição GNSS\\nMarrom: referência histórica de terra; piso atual não confirmado\\nCinza: geometria local não validada para caminhões.\\n\\nMapa online: OpenFreeMap / OpenMapTiles / © OpenStreetMap. Dados OSM (ODbL). As restrições e sinalização reais prevalecem."
         ).setPositiveButton("Fechar",null).show()
     }
     private fun fineGranted()=ContextCompat.checkSelfPermission(this,Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED
