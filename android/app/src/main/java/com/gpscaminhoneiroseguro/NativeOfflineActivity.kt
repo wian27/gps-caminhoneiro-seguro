@@ -14,31 +14,6 @@ import java.io.File
 /** Experimental offline planning: no fabricated graph, no navigation instructions. */
 class NativeOfflineActivity:Activity(){
     private var lastRemainingMeters:Double?=null
-    private var confirmedStopMillis=0L
-    private var stationarySince:Long?=null
-    private var stopConfirmed=false
-    private var stopPrompted=false
-    private fun observeStop(f:android.location.Location?) {
-        val now=android.os.SystemClock.elapsedRealtime()
-        if(f==null || !f.hasSpeed() || f.accuracy>25f) { stationarySince=null;return }
-        if(f.speed<0.8f) {
-            if(stationarySince==null) { stationarySince=now;stopConfirmed=false;stopPrompted=false }
-            if(!stopPrompted && now-(stationarySince?:now)>=300000L) {
-                stopPrompted=true
-                val start=stationarySince
-                android.app.AlertDialog.Builder(this)
-                    .setTitle("Parada detectada")
-                    .setMessage("Esta é uma parada programada ou uma retenção no trânsito?")
-                    .setPositiveButton("Parada programada"){_,_-> if(stationarySince==start) stopConfirmed=true }
-                    .setNegativeButton("Trânsito / outra"){_,_->}
-                    .show()
-            }
-        } else {
-            val start=stationarySince
-            if(stopConfirmed && start!=null && now-start>=300000L) confirmedStopMillis+=now-start
-            stationarySince=null
-        }
-    }
     private val etaSamples=java.util.ArrayDeque<Pair<Long,Double>>()
     private fun recordEtaSpeed(speedKmh:Double) {
         if(!speedKmh.isFinite() || speedKmh !in 10.0..120.0) return
@@ -56,8 +31,7 @@ class NativeOfflineActivity:Activity(){
         val effective=if(observed) etaSamples.map{it.second}.average() else average.toDouble()
         val drivingMinutes=kotlin.math.ceil(meters/1000/effective*60).toLong()
         val plannedStops=getSharedPreferences("native_trip_eta",MODE_PRIVATE).getString("remaining_stops","0")?.toIntOrNull()?.coerceIn(0,1440)?:0
-        val currentStop=if(stopConfirmed) stationarySince?.let { now-it }?.takeIf { it>=300000L }?:0L else 0L
-        val remainingStops=(plannedStops-(confirmedStopMillis+currentStop)/60000L).coerceAtLeast(0L)
+        val remainingStops=plannedStops.toLong()
         val minutes=drivingMinutes+remainingStops
         val arrival=java.util.Date(System.currentTimeMillis()+minutes*60000L)
         val clock=java.text.SimpleDateFormat("dd/MM HH:mm",java.util.Locale("pt","BR")).format(arrival)
@@ -221,12 +195,11 @@ class NativeOfflineActivity:Activity(){
         if(active==null){status.text="Não existe trajeto compatível no pacote.";return}
         target=b;profile=p;status.text="Simulação GNSS iniciada. Não usar para dirigir."
     }
-    private fun stopGuidance(){stopConfirmed=false;stopPrompted=false;lastRemainingMeters=null;confirmedStopMillis=0L;stationarySince=null;etaSamples.clear();active=null;lastOff="";offCount=0;lastCue="";lastFixTime=0;tts?.stop()}
+    private fun stopGuidance(){lastRemainingMeters=null;etaSamples.clear();active=null;lastOff="";offCount=0;lastCue="";lastFixTime=0;tts?.stop()}
     private fun guide(){
         val plan=active?:return
         val p=profile?:return
         val f=NativeGnss.currentFix()
-        observeStop(f)
         if(f==null||!f.hasBearing()||!f.hasSpeed()||f.speed<3f||f.accuracy>25f){
             val remaining=lastRemainingMeters
             status.text=if(f!=null && f.hasSpeed() && f.accuracy<=25f && f.speed<0.8f && remaining!=null)
