@@ -5972,12 +5972,12 @@
   let locaisDescansoSp = [];
   let consultaLocaisDescansoSp;
   function carregarLocaisDescansoSp() {
-    consultaLocaisDescansoSp ??= Promise.all(['./dados/locais-descanso-sp.json','./dados/locais-descanso-pr.json','./dados/locais-descanso-sul.json','./dados/bases-apoio-sul-antt.json','./dados/oficinas-caminhoes-sul.json','./dados/postos-pesagem-sul-antt.json'].map(path =>
+    consultaLocaisDescansoSp ??= Promise.all(['./dados/locais-descanso-sp.json','./dados/locais-descanso-pr.json','./dados/locais-descanso-sul.json','./dados/bases-apoio-sul-antt.json','./dados/oficinas-caminhoes-sul.json','./dados/postos-pesagem-sul-antt.json','./dados/locais-apoio-ms.json'].map(path =>
       fetch(path, {signal: AbortSignal.timeout(8000)}).then(response => {
         if (!response.ok) throw new Error('Catálogo de descanso indisponível: '+path);
         return response.json();
       }).catch(error => { console.warn(error); return []; })
-    )).then(parts => parts.flat().filter(row => ['SP','PR','SC','RS'].includes(row.state_code) &&
+    )).then(parts => parts.flat().filter(row => ['SP','PR','SC','RS','MS'].includes(row.state_code) &&
         ['PPA', 'PPD', 'LRD', 'SAU', 'OFICINA', 'PPV'].includes(row.place_category) && restrictionCoordinates(row)?.every(Number.isFinite)))
       .catch(error => { consultaLocaisDescansoSp = undefined; console.warn(error); return []; });
     return consultaLocaisDescansoSp;
