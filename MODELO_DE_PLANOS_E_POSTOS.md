@@ -23,7 +23,7 @@ O GPS precisa financiar a manutenção dos dados sem retirar dos motoristas o ac
 | 2 | Histórico de viagens estendido, filtros, relatórios e exportação | Traz conveniência profissional e exige manter mais dados na nuvem. |
 | 3 | Gestão de vários caminhões ou uma pequena frota | Tem valor para quem alterna veículos ou gerencia uma equipe; o perfil básico de um caminhão continua gratuito. |
 | 4 | Preferências avançadas de alertas e relatórios de viagem | Permite personalizar categorias e resumos; os avisos essenciais continuam disponíveis. |
-| 5 | Planejamento avançado com alternativas e parâmetros adicionais de carreta | Pode exigir processamento e dados adicionais; a busca de rota básica continua grátis. |
+| 5 | Conversão Inteligente WS: análise geométrica avançada, alternativas e parâmetros adicionais de carreta | Pode exigir processamento e dados adicionais; a busca de rota básica, avisos de incompatibilidade conhecida e alertas de segurança continuam grátis. Ver [especificação](CONVERSAO_INTELIGENTE_WS.md). |
 
 São candidatos, não promessas. Antes de ativar preço, medir custo de infraestrutura, uso real, impacto para o motorista e suporte. Não anunciar recurso como Premium enquanto ele não existir e funcionar.
 
