@@ -1866,6 +1866,7 @@
     .map-legend-line.alternative { border-top:5px dashed #e88422; }
   </style>
 <script src="./limites-ufs.js"></script>
+<script src="./catalogo-regional.js"></script>
 </head>
 
 <body>
@@ -5441,7 +5442,16 @@
         .catch(error=>{malhaUfsPromise=null;throw error;});
       const geo=await malhaUfsPromise;
       const ufs=[...new Set(rotas.flatMap(r=>geo.estadosNaRota(r.geometry?.coordinates).ufs))].sort();
-      if(seq===sequenciaRegiaoRota)candidatosRegionaisRota=ufs;
+      if(seq===sequenciaRegiaoRota){
+        candidatosRegionaisRota=ufs;
+        // Compute local coverage statistics only; do not discard national alerts.
+        const counts={};
+        for(const nome of memoriaCatalogoRodoviario.keys()){
+          const preview=previaCatalogoRegional(nome);
+          if(preview)counts[nome]=preview.rows.length;
+        }
+        console.debug('Prévia regional local', {ufs,counts});
+      }
     } catch(error){console.warn('Seleção regional indisponível; mantendo catálogo nacional',error);}
   }
   function avaliarAlternativasRotas() {
@@ -6074,6 +6084,18 @@
     const regions = cache.regioes || particionarCatalogoPorUf(cache.rows);
     const ids = new Set([...requested,'sem-uf'].flatMap(uf=>regions[uf] || []));
     return cache.rows.filter(row=>ids.has(row.id));
+  }
+  // Regional preview uses only the existing cache; never replaces the safety catalog.
+  function previaCatalogoRegional(nome) {
+    const cache=memoriaCatalogoRodoviario.get(nome);
+    if(!cache)return null;
+    const ufs=candidatosRegionaisRota.slice();
+    return {ufs,rows:selecionarCatalogoPorUf(cache,ufs),coberturaConfirmada:false};
+  }
+  // No verified production manifest exists yet. Keep remote regional reads disabled.
+  async function consultarCatalogoRegionalVerificado(ref,ufs,manifest=null) {
+    if(!globalThis.CatalogoRegional)return null;
+    return globalThis.CatalogoRegional.consultar(ref,ufs,manifest);
   }
   function snapshotCatalogoLocal(cache) {
     return {docs:cache.rows.map(row=>({id:row.id,data:()=>row.data})),metadata:{fromCache:true},cacheRecente:true};
