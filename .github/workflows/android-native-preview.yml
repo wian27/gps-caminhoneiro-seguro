@@ -28,13 +28,21 @@ jobs:
           packages: 'platform-tools'
       - name: Install Android SDK
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
-      - name: Configure optional test Firebase Android client
+      - name: Configure and validate Firebase Android client
         env:
           FIREBASE_ANDROID_CONFIG: ${{ secrets.NATIVE_PREVIEW_GOOGLE_SERVICES_JSON }}
         run: |
           if [ -n "$FIREBASE_ANDROID_CONFIG" ]; then
             printf '%s' "$FIREBASE_ANDROID_CONFIG" > android/app/google-services.json
-            python3 -c 'import json; d=json.load(open("android/app/google-services.json")); assert any(c["client_info"]["android_client_info"]["package_name"] == "com.gpscaminhoneiroseguro.nativepreview" for c in d["client"]), "Wrong Firebase Android package"'
+            python3 - <<'PY'
+          import json
+          d=json.load(open("android/app/google-services.json"))
+          assert d["project_info"]["project_id"]=="gps-caminhoneiro-seguro", "Wrong Firebase project"
+          assert str(d["project_info"]["project_number"])=="425939961210", "Wrong Firebase project number"
+          c=next(c for c in d["client"] if c["client_info"]["android_client_info"]["package_name"]=="com.gpscaminhoneiroseguro.nativepreview")
+          assert c["client_info"]["mobilesdk_app_id"]=="1:425939961210:android:03209951151787640e82c3", "Wrong Firebase Android app ID"
+          assert any(k.get("current_key") for k in c.get("api_key",[])), "Missing Firebase client API key"
+          PY
           else
             echo "::warning::Firebase Android client not configured; account, community and remote reports remain unavailable."
           fi
@@ -60,6 +68,9 @@ jobs:
           else
             echo "::warning::Using temporary debug signing; do not register this ephemeral certificate for pilot distribution."
           fi
+      - name: Require Firebase for any distributed APK
+        if: contains(github.event.head_commit.message, '[apk]')
+        run: test -s android/app/google-services.json || { echo "::error::Native Firebase configuration is required to generate APK"; exit 1; }
       - name: Require integration for field-ready APK
         if: contains(github.event.head_commit.message, '[pilot]')
         run: |
@@ -86,7 +97,7 @@ jobs:
         if: contains(github.event.head_commit.message, '[apk]')
         uses: actions/upload-artifact@v4
         with:
-          name: gps-seguro-native-preview-1.4.5
+          name: gps-seguro-native-preview-1.4.6
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30

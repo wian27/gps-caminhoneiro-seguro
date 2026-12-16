@@ -1,6 +1,8 @@
 package com.gpscaminhoneiroseguro
 
 import android.app.Activity
+import android.content.Intent
+import com.google.firebase.firestore.Source
 import android.os.Bundle
 import android.os.CancellationSignal
 import androidx.core.content.ContextCompat
@@ -30,6 +32,8 @@ class NativeAccountActivity:Activity() {
     private var auth:FirebaseAuth?=null
     private var listener:FirebaseAuth.AuthStateListener?=null
     private var googleRequest:CancellationSignal?=null
+    private var refreshAdminAccess:(()->Unit)?=null
+    private var clearAdminAccess:(()->Unit)?=null
     override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState)
         val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;setPadding(24,24,24,24) }
@@ -66,6 +70,22 @@ class NativeAccountActivity:Activity() {
         val clear=Button(this).apply { text="Limpar número e cancelar preferência";form.addView(this) }
         val preferenceStatus=TextView(this).apply { preferences.addView(this) }
         val db=runCatching { FirebaseFirestore.getInstance() }.getOrNull()
+        val admin=Button(this).apply { text="Gerenciamento e auditoria";visibility=View.GONE;root.addView(this) }
+        var adminGeneration=0
+        fun clearAdmin() { adminGeneration++;admin.visibility=View.GONE;admin.isEnabled=false }
+        fun checkAdmin() {
+            clearAdmin()
+            val uid=a.currentUser?.uid?:return
+            val ticket=adminGeneration
+            db?.collection("admin_users")?.document(uid)?.get(Source.SERVER)?.addOnCompleteListener(this) { task ->
+                if(ticket!=adminGeneration||a.currentUser?.uid!=uid||!task.isSuccessful)return@addOnCompleteListener
+                val role=task.result?.get("role") as? String
+                if(NativeAdminAccess.isAllowed(role)){admin.visibility=View.VISIBLE;admin.isEnabled=true}
+            }
+        }
+        refreshAdminAccess={ checkAdmin() }
+        clearAdminAccess={ clearAdmin() }
+        admin.setOnClickListener { startActivity(Intent(this,NativeAdminActivity::class.java)) }
         var loadedUid:String?=null
         var ready=false
         var generation=0
@@ -113,6 +133,7 @@ class NativeAccountActivity:Activity() {
         clear.setOnClickListener { persistPreference(true) }
         fun refresh() {
             val user=a.currentUser
+            checkAdmin()
             status.text=if(user==null) "Entre com sua conta existente" else "Conta conectada" + if(user.isEmailVerified) " • e-mail verificado" else " • e-mail ainda não verificado"
             login.isEnabled=user==null&&!signingIn
             google.isEnabled=user==null&&!signingIn&&googleClient.isNotBlank()
@@ -225,5 +246,7 @@ class NativeAccountActivity:Activity() {
         label("Login não concede acesso administrativo por si só. A preferência do WhatsApp é privada e só pode ser alterada pelo titular da conta.")
         refresh()
     }
+    override fun onResume() { super.onResume();refreshAdminAccess?.invoke() }
+    override fun onStop() { clearAdminAccess?.invoke();super.onStop() }
     override fun onDestroy() { googleRequest?.cancel();listener?.let { auth?.removeAuthStateListener(it) };super.onDestroy() }
 }
