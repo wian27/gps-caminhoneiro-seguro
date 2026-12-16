@@ -4118,6 +4118,8 @@
   function roadPointPictogram(symbol) {
     // Local vector drawings inspired by traffic signs; independent of fonts and network.
     const drawings = {
+      work_maintenance: '<path d="M12 1 23 12 12 23 1 12Z" fill="#ffcf32" stroke="#222" stroke-width="1.2" stroke-linejoin="round"/><circle cx="9.5" cy="7.5" r="1.5" fill="#222"/><path d="m9 10 3 1.8 2 3.1m-5-5-1.6 4.8-2 3.1m3-4 3 4.5m-1.5-7 3.8-.8 2 2" fill="none" stroke="#222" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="m13 10 4.4 7.1m-2.4.5 3.6-1.8 1.1 2.2-3.5 1.1Z" stroke="#222" stroke-width="1.1" fill="#222" stroke-linejoin="round"/>',
+      generic_warning_triangle: '<path d="M12 2.5 22.5 21H1.5Z" fill="#ffcf32" stroke="#222" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8v6.2" stroke="#222" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.3" fill="#222"/>',
       speed_bump: '<path d="M12 1 23 12 12 23 1 12Z" fill="#ffcf32" stroke="#222" stroke-width="1.2" stroke-linejoin="round"/><path d="M4.7 15h3.1c.8-3.7 2.1-5.6 4.2-5.6s3.4 1.9 4.2 5.6h3.1v1.5H4.7Z" fill="#222"/>',
       truck_prohibited: '<circle cx="12" cy="12" r="11" fill="#fff" stroke="#d21e2b" stroke-width="2"/><path d="M4.8 7.6h9.5v7H4.8Zm10.4 2h3.1l2 3v2h-5.1Z" fill="#222"/><circle cx="8" cy="15" r="1.7" fill="#222"/><circle cx="17.5" cy="15" r="1.7" fill="#222"/><path d="M4.4 4.4 19.6 19.6" stroke="#d21e2b" stroke-width="2.6" stroke-linecap="round"/>',
       animal_crossing: '<path fill="currentColor" d="M4.1 7.7c1.6-1.1 5.8-1.5 8.1-.7l3 1.1 2-3.4 2.5.2 1.1 1.7 2 .6-.3 2.1-3.8.7-1.5 3.1-.5 6.2h-2l-.8-5.3-2.2.1-1.1 5.2h-2l-.2-5.2-2.6-.5-1.4 5.7H2.4l.5-7.6L1 8l.9-2 1.3 2.4Z"/><path d="m17.4 5.2-1.5-1.8m3.6 1.7 1.8-1.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>',
@@ -4137,10 +4139,10 @@
   const reportMarkerStyles = {
     balanca_fixa:["weigh_scale","#146c43"], balanca_movel:["weigh_scale","#8a5a00"], balanca_encerrada:["weigh_scale","#5f6368"],
     radar:["speed_camera","#b3261e"], policia:["local_police","#1967d2"], acidente:["car_crash","#d93025"], interdicao:["block","#b3261e"],
-    buraco:["warning","#a15c00"], objeto:["deployed_code","#b06000"], obra:["construction","#8a5a00"],
+    buraco:["warning","#a15c00"], objeto:["deployed_code","#b06000"], obra:["work_maintenance","#8a5a00"],
     congestionamento:["traffic","#d97706"], veiculo_parado:["minor_crash","#a15c00"], alagamento:["flood","#1769aa"],
     deslizamento:["landslide","#795548"], pista_escorregadia:["slippery_road","#6b5b00"], neblina:["foggy","#5f6368"],
-    animal:["animal_crossing","#548235"], vento_forte:["air","#4b6c8b"], outro:["warning","#7e57c2"]
+    animal:["animal_crossing","#548235"], vento_forte:["air","#4b6c8b"], outro:["generic_warning_triangle","#8a6500"]
   };
 
   function renderizarLegendaMapa() {
