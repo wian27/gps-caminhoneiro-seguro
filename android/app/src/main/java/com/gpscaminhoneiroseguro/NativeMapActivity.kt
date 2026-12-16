@@ -59,6 +59,7 @@ import org.maplibre.geojson.Point
 class NativeMapActivity : Activity() {
     private lateinit var mapView: MapView
     private lateinit var info: TextView
+    private lateinit var speedView: TextView
     private var map: MapLibreMap? = null
     private var follow = true
     private var perspective = true
@@ -128,10 +129,11 @@ class NativeMapActivity : Activity() {
                 else if(fix.hasBearing() && fix.hasSpeed() && fix.speed >= 2.0f) camera.bearing(fix.bearing.toDouble())
                 it.cameraPosition = camera.build()
             }
+            speedView.text=if(fix!=null && fix.hasSpeed()) "${kotlin.math.round(fix.speed * 3.6).toInt()}\nkm/h" else "—\nkm/h"
             val active = NavigationLocationService.nativeMonitoringActive
             val mode = if(online) "" else " • dados locais"
             info.text = when {
-                fix != null -> "${if(fix.hasSpeed()) kotlin.math.round(fix.speed * 3.6).toInt().toString() + " km/h" else "Velocidade indisponível"} • GPS ±${fix.accuracy.toInt()} m$mode"
+                fix != null -> "GPS ±${fix.accuracy.toInt()} m$mode"
                 active -> "GPS ativo • aguardando localização$mode"
                 else -> "GPS desligado • Minha localização$mode"
             }
@@ -185,6 +187,12 @@ class NativeMapActivity : Activity() {
         mapView=MapView(this)
         val mapFrame=FrameLayout(this)
         mapFrame.addView(mapView,FrameLayout.LayoutParams(-1,-1))
+        speedView=TextView(this).apply {
+            text="—\nkm/h";textSize=22f;gravity=Gravity.CENTER;setTextColor(Color.WHITE)
+            setBackgroundColor(green);elevation=dp(4).toFloat()
+            contentDescription="Velocidade medida pelo GPS em quilômetros por hora"
+        }
+        mapFrame.addView(speedView,FrameLayout.LayoutParams(dp(88),dp(78),Gravity.TOP or Gravity.START).apply { setMargins(dp(12),dp(12),0,0) })
         val locate=mapButton("⊕  Minha localização",green).apply {
             contentDescription="Ativar GPS ou recentralizar minha localização"
             elevation=dp(6).toFloat()
