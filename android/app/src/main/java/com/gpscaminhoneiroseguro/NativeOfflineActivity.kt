@@ -167,7 +167,8 @@ class NativeOfflineActivity:Activity(){
             active=current;lastCue="";offCount=0;lastOff=""
         }else{offCount=0;lastOff=""}
         val pr=NativeGuidance.progress(fix,current,match,nodes)?:return
-        status.text="TESTE • ${pr.instruction} • ${pr.distance.toInt()} m\nRestante: %.1f km".format(pr.remaining/1000)
+        val maneuverDistance=if(pr.distance>=1000) "%.1f km".format(pr.distance/1000) else "${pr.distance.toInt()} m"
+        status.text="NAVEGAÇÃO EXPERIMENTAL\n${pr.instruction}\nPróxima manobra: $maneuverDistance\nRestante: %.1f km\nPrevisão de chegada: indisponível (sem estimativa validada).".format(pr.remaining/1000)
         val band=listOf(200,500,1000,2000,5000).firstOrNull{pr.distance<=it}?:0
         val cue="${pr.instruction}:$band:${pr.maneuverId}"
         if(voiceReady&&band>0&&cue!=lastCue){
