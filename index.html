@@ -2540,6 +2540,7 @@
     let dirtRoadReferenceMtLayer = null;
     let dirtRoadReferenceRsLayer = null;
     let dirtRoadReferencePrLayer = null;
+    let dirtRoadReferenceScLayer = null;
     let areasDeEscapeLayer = null;
     let restrictionLayer = null;
     let roadAlertLayer = null;
@@ -8502,7 +8503,7 @@
               catalogoTerraMt.push({row,line,bounds:L.latLngBounds(line)});
             }
           }
-          atualizarEstradasTerraMt(); atualizarEstradasTerraRs(); atualizarEstradasTerraPr();
+          atualizarEstradasTerraMt(); atualizarEstradasTerraRs(); atualizarEstradasTerraPr(); atualizarEstradasTerraSc();
         }).catch(error => {
           consultaTerraMt = null;
           console.warn('Referência de estradas MT indisponível:',error.message);
@@ -8612,6 +8613,48 @@
       note.textContent='Base IAT/DER-PR consultada em 15/12/2026. Data de atualização do traçado não confirmada. O piso pode ter mudado; confirme condições e acesso antes de viajar.';
       popup.append(title,detail,note);
       L.polyline(item.line,{color:'#b45309',weight:4,opacity:.85,dashArray:'4 8',smoothFactor:1.5}).bindPopup(popup).addTo(dirtRoadReferencePrLayer);
+    }
+  }
+
+  // Referência visual SIE/SC: não altera roteamento nem comprova o piso atual.
+  let catalogoTerraSc = null, consultaTerraSc = null, ultimaJanelaTerraSc = '';
+  function atualizarEstradasTerraSc() {
+    if (!map || !dirtRoadReferenceScLayer) return;
+    if (!map.hasLayer(dirtRoadReferenceScLayer) || map.getZoom() < 9 ||
+        !map.getBounds().intersects(L.latLngBounds([[-30,-54],[-25,-48]]))) {
+      dirtRoadReferenceScLayer.clearLayers(); ultimaJanelaTerraSc = ''; return;
+    }
+    if (!catalogoTerraSc) {
+      consultaTerraSc ??= fetch('./dados/estradas-terra-sc-sie.json',{signal:AbortSignal.timeout(12000)})
+        .then(r => { if (!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+        .then(data => {
+          if (!Array.isArray(data.segments)) throw new Error('Catálogo inválido');
+          const items = [];
+          for (const row of data.segments) {
+            if (row.classification !== 'Não pavimentado – referência SIE/SC' || !Array.isArray(row.paths)) continue;
+            for (const path of row.paths) {
+              if (!Array.isArray(path) || path.length < 2 || !path.every(p => Array.isArray(p) &&
+                Number.isFinite(p[0]) && Number.isFinite(p[1]) && p[0]>=-54 && p[0]<=-48 && p[1]>=-30 && p[1]<=-25)) continue;
+              const line = path.map(([lng,lat])=>[lat,lng]);
+              items.push({row,line,bounds:L.latLngBounds(line)});
+            }
+          }
+          catalogoTerraSc=items; atualizarEstradasTerraSc();
+        }).catch(e=>{consultaTerraSc=null; console.warn('Referência SIE/SC indisponível:',e.message);});
+      return;
+    }
+    const bounds=map.getBounds().pad(.12);
+    const key=[map.getZoom(),bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()].map(n=>Number(n).toFixed(3)).join(',');
+    if (key===ultimaJanelaTerraSc) return;
+    ultimaJanelaTerraSc=key; dirtRoadReferenceScLayer.clearLayers();
+    for (const item of catalogoTerraSc) {
+      if (!bounds.intersects(item.bounds)) continue;
+      const popup=document.createElement('div'), title=document.createElement('strong'), detail=document.createElement('p'), note=document.createElement('p');
+      title.textContent=item.row.road || 'Trecho de referência SIE/SC';
+      detail.textContent=[item.row.classification,item.row.surface_description,item.row.code,item.row.start,item.row.end].filter(Boolean).join(' · ');
+      note.textContent='Base SIE/SC consultada em 15/12/2026. Classificação SIE 2024. O piso pode ter mudado; confirme condições e acesso antes de viajar.';
+      popup.append(title,detail,note);
+      L.polyline(item.line,{color:'#b45309',weight:4,opacity:.85,dashArray:'4 8',smoothFactor:1.5}).bindPopup(popup).addTo(dirtRoadReferenceScLayer);
     }
   }
 
@@ -8748,6 +8791,7 @@
       dirtRoadReferenceMtLayer = L.layerGroup().addTo(map);
       dirtRoadReferenceRsLayer = L.layerGroup().addTo(map);
       dirtRoadReferencePrLayer = L.layerGroup().addTo(map);
+      dirtRoadReferenceScLayer = L.layerGroup().addTo(map);
       areasDeEscapeLayer = L.layerGroup().addTo(map);
       restrictionLayer = L.layerGroup().addTo(map);
       clearanceLayer = L.layerGroup().addTo(map);
@@ -8761,6 +8805,7 @@
         'Estradas de terra MT (referência 2021)': dirtRoadReferenceMtLayer,
         'Estradas de terra RS (referência DAER)': dirtRoadReferenceRsLayer,
         'Estradas de terra PR (referência IAT/DER)': dirtRoadReferencePrLayer,
+        'Estradas de terra SC (referência SIE)': dirtRoadReferenceScLayer,
         'Áreas de escape': areasDeEscapeLayer,
         'Viadutos': clearanceLayer,
         'Pedágios': tollLayer,
@@ -8771,7 +8816,7 @@
       }, {collapsed: true, position: 'topright'}).addTo(map);
       map.on('moveend', agendarCarregamentoCamadasMapa);
       map.on('moveend zoomend overlayadd overlayremove', atualizarEstradasTerraMt);
-      atualizarEstradasTerraMt(); atualizarEstradasTerraRs(); atualizarEstradasTerraPr();
+      atualizarEstradasTerraMt(); atualizarEstradasTerraRs(); atualizarEstradasTerraPr(); atualizarEstradasTerraSc();
       map.on('moveend', renderPostosAnp);
       void carregarPostosAnp();
       map.on('rotate zoomend resize', agendarAjusteAncoraVeiculo);
