@@ -6149,11 +6149,31 @@
       host.append(row);
     }
     if(!host.childNodes.length)host.textContent='Nenhuma consulta registrada nesta sessão.';
+    const heading=document.createElement('h4'); heading.textContent='Histórico local — últimos 14 dias registrados'; host.append(heading);
+    for(const {dia,totais:m} of historicoMetricasCatalogo().reverse()){
+      const row=document.createElement('p'); row.className='small'; row.textContent=dia+': '+(m.consultas||0)+' consultas; '+(m.documentosServidor||0)+' documentos; '+(m.reusos||0)+' reusos; '+(m.offline||0)+' offline; '+(m.erros||0)+' erros.'; host.append(row);
+    }
+  }
+  // Local calendar-day totals, not the Firebase quota reset window.
+  function historicoMetricasCatalogo(){
+    try { const rows=JSON.parse(localStorage.getItem('gpsCatalogMetricsDaily:v1')||'[]'); return Array.isArray(rows)?rows.filter(r=>r&&typeof r.dia==='string'&&r.totais&&typeof r.totais==='object').slice(-14):[]; } catch { return []; }
+  }
+  function registrarMetricaDiaria(campo,quantidade){
+    try {
+      const now=new Date();
+      const dia=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+      const rows=historicoMetricasCatalogo();
+      let row=rows.find(r=>r.dia===dia);
+      if(!row){row={dia,totais:{}};rows.push(row);}
+      row.totais[campo]=(Number(row.totais[campo])||0)+quantidade;
+      localStorage.setItem('gpsCatalogMetricsDaily:v1',JSON.stringify(rows.slice(-14)));
+    } catch {}
   }
   function contarCatalogo(nome,campo,quantidade=1){
     const m=metricasCatalogoRodoviario.get(nome)||{consultas:0,documentosServidor:0,reusos:0,offline:0,erros:0};
     m[campo]+=quantidade;
     metricasCatalogoRodoviario.set(nome,m);
+    registrarMetricaDiaria(campo,quantidade);
   }
   async function lerCatalogoRodoviario(nome, query, reutilizar = false) {
     const key = 'gpsPublicRoadCatalog:v1:' + nome;
@@ -12627,7 +12647,18 @@
       let savedOfflinePack = null;
       try { savedOfflinePack = JSON.parse(localStorage.getItem('gpsOfflineRoute') || 'null'); } catch {}
       document.getElementById('loadOfflineRouteButton').hidden = !savedOfflinePack;
+      let timerReconexaoCatalogos, ultimaReconexaoCatalogos=0;
       window.addEventListener('online', () => {
+        clearTimeout(timerReconexaoCatalogos);
+        timerReconexaoCatalogos=setTimeout(()=>{
+          if(!db||!navigator.onLine||!catalogosOfflineAviso.size||Date.now()-ultimaReconexaoCatalogos<60000)return;
+          ultimaReconexaoCatalogos=Date.now();
+          const tarefas=[];
+          if(catalogosOfflineAviso.has('road_clearances'))tarefas.push(carregarViadutosOficiais(true));
+          if(catalogosOfflineAviso.has('road_restrictions')||catalogosOfflineAviso.has('catalog_point_overrides'))tarefas.push(loadOfficialAlerts(true));
+          if(catalogosOfflineAviso.has('road_segments'))tarefas.push(carregarSegmentosAdministrativos(true));
+          void Promise.allSettled(tarefas);
+        },3000);
         atualizarIndicadorConexao();
         atualizarResumoPontosAdminPendentes();
         if (currentUser) {
