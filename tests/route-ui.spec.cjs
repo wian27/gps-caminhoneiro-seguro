@@ -385,7 +385,7 @@ test('road point pictograms use one shared offline-safe mapping', () => {
     expect(roadPointIconHtml(kind)).toContain('class="point-emoji"');
     expect(roadPointIconHtml(kind)).toContain(emoji);
   }
-  for (const kind of ['animal_crossing','slippery_road','tire_repair','cabin','truck_prohibited','speed_bump']) {
+  for (const kind of ['animal_crossing','slippery_road','tire_repair','cabin','truck_prohibited','speed_bump','work_maintenance','generic_warning_triangle']) {
     const pictogram = roadPointIconHtml(kind);
     expect(pictogram).toContain('class="road-pictogram"');
     expect(pictogram).toContain('data-road-pictogram="' + kind + '"');
