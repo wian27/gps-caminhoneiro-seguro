@@ -85,6 +85,7 @@ class NavigationLocationService : Service(), LocationListener {
                 if (!staleReported) {
                     staleReported = true
                     activeHazard = null
+                    nativeVisualAlert = null
                     directionAnchor = null
                     estimatedBearing = null
                     tts?.stop()
@@ -127,6 +128,7 @@ class NavigationLocationService : Service(), LocationListener {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
+            nativeVisualAlert = null
             getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().remove(KEY_PAYLOAD).remove(KEY_NATIVE).apply()
             nativeMonitoringActive = false
             stopSelf()
@@ -176,6 +178,7 @@ class NavigationLocationService : Service(), LocationListener {
                 stopSelf()
                 return START_NOT_STICKY
             }
+            if (!nativeMonitoringActive) nativeVisualAlert = null
             nativeMonitoringActive = true
             if (!motionStarted) { motion.start(); motionStarted = true; nativeMotion = motion }
             if (!gnssRegistered && hasFineLocationPermission()) {
@@ -352,6 +355,7 @@ class NavigationLocationService : Service(), LocationListener {
             NativeGnss.acceptFix(location)
             motion.acceptFix(location)
             if (location.accuracy > 50f) {
+                nativeVisualAlert = null
                 nativeStatus = "Sinal GNSS impreciso · alertas aguardando"
                 notifications.notify(ONGOING_NOTIFICATION_ID, buildOngoingNotification(nativeStatus))
                 return
@@ -537,6 +541,9 @@ class NavigationLocationService : Service(), LocationListener {
             if (firstWarning) radarStages[hazard.id] = 0
             if (persistentSoundActive) radarStages[hazard.id] = 1
 
+            if (firstWarning || enteredPersistentSound) {
+                rememberVisualAlert(hazard.id, "Radar próximo", text + " · confira a sinalização", speeding)
+            }
             if (NotificationManagerCompat.from(this).areNotificationsEnabled() &&
                 (firstWarning || enteredPersistentSound)) {
                 val alertTitle = if (enteredPersistentSound) "Alerta sonoro de radar" else title
@@ -574,6 +581,7 @@ class NavigationLocationService : Service(), LocationListener {
         val previous = radarStages[hazard.id] ?: -1
         if (level <= previous) return
         radarStages[hazard.id] = level
+        rememberVisualAlert(hazard.id, hazard.label + " próxima", text + " · confira a via", speeding)
         if (NotificationManagerCompat.from(this).areNotificationsEnabled()) {
             notifications.notify(
                 ALERT_NOTIFICATION_BASE + hazard.id.hashCode().ushr(1) % 100000,
@@ -678,6 +686,7 @@ class NavigationLocationService : Service(), LocationListener {
             weighStages[alert.id] = stage
             val age = ((now-alert.observedAt)/60000).coerceAtLeast(0)
             val message = "Balança móvel a ${WeighStationAlertPolicy.distanceText(distance)}. Relato de $age minutos atrás. Confira a sinalização."
+            rememberVisualAlert(alert.id,"Balança móvel informada",message,false)
             if (NotificationManagerCompat.from(this).areNotificationsEnabled()) {
                 notifications.notify(ALERT_NOTIFICATION_BASE + alert.id.hashCode().ushr(1)%100000,
                     buildAlertNotification("Balança móvel à frente", message, alert.id))
@@ -767,7 +776,14 @@ class NavigationLocationService : Service(), LocationListener {
             .build()
     }
 
+    private fun rememberVisualAlert(id:String,title:String,detail:String,critical:Boolean=false) {
+        if (!nativeMonitoringActive) return
+        val now = SystemClock.elapsedRealtime()
+        nativeVisualAlert = NativeRoadAlertCard.choose(nativeVisualAlert,NativeRoadAlertCard(id,title,detail,now,critical),now)
+    }
+
     private fun buildAlertNotification(title: String, text: String, alertId: String, silent: Boolean = false): Notification {
+        rememberVisualAlert(alertId,title,text,title.startsWith("Atenção",ignoreCase=true)||title.startsWith("Reduza",ignoreCase=true))
         val soundCategory = when {
             title.contains("radar", true) || title.contains("lombada", true) -> "radar"
             title.contains("polícia", true) || title.contains("policia", true) || title.contains("PRF", true) || title.contains("PMRv", true) -> "policia"
@@ -798,6 +814,7 @@ class NavigationLocationService : Service(), LocationListener {
 
     override fun onDestroy() {
         watchdogHandler.removeCallbacks(watchdog)
+        nativeVisualAlert = null
         nativeMonitoringActive = false
         if (motionStarted) motion.stop()
         motionStarted = false
@@ -852,6 +869,8 @@ class NavigationLocationService : Service(), LocationListener {
         @Volatile var nativeMonitoringActive = false
             private set
         @Volatile var nativeStatus = "Monitoramento desligado."
+            private set
+        @Volatile var nativeVisualAlert: NativeRoadAlertCard? = null
             private set
         private const val TAG = "GpsNavigationService"
         private const val PREFERENCES = "navigation_service"
