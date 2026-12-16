@@ -108,8 +108,8 @@ class NativeMapActivity : Activity() {
         val points=if(!fuelVisible) emptyList() else if(region=="Todas as UFs")fuelFeatures else fuelFeatures.filter { it.getStringProperty("uf").equals(region,true) }
         style.getSourceAs<GeoJsonSource>("ws-fuel")?.setGeoJson(FeatureCollection.fromFeatures(points))
     }
-    private val visibleLayers = mutableMapOf("ws-radars" to true,"ws-tolls" to true,"ws-escape" to true)
-    private val catalogFiles = mapOf("ws-radars" to "radares-prf.json","ws-tolls" to "pedagios-antt.json","ws-escape" to "areas-de-escape-antt.json")
+    private val visibleLayers = mutableMapOf("ws-radars" to true,"ws-tolls" to true,"ws-escape" to true,"ws-police" to true,"ws-weigh" to true,"ws-rest" to true)
+    private val catalogFiles = mapOf("ws-radars" to "radares-prf.json","ws-tolls" to "pedagios-antt.json","ws-escape" to "areas-de-escape-antt.json","ws-police" to "bases-policiais-sul.json","ws-weigh" to "postos-pesagem-sul-antt.json","ws-rest" to "locais-descanso-sul.json")
     private val dirtFiles=mapOf("MT" to "estradas-terra-mt-intermat.json","PR" to "estradas-terra-pr-iat.json","RS" to "estradas-terra-rs-daer.json","SC" to "estradas-terra-sc-sie.json")
     private val rawCatalogs = mutableMapOf<String,List<JSONObject>>()
     private val handler = Handler(Looper.getMainLooper())
@@ -221,7 +221,7 @@ class NativeMapActivity : Activity() {
             m.addOnCameraIdleListener { refreshFuel() }
             m.addOnMapClickListener { point ->
                 val xy=m.projection.toScreenLocation(point)
-                val marker=m.queryRenderedFeatures(xy,"ws-radars-marker","ws-tolls-marker","ws-escape-marker","ws-fuel-marker").firstOrNull()
+                val marker=m.queryRenderedFeatures(xy,"ws-radars-marker","ws-tolls-marker","ws-escape-marker","ws-fuel-marker","ws-police-marker","ws-weigh-marker","ws-rest-marker").firstOrNull()
                 if(marker!=null){
                     AlertDialog.Builder(this).setTitle(marker.getStringProperty("name") ?: "Ponto rodoviário")
                         .setMessage("Localização: %.5f, %.5f".format(java.util.Locale.US,point.latitude,point.longitude) + "\nConsulte a sinalização e as condições reais da via.")
@@ -280,7 +280,7 @@ class NativeMapActivity : Activity() {
             orientation=LinearLayout.VERTICAL
             setPadding(dp(20),dp(12),dp(20),dp(12))
         }
-        for((id,label) in listOf("ws-radars" to "Radares","ws-tolls" to "Pedágios","ws-escape" to "Áreas de escape")) {
+        for((id,label) in listOf("ws-radars" to "Radares","ws-tolls" to "Pedágios","ws-escape" to "Áreas de escape","ws-police" to "Bases policiais fixas (Sul)","ws-weigh" to "Postos de pesagem (Sul)","ws-rest" to "Paradas e descanso (Sul)")) {
             body.addView(CheckBox(this).apply {
                 text=label;isChecked=visibleLayers[id]==true
                 setOnCheckedChangeListener { _,checked -> visibleLayers[id]=checked;applyFilters() }
@@ -366,6 +366,9 @@ class NativeMapActivity : Activity() {
             addPoints(s,"ws-tolls",readPoints("pedagios-antt.json"),Color.rgb(123,78,0))
             addPoints(s,"ws-escape",readPoints("areas-de-escape-antt.json"),Color.rgb(164,67,11))
             addPoints(s,"ws-fuel",FeatureCollection.fromFeatures(fuelFeatures),Color.rgb(20,118,79))
+            addPoints(s,"ws-police",readPoints("bases-policiais-sul.json"),Color.rgb(32,73,145))
+            addPoints(s,"ws-weigh",readPoints("postos-pesagem-sul-antt.json"),Color.rgb(104,62,142))
+            addPoints(s,"ws-rest",readPoints("locais-descanso-sul.json"),Color.rgb(0,105,115))
             addLocalRoads(s)
             s.addSource(GeoJsonSource("ws-dirt-reference",FeatureCollection.fromFeatures(emptyList<Feature>())))
             s.addLayer(LineLayer("ws-dirt-reference-line","ws-dirt-reference").withProperties(lineColor(Color.rgb(166,99,36)),lineWidth(2f)).apply { setMinZoom(9f) })
@@ -438,17 +441,21 @@ class NativeMapActivity : Activity() {
             }.getOrDefault(emptyList())
         }
         val points=rows.mapNotNull { p ->
-            if(region!="Todas as UFs" && !p.optString("uf").equals(region,true)) return@mapNotNull null
-            val lat=p.optDouble("latitude",Double.NaN); val lon=p.optDouble("longitude",Double.NaN)
+            if(region!="Todas as UFs" && !p.optString("uf",p.optString("state_code")).equals(region,true)) return@mapNotNull null
+            val location=p.optJSONObject("location") ?: p
+            val lat=location.optDouble("latitude",Double.NaN); val lon=location.optDouble("longitude",Double.NaN)
             if(lat in -85.0..85.0 && lon in -180.0..180.0) Feature.fromGeometry(Point.fromLngLat(lon,lat)).apply {
                 val kind=when(file){
                     "radares-prf.json" -> "Radar fixo"
                     "pedagios-antt.json" -> "Pedágio"
+                    "bases-policiais-sul.json" -> "Base policial fixa"
+                    "postos-pesagem-sul-antt.json" -> "Posto de pesagem"
+                    "locais-descanso-sul.json" -> "Parada e descanso"
                     else -> "Área de escape"
                 }
-                val details=listOf(p.optString("rodovia"),p.optString("km").takeIf { it.isNotBlank() }?.let { "km $it" }.orEmpty())
+                val details=listOf(p.optString("rodovia",p.optString("road_name")),p.optString("km").takeIf { it.isNotBlank() }?.let { "km $it" }.orEmpty())
                     .filter { it.isNotBlank() && it!="null" }.joinToString(" • ")
-                addStringProperty("name",if(details.isBlank()) kind else "$kind • $details")
+                addStringProperty("name",listOf(p.optString("name",kind),details).filter { it.isNotBlank() }.joinToString(" • "))
             } else null
         }
         return FeatureCollection.fromFeatures(points)
@@ -487,6 +494,9 @@ class NativeMapActivity : Activity() {
             "ws-tolls" -> "🛣️"
             "ws-escape" -> "🚛"
             "ws-fuel" -> "⛽"
+            "ws-police" -> "🚓"
+            "ws-weigh" -> "⚖"
+            "ws-rest" -> "🅿"
             else -> "●"
         }
         val imageId=id+"-pictogram"
