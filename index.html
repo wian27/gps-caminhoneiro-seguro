@@ -4835,7 +4835,7 @@
       const title = document.createElement('strong');
       title.textContent = row.name || 'Base policial cadastrada';
       const detail = document.createElement('p');
-      detail.textContent = [row.road_name, row.km && 'KM ' + row.km, row.city, row.state_code, row.description].filter(Boolean).join(' · ');
+      detail.textContent = [row.road_name, row.km != null && String(row.km).trim() !== '' ? 'KM ' + row.km : '', row.city, row.state_code, row.description].filter(Boolean).join(' · ');
       popup.append(title, detail);
       registrarPontoEditavel(L.marker(point, {icon:L.divIcon({className:'police-base-icon',html:roadPointIconHtml('local_police'),iconSize:[34,34],iconAnchor:[17,17]}),title:row.name||'Base policial cadastrada',zIndexOffset:1500,routePoliceBase:true}).bindPopup(popup),row).addTo(routeDetailsLayer);
     }
@@ -5120,7 +5120,7 @@
     const status = String(row.verification_status ?? "").trim().toLowerCase();
     if (!["official", "verified", "verificado", "verificada"].includes(status)) return null;
     try {
-      const url = new URL(row.source);
+      const url = new URL(row.source_url || row.source);
       return url.protocol === "https:" && !url.username && !url.password ? url.href : null;
     } catch {
       return null;
@@ -5985,7 +5985,7 @@
       const title = document.createElement('strong');
       title.textContent = row.name || item.label;
       const detail = document.createElement('p');
-      detail.textContent = [row.road_name, row.km && 'KM ' + row.km, row.city, row.state_code, row.description].filter(Boolean).join(' · ');
+      detail.textContent = [row.road_name, row.km != null && String(row.km).trim() !== '' ? 'KM ' + row.km : '', row.city, row.state_code, row.description].filter(Boolean).join(' · ');
       if (type === 'weigh_station') {
         const days = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
         const schedule = row.weigh_24h ? 'Previsão 24h' : row.weigh_start && row.weigh_end ? row.weigh_start+'–'+row.weigh_end : 'Horário previsto não informado';
@@ -6065,7 +6065,7 @@
       const title = document.createElement('strong');
       title.textContent = row.name || 'Base policial cadastrada';
       const detail = document.createElement('p');
-      detail.textContent = [row.road_name, row.km && 'KM ' + row.km, row.city, row.state_code, row.description].filter(Boolean).join(' · ');
+      detail.textContent = [row.road_name, row.km != null && String(row.km).trim() !== '' ? 'KM ' + row.km : '', row.city, row.state_code, row.description].filter(Boolean).join(' · ');
       popup.append(title, detail);
       registrarPontoEditavel(L.marker(point, {
         icon: L.divIcon({className:'police-base-icon', html:roadPointIconHtml('local_police'), iconSize:[34,34], iconAnchor:[17,17]}),
@@ -9372,7 +9372,7 @@
     function enderecoPostoRodoviario(address, city) {
       const norm = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
       const value = norm(address);
-      return /\b(?:RODOVIA|ROD\.?|ESTRADA\s+(?:FEDERAL|ESTADUAL)|(?:BR|MT|MG|SP|MGC|LMG|AMG|CMG|L MG)\s*[- ]?\s*\d{2,4}|ANEL\s+(?:RODO(?:VIARIO)?|VIARIO)|CONTORNO\s+RODOVIARIO)\b/.test(value) ||
+      return /\b(?:RODOVIA|ROD\.?|ESTRADA\s+(?:FEDERAL|ESTADUAL)|(?:BR|MT|MG|SP|PR|SC|RS|ERS|RSC|MGC|LMG|AMG|CMG|L MG)\s*[- ]?\s*\d{2,4}|ANEL\s+(?:RODO(?:VIARIO)?|VIARIO)|CONTORNO\s+RODOVIARIO)\b/.test(value) ||
         (norm(city) === 'GOVERNADOR VALADARES' && /\bRIO\s*\/?\s*BAHIA\b/.test(value) && /\bKM\b/.test(value));
     }
 
@@ -10071,7 +10071,7 @@
         title.textContent = row.name || 'Base policial cadastrada';
         const detail = document.createElement('p');
         detail.className = 'small';
-        detail.textContent = [row.road_name, row.km && 'KM ' + row.km, row.city, row.state_code, row.description]
+        detail.textContent = [row.road_name, row.km != null && String(row.km).trim() !== '' ? 'KM ' + row.km : '', row.city, row.state_code, row.description]
           .filter(Boolean).join(' · ') || 'Localização cadastrada pela equipe';
         card.append(title, detail);
         if (Number.isFinite(distance)) {
