@@ -6194,7 +6194,7 @@
         contarCatalogo(nome,'reusos');
         return snapshotCatalogoLocal(persisted);
       }
-    } else { await invalidarCacheCatalogo(nome); }
+    }
     if (consultasCatalogoRodoviario.has(nome)) {
       if (reutilizar) { contarCatalogo(nome,'reusos'); return consultasCatalogoRodoviario.get(nome); }
       await consultasCatalogoRodoviario.get(nome).catch(()=>{});
@@ -6207,10 +6207,13 @@
       indicarCatalogoOffline(nome,persisted.at);
       return {...snapshotCatalogoLocal(persisted),cacheRecente:false,cacheDesatualizado:true};
     };
-    if(reutilizar && typeof navigator!=='undefined' && navigator.onLine===false){
+    if(typeof navigator!=='undefined' && navigator.onLine===false){
       const offline=await offlineFallback();
       if(offline)return offline;
+      throw new Error('Catálogo indisponível offline');
     }
+    if(!reutilizar) await invalidarCacheCatalogo(nome);
+    if(consultasCatalogoRodoviario.has(nome)) { contarCatalogo(nome,'reusos'); return consultasCatalogoRodoviario.get(nome); }
     contarCatalogo(nome,'consultas');
     const promise = query.get().then(async snapshot => {
       if (!snapshot.metadata?.fromCache) {
@@ -6231,6 +6234,12 @@
           if (regionalizado.length<1500000) localStorage.setItem(key,regionalizado);
           else localStorage.removeItem(key);
         } catch {}
+      }
+      if(snapshot.metadata?.fromCache){
+        const offline=await offlineFallback();
+        if(offline)return offline;
+        indicarCatalogoOffline(nome,null);
+        return {...snapshot,docs:snapshot.docs,metadata:snapshot.metadata,cacheRecente:false,cacheDesatualizado:true};
       }
       return snapshot;
     }).catch(async error=>{
