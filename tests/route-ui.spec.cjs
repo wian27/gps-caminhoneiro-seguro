@@ -520,3 +520,22 @@ test('auditoria da exclusão converte coordenadas importadas em GeoPoint', () =>
   }
   expect(()=>audit('delete','road_restrictions','test-point',{},'police_base')).toThrow(/localização válida/);
 });
+
+
+test('toque longo identifica radar importado e respeita correções de catálogo', () => {
+  const fs=require('node:fs'), path=require('node:path');
+  const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+  const cut=(a,b)=>{let i=html.indexOf(a),j=html.indexOf(b,i+1);expect(i).toBeGreaterThan(-1);expect(j).toBeGreaterThan(i);return html.slice(i,j);};
+  const api=new Function(cut('  function restrictionCoordinates(','  function criteriosRestricaoVeiculo(')+cut('  const correcoesCatalogoMapa =','  async function carregarCorrecoesCatalogo(')+cut('  function dadosPontoEditavel(','  async function abrirEdicaoCatalogoMapa(')+'return {chavePontoCatalogo,aplicarCorrecaoCatalogo,correcoesCatalogoMapa,dadosPontoEditavel};')();
+  const original={id:'prf:MS:BR-158:123',latitude:-19,longitude:-51,record_type:'radar',speed_limit_kmh:80};
+  const row=api.aplicarCorrecaoCatalogo(original,'radar');
+  expect(api.dadosPontoEditavel(row,{}).catalog).toBe(true);
+  const key=row._gpsCatalogKey;
+  api.correcoesCatalogoMapa.set(key,{removed:false,patch:{latitude:-20,longitude:-52,speed_limit_kmh:60}});
+  expect(api.aplicarCorrecaoCatalogo(original,'radar')).toMatchObject({speed_limit_kmh:60,location:{latitude:-20,longitude:-52},_gpsCatalogKey:key});
+  api.correcoesCatalogoMapa.set(key,{removed:true,patch:{}});
+  expect(api.aplicarCorrecaoCatalogo(original,'radar')).toBeNull();
+  expect(api.aplicarCorrecaoCatalogo(original,'policia')).not.toBeNull();
+  expect(api.dadosPontoEditavel({...row,id:'manual',_gpsEditCollection:'road_restrictions'},{}).collection).toBe('road_restrictions');
+  expect(api.dadosPontoEditavel({id:'unknown'},{})).toBeNull();
+});
