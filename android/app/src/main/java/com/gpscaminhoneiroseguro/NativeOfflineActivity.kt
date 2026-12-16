@@ -3,6 +3,10 @@ package com.gpscaminhoneiroseguro
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.speech.tts.TextToSpeech
+import java.util.Locale
 import android.widget.*
 import org.json.JSONObject
 import java.io.File
@@ -13,24 +17,40 @@ class NativeOfflineActivity:Activity(){
     private lateinit var origin:EditText
     private lateinit var destination:EditText
     private var graph:List<NativeOfflineRouter.Edge> = emptyList()
+    private var nodes=emptyMap<String,NativeGuidance.Node>()
+    private var links=emptyList<NativeGuidance.Link>()
+    private var active:NativeGuidance.Plan?=null
+    private var target=""
+    private var profile:NativeTruckProfile?=null
+    private var lastOff=""
+    private var offCount=0
+    private var lastCue=""
+    private var lastFixTime=0L
+    private var tts:TextToSpeech?=null
+    private var voiceReady=false
+    private val handler=Handler(Looper.getMainLooper())
+    private val tick=object:Runnable{override fun run(){guide();handler.postDelayed(this,1500)}}
     private val file by lazy{File(filesDir,"native_verified_graph.json")}
     override fun onCreate(state:Bundle?){
         super.onCreate(state)
         val root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(24,24,24,24)}
         fun label(s:String)=TextView(this).apply{text=s;textSize=16f;setPadding(0,8,0,8);root.addView(this)}
         label("Planejamento offline experimental")
-        label("Importe apenas um pacote rodoviário revisado e autorizado. O cálculo é local, por identificadores dos nós. Não é navegação real nem certificação de acesso para caminhões.")
+        label("Importe pacote revisado de teste. Schema 2 contém geometria, eixos e horários. Instruções e recálculo experimentais; não use para dirigir.")
         status=label("Nenhum pacote disponível.")
         root.addView(Button(this).apply{text="Importar pacote JSON";setOnClickListener{startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply{type="application/json";addCategory(Intent.CATEGORY_OPENABLE)},41)}})
         origin=EditText(this).apply{hint="Identificador do nó de origem";root.addView(this)}
         destination=EditText(this).apply{hint="Identificador do nó de destino";root.addView(this)}
         root.addView(Button(this).apply{text="Calcular offline";setOnClickListener{calculate()}})
-        root.addView(Button(this).apply{text="Remover pacote";setOnClickListener{file.delete();graph=emptyList();status.text="Nenhum pacote disponível."}})
+        root.addView(Button(this).apply{text="Simular acompanhamento GNSS";setOnClickListener{beginGuidance()}})
+        root.addView(Button(this).apply{text="Encerrar acompanhamento";setOnClickListener{stopGuidance();status.text="Acompanhamento encerrado."}})
+        root.addView(Button(this).apply{text="Remover pacote";setOnClickListener{stopGuidance();file.delete();graph=emptyList();nodes=emptyMap();links=emptyList();status.text="Nenhum pacote disponível."}})
         setContentView(ScrollView(this).apply{addView(root)})
+        tts=TextToSpeech(this){code->if(code==TextToSpeech.SUCCESS){voiceReady=(tts?.setLanguage(Locale("pt","BR"))?:-2)>=0}}
         if(file.exists())load()
     }
     private fun parse(data:String):List<NativeOfflineRouter.Edge>{
-        val json=JSONObject(data);require(json.getInt("schema")==1)
+        val json=JSONObject(data);require(json.getInt("schema") in 1..2)
         require(json.getString("source").isNotBlank())
         val arr=json.getJSONArray("edges");require(arr.length() in 1..20000)
         return (0 until arr.length()).map{i->
@@ -42,7 +62,29 @@ class NativeOfflineActivity:Activity(){
             }
         }
     }
-    private fun load(){runCatching{graph=parse(file.readText());status.text="Pacote local: ${graph.size} trechos. Origem e destino são IDs dos nós."}.onFailure{graph=emptyList();status.text="Pacote inválido."}}
+    private fun geometry(data:String,edges:List<NativeOfflineRouter.Edge>):Pair<Map<String,NativeGuidance.Node>,List<NativeGuidance.Link>> {
+        val j=JSONObject(data)
+        if(j.getInt("schema")!=2)return emptyMap<String,NativeGuidance.Node>() to emptyList()
+        val a=j.getJSONArray("nodes");require(a.length() in 2..20000)
+        val ns=(0 until a.length()).map{i->val n=a.getJSONObject(i);NativeGuidance.Node(n.getString("id"),n.getDouble("lat"),n.getDouble("lon")).also{require(it.id.isNotBlank()&&it.lat in -35.0..6.0&&it.lon in -75.0..-28.0)}}.associateBy{it.id}
+        require(ns.size==a.length())
+        val raw=j.getJSONArray("edges")
+        val ls=edges.mapIndexed{i,e->
+            val n=ns.getValue(e.from);val m=ns.getValue(e.to)
+            val length=NativeGuidance.distance(n,m)
+            // Dense straight segments only. Refuse geometry that cannot represent its length.
+            require(length in 2.0..1000.0&&e.meters in length*0.95..length*1.05)
+            val x=raw.getJSONObject(i);val ax=x.getInt("maxAxles");require(ax in 1..15)
+            NativeGuidance.Link(x.getString("id"),e,ax,x.getBoolean("unrestrictedHours")).also{require(it.id.isNotBlank())}
+        }
+        require(ls.map{it.id}.distinct().size==ls.size)
+        return ns to ls
+    }
+    private fun load(){runCatching{
+        val data=file.readText();val es=parse(data);val g=geometry(data,es)
+        graph=es;nodes=g.first;links=g.second
+        status.text="Pacote local: ${graph.size} trechos • ${nodes.size} nós com geometria."
+    }.onFailure{graph=emptyList();nodes=emptyMap();links=emptyList();status.text="Pacote inválido."}}
     @Deprecated("Activity result API")
     override fun onActivityResult(request:Int,result:Int,data:Intent?){
         super.onActivityResult(request,result,data)
@@ -54,7 +96,7 @@ class NativeOfflineActivity:Activity(){
                 while(true){val n=input.read(buf);if(n<0)break;require(out.size()+n<=5_000_000);out.write(buf,0,n)}
                 out.toByteArray()
             }?:error("Arquivo indisponível")
-            val str=bytes.toString(Charsets.UTF_8);parse(str);file.writeText(str);load()
+            val str=bytes.toString(Charsets.UTF_8);val es=parse(str);geometry(str,es);stopGuidance();file.writeText(str);load()
         }.onFailure{status.text="Importação recusada: pacote inválido ou maior que 5 MB."}
     }
     private fun calculate(){
@@ -65,4 +107,47 @@ class NativeOfflineActivity:Activity(){
         status.text=if(r==null)"Nenhuma rota compatível nos dados locais. Não prossiga com base neste teste." else
             "Resultado experimental: %.1f km • %d nós. Não verifica horários, eixos ou condições atuais; não use como instrução de direção.".format(r.meters/1000,r.nodes.size)
     }
+    private fun beginGuidance(){
+        stopGuidance()
+        val p=NativeTruckProfile.load(this)?:run{status.text="Configure o caminhão.";return}
+        val a=origin.text.toString().trim();val b=destination.text.toString().trim()
+        if(links.isEmpty()||a !in nodes||b !in nodes){status.text="Importe pacote schema 2 e selecione IDs válidos.";return}
+        active=NativeGuidance.plan(a,b,links,p)
+        if(active==null){status.text="Não existe trajeto compatível no pacote.";return}
+        target=b;profile=p;status.text="Simulação GNSS iniciada. Não usar para dirigir."
+    }
+    private fun stopGuidance(){active=null;lastOff="";offCount=0;lastCue="";lastFixTime=0;tts?.stop()}
+    private fun guide(){
+        val plan=active?:return
+        val p=profile?:return
+        val f=NativeGnss.currentFix()
+        if(f==null||!f.hasBearing()||!f.hasSpeed()||f.speed<3f||f.accuracy>25f){
+            status.text="Aguardando GNSS preciso e movimento; instruções suspensas.";offCount=0;lastOff="";return
+        }
+        if(f.elapsedRealtimeNanos==lastFixTime)return
+        lastFixTime=f.elapsedRealtimeNanos
+        val fix=NativeGuidance.Fix(f.latitude,f.longitude,f.bearing.toDouble(),f.accuracy.toDouble())
+        // Match against ALL graph links, including restricted ones, to avoid false snapping.
+        val match=NativeGuidance.match(fix,links,nodes)
+        if(match==null){status.text="Via incerta; acompanhamento suspenso.";offCount=0;lastOff="";return}
+        var current=plan
+        if(plan.links.none{it.id==match.id}){
+            if(lastOff!=match.id){lastOff=match.id;offCount=0}
+            offCount++
+            if(offCount<3){status.text="Possível desvio; confirmando posição.";return}
+            current=NativeGuidance.recalculate(match,target,links,p)?:run{status.text="Sem recálculo compatível; acompanhamento suspenso.";return}
+            active=current;lastCue="";offCount=0;lastOff=""
+        }else{offCount=0;lastOff=""}
+        val pr=NativeGuidance.progress(fix,current,match,nodes)?:return
+        status.text="TESTE • ${pr.instruction} • ${pr.distance.toInt()} m\nRestante: %.1f km".format(pr.remaining/1000)
+        val band=listOf(200,500,1000,2000,5000).firstOrNull{pr.distance<=it}?:0
+        val cue="${pr.instruction}:$band:${current.links.last().id}"
+        if(voiceReady&&band>0&&cue!=lastCue){
+            lastCue=cue;tts?.speak("Teste. ${pr.instruction} em ${pr.distance.toInt()} metros",TextToSpeech.QUEUE_FLUSH,null,cue)
+        }
+        if(pr.arrived){status.text="Destino próximo • fim da simulação.";stopGuidance()}
+    }
+    override fun onResume(){super.onResume();handler.removeCallbacks(tick);handler.post(tick)}
+    override fun onPause(){handler.removeCallbacks(tick);tts?.stop();super.onPause()}
+    override fun onDestroy(){handler.removeCallbacks(tick);tts?.shutdown();super.onDestroy()}
 }
