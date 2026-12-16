@@ -1865,6 +1865,7 @@
     .map-legend-line.restriction { border-top:5px dashed #ba3b35; }
     .map-legend-line.alternative { border-top:5px dashed #e88422; }
   </style>
+<script src="./limites-ufs.js"></script>
 </head>
 
 <body>
@@ -5426,7 +5427,25 @@
     }
     return {bloqueios,incertezas,dadosDisponiveis:restricoesCarregadas && coberturaSegmentosConfirmada && catalogoSPPronto, duracao:route.duration, avaliadoEm:agora};
   }
+  let candidatosRegionaisRota = [];
+  let sequenciaRegiaoRota = 0;
+  let malhaUfsPromise;
+  async function atualizarCandidatosRegionaisRota(rotas) {
+    const seq=++sequenciaRegiaoRota;
+    candidatosRegionaisRota=[];
+    try {
+      if (!globalThis.LimitesUfs) return;
+      malhaUfsPromise ||= fetch('./dados/limites-ufs-ibge.geojson',{signal:AbortSignal.timeout(8000)})
+        .then(r=>{if(!r.ok)throw new Error('Malha indisponível');return r.json();})
+        .then(data=>globalThis.LimitesUfs.create(data))
+        .catch(error=>{malhaUfsPromise=null;throw error;});
+      const geo=await malhaUfsPromise;
+      const ufs=[...new Set(rotas.flatMap(r=>geo.estadosNaRota(r.geometry?.coordinates).ufs))].sort();
+      if(seq===sequenciaRegiaoRota)candidatosRegionaisRota=ufs;
+    } catch(error){console.warn('Seleção regional indisponível; mantendo catálogo nacional',error);}
+  }
   function avaliarAlternativasRotas() {
+    void atualizarCandidatosRegionaisRota(routeAlternatives);
     const agora=Date.now();
     avaliacoesRotas=routeAlternatives.map(r=>avaliarRestricoesOpcao(r,agora));
   }
