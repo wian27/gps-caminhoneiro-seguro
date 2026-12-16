@@ -8,7 +8,7 @@ on:
       - limites-ufs.js
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -31,3 +31,13 @@ jobs:
           name: limites-ufs-ibge
           path: dados/limites-ufs-ibge.geojson
           if-no-files-found: error
+      - name: Persist validated boundary asset on test branch
+        if: github.ref == 'refs/heads/otimizacao-leituras-comunidade'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dados/limites-ufs-ibge.geojson
+          if ! git diff --cached --quiet; then
+            git commit -m "Include validated IBGE state boundaries for offline navigation"
+            git push origin HEAD:otimizacao-leituras-comunidade
+          fi
