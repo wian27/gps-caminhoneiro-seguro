@@ -5,6 +5,9 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.graphics.drawable.GradientDrawable
+import android.text.TextUtils
 import android.graphics.Color
 import android.widget.Button
 import android.widget.FrameLayout
@@ -44,6 +47,8 @@ import org.maplibre.geojson.Point
 class NativeMapActivity : Activity() {
     private lateinit var mapView: MapView
     private lateinit var info: TextView
+    private lateinit var alertCard: TextView
+    private var lastRenderedAlert: NativeRoadAlertCard? = null
     private var map: MapLibreMap? = null
     private var follow = false
     private var online = false
@@ -104,6 +109,19 @@ class NativeMapActivity : Activity() {
             }
             info.text = if(fix==null) "Sem posição recente • inicie o monitoramento" else
                 "Posição GNSS • precisão estimada ${fix.accuracy.toInt()} m"
+            val alert=NavigationLocationService.nativeVisualAlert
+                ?.takeIf { fix!=null && fix.accuracy<=50f && mapView.height/resources.displayMetrics.density>=160 && it.activeAt(SystemClock.elapsedRealtime()) }
+            if(alert!=lastRenderedAlert) {
+                lastRenderedAlert=alert
+                if(alert==null) alertCard.visibility=View.GONE else {
+                    alertCard.text=alert.title+"\n"+alert.detail
+                    alertCard.background=GradientDrawable().apply {
+                        setColor(if(alert.critical) Color.rgb(126,36,33) else Color.rgb(76,52,12))
+                        cornerRadius=14*resources.displayMetrics.density
+                    }
+                    alertCard.visibility=View.VISIBLE
+                }
+            }
             handler.postDelayed(this,1000)
         }
     }
@@ -158,6 +176,16 @@ class NativeMapActivity : Activity() {
         mapFrame.addView(mapView,FrameLayout.LayoutParams(-1,-1))
         val size=(52*resources.displayMetrics.density).toInt()
         val margin=(12*resources.displayMetrics.density).toInt()
+        alertCard=TextView(this).apply {
+            visibility=View.GONE
+            textSize=16f
+            setTextColor(Color.WHITE)
+            setPadding(margin,margin,margin,margin)
+            maxLines=4
+            ellipsize=TextUtils.TruncateAt.END
+            accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        mapFrame.addView(alertCard,FrameLayout.LayoutParams(-1,-2,Gravity.TOP).apply { setMargins(margin,margin,margin,margin) })
         mapFrame.addView(locate,FrameLayout.LayoutParams(size,size,Gravity.BOTTOM or Gravity.END).apply { setMargins(margin,margin,margin,margin) })
         root.addView(mapFrame,LinearLayout.LayoutParams(-1,0,1f))
         root.addOnLayoutChangeListener { _,_,top,_,bottom,_,_,_,_ ->
