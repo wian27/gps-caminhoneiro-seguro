@@ -43,6 +43,7 @@ class NativeMapActivity : Activity() {
     private var region = "Todas as UFs"
     private val visibleLayers = mutableMapOf("ws-radars" to true,"ws-tolls" to true,"ws-escape" to true)
     private val catalogFiles = mapOf("ws-radars" to "radares-prf.json","ws-tolls" to "pedagios-antt.json","ws-escape" to "areas-de-escape-antt.json")
+    private val dirtFiles=mapOf("MT" to "estradas-terra-mt-intermat.json","PR" to "estradas-terra-pr-iat.json","RS" to "estradas-terra-rs-daer.json","SC" to "estradas-terra-sc-sie.json")
     private val rawCatalogs = mutableMapOf<String,List<JSONObject>>()
     private val handler = Handler(Looper.getMainLooper())
     private val refresh = object : Runnable {
@@ -100,7 +101,7 @@ class NativeMapActivity : Activity() {
             }
         })
         root.addView(TextView(this).apply {
-            text="Vermelho: radar • amarelo: pedágio • verde: área de escape • azul: posição; linhas cinzas: pacote local experimental (não representam rota validada). Mapa online: OpenFreeMap / OpenMapTiles / © OpenStreetMap."
+            text="Vermelho: radar • amarelo: pedágio • verde: área de escape • azul: posição; marrom: referência histórica de terra (MT, PR, RS, SC), piso atual não confirmado; linhas cinzas: pacote local experimental (não representam rota validada). Mapa online: OpenFreeMap / OpenMapTiles / © OpenStreetMap."
             setPadding(12,8,12,8)
         })
         mapView=MapView(this)
@@ -123,6 +124,8 @@ class NativeMapActivity : Activity() {
             addPoints(s,"ws-tolls",readPoints("pedagios-antt.json"),Color.rgb(200,145,0))
             addPoints(s,"ws-escape",readPoints("areas-de-escape-antt.json"),Color.rgb(20,140,70))
             addLocalRoads(s)
+            s.addSource(GeoJsonSource("ws-dirt-reference",dirtFeatures()))
+            s.addLayer(LineLayer("ws-dirt-reference-line","ws-dirt-reference").withProperties(lineColor(Color.rgb(166,99,36)),lineWidth(2f)))
             addPoints(s,"ws-position",FeatureCollection.fromFeatures(emptyList<Feature>()),Color.rgb(0,110,240))
             styleReady=true
             applyFilters()
@@ -130,7 +133,7 @@ class NativeMapActivity : Activity() {
     }
     private fun addLocalRoads(style:Style){
         val features=runCatching{
-            val file=File(filesDir,"native_verified_graph.json")
+            val file=NativeRegionalStore.file(this,NativeRegionalStore.selected(this))
             if(!file.exists()||file.length()>5_000_000)return@runCatching emptyList<Feature>()
             val j=JSONObject(file.readText())
             if(j.getInt("schema")!=2)return@runCatching emptyList<Feature>()
@@ -148,9 +151,33 @@ class NativeMapActivity : Activity() {
         style.addSource(GeoJsonSource("ws-local-roads",FeatureCollection.fromFeatures(features)))
         style.addLayer(LineLayer("ws-local-roads-line","ws-local-roads").withProperties(lineColor(Color.rgb(100,115,105)),lineWidth(2f)))
     }
+    private fun dirtFeatures():FeatureCollection {
+        val features=mutableListOf<Feature>()
+        for((uf,file) in dirtFiles){
+            if(region!="Todas as UFs"&&region!=uf)continue
+            runCatching{
+                val j=assets.open(file).bufferedReader().use{JSONObject(it.readText())}
+                val rows=j.getJSONArray("segments")
+                for(i in 0 until rows.length()){
+                    val paths=rows.getJSONObject(i).getJSONArray("paths")
+                    for(k in 0 until paths.length()){
+                        val coords=paths.getJSONArray(k)
+                        val points=(0 until coords.length()).mapNotNull{q->
+                            val xy=coords.optJSONArray(q)?:return@mapNotNull null
+                            val lon=xy.optDouble(0);val lat=xy.optDouble(1)
+                            if(lat in -35.0..6.0&&lon in -75.0..-28.0)Point.fromLngLat(lon,lat) else null
+                        }
+                        if(points.size>=2&&points.size==coords.length())features.add(Feature.fromGeometry(LineString.fromLngLats(points)))
+                    }
+                }
+            }
+        }
+        return FeatureCollection.fromFeatures(features)
+    }
     private fun applyFilters() {
         if(!styleReady) return
         val style=map?.style ?: return
+        style.getSourceAs<GeoJsonSource>("ws-dirt-reference")?.setGeoJson(dirtFeatures())
         for((id,file) in catalogFiles) {
             style.getSourceAs<GeoJsonSource>(id)?.setGeoJson(readPoints(file))
             style.getLayer(id+"-circle")?.setProperties(visibility(if(visibleLayers[id]==true) Property.VISIBLE else Property.NONE))

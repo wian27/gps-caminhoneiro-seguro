@@ -12,7 +12,7 @@ jobs:
       - name: Refresh supported catalogs from reviewed production snapshot
         run: |
           git fetch --depth=1 origin 32f9ba3c58d2b6e2cddc9c710ae6578a935b7bba
-          for catalog in radares-prf.json pedagios-antt.json areas-de-escape-antt.json municipios.json; do
+          for catalog in radares-prf.json pedagios-antt.json areas-de-escape-antt.json municipios.json estradas-terra-mt-intermat.json estradas-terra-pr-iat.json estradas-terra-rs-daer.json estradas-terra-sc-sie.json; do
             git show "32f9ba3c58d2b6e2cddc9c710ae6578a935b7bba:dados/$catalog" > "dados/$catalog"
             python3 -m json.tool "dados/$catalog" > /dev/null
           done

@@ -6,3 +6,9 @@ Cada trecho é dirigido e reto, de 2 a 1000 m, com comprimento coerente com coor
 Acompanhamento usa GNSS recente, rumo e velocidade; ambiguidades suspendem instruções. Recálculo após três posições distintas na mesma via fora da rota. Voz de teste em 5 km, 2 km, 1 km, 500 m e 200 m, conforme disponibilidade de geometria. Tela deve ficar aberta. Não substitui sinalização. Faltam mapas regionais, download, instruções de rotatórias/saídas, validação de campo e integração com serviço em segundo plano.
 
 O mapa nativo desenha segmentos importados mesmo sem internet, como camada experimental separada; não exibe a rota ativa nem um mapa completo.
+
+## Pacotes por UF e fontes
+- Selecionar UF antes da importação; um pacote local de até 5 MB por UF, substituição atômica. Metadados schema 2: uf, source, license, reviewedAt (YYYY-MM-DD). Sem pacote, o app não calcula. LEGACY aceita testes anteriores. Não cruza grafos de estados nem valida autenticidade da fonte.
+- Referências visuais não roteáveis de terra em MT, PR, RS e SC, provenientes dos catálogos já revisados em main. Não inferir pavimento atual, conectividade nem restrições de acesso. 
+- Candidatos para construção futura de malha: https://download.geofabrik.de/south-america/brazil/ (OSM/ODbL, extratos por macrorregião) e https://www.gov.br/dnit/pt-br/assuntos/atlas-e-mapas/pnv-e-snv/capa-snv (SNV federal; verificar licença e versão de cada arquivo). Processar fora do celular, preservar topologia e sentido, revisar restrições por trecho e interseção; não transformar ausência de dados em permissão de tráfego.
+- Próximas etapas: extrair grafo regional em formato escalável, validar limites e manobras, conectar fronteiras, assinar manifesto e publicar pacotes revisados. Não baixar tiles públicos em massa. Nenhum pacote nacional pronto nesta etapa.

@@ -45,6 +45,10 @@ val copyNativeCatalog by tasks.registering(Sync::class) {
     from(rootProject.file("../dados/pedagios-antt.json"))
     from(rootProject.file("../dados/areas-de-escape-antt.json"))
     from(rootProject.file("../dados/municipios.json"))
+    from(rootProject.file("../dados/estradas-terra-mt-intermat.json"))
+    from(rootProject.file("../dados/estradas-terra-pr-iat.json"))
+    from(rootProject.file("../dados/estradas-terra-rs-daer.json"))
+    from(rootProject.file("../dados/estradas-terra-sc-sie.json"))
     into(nativeCatalogAssets)
 }
 android.sourceSets.getByName("main").assets.srcDir(nativeCatalogAssets)

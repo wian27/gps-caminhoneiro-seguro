@@ -30,7 +30,11 @@ class NativeOfflineActivity:Activity(){
     private var voiceReady=false
     private val handler=Handler(Looper.getMainLooper())
     private val tick=object:Runnable{override fun run(){guide();handler.postDelayed(this,1500)}}
-    private val file by lazy{File(filesDir,"native_verified_graph.json")}
+    private var selectedRegion="LEGACY"
+    private val file get()=NativeRegionalStore.file(this,selectedRegion)
+    private lateinit var regionSpinner:Spinner
+    private lateinit var regionAdapter:ArrayAdapter<String>
+    private var switching=false
     override fun onCreate(state:Bundle?){
         super.onCreate(state)
         val root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(24,24,24,24)}
@@ -38,16 +42,29 @@ class NativeOfflineActivity:Activity(){
         label("Planejamento offline experimental")
         label("Importe pacote revisado de teste. Schema 2 contém geometria, eixos e horários. Instruções e recálculo experimentais; não use para dirigir.")
         status=label("Nenhum pacote disponível.")
+        label("Pacotes por estado (armazenamento local)")
+        regionAdapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,mutableListOf<String>())
+        regionSpinner=Spinner(this).apply{adapter=regionAdapter;root.addView(this)}
+        regionSpinner.onItemSelectedListener=object:android.widget.AdapterView.OnItemSelectedListener{
+            override fun onNothingSelected(parent:android.widget.AdapterView<*>?)=Unit
+            override fun onItemSelected(parent:android.widget.AdapterView<*>?,view:android.view.View?,position:Int,id:Long){
+                if(switching)return
+                val region=NativeRegionalStore.regions[position]
+                if(region!=selectedRegion){stopGuidance();selectedRegion=region;NativeRegionalStore.select(this@NativeOfflineActivity,region);origin.text.clear();destination.text.clear();load()}
+            }
+        }
+        label("Importe arquivos JSON preparados e revisados. Não há download automático de malha real nesta versão.")
         root.addView(Button(this).apply{text="Importar pacote JSON";setOnClickListener{startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply{type="application/json";addCategory(Intent.CATEGORY_OPENABLE)},41)}})
         origin=EditText(this).apply{hint="Identificador do nó de origem";root.addView(this)}
         destination=EditText(this).apply{hint="Identificador do nó de destino";root.addView(this)}
         root.addView(Button(this).apply{text="Calcular offline";setOnClickListener{calculate()}})
         root.addView(Button(this).apply{text="Simular acompanhamento GNSS";setOnClickListener{beginGuidance()}})
         root.addView(Button(this).apply{text="Encerrar acompanhamento";setOnClickListener{stopGuidance();status.text="Acompanhamento encerrado."}})
-        root.addView(Button(this).apply{text="Remover pacote";setOnClickListener{stopGuidance();file.delete();graph=emptyList();nodes=emptyMap();links=emptyList();status.text="Nenhum pacote disponível."}})
+        root.addView(Button(this).apply{text="Remover pacote";setOnClickListener{stopGuidance();NativeRegionalStore.delete(this@NativeOfflineActivity,selectedRegion);refreshRegions();load()}})
         setContentView(ScrollView(this).apply{addView(root)})
         tts=TextToSpeech(this){code->if(code==TextToSpeech.SUCCESS){voiceReady=(tts?.setLanguage(Locale("pt","BR"))?:-2)>=0}}
-        if(file.exists())load()
+        selectedRegion=NativeRegionalStore.selected(this)
+        refreshRegions();load()
     }
     private fun parse(data:String):List<NativeOfflineRouter.Edge>{
         val json=JSONObject(data);require(json.getInt("schema") in 1..2)
@@ -80,7 +97,15 @@ class NativeOfflineActivity:Activity(){
         require(ls.map{it.id}.distinct().size==ls.size)
         return ns to ls
     }
-    private fun load(){runCatching{
+    private fun refreshRegions(){
+        switching=true
+        regionAdapter.clear()
+        regionAdapter.addAll(NativeRegionalStore.regions.map{r->"$r • "+if(NativeRegionalStore.file(this,r).exists())"instalado" else "não instalado"})
+        regionSpinner.setSelection(NativeRegionalStore.regions.indexOf(selectedRegion))
+        switching=false
+    }
+    private fun load(){if(!file.exists()){graph=emptyList();nodes=emptyMap();links=emptyList();status.text="Nenhum pacote instalado em $selectedRegion.";return}
+        runCatching{
         val data=file.readText();val es=parse(data);val g=geometry(data,es)
         graph=es;nodes=g.first;links=g.second
         status.text="Pacote local: ${graph.size} trechos • ${nodes.size} nós com geometria."
@@ -96,8 +121,11 @@ class NativeOfflineActivity:Activity(){
                 while(true){val n=input.read(buf);if(n<0)break;require(out.size()+n<=5_000_000);out.write(buf,0,n)}
                 out.toByteArray()
             }?:error("Arquivo indisponível")
-            val str=bytes.toString(Charsets.UTF_8);val es=parse(str);geometry(str,es);stopGuidance();file.writeText(str);load()
-        }.onFailure{status.text="Importação recusada: pacote inválido ou maior que 5 MB."}
+            val str=bytes.toString(Charsets.UTF_8);val es=parse(str);geometry(str,es)
+            val region=NativeRegionalStore.regionFor(str)
+            require(region==selectedRegion){"UF divergente"}
+            stopGuidance();NativeRegionalStore.save(this,region,bytes);refreshRegions();load()
+        }.onFailure{status.text="Importação recusada: confira UF, metadados, geometria e limite de 5 MB."}
     }
     private fun calculate(){
         val profile=NativeTruckProfile.load(this)?:run{status.text="Configure o perfil do caminhão primeiro.";return}
