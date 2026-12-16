@@ -28,10 +28,12 @@ class NativeOfflineActivity:Activity(){
         while(etaSamples.isNotEmpty() && now-etaSamples.peekFirst().first>600000L) etaSamples.removeFirst()
         val observed=etaSamples.size>=120 && etaSamples.peekLast().first-etaSamples.peekFirst().first>=120000L
         val effective=if(observed) etaSamples.map{it.second}.average() else average.toDouble()
-        val minutes=kotlin.math.ceil(meters/1000/effective*60).toLong()
+        val drivingMinutes=kotlin.math.ceil(meters/1000/effective*60).toLong()
+        val plannedStops=getSharedPreferences("native_trip_eta",MODE_PRIVATE).getString("remaining_stops","0")?.toIntOrNull()?.coerceIn(0,1440)?:0
+        val minutes=drivingMinutes+plannedStops
         val arrival=java.util.Date(System.currentTimeMillis()+minutes*60000L)
         val clock=java.text.SimpleDateFormat("dd/MM HH:mm",java.util.Locale("pt","BR")).format(arrival)
-        return "$clock • ${minutes/60}h ${minutes%60}min (média ${effective.toInt()} km/h, ${if(observed) "GPS" else "cadastrada"}; sem paradas)"
+        return "$clock • ${minutes/60}h ${minutes%60}min (média ${effective.toInt()} km/h, ${if(observed) "GPS" else "cadastrada"}; paradas restantes: $plannedStops min)"
     }
 
     private lateinit var status:TextView
@@ -87,6 +89,19 @@ class NativeOfflineActivity:Activity(){
                 override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
                 override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){
                     getSharedPreferences("native_trip_eta",MODE_PRIVATE).edit().putString("average",s?.toString().orEmpty()).apply()
+                }
+                override fun afterTextChanged(s:android.text.Editable?){}
+            })
+        })
+        label("Tempo de paradas ainda previstas (minutos)")
+        root.addView(EditText(this).apply {
+            inputType=android.text.InputType.TYPE_CLASS_NUMBER
+            setText(getSharedPreferences("native_trip_eta",MODE_PRIVATE).getString("remaining_stops","0"))
+            addTextChangedListener(object:android.text.TextWatcher {
+                override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
+                override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){
+                    val value=s?.toString()?.toIntOrNull()
+                    if(value!=null && value in 0..1440) getSharedPreferences("native_trip_eta",MODE_PRIVATE).edit().putString("remaining_stops",value.toString()).apply()
                 }
                 override fun afterTextChanged(s:android.text.Editable?){}
             })
