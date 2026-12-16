@@ -4477,6 +4477,7 @@
   }
 
   let cancelarRelatosAoVivo = null;
+  let uidRelatosAoVivo = null;
   let relatosAoVivoConfirmados = false;
   let proximaConsultaRelatos = 0;
   let consultaRelatosEmCurso = null;
@@ -4491,12 +4492,15 @@
     } else sincronizarMonitoramentoNativo(true);
   }
   function acompanharRelatosAoVivo(user) {
+    if (user && cancelarRelatosAoVivo && uidRelatosAoVivo===user.uid) return;
     cancelarRelatosAoVivo?.();
     cancelarRelatosAoVivo = null;
     relatosAoVivoConfirmados = false;
     proximaConsultaRelatos = 0;
     if (!user || !db) return;
     const uid=user.uid;
+    uidRelatosAoVivo=uid;
+    proximaConsultaRelatos=Date.now()+15000;
     cancelarRelatosAoVivo=db.collection('gps_road_reports')
       .where('created_at','>=',new Date(Date.now()-PENDING_REPORT_MAX_AGE))
       .orderBy('created_at','desc').limit(250).onSnapshot({includeMetadataChanges:true}, snapshot=>{
@@ -4535,6 +4539,8 @@
         .where("created_at", ">=", new Date(Date.now() - PENDING_REPORT_MAX_AGE))
         .orderBy("created_at", "desc").limit(250).get();
       data = snapshot.docs.map(doc => ({id: doc.id, ...doc.data()}));
+      if (currentUser?.uid !== userId) return;
+      proximaConsultaRelatos = Date.now() + 60000;
       salvarCacheRelatos(data);
     } catch (error) {
       if (currentUser?.uid === userId) proximaConsultaRelatos = Date.now() + (String(error.code).endsWith('resource-exhausted') ? 15 : 2)*60000;
