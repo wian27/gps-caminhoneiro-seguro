@@ -6,6 +6,13 @@ import android.os.Handler
 import android.os.Looper
 import android.graphics.Color
 import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.Toast
+import android.view.Gravity
+import com.google.firebase.FirebaseApp
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.GeoPoint
+import kotlin.math.round
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.CheckBox
@@ -41,6 +48,45 @@ class NativeMapActivity : Activity() {
     private var online = false
     private var styleReady = false
     private var region = "Todas as UFs"
+    private var fuelFeatures = emptyList<Feature>()
+    private var fuelKey:Double?=null
+    private var fuelLoadedAt=0L
+    private var fuelLoading=false
+    private var fuelRetryAt=0L
+    private fun refreshFuel() {
+        val currentMap=map?:return
+        if(currentMap.cameraPosition.zoom<8.0||fuelLoading||System.currentTimeMillis()<fuelRetryAt)return
+        val target=currentMap.cameraPosition.target?:return
+        val key=round(target.latitude*2)/2
+        if(fuelKey==key&&System.currentTimeMillis()-fuelLoadedAt<900_000L)return
+        if(FirebaseApp.getApps(this).isEmpty())return
+        val db=runCatching { FirebaseFirestore.getInstance() }.getOrNull()?:return
+        fuelLoading=true
+        db.collection("fuel_stations").whereEqualTo("verification_status","verified")
+            .whereGreaterThanOrEqualTo("location",GeoPoint((key-0.8).coerceAtLeast(-90.0),-180.0))
+            .whereLessThanOrEqualTo("location",GeoPoint((key+0.8).coerceAtMost(90.0),180.0))
+            .orderBy("location").limit(301).get().addOnCompleteListener { task ->
+                fuelLoading=false
+                if(isDestroyed)return@addOnCompleteListener
+                if(!task.isSuccessful){fuelRetryAt=System.currentTimeMillis()+60_000L;return@addOnCompleteListener}
+                fuelKey=key;fuelLoadedAt=System.currentTimeMillis()
+                fuelFeatures=task.result?.documents?.take(300)?.mapNotNull { doc ->
+                    val p=doc.getGeoPoint("location")?:return@mapNotNull null
+                    Feature.fromGeometry(Point.fromLngLat(p.longitude,p.latitude)).apply {
+                        addStringProperty("name",doc.getString("name")?:"Posto de combustível")
+                        addStringProperty("uf",doc.getString("state_code").orEmpty())
+                    }
+                }.orEmpty()
+                applyFuelFilter()
+                val newTarget=map?.cameraPosition?.target
+                if(newTarget!=null&&round(newTarget.latitude*2)/2!=key)refreshFuel()
+            }
+    }
+    private fun applyFuelFilter(){
+        val style=map?.style?:return
+        val points=if(region=="Todas as UFs")fuelFeatures else fuelFeatures.filter { it.getStringProperty("uf").equals(region,true) }
+        style.getSourceAs<GeoJsonSource>("ws-fuel")?.setGeoJson(FeatureCollection.fromFeatures(points))
+    }
     private val visibleLayers = mutableMapOf("ws-radars" to true,"ws-tolls" to true,"ws-escape" to true)
     private val catalogFiles = mapOf("ws-radars" to "radares-prf.json","ws-tolls" to "pedagios-antt.json","ws-escape" to "areas-de-escape-antt.json")
     private val dirtFiles=mapOf("MT" to "estradas-terra-mt-intermat.json","PR" to "estradas-terra-pr-iat.json","RS" to "estradas-terra-rs-daer.json","SC" to "estradas-terra-sc-sie.json")
@@ -68,7 +114,7 @@ class NativeMapActivity : Activity() {
         root.addView(info)
         val controls=LinearLayout(this)
         val locate=Button(this).apply {
-            text="Minha localização"
+            text="⊕"; contentDescription="Recentralizar minha localização"
             setOnClickListener {
                 val fix=if(NavigationLocationService.nativeMonitoringActive) NativeGnss.currentFix() else null
                 if(fix==null) { info.text="Inicie o monitoramento primeiro"; return@setOnClickListener }
@@ -84,7 +130,6 @@ class NativeMapActivity : Activity() {
                 loadStyle()
             }
         }
-        controls.addView(locate,LinearLayout.LayoutParams(0,-2,1f))
         controls.addView(basemap,LinearLayout.LayoutParams(0,-2,1f))
         root.addView(controls)
         val filters=LinearLayout(this)
@@ -93,25 +138,42 @@ class NativeMapActivity : Activity() {
         }
         root.addView(filters)
         val states=listOf("Todas as UFs","AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO")
-        root.addView(Spinner(this).apply {
+        val stateFilter=Spinner(this).apply {
             adapter=ArrayAdapter(this@NativeMapActivity,android.R.layout.simple_spinner_dropdown_item,states)
             onItemSelectedListener=object:AdapterView.OnItemSelectedListener {
                 override fun onNothingSelected(parent:AdapterView<*>?)=Unit
                 override fun onItemSelected(parent:AdapterView<*>?,view:View?,position:Int,id:Long) { region=states[position];applyFilters() }
             }
-        })
-        root.addView(TextView(this).apply {
-            text="Vermelho: radar • amarelo: pedágio • verde: área de escape • azul: posição; marrom: referência histórica de terra (MT, PR, RS, SC), piso atual não confirmado; linhas cinzas: pacote local experimental (não representam rota validada). Mapa online: OpenFreeMap / OpenMapTiles / © OpenStreetMap."
+        }
+        root.addView(stateFilter)
+        val legend=TextView(this).apply {
+            text="Vermelho: radar • amarelo: pedágio • verde: área de escape • roxo: posto de combustível • azul: posição; marrom: referência histórica de terra (MT, PR, RS, SC), piso atual não confirmado; linhas cinzas: pacote local experimental (não representam rota validada). Mapa online: OpenFreeMap / OpenMapTiles / © OpenStreetMap."
             setPadding(12,8,12,8)
-        })
+        }
+        root.addView(legend)
         mapView=MapView(this)
-        root.addView(mapView,LinearLayout.LayoutParams(-1,0,1f))
+        val mapFrame=FrameLayout(this)
+        mapFrame.addView(mapView,FrameLayout.LayoutParams(-1,-1))
+        val size=(52*resources.displayMetrics.density).toInt()
+        val margin=(12*resources.displayMetrics.density).toInt()
+        mapFrame.addView(locate,FrameLayout.LayoutParams(size,size,Gravity.BOTTOM or Gravity.END).apply { setMargins(margin,margin,margin,margin) })
+        root.addView(mapFrame,LinearLayout.LayoutParams(-1,0,1f))
+        root.addOnLayoutChangeListener { _,_,top,_,bottom,_,_,_,_ ->
+            val compact=(bottom-top)/resources.displayMetrics.density<420
+            val visibility=if(compact)View.GONE else View.VISIBLE
+            listOf(info,controls,filters,stateFilter,legend).forEach { if(it.visibility!=visibility)it.visibility=visibility }
+        }
         setContentView(root)
         mapView.onCreate(savedInstanceState)
         mapView.getMapAsync { m ->
             map=m
             m.cameraPosition=CameraPosition.Builder().target(LatLng(-15.8,-47.9)).zoom(4.0).build()
             m.addOnCameraMoveStartedListener { reason -> if(reason==MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) follow=false }
+            m.addOnCameraIdleListener { refreshFuel() }
+            m.addOnMapClickListener { point ->
+                val fuel=m.queryRenderedFeatures(m.projection.toScreenLocation(point),"ws-fuel-circle").firstOrNull()
+                if(fuel!=null){Toast.makeText(this,fuel.getStringProperty("name"),Toast.LENGTH_SHORT).show();true}else false
+            }
             loadStyle()
         }
     }
@@ -123,12 +185,14 @@ class NativeMapActivity : Activity() {
             addPoints(s,"ws-radars",readPoints("radares-prf.json"),Color.rgb(190,40,40))
             addPoints(s,"ws-tolls",readPoints("pedagios-antt.json"),Color.rgb(200,145,0))
             addPoints(s,"ws-escape",readPoints("areas-de-escape-antt.json"),Color.rgb(20,140,70))
+            addPoints(s,"ws-fuel",FeatureCollection.fromFeatures(fuelFeatures),Color.rgb(115,65,160))
             addLocalRoads(s)
             s.addSource(GeoJsonSource("ws-dirt-reference",dirtFeatures()))
             s.addLayer(LineLayer("ws-dirt-reference-line","ws-dirt-reference").withProperties(lineColor(Color.rgb(166,99,36)),lineWidth(2f)))
             addPoints(s,"ws-position",FeatureCollection.fromFeatures(emptyList<Feature>()),Color.rgb(0,110,240))
             styleReady=true
             applyFilters()
+            refreshFuel()
         }
     }
     private fun addLocalRoads(style:Style){
@@ -177,6 +241,7 @@ class NativeMapActivity : Activity() {
     private fun applyFilters() {
         if(!styleReady) return
         val style=map?.style ?: return
+        applyFuelFilter()
         style.getSourceAs<GeoJsonSource>("ws-dirt-reference")?.setGeoJson(dirtFeatures())
         for((id,file) in catalogFiles) {
             style.getSourceAs<GeoJsonSource>(id)?.setGeoJson(readPoints(file))
