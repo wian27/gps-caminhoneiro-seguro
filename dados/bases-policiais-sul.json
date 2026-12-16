@@ -1,0 +1,380 @@
+[
+  {
+    "id": "antt-base-sc-prf-BR-101-81.6",
+    "record_type": "police_base",
+    "name": "PRF – Barra Velha",
+    "city": "Barra Velha",
+    "state_code": "SC",
+    "road_name": "BR-101",
+    "km": 81.6,
+    "location": {
+      "latitude": -26.610073,
+      "longitude": -48.722579
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/santa-catarina",
+    "description": "Unidade fixa de referência no cadastro ANTT e na relação institucional da PRF. Confirme atendimento no local; não representa fiscalização em tempo real."
+  },
+  {
+    "id": "antt-base-sc-prf-BR-101-190.26",
+    "record_type": "police_base",
+    "name": "PRF – Biguaçu",
+    "city": "Biguaçu",
+    "state_code": "SC",
+    "road_name": "BR-101",
+    "km": 190.26,
+    "location": {
+      "latitude": -27.470479,
+      "longitude": -48.641028
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/santa-catarina",
+    "description": "Unidade fixa de referência no cadastro ANTT e na relação institucional da PRF. Confirme atendimento no local; não representa fiscalização em tempo real."
+  },
+  {
+    "id": "antt-base-sc-prf-BR-101-143.2",
+    "record_type": "police_base",
+    "name": "PRF – Itapema",
+    "city": "Itapema",
+    "state_code": "SC",
+    "road_name": "BR-101",
+    "km": 143.2,
+    "location": {
+      "latitude": -27.065953,
+      "longitude": -48.595563
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/santa-catarina",
+    "description": "Unidade fixa de referência no cadastro ANTT e na relação institucional da PRF. Confirme atendimento no local; não representa fiscalização em tempo real."
+  },
+  {
+    "id": "antt-base-sc-prf-BR-101-25.8",
+    "record_type": "police_base",
+    "name": "PRF – Pirabeiraba",
+    "city": "Joinville",
+    "state_code": "SC",
+    "road_name": "BR-101",
+    "km": 25.8,
+    "location": {
+      "latitude": -26.190284,
+      "longitude": -48.91205
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/santa-catarina",
+    "description": "Unidade fixa de referência no cadastro ANTT e na relação institucional da PRF. Confirme atendimento no local; não representa fiscalização em tempo real."
+  },
+  {
+    "id": "antt-base-sc-prf-BR-101-220.2",
+    "record_type": "police_base",
+    "name": "PRF – Palhoça",
+    "city": "Palhoça",
+    "state_code": "SC",
+    "road_name": "BR-101",
+    "km": 220.2,
+    "location": {
+      "latitude": -27.695095,
+      "longitude": -48.661869
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/santa-catarina",
+    "description": "Unidade fixa de referência no cadastro ANTT e na relação institucional da PRF. Confirme atendimento no local; não representa fiscalização em tempo real."
+  },
+  {
+    "id": "antt-base-sc-prf-BR-116-199.9",
+    "record_type": "police_base",
+    "name": "PRF – Ponte Alta",
+    "city": "Ponte Alta",
+    "state_code": "SC",
+    "road_name": "BR-116",
+    "km": 199.9,
+    "location": {
+      "latitude": -27.427635,
+      "longitude": -50.410321
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/santa-catarina",
+    "description": "Unidade fixa de referência no cadastro ANTT e na relação institucional da PRF. Confirme atendimento no local; não representa fiscalização em tempo real."
+  },
+  {
+    "id": "antt-base-sc-prf-BR-116-119.6",
+    "record_type": "police_base",
+    "name": "PRF – Santa Cecília",
+    "city": "Santa Cecília",
+    "state_code": "SC",
+    "road_name": "BR-116",
+    "km": 119.6,
+    "location": {
+      "latitude": -26.825977,
+      "longitude": -50.370947
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/santa-catarina",
+    "description": "Unidade fixa de referência no cadastro ANTT e na relação institucional da PRF. Confirme atendimento no local; não representa fiscalização em tempo real."
+  },
+  {
+    "id": "antt-base-sc-prf-BR-116-1",
+    "record_type": "police_base",
+    "name": "PRF – Mafra",
+    "city": "Mafra",
+    "state_code": "SC",
+    "road_name": "BR-116",
+    "km": 1,
+    "location": {
+      "latitude": -26.116157,
+      "longitude": -49.785989
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/santa-catarina",
+    "description": "Unidade fixa de referência no cadastro ANTT e na relação institucional da PRF. Confirme atendimento no local; não representa fiscalização em tempo real."
+  },
+  {
+    "id": "antt-base-sc-prf-BR-116-279",
+    "record_type": "police_base",
+    "name": "PRF – Capão Alto",
+    "city": "Capão Alto",
+    "state_code": "SC",
+    "road_name": "BR-116",
+    "km": 279,
+    "location": {
+      "latitude": -28.031477,
+      "longitude": -50.562307
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/santa-catarina",
+    "description": "Unidade fixa de referência no cadastro ANTT e na relação institucional da PRF. Confirme atendimento no local; não representa fiscalização em tempo real."
+  },
+  {
+    "id": "antt-base-sc-prf-BR-101-343.5",
+    "record_type": "police_base",
+    "name": "PRF – Tubarão",
+    "city": "Tubarão",
+    "state_code": "SC",
+    "road_name": "BR-101",
+    "km": 343.5,
+    "location": {
+      "latitude": -28.5437,
+      "longitude": -49.053492
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/santa-catarina",
+    "description": "Unidade fixa de referência no cadastro ANTT e na relação institucional da PRF. Confirme atendimento no local; não representa fiscalização em tempo real."
+  },
+  {
+    "id": "antt-base-sc-prf-BR-101-266.6",
+    "record_type": "police_base",
+    "name": "PRF – Paulo Lopes",
+    "city": "Paulo Lopes",
+    "state_code": "SC",
+    "road_name": "BR-101",
+    "km": 266.6,
+    "location": {
+      "latitude": -28.077323,
+      "longitude": -48.712498
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/santa-catarina",
+    "description": "Unidade fixa de referência no cadastro ANTT e na relação institucional da PRF. Confirme atendimento no local; não representa fiscalização em tempo real."
+  },
+  {
+    "id": "antt-base-sc-prf-BR-101-421",
+    "record_type": "police_base",
+    "name": "PRF – Araranguá",
+    "city": "Araranguá",
+    "state_code": "SC",
+    "road_name": "BR-101",
+    "km": 421,
+    "location": {
+      "latitude": -29.005166,
+      "longitude": -49.564508
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/santa-catarina",
+    "description": "Unidade fixa de referência no cadastro ANTT e na relação institucional da PRF. Confirme atendimento no local; não representa fiscalização em tempo real."
+  },
+  {
+    "id": "antt-base-rs-prf-BR-116-610.55",
+    "record_type": "police_base",
+    "name": "PRF – Arroio Grande",
+    "city": "Arroio Grande",
+    "state_code": "RS",
+    "road_name": "BR-116",
+    "km": 610.55,
+    "location": {
+      "latitude": -32.23236,
+      "longitude": -53.057921
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul",
+    "description": "Unidade fixa de referência no cadastro ANTT e na relação institucional da PRF. Confirme atendimento no local; não representa fiscalização em tempo real."
+  },
+  {
+    "id": "antt-base-rs-prf-BR-392-28.4",
+    "record_type": "police_base",
+    "name": "PRF – Rio Grande",
+    "city": "Rio Grande",
+    "state_code": "RS",
+    "road_name": "BR-392",
+    "km": 28.4,
+    "location": {
+      "latitude": -32.059242,
+      "longitude": -52.270662
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul",
+    "description": "Unidade fixa de referência no cadastro ANTT e na relação institucional da PRF. Confirme atendimento no local; não representa fiscalização em tempo real."
+  },
+  {
+    "id": "antt-base-rs-prf-BR-116-508.48",
+    "record_type": "police_base",
+    "name": "PRF – Pelotas",
+    "city": "Pelotas",
+    "state_code": "RS",
+    "road_name": "BR-116",
+    "km": 508.48,
+    "location": {
+      "latitude": -31.612857,
+      "longitude": -52.305062
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul",
+    "description": "Unidade fixa de referência no cadastro ANTT e na relação institucional da PRF. Confirme atendimento no local; não representa fiscalização em tempo real."
+  },
+  {
+    "id": "antt-base-rs-prf-BR-386-250.2",
+    "record_type": "police_base",
+    "name": "PRF – Soledade",
+    "city": "Soledade",
+    "state_code": "RS",
+    "road_name": "BR-386",
+    "km": 250.2,
+    "location": {
+      "latitude": -28.828077,
+      "longitude": -52.465293
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul",
+    "description": "Unidade fixa de referência no cadastro ANTT e na relação institucional da PRF. Confirme atendimento no local; não representa fiscalização em tempo real."
+  },
+  {
+    "id": "antt-base-rs-prf-BR-101-0.2",
+    "record_type": "police_base",
+    "name": "PRF – Torres",
+    "city": "Torres",
+    "state_code": "RS",
+    "road_name": "BR-101",
+    "km": 0.2,
+    "location": {
+      "latitude": -29.300935,
+      "longitude": -49.771369
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul",
+    "description": "Unidade fixa de referência no cadastro ANTT e na relação institucional da PRF. Confirme atendimento no local; não representa fiscalização em tempo real."
+  },
+  {
+    "id": "antt-base-rs-prf-BR-386-342",
+    "record_type": "police_base",
+    "name": "PRF – Lajeado",
+    "city": "Lajeado",
+    "state_code": "RS",
+    "road_name": "BR-386",
+    "km": 342,
+    "location": {
+      "latitude": -29.432073,
+      "longitude": -52.011812
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul",
+    "description": "Unidade fixa de referência no cadastro ANTT e na relação institucional da PRF. Confirme atendimento no local; não representa fiscalização em tempo real."
+  },
+  {
+    "id": "antt-base-rs-prf-BR-386-423.8",
+    "record_type": "police_base",
+    "name": "PRF – Montenegro",
+    "city": "Montenegro",
+    "state_code": "RS",
+    "road_name": "BR-386",
+    "km": 423.8,
+    "location": {
+      "latitude": -29.817888,
+      "longitude": -51.382876
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul",
+    "description": "Unidade fixa de referência no cadastro ANTT e na relação institucional da PRF. Confirme atendimento no local; não representa fiscalização em tempo real."
+  },
+  {
+    "id": "antt-base-rs-prf-BR-101-83.2",
+    "record_type": "police_base",
+    "name": "PRF – Osório",
+    "city": "Osório",
+    "state_code": "RS",
+    "road_name": "BR-101",
+    "km": 83.2,
+    "location": {
+      "latitude": -29.8571,
+      "longitude": -50.248116
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul",
+    "description": "Unidade fixa de referência no cadastro ANTT e na relação institucional da PRF. Confirme atendimento no local; não representa fiscalização em tempo real."
+  },
+  {
+    "id": "antt-base-rs-prf-BR-290-91",
+    "record_type": "police_base",
+    "name": "PRF – Porto Alegre",
+    "city": "Porto Alegre",
+    "state_code": "RS",
+    "road_name": "BR-290",
+    "km": 91,
+    "location": {
+      "latitude": -29.969938,
+      "longitude": -51.170845
+    },
+    "verification_status": "official",
+    "source": "ANTT",
+    "source_url": "https://dados.antt.gov.br/dataset/prf/resource/05cca872-b868-4f66-919c-8b387b042481",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-sul",
+    "description": "Unidade fixa de referência no cadastro ANTT e na relação institucional da PRF. Confirme atendimento no local; não representa fiscalização em tempo real."
+  }
+]
