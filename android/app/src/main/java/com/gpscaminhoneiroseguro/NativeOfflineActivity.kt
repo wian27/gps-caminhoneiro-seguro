@@ -13,6 +13,19 @@ import java.io.File
 
 /** Experimental offline planning: no fabricated graph, no navigation instructions. */
 class NativeOfflineActivity:Activity(){
+    private var confirmedStopMillis=0L
+    private var stationarySince:Long?=null
+    private fun observeStop(f:android.location.Location?) {
+        val now=android.os.SystemClock.elapsedRealtime()
+        if(f==null || !f.hasSpeed() || f.accuracy>25f) { stationarySince=null;return }
+        if(f.speed<0.8f) {
+            if(stationarySince==null) stationarySince=now
+        } else {
+            val start=stationarySince
+            if(start!=null && now-start>=300000L) confirmedStopMillis+=now-start
+            stationarySince=null
+        }
+    }
     private val etaSamples=java.util.ArrayDeque<Pair<Long,Double>>()
     private fun recordEtaSpeed(speedKmh:Double) {
         if(!speedKmh.isFinite() || speedKmh !in 10.0..120.0) return
@@ -30,10 +43,12 @@ class NativeOfflineActivity:Activity(){
         val effective=if(observed) etaSamples.map{it.second}.average() else average.toDouble()
         val drivingMinutes=kotlin.math.ceil(meters/1000/effective*60).toLong()
         val plannedStops=getSharedPreferences("native_trip_eta",MODE_PRIVATE).getString("remaining_stops","0")?.toIntOrNull()?.coerceIn(0,1440)?:0
-        val minutes=drivingMinutes+plannedStops
+        val currentStop=stationarySince?.let { now-it }?.takeIf { it>=300000L }?:0L
+        val remainingStops=(plannedStops-(confirmedStopMillis+currentStop)/60000L).coerceAtLeast(0L)
+        val minutes=drivingMinutes+remainingStops
         val arrival=java.util.Date(System.currentTimeMillis()+minutes*60000L)
         val clock=java.text.SimpleDateFormat("dd/MM HH:mm",java.util.Locale("pt","BR")).format(arrival)
-        return "$clock • ${minutes/60}h ${minutes%60}min (média ${effective.toInt()} km/h, ${if(observed) "GPS" else "cadastrada"}; paradas restantes: $plannedStops min)"
+        return "$clock • ${minutes/60}h ${minutes%60}min (média ${effective.toInt()} km/h, ${if(observed) "GPS" else "cadastrada"}; paradas restantes: $remainingStops min)"
     }
 
     private lateinit var status:TextView
@@ -193,11 +208,12 @@ class NativeOfflineActivity:Activity(){
         if(active==null){status.text="Não existe trajeto compatível no pacote.";return}
         target=b;profile=p;status.text="Simulação GNSS iniciada. Não usar para dirigir."
     }
-    private fun stopGuidance(){etaSamples.clear();active=null;lastOff="";offCount=0;lastCue="";lastFixTime=0;tts?.stop()}
+    private fun stopGuidance(){confirmedStopMillis=0L;stationarySince=null;etaSamples.clear();active=null;lastOff="";offCount=0;lastCue="";lastFixTime=0;tts?.stop()}
     private fun guide(){
         val plan=active?:return
         val p=profile?:return
         val f=NativeGnss.currentFix()
+        observeStop(f)
         if(f==null||!f.hasBearing()||!f.hasSpeed()||f.speed<3f||f.accuracy>25f){
             status.text="Aguardando GNSS preciso e movimento; instruções suspensas.";offCount=0;lastOff="";return
         }
