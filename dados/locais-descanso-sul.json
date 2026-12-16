@@ -162,7 +162,12 @@
     "longitude": -48.70281,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 60 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 60 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-sc-12",
@@ -177,7 +182,13 @@
     "longitude": -48.69773,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 50 vagas certificadas · 5–24h. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 50 vagas certificadas · 5–24h. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia e Oficina. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia",
+      "Oficina"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-sc-13",
@@ -252,7 +263,13 @@
     "longitude": -48.90867,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 80 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 80 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia e Oficina. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia",
+      "Oficina"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-sc-18",
@@ -267,7 +284,13 @@
     "longitude": -48.72409,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 120 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 120 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia e Oficina. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia",
+      "Oficina"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-sc-19",
@@ -282,7 +305,13 @@
     "longitude": -48.72042,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 120 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 120 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia e Oficina. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia",
+      "Oficina"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-sc-20",
@@ -312,7 +341,12 @@
     "longitude": -50.24473197,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 100 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 100 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-rs-2",
@@ -327,7 +361,13 @@
     "longitude": -51.19458289,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 60 vagas certificadas · 6–22h. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 60 vagas certificadas · 6–22h. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia e Oficina. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia",
+      "Oficina"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-rs-3",
@@ -342,7 +382,13 @@
     "longitude": -52.90891729,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 40 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 40 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia e Oficina. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia",
+      "Oficina"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-rs-4",
@@ -357,7 +403,13 @@
     "longitude": -52.3576195,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 40 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 20 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia e Oficina. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia",
+      "Oficina"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-rs-5",
@@ -372,7 +424,13 @@
     "longitude": -55.7712921,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 50 vagas certificadas · 24h seg–sáb. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 50 vagas certificadas · 24h seg–sex; demais dias não informados. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia e Oficina. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia",
+      "Oficina"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-rs-6",
@@ -387,7 +445,13 @@
     "longitude": -52.46877222,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 60 vagas certificadas · seg–sáb 6–22h. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 60 vagas certificadas · seg–sáb 6–22h. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia e Oficina. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia",
+      "Oficina"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-rs-7",
@@ -402,7 +466,13 @@
     "longitude": -53.88569941,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 50 vagas certificadas · 24h; dom/fer até 22h. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 50 vagas certificadas · 24h; dom/fer até 22h. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia e Oficina. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia",
+      "Oficina"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-rs-8",
@@ -417,7 +487,12 @@
     "longitude": -53.77252285,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 80 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 80 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-rs-9",
@@ -432,7 +507,13 @@
     "longitude": -51.71778009,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 40 vagas certificadas · seg–sáb 6–24h; dom/fer 6–22h. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 40 vagas certificadas · seg–sáb 6–24h; dom/fer 6–22h. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia e Oficina. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia",
+      "Oficina"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-rs-10",
@@ -447,7 +528,12 @@
     "longitude": -51.68106676,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 60 vagas certificadas · 6:30–22h. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 60 vagas certificadas · 6:30–22h. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-rs-11",
@@ -462,7 +548,13 @@
     "longitude": -51.05224311,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 100 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 100 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia e Oficina. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia",
+      "Oficina"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-rs-12",
@@ -477,7 +569,13 @@
     "longitude": -52.7367213,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 40 vagas certificadas · 6–22h. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 40 vagas certificadas · 6–22h. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia e Oficina. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia",
+      "Oficina"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-rs-13",
@@ -492,7 +590,12 @@
     "longitude": -51.315149,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 40 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 40 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-rs-14",
@@ -522,7 +625,12 @@
     "longitude": -53.27979502,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 40 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 40 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-rs-16",
@@ -537,7 +645,12 @@
     "longitude": -53.6491941,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 40 vagas certificadas · seg–sex 6–24h; sáb 6–23h; dom 6–22h. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 40 vagas certificadas · seg–sex 6–24h; sáb 6–23h; dom 6–22h. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-rs-17",
@@ -582,7 +695,13 @@
     "longitude": -52.121959,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 180 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 180 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia e Oficina. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia",
+      "Oficina"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-rs-20",
@@ -597,7 +716,12 @@
     "longitude": -52.375266,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 50 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 50 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-rs-21",
@@ -627,7 +751,13 @@
     "longitude": -51.26041,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 60 vagas certificadas · ter–sáb 24h; dom até 22h; seg 5–24h. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 60 vagas certificadas · ter–sáb 24h; dom até 22h; seg 5–24h. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia e Oficina. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia",
+      "Oficina"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-rs-23",
@@ -642,7 +772,12 @@
     "longitude": -52.34229,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 50 vagas certificadas · seg–sex 24h; sáb até 24h; dom 7–24h. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 50 vagas certificadas · seg–sex 24h; sáb até 24h; dom 7–24h. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-rs-24",
@@ -657,7 +792,13 @@
     "longitude": -52.31299,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 40 vagas certificadas · seg–sáb 6–24h; dom 7–21h; fer 8–20h. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 40 vagas certificadas · seg–sáb 6–24h; dom 7–21h; fer 8–20h. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia e Oficina. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia",
+      "Oficina"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-rs-25",
@@ -672,7 +813,13 @@
     "longitude": -52.14075,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 100 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 100 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia e Oficina. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia",
+      "Oficina"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-rs-26",
@@ -687,7 +834,12 @@
     "longitude": -49.90783,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 40 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 100 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-rs-27",
@@ -717,7 +869,13 @@
     "longitude": -52.59828,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 50 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 50 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia e Oficina. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia",
+      "Oficina"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-rs-29",
@@ -747,7 +905,13 @@
     "longitude": -53.24092,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 40 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 40 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia e Oficina. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia",
+      "Oficina"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-rs-31",
@@ -972,7 +1136,12 @@
     "longitude": -51.50545,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 19 vagas certificadas · dom/fer 7:20–21:40; demais 6–22:40. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 19 vagas certificadas · dom/fer 7:20–21:40; demais 6–22:40. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-rs-46",
@@ -987,7 +1156,12 @@
     "longitude": -52.18016,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 80 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 80 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-rs-47",
@@ -1062,7 +1236,13 @@
     "longitude": -55.75029962,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 20 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 20 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia e Oficina. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia",
+      "Oficina"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-rs-52",
@@ -1122,7 +1302,13 @@
     "longitude": -51.2737,
     "verification_status": "official",
     "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf",
-    "description": "PPA · 80 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade."
+    "description": "PPA · 80 vagas certificadas · 24h. Confirme condições de acesso e disponibilidade. Serviços informados pelo DNIT: Borracharia e Oficina. Horário dos serviços pode diferir do horário do posto; confirme antes de ir.",
+    "services_reported": [
+      "Borracharia",
+      "Oficina"
+    ],
+    "services_source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf/",
+    "services_review_date": "2026-12-15"
   },
   {
     "id": "dnit-descanso-sc-lrd-1",
