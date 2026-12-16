@@ -41,6 +41,16 @@ object NativeGuidance {
         if(legs.all { it.links.isEmpty() }) return null
         return Itinerary(points.drop(1),legs)
     }
+    /** Geometry for map rendering, preserving each leg and rejecting missing nodes. */
+    fun itineraryGeometry(itinerary:Itinerary,nodes:Map<String,Node>):List<List<Node>>? {
+        return itinerary.legs.map { leg ->
+            if(leg.links.isEmpty()) emptyList() else {
+                if(leg.links.zipWithNext().any { (a,b)->a.edge.to!=b.edge.from }) return null
+                val ids=listOf(leg.links.first().edge.from)+leg.links.map { it.edge.to }
+                ids.map { nodes[it]?:return null }
+            }
+        }
+    }
     fun match(f:Fix,links:List<Link>,nodes:Map<String,Node>):Link? {
         val segments=links.mapNotNull{l->
             val a=nodes[l.edge.from]?:return@mapNotNull null
