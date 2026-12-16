@@ -135,7 +135,20 @@ class NativeMapActivity : Activity() {
             val status=NavigationLocationService.nativeStatus
             val showAlert=active && fix!=null && status.contains(Regex(" a [0-9]+ m"))
             alertView.visibility=if(showAlert) View.VISIBLE else View.GONE
-            if(showAlert) alertView.text=status
+            if(showAlert) {
+                val distance=Regex(" a ([0-9]+) m").find(status)?.groupValues?.getOrNull(1)?.toIntOrNull()
+                val radar=status.contains("radar",ignoreCase=true)
+                val bump=status.contains("lombada",ignoreCase=true)
+                alertView.text=when {
+                    radar -> "RADAR À FRENTE\n$status"
+                    bump -> "LOMBADA À FRENTE\n$status"
+                    else -> "ATENÇÃO NA VIA\n$status"
+                }
+                alertView.setBackgroundColor(when {
+                    distance!=null && distance<=500 -> Color.rgb(153,35,35)
+                    else -> Color.rgb(130,65,0)
+                })
+            }
             val mode = if(online) "" else " • dados locais"
             info.text = when {
                 fix != null -> "GPS ±${fix.accuracy.toInt()} m$mode"
