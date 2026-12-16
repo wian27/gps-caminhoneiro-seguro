@@ -6036,6 +6036,17 @@
     } catch { return null; }
   }
 
+  // Particionamento local: conserva registros sem UF e trechos interestaduais.
+  function particionarCatalogoPorUf(rows) {
+    const buckets = Object.create(null);
+    const valid = new Set('AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' '));
+    for (const row of rows) {
+      const data = row.data || {};
+      const ufs = [...new Set([data.state_code,data.uf,data.end_state_code].map(v=>String(v||'').trim().toUpperCase()).filter(v=>valid.has(v)))];
+      for (const uf of ufs.length ? ufs : ['sem-uf']) (buckets[uf] ||= []).push(row.id);
+    }
+    return buckets;
+  }
   function snapshotCatalogoLocal(cache) {
     return {docs:cache.rows.map(row=>({id:row.id,data:()=>row.data})),metadata:{fromCache:true},cacheRecente:true};
   }
@@ -6077,9 +6088,11 @@
             return value;
           });
           const cache=JSON.parse(serialized);
+          cache.regioes=particionarCatalogoPorUf(cache.rows);
           memoriaCatalogoRodoviario.set(nome,cache);
           await operacaoCacheCatalogo(nome,'readwrite',cache);
-          if (serialized.length<1500000) localStorage.setItem(key,serialized);
+          const regionalizado=JSON.stringify(cache);
+          if (regionalizado.length<1500000) localStorage.setItem(key,regionalizado);
           else localStorage.removeItem(key);
         } catch {}
       }
