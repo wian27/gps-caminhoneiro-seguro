@@ -118,6 +118,24 @@ test('somente master pode excluir registros rodoviários e postos', async () => 
   }
 });
 
+
+test('somente master pode corrigir ou ocultar ponto de catálogo externo', async () => {
+  await env.withSecurityRulesDisabled(async ctx=>{
+    await setDoc(doc(ctx.firestore(),'admin_users/admin-a'),{role:'admin'});
+    await setDoc(doc(ctx.firestore(),'admin_users/master-a'),{role:'master'});
+  });
+  const master=env.authenticatedContext('master-a').firestore();
+  const admin=env.authenticatedContext('admin-a').firestore();
+  const ref=doc(master,'catalog_point_overrides/radar-test');
+  const patch={name:'Radar teste',road_name:'BR-158',city:'Teste',state_code:'MS',description:'',latitude:-19,longitude:-51,speed_limit_kmh:80};
+  await assertFails(setDoc(doc(admin,'catalog_point_overrides/radar-test'),{removed:false,patch,updated_at:serverTimestamp()}));
+  await assertSucceeds(setDoc(ref,{removed:false,patch,updated_at:serverTimestamp()}));
+  await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(),'catalog_point_overrides/radar-test')));
+  await assertFails(setDoc(ref,{removed:false,patch:{...patch,speed_limit_kmh:999},updated_at:serverTimestamp()}));
+  await assertSucceeds(setDoc(ref,{removed:true,patch:{},updated_at:serverTimestamp()}));
+  await assertFails(deleteDoc(ref));
+});
+
 test('visitante consulta somente postos verificados; avaliações e gravações exigem autorização', async () => {
   await env.withSecurityRulesDisabled(async ctx => {
     const db = ctx.firestore();

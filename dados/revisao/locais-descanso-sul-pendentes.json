@@ -1,0 +1,57 @@
+{
+  "descricao": "Fila documental; não carregar no mapa antes de revisão.",
+  "registros": [
+    {
+      "id": "dnit-descanso-sul-revisao-1",
+      "state_code": "RS",
+      "name": "SIM Rio Grande Carreiros",
+      "city": "Rio Grande",
+      "road_name": "BR-392",
+      "km": "20",
+      "latitude": -30.0848,
+      "longitude": -52.19764,
+      "verification_status": "pending_review",
+      "reason": "Coordenada incompatível com município/rodovia; confirmar local.",
+      "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf"
+    },
+    {
+      "id": "dnit-descanso-sul-revisao-2",
+      "state_code": "RS",
+      "name": "Posto Buffon 06",
+      "city": "Eldorado do Sul",
+      "road_name": "BR-116",
+      "km": "289",
+      "latitude": -30.03756,
+      "longitude": -51.32872,
+      "verification_status": "pending_review",
+      "reason": "Coordenada idêntica à do Buffon 90, em outro município; confirmar ambos.",
+      "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf"
+    },
+    {
+      "id": "dnit-descanso-sul-revisao-3",
+      "state_code": "RS",
+      "name": "Posto Buffon 90",
+      "city": "São Gabriel",
+      "road_name": "BR-290",
+      "km": "413",
+      "latitude": -30.03756,
+      "longitude": -51.32872,
+      "verification_status": "pending_review",
+      "reason": "Coordenada idêntica à do Buffon 06; confirmar localização.",
+      "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf"
+    },
+    {
+      "id": "dnit-descanso-sul-revisao-4",
+      "state_code": "RS",
+      "name": "Posto SIM Bagé BR153",
+      "city": "Bagé",
+      "road_name": "BR-153",
+      "km": "68",
+      "latitude": -31.329531,
+      "longitude": -53.97967,
+      "verification_status": "pending_review",
+      "reason": "LRD muito próximo do PPA já cadastrado; confirmar se é o mesmo local.",
+      "source": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/pontos-de-parada-e-descanso/ppd-19-11-2026.pdf"
+    }
+  ]
+}

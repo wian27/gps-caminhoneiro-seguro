@@ -1,0 +1,378 @@
+[
+  {
+    "id": "anp-ms-1009283",
+    "name": "AUTO POSTO TREVAO LTDA",
+    "city": "PARANAIBA",
+    "state_code": "MS",
+    "address": "RODOVIA BR 158,  S/N · KM 92",
+    "location": {
+      "latitude": -19.6495215,
+      "longitude": -51.20473427
+    },
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 75,
+    "diesel_nozzles": 8,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=MS&municipio=PARANAIBA",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-ms-1006959",
+    "name": "AUTO POSTO 5 RODA LTDA",
+    "city": "PARANAIBA",
+    "state_code": "MS",
+    "address": "RODOVIA BR,  158 · KM 28",
+    "location": {
+      "latitude": -19.2096633,
+      "longitude": -51.5375512
+    },
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 120,
+    "diesel_nozzles": 16,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=MS&municipio=PARANAIBA",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-ms-1305001",
+    "name": "AUTO POSTO TAMANDUA SERRANA LTDA",
+    "city": "PARANAIBA",
+    "state_code": "MS",
+    "address": "RODOVIA BR 158,  S/N · KM    62 LADO DIREITO 7.5",
+    "location": {
+      "latitude": -19.3950849,
+      "longitude": -51.3244357
+    },
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 300,
+    "diesel_nozzles": 11,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=MS&municipio=PARANAIBA",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-ms-1316716",
+    "name": "POSTO DANIEL LTDA",
+    "city": "PARANAIBA",
+    "state_code": "MS",
+    "address": "RODOVIA BR 158,  S/N · KM    90",
+    "location": {
+      "latitude": -19.694508,
+      "longitude": -51.18206596
+    },
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 60,
+    "diesel_nozzles": 10,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "reported",
+    "truck_service_note": "Pátio e serviços para caminhões relatados em diretório comercial; confirmar no local.",
+    "truck_service_source": "https://www.locaisdobrasil.com.br/encontre/posto-de-combustivel/paranaiba-ms/auto-posto-daniel/674e75abeb69f5ff17c72f2d",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=MS&municipio=PARANAIBA",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-ms-1042248",
+    "name": "PAULA & REIS LTDA",
+    "city": "INOCENCIA",
+    "state_code": "MS",
+    "address": "RODOVIA MS 240,  S/N · KM    77",
+    "location": {
+      "latitude": -19.75933818,
+      "longitude": -51.88533669
+    },
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 60,
+    "diesel_nozzles": 12,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=MS&municipio=INOCENCIA",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-ms-1240458",
+    "name": "AUTO POSTO PASSARELA LTDA",
+    "city": "INOCENCIA",
+    "state_code": "MS",
+    "address": "RODOVIA MS 112,  S/N · : P.CRUZ.MS 377/MS 112;",
+    "location": {
+      "latitude": -19.7749395,
+      "longitude": -51.9220306
+    },
+    "diesel": [
+      "ÓLEO DIESEL B S10 - ADITIVADO",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 60,
+    "diesel_nozzles": 10,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=MS&municipio=INOCENCIA",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-ms-1009866",
+    "name": "W L VISANI LTDA",
+    "city": "APARECIDA DO TABOADO",
+    "state_code": "MS",
+    "address": "RODOVIA BR 158,  S/N · KM 143",
+    "location": {
+      "latitude": -20.0426204,
+      "longitude": -51.1148196
+    },
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 210,
+    "diesel_nozzles": 24,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=MS&municipio=APARECIDA%20DO%20TABOADO",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-ms-1009865",
+    "name": "W L VISANI LTDA",
+    "city": "CHAPADAO DO SUL",
+    "state_code": "MS",
+    "address": "RODOVIA MS 306 KM 100,  SN",
+    "location": {
+      "latitude": -18.80305667,
+      "longitude": -52.59785667
+    },
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 180,
+    "diesel_nozzles": 18,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=MS&municipio=CHAPADAO%20DO%20SUL",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-ms-1189683",
+    "name": "AUTO POSTO MIRANTE LTDA",
+    "city": "CHAPADAO DO SUL",
+    "state_code": "MS",
+    "address": "RODOVIA BR 060 KM 11,  0 · ENTRONCAMENTO MS 306",
+    "location": {
+      "latitude": -18.78445833,
+      "longitude": -52.64249167
+    },
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 60,
+    "diesel_nozzles": 7,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=MS&municipio=CHAPADAO%20DO%20SUL",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-ms-1213962",
+    "name": "AUTO POSTO JC, HOTEL E RESTAURANTE LTDA",
+    "city": "TRES LAGOAS",
+    "state_code": "MS",
+    "address": "RODOVIA BR 158, KM 251,  S/N",
+    "location": {
+      "latitude": -20.6683996,
+      "longitude": -51.790816
+    },
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 45,
+    "diesel_nozzles": 8,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=MS&municipio=TRES%20LAGOAS",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-ms-1256710",
+    "name": "REDEPOSTO COMERCIO DE COMBUSTIVEIS LTDA",
+    "city": "TRES LAGOAS",
+    "state_code": "MS",
+    "address": "RODOVIA BR 262, KM 9,7,  S/N",
+    "location": {
+      "latitude": -20.7992429,
+      "longitude": -51.68292127
+    },
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 50,
+    "diesel_nozzles": 8,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=MS&municipio=TRES%20LAGOAS",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-ms-1228241",
+    "name": "AUTO POSTO TALISMA LTDA",
+    "city": "AGUA CLARA",
+    "state_code": "MS",
+    "address": "RODOVIA BR 262, KM 140,  0 · LOTE  B",
+    "location": {
+      "latitude": -20.4465592,
+      "longitude": -52.8642897
+    },
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 50,
+    "diesel_nozzles": 8,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=MS&municipio=AGUA%20CLARA",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-ms-1003099",
+    "name": "AUTO POSTO MUTUM LTDA",
+    "city": "RIBAS DO RIO PARDO",
+    "state_code": "MS",
+    "address": "RODOVIA BR 262,  S/N · KM 175",
+    "location": {
+      "latitude": -20.4113469,
+      "longitude": -53.1812711
+    },
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 120,
+    "diesel_nozzles": 16,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=MS&municipio=RIBAS%20DO%20RIO%20PARDO",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-ms-1308707",
+    "name": "REDE AMERICA DE COMBUSTIVEIS BONANZA LTDA.",
+    "city": "RIBAS DO RIO PARDO",
+    "state_code": "MS",
+    "address": "RODOVIA BR 262,  S/N · KM 240.6",
+    "location": {
+      "latitude": -20.4579595,
+      "longitude": -53.7705725
+    },
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 80,
+    "diesel_nozzles": 7,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=MS&municipio=RIBAS%20DO%20RIO%20PARDO",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-ms-1296109",
+    "name": "NOVA ABASTECEDORA JUMBO LTDA",
+    "city": "NOVA ALVORADA DO SUL",
+    "state_code": "MS",
+    "address": "RODOVIA BR 267,  S/N · KM    248/9",
+    "location": {
+      "latitude": -21.47273287,
+      "longitude": -54.37822138
+    },
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 90,
+    "diesel_nozzles": 9,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=MS&municipio=NOVA%20ALVORADA%20DO%20SUL",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-ms-1011901",
+    "name": "AUTO POSTO TCHE BR LTDA",
+    "city": "RIO BRILHANTE",
+    "state_code": "MS",
+    "address": "RODOVIA BR 163, KM 324,5,  S/N · ZONA RURAL",
+    "location": {
+      "latitude": -21.77054481,
+      "longitude": -54.52568381
+    },
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 60,
+    "diesel_nozzles": 8,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=MS&municipio=RIO%20BRILHANTE",
+    "source_date": "2026-12-15"
+  },
+  {
+    "id": "anp-ms-1008243",
+    "name": "AUTO POSTO ENTRE RIOS LTDA",
+    "city": "RIO BRILHANTE",
+    "state_code": "MS",
+    "address": "RODOVIA BR 163,  S/N · KM 324.6",
+    "location": {
+      "latitude": -21.77614606,
+      "longitude": -54.52521463
+    },
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "diesel_capacity_m3": 90,
+    "diesel_nozzles": 10,
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "truck_access_status": "unconfirmed",
+    "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=MS&municipio=RIO%20BRILHANTE",
+    "source_date": "2026-12-15"
+  }
+]

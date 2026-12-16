@@ -1,0 +1,1048 @@
+{
+  "descricao": "Amostra inicial de trechos do SIAET/DNIT para cargas excedentes com AET; não é levantamento completo. Valores reproduzidos por pista, sem inferir direção. Campo nulo significa não informado e não autorização de passagem. Não carregar no mapa ou bloquear rota até confirmar geometria, unidade, sentido, aplicabilidade ao veículo, vigência (especialmente temporárias) e sinalização.",
+  "data_revisao": "2026-12-15",
+  "registros": [
+    {
+      "id": "siaet-definitiva-116BPR2710",
+      "uf": "PR",
+      "rodovia": "BR-116",
+      "pnv": "116BPR2710",
+      "km_inicial": 0,
+      "km_final": 22.7,
+      "tipo": "definitiva",
+      "pista_1": {
+        "altura": 5.3,
+        "largura_faixa_rolamento": 10,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": 5.8,
+        "largura_faixa_rolamento": 10,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-definitiva/12-2026/pr.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-definitiva-116BPR2793",
+      "uf": "PR",
+      "rodovia": "BR-116",
+      "pnv": "116BPR2793",
+      "km_inicial": 128.1,
+      "km_final": 145.5,
+      "tipo": "definitiva",
+      "pista_1": {
+        "altura": 4.5,
+        "largura_faixa_rolamento": 3.5,
+        "largura_total": 7.6,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": null,
+        "largura_faixa_rolamento": null,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-definitiva/12-2026/pr.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-definitiva-153BPR1210",
+      "uf": "PR",
+      "rodovia": "BR-153",
+      "pnv": "153BPR1210",
+      "km_inicial": 0,
+      "km_final": 1,
+      "tipo": "definitiva",
+      "pista_1": {
+        "altura": 5,
+        "largura_faixa_rolamento": 3.4,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": 5,
+        "largura_faixa_rolamento": 3.4,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-definitiva/12-2026/pr.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-definitiva-277BPR0010",
+      "uf": "PR",
+      "rodovia": "BR-277",
+      "pnv": "277BPR0010",
+      "km_inicial": 0,
+      "km_final": 4.7,
+      "tipo": "definitiva",
+      "pista_1": {
+        "altura": 4.1,
+        "largura_faixa_rolamento": null,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": null,
+        "largura_faixa_rolamento": null,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-definitiva/12-2026/pr.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-definitiva-277BPR0015",
+      "uf": "PR",
+      "rodovia": "BR-277",
+      "pnv": "277BPR0015",
+      "km_inicial": 4.7,
+      "km_final": 6.5,
+      "tipo": "definitiva",
+      "pista_1": {
+        "altura": 5.2,
+        "largura_faixa_rolamento": null,
+        "largura_total": 10,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": 5.2,
+        "largura_faixa_rolamento": null,
+        "largura_total": 10,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-definitiva/12-2026/pr.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-definitiva-277BPR0020",
+      "uf": "PR",
+      "rodovia": "BR-277",
+      "pnv": "277BPR0020",
+      "km_inicial": 6.5,
+      "km_final": 9.9,
+      "tipo": "definitiva",
+      "pista_1": {
+        "altura": 4.7,
+        "largura_faixa_rolamento": null,
+        "largura_total": 12,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": 4.7,
+        "largura_faixa_rolamento": null,
+        "largura_total": 12,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-definitiva/12-2026/pr.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-definitiva-277BPR0038",
+      "uf": "PR",
+      "rodovia": "BR-277",
+      "pnv": "277BPR0038",
+      "km_inicial": 70.4,
+      "km_final": 79.9,
+      "tipo": "definitiva",
+      "pista_1": {
+        "altura": 6.3,
+        "largura_faixa_rolamento": 10.6,
+        "largura_total": 11.6,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": 6.3,
+        "largura_faixa_rolamento": 10.6,
+        "largura_total": 11.6,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-definitiva/12-2026/pr.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-definitiva-277BPR0051",
+      "uf": "PR",
+      "rodovia": "BR-277",
+      "pnv": "277BPR0051",
+      "km_inicial": 92.7,
+      "km_final": 93.6,
+      "tipo": "definitiva",
+      "pista_1": {
+        "altura": 5.5,
+        "largura_faixa_rolamento": null,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": 5.5,
+        "largura_faixa_rolamento": null,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-definitiva/12-2026/pr.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-definitiva-277BPR0053",
+      "uf": "PR",
+      "rodovia": "BR-277",
+      "pnv": "277BPR0053",
+      "km_inicial": 93.6,
+      "km_final": 107.3,
+      "tipo": "definitiva",
+      "pista_1": {
+        "altura": 5.5,
+        "largura_faixa_rolamento": 12.5,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": 5.5,
+        "largura_faixa_rolamento": 12.5,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-definitiva/12-2026/pr.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-definitiva-277BPR0070",
+      "uf": "PR",
+      "rodovia": "BR-277",
+      "pnv": "277BPR0070",
+      "km_inicial": 134,
+      "km_final": 140.5,
+      "tipo": "definitiva",
+      "pista_1": {
+        "altura": 5,
+        "largura_faixa_rolamento": null,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": null,
+        "largura_faixa_rolamento": null,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-definitiva/12-2026/pr.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-definitiva-101BSC3970",
+      "uf": "SC",
+      "rodovia": "BR-101",
+      "pnv": "101BSC3970",
+      "km_inicial": 120.7,
+      "km_final": 123.1,
+      "tipo": "definitiva",
+      "pista_1": {
+        "altura": 5.2,
+        "largura_faixa_rolamento": 10.1,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": 5.2,
+        "largura_faixa_rolamento": 12.1,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-definitiva/12-2026/sc.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-definitiva-101BSC3990",
+      "uf": "SC",
+      "rodovia": "BR-101",
+      "pnv": "101BSC3990",
+      "km_inicial": 123.1,
+      "km_final": 133,
+      "tipo": "definitiva",
+      "pista_1": {
+        "altura": 5.2,
+        "largura_faixa_rolamento": 13.1,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": 5.2,
+        "largura_faixa_rolamento": 12.1,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-definitiva/12-2026/sc.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-definitiva-101BSC4115",
+      "uf": "SC",
+      "rodovia": "BR-101",
+      "pnv": "101BSC4115",
+      "km_inicial": 232,
+      "km_final": 235.3,
+      "tipo": "definitiva",
+      "pista_1": {
+        "altura": 5.1,
+        "largura_faixa_rolamento": null,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": null,
+        "largura_faixa_rolamento": null,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-definitiva/12-2026/sc.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-definitiva-101BSC4210",
+      "uf": "SC",
+      "rodovia": "BR-101",
+      "pnv": "101BSC4210",
+      "km_inicial": 358.5,
+      "km_final": 387.5,
+      "tipo": "definitiva",
+      "pista_1": {
+        "altura": 5.3,
+        "largura_faixa_rolamento": 10,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": 5.3,
+        "largura_faixa_rolamento": null,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-definitiva/12-2026/sc.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-definitiva-101BSC4230",
+      "uf": "SC",
+      "rodovia": "BR-101",
+      "pnv": "101BSC4230",
+      "km_inicial": 387.5,
+      "km_final": 412,
+      "tipo": "definitiva",
+      "pista_1": {
+        "altura": 5.3,
+        "largura_faixa_rolamento": 3.2,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": null,
+        "largura_faixa_rolamento": null,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-definitiva/12-2026/sc.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-definitiva-101BSC4240",
+      "uf": "SC",
+      "rodovia": "BR-101",
+      "pnv": "101BSC4240",
+      "km_inicial": 412,
+      "km_final": 426.1,
+      "tipo": "definitiva",
+      "pista_1": {
+        "altura": 5.3,
+        "largura_faixa_rolamento": 3.2,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": null,
+        "largura_faixa_rolamento": null,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-definitiva/12-2026/sc.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-definitiva-101BSC4250",
+      "uf": "SC",
+      "rodovia": "BR-101",
+      "pnv": "101BSC4250",
+      "km_inicial": 426.1,
+      "km_final": 437,
+      "tipo": "definitiva",
+      "pista_1": {
+        "altura": 5.3,
+        "largura_faixa_rolamento": 10.3,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": null,
+        "largura_faixa_rolamento": null,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-definitiva/12-2026/sc.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-definitiva-101BSC4290",
+      "uf": "SC",
+      "rodovia": "BR-101",
+      "pnv": "101BSC4290",
+      "km_inicial": 437,
+      "km_final": 465,
+      "tipo": "definitiva",
+      "pista_1": {
+        "altura": 5,
+        "largura_faixa_rolamento": 8.6,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": 5,
+        "largura_faixa_rolamento": null,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-definitiva/12-2026/sc.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-definitiva-153BSC1610",
+      "uf": "SC",
+      "rodovia": "BR-153",
+      "pnv": "153BSC1610",
+      "km_inicial": 97.5,
+      "km_final": 110.3,
+      "tipo": "definitiva",
+      "pista_1": {
+        "altura": 5.7,
+        "largura_faixa_rolamento": 3.8,
+        "largura_total": 4.3,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": null,
+        "largura_faixa_rolamento": null,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-definitiva/12-2026/sc.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-definitiva-163BSC0026",
+      "uf": "SC",
+      "rodovia": "BR-163",
+      "pnv": "163BSC0026",
+      "km_inicial": 85.3,
+      "km_final": 90.1,
+      "tipo": "definitiva",
+      "pista_1": {
+        "altura": 5.5,
+        "largura_faixa_rolamento": 3.2,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": null,
+        "largura_faixa_rolamento": null,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-definitiva/12-2026/sc.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-definitiva-163BSC0027",
+      "uf": "SC",
+      "rodovia": "BR-163",
+      "pnv": "163BSC0027",
+      "km_inicial": 90.1,
+      "km_final": 103.9,
+      "tipo": "definitiva",
+      "pista_1": {
+        "altura": 5.5,
+        "largura_faixa_rolamento": 3.2,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": null,
+        "largura_faixa_rolamento": null,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-definitiva/12-2026/sc.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-definitiva-163BSC0028",
+      "uf": "SC",
+      "rodovia": "BR-163",
+      "pnv": "163BSC0028",
+      "km_inicial": 103.9,
+      "km_final": 112.8,
+      "tipo": "definitiva",
+      "pista_1": {
+        "altura": 5.5,
+        "largura_faixa_rolamento": 3.2,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": null,
+        "largura_faixa_rolamento": null,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-definitiva/12-2026/sc.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-definitiva-163BSC0029",
+      "uf": "SC",
+      "rodovia": "BR-163",
+      "pnv": "163BSC0029",
+      "km_inicial": 112.8,
+      "km_final": 125.1,
+      "tipo": "definitiva",
+      "pista_1": {
+        "altura": 5.5,
+        "largura_faixa_rolamento": 3.2,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": null,
+        "largura_faixa_rolamento": null,
+        "largura_total": null,
+        "peso": null,
+        "raio_giro": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-definitiva/12-2026/sc.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-temporaria-101BRS4360",
+      "uf": "RS",
+      "rodovia": "BR-101",
+      "pnv": "101BRS4360",
+      "km_inicial": 24.2,
+      "km_final": 39.9,
+      "tipo": "temporaria",
+      "pista_1": {
+        "altura": null,
+        "largura": 3.5,
+        "peso": null,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": null,
+        "largura": 3.5,
+        "peso": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-temporaria/12-2026/rs.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-temporaria-101BRS4435",
+      "uf": "RS",
+      "rodovia": "BR-101",
+      "pnv": "101BRS4435",
+      "km_inicial": 89.4,
+      "km_final": 93.5,
+      "tipo": "temporaria",
+      "pista_1": {
+        "altura": 5.3,
+        "largura": 6.5,
+        "peso": null,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": 5.3,
+        "largura": 6.5,
+        "peso": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-temporaria/12-2026/rs.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-temporaria-116BRS3050",
+      "uf": "RS",
+      "rodovia": "BR-116",
+      "pnv": "116BRS3050",
+      "km_inicial": 57.4,
+      "km_final": 79.5,
+      "tipo": "temporaria",
+      "pista_1": {
+        "altura": 6,
+        "largura": 3,
+        "peso": 142,
+        "comprimento": 20
+      },
+      "pista_2": {
+        "altura": null,
+        "largura": null,
+        "peso": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-temporaria/12-2026/rs.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-temporaria-116BRS3090",
+      "uf": "RS",
+      "rodovia": "BR-116",
+      "pnv": "116BRS3090",
+      "km_inicial": 142.2,
+      "km_final": 144.7,
+      "tipo": "temporaria",
+      "pista_1": {
+        "altura": 5.5,
+        "largura": 3,
+        "peso": 74,
+        "comprimento": 20
+      },
+      "pista_2": {
+        "altura": 5.5,
+        "largura": 3,
+        "peso": 74,
+        "comprimento": 20
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-temporaria/12-2026/rs.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-temporaria-116BRS3093",
+      "uf": "RS",
+      "rodovia": "BR-116",
+      "pnv": "116BRS3093",
+      "km_inicial": 144.7,
+      "km_final": 150,
+      "tipo": "temporaria",
+      "pista_1": {
+        "altura": 5.5,
+        "largura": 3,
+        "peso": 74,
+        "comprimento": 20
+      },
+      "pista_2": {
+        "altura": 5.5,
+        "largura": 3,
+        "peso": 74,
+        "comprimento": 20
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-temporaria/12-2026/rs.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-temporaria-116BRS3100",
+      "uf": "RS",
+      "rodovia": "BR-116",
+      "pnv": "116BRS3100",
+      "km_inicial": 150,
+      "km_final": 152.1,
+      "tipo": "temporaria",
+      "pista_1": {
+        "altura": 6,
+        "largura": 3,
+        "peso": 74,
+        "comprimento": 20
+      },
+      "pista_2": {
+        "altura": 6,
+        "largura": 3,
+        "peso": 74,
+        "comprimento": 20
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-temporaria/12-2026/rs.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-temporaria-116BRS3168",
+      "uf": "RS",
+      "rodovia": "BR-116",
+      "pnv": "116BRS3168",
+      "km_inicial": 230.5,
+      "km_final": 234.7,
+      "tipo": "temporaria",
+      "pista_1": {
+        "altura": 5.6,
+        "largura": 3,
+        "peso": null,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": null,
+        "largura": null,
+        "peso": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-temporaria/12-2026/rs.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-temporaria-116BRS3170",
+      "uf": "RS",
+      "rodovia": "BR-116",
+      "pnv": "116BRS3170",
+      "km_inicial": 234.7,
+      "km_final": 242.9,
+      "tipo": "temporaria",
+      "pista_1": {
+        "altura": 5.5,
+        "largura": 7,
+        "peso": 142,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": 5.5,
+        "largura": 7,
+        "peso": 142,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-temporaria/12-2026/rs.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-temporaria-290BRS0260",
+      "uf": "RS",
+      "rodovia": "BR-290",
+      "pnv": "290BRS0260",
+      "km_inicial": 372.2,
+      "km_final": 412.9,
+      "tipo": "temporaria",
+      "pista_1": {
+        "altura": null,
+        "largura": 2.6,
+        "peso": null,
+        "comprimento": 18.6
+      },
+      "pista_2": {
+        "altura": null,
+        "largura": null,
+        "peso": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-temporaria/12-2026/rs.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-temporaria-293BRS0070",
+      "uf": "RS",
+      "rodovia": "BR-293",
+      "pnv": "293BRS0070",
+      "km_inicial": 62.7,
+      "km_final": 106,
+      "tipo": "temporaria",
+      "pista_1": {
+        "altura": null,
+        "largura": 7.2,
+        "peso": 45,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": null,
+        "largura": null,
+        "peso": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-temporaria/12-2026/rs.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-temporaria-386BRS0210",
+      "uf": "RS",
+      "rodovia": "BR-386",
+      "pnv": "386BRS0210",
+      "km_inicial": 214.8,
+      "km_final": 245.3,
+      "tipo": "temporaria",
+      "pista_1": {
+        "altura": 5.5,
+        "largura": 3.5,
+        "peso": 100,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": null,
+        "largura": null,
+        "peso": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-temporaria/12-2026/rs.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-temporaria-386BRS0230",
+      "uf": "RS",
+      "rodovia": "BR-386",
+      "pnv": "386BRS0230",
+      "km_inicial": 245.3,
+      "km_final": 251.2,
+      "tipo": "temporaria",
+      "pista_1": {
+        "altura": 5.5,
+        "largura": 3.5,
+        "peso": 100,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": null,
+        "largura": null,
+        "peso": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-temporaria/12-2026/rs.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-temporaria-386BRS0235",
+      "uf": "RS",
+      "rodovia": "BR-386",
+      "pnv": "386BRS0235",
+      "km_inicial": 251.2,
+      "km_final": 270.9,
+      "tipo": "temporaria",
+      "pista_1": {
+        "altura": 5.5,
+        "largura": 3.5,
+        "peso": 100,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": null,
+        "largura": null,
+        "peso": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-temporaria/12-2026/rs.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-temporaria-386BRS0240",
+      "uf": "RS",
+      "rodovia": "BR-386",
+      "pnv": "386BRS0240",
+      "km_inicial": 283.5,
+      "km_final": 315.8,
+      "tipo": "temporaria",
+      "pista_1": {
+        "altura": 5,
+        "largura": 3.3,
+        "peso": 57,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": null,
+        "largura": null,
+        "peso": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-temporaria/12-2026/rs.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    },
+    {
+      "id": "siaet-temporaria-386BRS0330",
+      "uf": "RS",
+      "rodovia": "BR-386",
+      "pnv": "386BRS0330",
+      "km_inicial": 401.2,
+      "km_final": 446.5,
+      "tipo": "temporaria",
+      "pista_1": {
+        "altura": 5.5,
+        "largura": 3.3,
+        "peso": null,
+        "comprimento": null
+      },
+      "pista_2": {
+        "altura": 5.5,
+        "largura": 3.3,
+        "peso": null,
+        "comprimento": null
+      },
+      "source_url": "https://www.gov.br/dnit/pt-br/assuntos/infraestrutura-rodoviaria/aet/restricoes/restricao-temporaria/12-2026/rs.pdf/",
+      "data_documento": "2026-12-02",
+      "verification_status": "pending_geometry_and_applicability",
+      "location": null
+    }
+  ]
+}

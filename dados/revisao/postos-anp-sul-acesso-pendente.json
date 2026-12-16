@@ -1,0 +1,53 @@
+{
+  "descricao": "Postos com diesel e estrutura de abastecimento relevante, mas sem comprovação de acesso para carretas; não exibir no mapa até validar.",
+  "registros": [
+    {
+      "id": "anp-sc-1027055",
+      "name": "LUBRISEN COMBUSTIVEIS E LUBRIFICANTES LTDA",
+      "legal_name": "LUBRISEN COMBUSTIVEIS E LUBRIFICANTES LTDA",
+      "city": "LAGES",
+      "state_code": "SC",
+      "location": {
+        "latitude": -27.8160184,
+        "longitude": -50.3714786
+      },
+      "address": "RODOVIA BR 116,  3051 · BLOCO",
+      "diesel": [
+        "ÓLEO DIESEL B S10 - COMUM",
+        "ÓLEO DIESEL B S500 - COMUM"
+      ],
+      "diesel_capacity_m3": 90,
+      "diesel_nozzles": 20,
+      "source": "ANP",
+      "coordinate_validation": "Posição Geográfica não validada",
+      "truck_access_status": "unconfirmed",
+      "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=SC&municipio=LAGES",
+      "source_date": "2026-12-15",
+      "verification_status": "pending_truck_access"
+    },
+    {
+      "id": "anp-rs-1035158",
+      "name": "COMERCIO DE COMBUSTIVEIS FLORESTAL LTDA",
+      "legal_name": "COMERCIO DE COMBUSTIVEIS FLORESTAL LTDA",
+      "city": "LAJEADO",
+      "state_code": "RS",
+      "location": {
+        "latitude": -29.459581,
+        "longitude": -51.95585146
+      },
+      "address": "RODOVIA BR-386,  1005 · KM    347",
+      "diesel": [
+        "ÓLEO DIESEL B S10 - COMUM",
+        "ÓLEO DIESEL B S500 - COMUM"
+      ],
+      "diesel_capacity_m3": 90,
+      "diesel_nozzles": 10,
+      "source": "ANP",
+      "coordinate_validation": "Posição Geográfica não validada",
+      "truck_access_status": "unconfirmed",
+      "source_url": "https://revendedoresapi.anp.gov.br/v1/combustivel?uf=RS&municipio=LAJEADO",
+      "source_date": "2026-12-15",
+      "verification_status": "pending_truck_access"
+    }
+  ]
+}

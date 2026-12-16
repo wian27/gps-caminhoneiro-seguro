@@ -385,6 +385,16 @@ test('road point pictograms use one shared offline-safe mapping', () => {
     expect(roadPointIconHtml(kind)).toContain('class="point-emoji"');
     expect(roadPointIconHtml(kind)).toContain(emoji);
   }
+  for (const kind of ['animal_crossing','slippery_road','tire_repair','cabin','truck_prohibited','speed_bump','work_maintenance','generic_warning_triangle']) {
+    const pictogram = roadPointIconHtml(kind);
+    expect(pictogram).toContain('class="road-pictogram"');
+    expect(pictogram).toContain('data-road-pictogram="' + kind + '"');
+    expect(pictogram).toContain('viewBox="0 0 24 24"');
+    expect(pictogram).not.toContain('material-symbol');
+  }
+  expect(html).toContain('pista_escorregadia:["slippery_road"');
+  expect(html).toContain('animal:["animal_crossing"');
+  expect(html).toContain("roadPointIconHtml('truck_prohibited')");
   expect(roadPointEmoji('unknown')).toBeNull();
   expect(roadPointIconHtml('location_on')).toContain('material-symbol');
   expect(html).toContain('<option value="radar">📷 Radar fixo');
@@ -519,4 +529,48 @@ test('auditoria da exclusão converte coordenadas importadas em GeoPoint', () =>
     if(record.end_location||record.geometry) expect(result.end_location.longitude).toBe(-52);
   }
   expect(()=>audit('delete','road_restrictions','test-point',{},'police_base')).toThrow(/localização válida/);
+});
+
+
+test('toque longo identifica radar importado e respeita correções de catálogo', () => {
+  const fs=require('node:fs'), path=require('node:path');
+  const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+  const cut=(a,b)=>{let i=html.indexOf(a),j=html.indexOf(b,i+1);expect(i).toBeGreaterThan(-1);expect(j).toBeGreaterThan(i);return html.slice(i,j);};
+  const api=new Function(cut('  function restrictionCoordinates(','  function criteriosRestricaoVeiculo(')+cut('  const correcoesCatalogoMapa =','  async function carregarCorrecoesCatalogo(')+cut('  function dadosPontoEditavel(','  async function abrirEdicaoCatalogoMapa(')+'return {chavePontoCatalogo,aplicarCorrecaoCatalogo,correcoesCatalogoMapa,dadosPontoEditavel};')();
+  const original={id:'prf:MS:BR-158:123',latitude:-19,longitude:-51,record_type:'radar',speed_limit_kmh:80};
+  const row=api.aplicarCorrecaoCatalogo(original,'radar');
+  expect(api.dadosPontoEditavel(row,{}).catalog).toBe(true);
+  const key=row._gpsCatalogKey;
+  api.correcoesCatalogoMapa.set(key,{removed:false,patch:{latitude:-20,longitude:-52,speed_limit_kmh:60}});
+  expect(api.aplicarCorrecaoCatalogo(original,'radar')).toMatchObject({speed_limit_kmh:60,location:{latitude:-20,longitude:-52},_gpsCatalogKey:key});
+  api.correcoesCatalogoMapa.set(key,{removed:true,patch:{}});
+  expect(api.aplicarCorrecaoCatalogo(original,'radar')).toBeNull();
+  expect(api.aplicarCorrecaoCatalogo(original,'policia')).not.toBeNull();
+  expect(api.dadosPontoEditavel({...row,id:'manual',_gpsEditCollection:'road_restrictions'},{}).collection).toBe('road_restrictions');
+  expect(api.dadosPontoEditavel({id:'unknown'},{})).toBeNull();
+});
+
+
+test('menu com rolagem não encobre opções e legenda usa os símbolos do mapa', async ({page}) => {
+  await page.setViewportSize({width:1024,height:600});
+  await mockServices(page);
+  await page.goto('/');
+  await page.locator('#menuButton').click();
+  const menu=page.locator('#menu');
+  await expect(menu).toBeVisible();
+  const sizes=await menu.evaluate(el=>({bottom:el.getBoundingClientRect().bottom,nav:document.querySelector('.bottom-nav').getBoundingClientRect().top,overflow:getComputedStyle(el).overflowY}));
+  expect(sizes.bottom).toBeLessThanOrEqual(sizes.nav);
+  expect(sizes.overflow).toBe('auto');
+  await page.locator('#mapLegendMenuButton').click();
+  const legend=page.locator('#mapLegendPanel');
+  await expect(legend).toBeVisible();
+  await expect(legend.getByText('Radar fixo',{exact:true})).toBeVisible();
+  await expect(legend.locator('.road-asset-marker--radar .point-emoji')).toHaveText('📷');
+  await expect(legend.getByText('Balança móvel em operação',{exact:true})).toBeAttached();
+  await expect(legend.getByText('Área de escape',{exact:true})).toBeAttached();
+  await expect(legend.getByText('Sua localização',{exact:true})).toBeAttached();
+  const count=await legend.locator('.map-legend-row').count();
+  expect(count).toBeGreaterThan(40);
+  await legend.getByRole('button',{name:'Fechar legenda'}).click();
+  await expect(legend).toBeHidden();
 });

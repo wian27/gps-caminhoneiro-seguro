@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gps-caminhoneiro-shell-v88-profile-public-fuel-compact';
+const CACHE_NAME = 'gps-caminhoneiro-shell-v89-offline-regions';
 const VENDOR_CACHE = 'gps-caminhoneiro-vendor-v1';
 const APP_SHELL = [
   './index.html',
@@ -15,7 +15,13 @@ const APP_SHELL = [
   './dados/postos-anp-mg.json',
   './dados/postos-anp-mt.json',
   './dados/estradas-terra-mt-intermat.json',
+  './dados/estradas-terra-rs-daer.json',
+  './dados/estradas-terra-pr-iat.json',
+  './dados/estradas-terra-sc-sie.json',
   './dados/postos-anp-sp.json',
+  './dados/postos-anp-pr.json',
+  './dados/postos-anp-sul.json',
+  './dados/postos-anp-ms.json',
   './dados/bases-policiais-sp.json',
   './dados/bases-pmrv-sp-osm.json',
   './dados/bases-pmrv-sp-atlas.json',
@@ -26,7 +32,13 @@ const APP_SHELL = [
   './dados/restricoes-caminhoes-sp.json',
   './dados/locais-descanso-sp.json',
   './dados/locais-descanso-pr.json',
+  './dados/locais-descanso-sul.json',
+  './dados/locais-apoio-ms.json',
+  './dados/bases-apoio-sul-antt.json',
+  './dados/oficinas-caminhoes-sul.json',
+  './dados/postos-pesagem-sul-antt.json',
   './dados/bases-policiais-pr.json',
+  './dados/bases-policiais-sul.json',
   './dados/radares-der-sp.json',
   './dados/radares-prf.json',
   './dados/areas-de-escape-antt.json',

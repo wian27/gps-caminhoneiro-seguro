@@ -1,0 +1,38 @@
+{
+  "descricao": "Referências de borracharias ainda não liberadas no mapa.",
+  "registros": [
+    {
+      "id": "borracharia-chimarrao-pr-sjp",
+      "name": "Borracharia Chimarrão",
+      "record_type": "tire_shop",
+      "state_code": "PR",
+      "city": "São José dos Pinhais",
+      "road_name": "BR-376",
+      "km": 640,
+      "address": "Miringuava",
+      "phone": "(41) 99948-0531",
+      "hours_reported": "24h",
+      "truck_access_reported": true,
+      "location": null,
+      "verification_status": "pending_geolocation",
+      "source_url": "https://borrachariachimarrao.com.br/",
+      "reason": "Operador informa atendimento no local para carretas, mas link de mapa fornece endereço sem coordenadas explícitas; confirmar entrada."
+    },
+    {
+      "id": "borracharia-jm-sc-jaragua",
+      "name": "Borracharia JM Caminhões",
+      "record_type": "tire_shop",
+      "state_code": "SC",
+      "city": "Jaraguá do Sul",
+      "address": "Rua João José Heiden, Chico de Paulo",
+      "phone": "(47) 3371-6516",
+      "location": {
+        "latitude": -26.477031,
+        "longitude": -49.1025303
+      },
+      "verification_status": "pending_truck_access",
+      "source_url": "https://www.benditoguia.com.br/empresa/borracharia-jm-y-caminhoes-jaragua-do-sul-sc",
+      "reason": "Diretório indica coordenadas e nome de atendimento a caminhões; confirmar acesso de carretas, horário e posição da entrada."
+    }
+  ]
+}

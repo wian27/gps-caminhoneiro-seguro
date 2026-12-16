@@ -1,0 +1,679 @@
+[
+  {
+    "id": "anp-pr-1057068",
+    "name": "POSTO JAU LTDA",
+    "city": "PARANAGUA",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.5622733,
+      "longitude": -48.5916029
+    },
+    "address": "RODOVIA BR 277, S/N°",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda",
+    "apoio_historico": {
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "road_name": "BR-277",
+      "km": 7.5,
+      "reference_name": "Posto Jáu",
+      "services": [
+        "Restaurante",
+        "Borracharia"
+      ],
+      "verification_status": "historical_reference",
+      "match_status": "name_and_corridor_candidate"
+    }
+  },
+  {
+    "id": "anp-pr-160312",
+    "name": "AUTO POSTO VALE DE MARIA LTDA",
+    "city": "PARANAGUA",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.5619342,
+      "longitude": -48.6396454
+    },
+    "address": "RODOVIA BR 277, S/N",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+  },
+  {
+    "id": "anp-pr-1002396",
+    "name": "POSTO ALDO PARANAGUA I LTDA",
+    "city": "PARANAGUA",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.55675184,
+      "longitude": -48.56772557
+    },
+    "address": "RODOVIA BR 277, S/N",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda",
+    "apoio_historico": {
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "road_name": "BR-277",
+      "km": 4.9,
+      "reference_name": "Posto Aldo Locatelli",
+      "services": [
+        "Restaurante",
+        "Borracharia"
+      ],
+      "verification_status": "historical_reference",
+      "match_status": "name_and_corridor_candidate"
+    }
+  },
+  {
+    "id": "anp-pr-159407",
+    "name": "POSTO ATLANTICO PARANAGUA LTDA",
+    "city": "PARANAGUA",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.56570333,
+      "longitude": -48.62022833
+    },
+    "address": "RODOVIA BR 277 - KM 10, 10490",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda",
+    "apoio_historico": {
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "road_name": "BR-277",
+      "km": 10.7,
+      "reference_name": "Posto Atlantico",
+      "services": [
+        "Restaurante",
+        "Borracharia"
+      ],
+      "verification_status": "historical_reference",
+      "match_status": "name_and_corridor_candidate"
+    }
+  },
+  {
+    "id": "anp-pr-1250532",
+    "name": "POSTO 44 PARANAGUA COMERCIO DE COMBUSTIVEIS LTDA",
+    "city": "PARANAGUA",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.55758853,
+      "longitude": -48.57109075
+    },
+    "address": "RODOVIA BR-277, 5344",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda",
+    "apoio_historico": {
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "road_name": "BR-277",
+      "km": 5.3,
+      "reference_name": "Posto 44",
+      "services": [
+        "Restaurante",
+        "Borracharia"
+      ],
+      "verification_status": "historical_reference",
+      "match_status": "name_and_corridor_candidate"
+    }
+  },
+  {
+    "id": "anp-pr-1025771",
+    "name": "AUTO POSTO MOREIRA LTDA",
+    "city": "MORRETES",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.5517907,
+      "longitude": -48.7975813
+    },
+    "address": "RODOVIA BR 277, S/N",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda",
+    "apoio_historico": {
+      "source_url": "https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2020-05/Lote06_110520.pdf",
+      "source_date": "2020-05",
+      "road_name": "BR-277",
+      "km": 30,
+      "reference_name": "Posto Moreira",
+      "services": [
+        "Borracharia",
+        "Loja de conveniência"
+      ],
+      "verification_status": "historical_reference",
+      "match_status": "name_and_corridor_candidate"
+    }
+  },
+  {
+    "id": "anp-pr-1059011",
+    "name": "V & P COMÉRCIO DE COMBUSTÍVEIS E LUBRIFICANTES LTDA.",
+    "city": "CAMPO LARGO",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.4530002,
+      "longitude": -49.5490036
+    },
+    "address": "RODOVIA BR 277, 5055",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+  },
+  {
+    "id": "anp-pr-1044144",
+    "name": "GASLAB POSTO DE REVENDA DE GAS NATURAL LTDA.",
+    "city": "CAMPO LARGO",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.44851915,
+      "longitude": -49.51185881
+    },
+    "address": "RODOVIA BR-277 CURITIBA PONTA GROSSA, S/N",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+  },
+  {
+    "id": "anp-pr-1025914",
+    "name": "POSTO CAMPO LARGO LTDA",
+    "city": "CAMPO LARGO",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.45241345,
+      "longitude": -49.5373647
+    },
+    "address": "RODOVIA BR-277 PONTA GROSSA CURITIBA, 4005",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+  },
+  {
+    "id": "anp-pr-1012575",
+    "name": "AUTO POSTO MODELO LTDA.",
+    "city": "CAMPO LARGO",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.46202833,
+      "longitude": -49.57817
+    },
+    "address": "RODOVIA BR-277 PONTA GROSSA CURITIBA, S/N",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+  },
+  {
+    "id": "anp-pr-1009029",
+    "name": "AUTO POSTO JARDIM GUARANY LTDA",
+    "city": "CAMPO LARGO",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.4330279,
+      "longitude": -49.4073908
+    },
+    "address": "RODOVIA BR-277, S/N",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+  },
+  {
+    "id": "anp-pr-1278042",
+    "name": "TROVAO POSTO E CONVENIENCIA LTDA",
+    "city": "CAMPO LARGO",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.4386589,
+      "longitude": -49.5536757
+    },
+    "address": "RODOVIA BR-277 CURITIBA PONTA GROSSA, S/N",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+  },
+  {
+    "id": "anp-pr-1033849",
+    "name": "COMERCIO DE COMBUSTIVEIS GUARA LTDA",
+    "city": "GUARAPUAVA",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.37843886,
+      "longitude": -51.29020715
+    },
+    "address": "BR 277, KM 322, SN",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+  },
+  {
+    "id": "anp-pr-1191739",
+    "name": "M.N.M. COMERCIO DE COMBUSTIVEIS E DERIVADOS LTDA",
+    "city": "GUARAPUAVA",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.3985371,
+      "longitude": -51.5382928
+    },
+    "address": "RODOVIA BR 277, S/N",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+  },
+  {
+    "id": "anp-pr-1223006",
+    "name": "MAHLE ATALAIA COMERCIO DE COMBUSTIVEIS LTDA",
+    "city": "GUARAPUAVA",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.31955996,
+      "longitude": -51.2145818
+    },
+    "address": "RODOVIA BR-277, S/N",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+  },
+  {
+    "id": "anp-pr-1284377",
+    "name": "AUTO POSTO BSV IX LTDA",
+    "city": "GUARAPUAVA",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.3483892,
+      "longitude": -51.38355058
+    },
+    "address": "RODOVIA BR-277, S/N",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+  },
+  {
+    "id": "anp-pr-1008030",
+    "name": "POSTO TIO ZICO II LTDA.",
+    "city": "SAO JOSE DOS PINHAIS",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.6516797,
+      "longitude": -49.1583395
+    },
+    "address": "RODOVIA BR 376, 25000",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+  },
+  {
+    "id": "anp-pr-1002782",
+    "name": "AUTO POSTO TIO ZICO 6 LTDA",
+    "city": "SAO JOSE DOS PINHAIS",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.6583933,
+      "longitude": -49.1551891
+    },
+    "address": "RODOVIA BR-376, 25769",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+  },
+  {
+    "id": "anp-pr-1044792",
+    "name": "POSTO PARQUE DO BOSQUE LTDA.",
+    "city": "SAO JOSE DOS PINHAIS",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.64438826,
+      "longitude": -49.15862606
+    },
+    "address": "RODOVIA BR-376, 24123",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+  },
+  {
+    "id": "anp-pr-1026233",
+    "name": "POSTO TIO ZICO LTDA",
+    "city": "SAO JOSE DOS PINHAIS",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.6973412,
+      "longitude": -49.1439881
+    },
+    "address": "RODOVIA BR-376, 30011",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+  },
+  {
+    "id": "anp-pr-1240978",
+    "name": "CAMPINA COMERCIO DE COMBUSTIVEIS LTDA",
+    "city": "SAO JOSE DOS PINHAIS",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.5547986,
+      "longitude": -49.1860247
+    },
+    "address": "RODOVIA BR 376 KM 13, 12955",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+  },
+  {
+    "id": "anp-pr-1243122",
+    "name": "AUTO POSTO PELANDA 27 LTDA",
+    "city": "SAO JOSE DOS PINHAIS",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.67507336,
+      "longitude": -49.15127524
+    },
+    "address": "RODOVIA BR-376, 27500",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+  },
+  {
+    "id": "anp-pr-1259164",
+    "name": "AUTO POSTO O CUPIM SAO JOSE LTDA",
+    "city": "SAO JOSE DOS PINHAIS",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.614534,
+      "longitude": -49.1699027
+    },
+    "address": "RODOVIA BR-376, 19915",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+  },
+  {
+    "id": "anp-pr-1314445",
+    "name": "AUTO POSTO PELANDA LTDA",
+    "city": "SAO JOSE DOS PINHAIS",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.7097771,
+      "longitude": -49.1408086
+    },
+    "address": "RODOVIA BR-376, 32500",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+  },
+  {
+    "id": "anp-pr-1272781",
+    "name": "MENEGATTI DIVISA GUARATUBA COMERCIO DE COMBUSTIVEL LTDA",
+    "city": "GUARATUBA",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.9803651,
+      "longitude": -48.8881494
+    },
+    "address": "RODOVIA ROD BR 376 KM 682, S/N",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+  },
+  {
+    "id": "anp-pr-1027075",
+    "name": "DUNAPETROL COMERCIO DE DERIVADOS DE PETROLEO LTDA",
+    "city": "PONTA GROSSA",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.03934269,
+      "longitude": -50.24516389
+    },
+    "address": "RODOVIA BR 376, S/N",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+  },
+  {
+    "id": "anp-pr-1213434",
+    "name": "MAHLE 10 LTDA",
+    "city": "PONTA GROSSA",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.155802,
+      "longitude": -50.1315545
+    },
+    "address": "RODOVIA BR 376, S/N",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+  },
+  {
+    "id": "anp-pr-1318263",
+    "name": "POSTO ALDO PARANAGUA I LTDA",
+    "city": "SAO JOSE DOS PINHAIS",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.5593482,
+      "longitude": -49.15012433
+    },
+    "address": "RODOVIA CONTORNO LESTE BR-116, 8171",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+  },
+  {
+    "id": "anp-pr-1315028",
+    "name": "POSTOS PELANDA COMBUSTIVEIS LTDA",
+    "city": "SAO JOSE DOS PINHAIS",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.54112878,
+      "longitude": -49.15156192
+    },
+    "address": "RODOVIA CONTORNO LESTE BR-116, 5600",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+  },
+  {
+    "id": "anp-pr-1011492",
+    "name": "DINOSSAURO SUL COMERCIO DE COMBUSTIVEIS E LUBRIFICANTES LTDA",
+    "city": "ANTONINA",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.1084552,
+      "longitude": -48.7465316
+    },
+    "address": "RODOVIA BR 116, S/N",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+  },
+  {
+    "id": "anp-pr-1008639",
+    "name": "DINOSSAURO NORTE COMERCIO DE COMBUSTIVEIS E LUBRIFICANTES LTDA",
+    "city": "ANTONINA",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.1097945,
+      "longitude": -48.7464805
+    },
+    "address": "RODOVIA BR 116 KM 22, S/N",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+  },
+  {
+    "id": "anp-pr-1248904",
+    "name": "POSTOS PELANDA COMBUSTIVEIS LTDA",
+    "city": "ANTONINA",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.103387,
+      "longitude": -48.7223421
+    },
+    "address": "RODOVIA BR 116, S/N",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+  },
+  {
+    "id": "anp-pr-1249252",
+    "name": "POSTOS PELANDA COMBUSTIVEIS LTDA",
+    "city": "ANTONINA",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.1015311,
+      "longitude": -48.724197
+    },
+    "address": "RODOVIA RODOVIA BR 116, S/N",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+  },
+  {
+    "id": "anp-pr-1008657",
+    "name": "AUTO POSTO FLORENSE LTDA",
+    "city": "PONTA GROSSA",
+    "state_code": "PR",
+    "location": {
+      "latitude": -25.0710855,
+      "longitude": -50.18300744
+    },
+    "address": "RODOVIA PR 151, S/N",
+    "diesel": [
+      "ÓLEO DIESEL B S10 - COMUM",
+      "ÓLEO DIESEL B S500 - COMUM"
+    ],
+    "source": "ANP",
+    "coordinate_validation": "Posição Geográfica não validada",
+    "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda"
+  }
+]

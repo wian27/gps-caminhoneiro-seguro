@@ -744,6 +744,7 @@
     }
     .point-emoji { font-family: "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif; font-size:21px; font-weight:400; line-height:1; display:inline-grid; place-items:center; flex:none; }
     .suggestion-item .point-emoji { flex:0 0 auto; width:24px; font-size:20px; }
+    .point-emoji .road-pictogram { width:24px; height:24px; display:block; flex:none; }
     .road-asset-marker--escape .point-emoji { background:#a4430b; outline:2px solid #78350f; outline-offset:1px; }
     .road-asset-marker--mountain .point-emoji { background:#7e57c2; outline:2px solid #543494; outline-offset:1px; }
     .road-asset-marker--dirt .point-emoji { background:#a65b00; outline:2px solid #704000; outline-offset:1px; }
@@ -1827,6 +1828,42 @@
     .settings-level-controls button { flex:none; }
     @keyframes gpsLocationAutofillDetected { from { opacity: .999; } to { opacity: 1; } }
     input[data-gps-location-search]:-webkit-autofill { animation-name:gpsLocationAutofillDetected; animation-duration:.01s; }
+    /* Keep every menu option reachable, including on short notebook screens. */
+    #menu {
+      --gps-menu-top:65px;
+      --gps-menu-bottom:calc(86px + env(safe-area-inset-bottom));
+      top:var(--gps-menu-top);
+      z-index:3300;
+      box-sizing:border-box;
+      max-width:calc(100vw - 24px);
+      max-height:calc(100vh - var(--gps-menu-top) - var(--gps-menu-bottom));
+      max-height:calc(100dvh - var(--gps-menu-top) - var(--gps-menu-bottom));
+      overflow-y:auto;
+      overflow-x:hidden;
+      overscroll-behavior:contain;
+      scrollbar-width:auto;
+      scrollbar-gutter:stable;
+      -webkit-overflow-scrolling:touch;
+    }
+    #menu button { min-height:40px; padding:10px 12px; }
+    @media (max-width:600px) { #menu { --gps-menu-top:calc(62px + env(safe-area-inset-top)); } }
+    @media (min-width:900px) and (min-height:540px) { #menu { --gps-menu-top:78px; --gps-menu-bottom:104px; } }
+    body.navigation-mode #menu { --gps-menu-bottom:12px; }
+    .map-legend-section { margin:18px 0 24px; }
+    .map-legend-section h3 { margin:0 0 10px; font-size:16px; }
+    .map-legend-row { display:grid; grid-template-columns:52px minmax(0,1fr); align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid rgba(110,130,120,.22); }
+    .map-legend-icon { display:grid; place-items:center; width:44px; min-height:44px; flex:none; }
+    .map-legend-icon > :is(.road-asset-marker,.community-report-icon,.police-base-icon,.fuel-marker,.fixed-point-cluster) { width:36px; height:36px; position:relative; }
+    .map-legend-icon .fixed-point-cluster span { width:36px; height:36px; }
+    .map-legend-row strong { display:block; font-size:14px; }
+    .map-legend-row p { margin:3px 0 0; line-height:1.4; }
+    .map-legend-icon .gps-position { width:38px; height:38px; }
+    .map-legend-stop { display:grid; place-items:center; width:32px; height:32px; border-radius:50%; background:#146c43; border:3px solid #fff; color:#fff; font-weight:800; box-shadow:0 2px 8px #0005; }
+    .map-legend-line { width:40px; border-top:5px solid #1a73e8; border-radius:2px; }
+    .map-legend-line.dirt { border-top:5px dashed #d97706; }
+    .map-legend-line.mountain { border-top:5px dashed #7e57c2; }
+    .map-legend-line.restriction { border-top:5px dashed #ba3b35; }
+    .map-legend-line.alternative { border-top:5px dashed #e88422; }
     /* Compact Android floating windows: keep GPS control below the map layers and away from the top bar. */
     @media (max-height:520px) {
       body:not(.panel-open) #myLocationButton,
@@ -1884,6 +1921,7 @@
     <button onclick="abrirPainel('historyPanel')">🕘 Histórico de viagens</button>
     <button onclick="abrirPainel('sourcesPanel')">🏗️ Alturas e fontes</button>
     <button onclick="abrirPainel('roadAlertPanel')">⚠️ Alertas de rodovia</button>
+    <button id="mapLegendMenuButton" type="button" onclick="abrirPainel('mapLegendPanel')">🗺️ Legenda do mapa</button>
     <button id="installAppButton" onclick="instalarAplicativo()">📲 Instalar aplicativo</button>
     <button onclick="compartilharRota()">↗ Compartilhar rota</button>
   </nav>
@@ -2040,6 +2078,11 @@
         <div id="officialRoadList"></div>
       </details>
     </section>
+    <section class="panel" id="mapLegendPanel" style="display:none" aria-labelledby="mapLegendTitle">
+      <div class="panel-header"><h2 id="mapLegendTitle">Legenda do mapa</h2><button class="btn close-btn" type="button" onclick="fecharPaineis()" aria-label="Fechar legenda">✕</button></div>
+      <p class="small">Conheça os símbolos e as cores usados pelo GPS. Toque em um ponto no mapa para consultar suas informações. Respeite sempre a sinalização da via.</p>
+      <div id="mapLegendContent"></div>
+    </section>
     <section class="panel" id="accountPanel" style="display:none">
       <div class="panel-header">
         <h2>Meu perfil</h2>
@@ -2107,7 +2150,8 @@
       </div>
     </section>
 
-    <section class="panel" id="settingsPanel" style="display:none">
+    <section class="panel" id="catalogPointEditPanel" style="display:none" aria-label="Editar ponto importado"></section>
+  <section class="panel" id="settingsPanel" style="display:none">
       <div class="panel-header"><h2>Configurações</h2><button class="btn close-btn" onclick="fecharPaineis()" aria-label="Fechar">✕</button></div>
       <h3>Monitoramento de segurança</h3>
       <p class="small">Receba avisos de estrada mesmo sem traçar uma rota. Sem rota, a direção e as distâncias são estimadas pelo GPS.</p>
@@ -2321,7 +2365,7 @@
           <select id="adminRecordType" required>
             <option value="">Selecione o tipo de registro</option>
             <option value="viaduto">🌉 Viaduto: altura e largura</option>
-            <option value="restriction">🚧 Restrição de rodovia: veículo, peso, eixos e horário</option>
+            <option value="restriction">🚛🚫 Restrição de rodovia: veículo, peso, eixos e horário</option>
             <option value="dirt">🏜️ Trecho sem pavimento</option>
             <option value="mountain_pass">⛰️ Trecho de serra (início e fim)</option>
             <option value="radar">📷 Radar fixo</option>
@@ -2560,6 +2604,9 @@
     let policeLayer = null;
     let dirtRoadLayer = null;
     let dirtRoadReferenceMtLayer = null;
+    let dirtRoadReferenceRsLayer = null;
+    let dirtRoadReferencePrLayer = null;
+    let dirtRoadReferenceScLayer = null;
     let areasDeEscapeLayer = null;
     let restrictionLayer = null;
     let roadAlertLayer = null;
@@ -4090,18 +4137,102 @@
     const icons = {"weigh_scale":"⚖️","toll":"🛣️","speed_camera":"📷","local_gas_station":"⛽","warning":"🚧","alt_route":"🌉","mountain_pass":"⛰️","escape_area":"🚛","local_police":"👮","restaurant":"🍴","handyman":"🛠️","tire_repair":"🛞","local_parking":"🅿️","speed":"⚠️","traffic_calming":"⚠️","dirt":"🏜️","fastfood":"🍔","cabin":"🛖","store":"🏪","electrical_services":"⚡","shopping_bag":"🛍️","support":"🛟"};
     return Object.prototype.hasOwnProperty.call(icons, symbol) ? icons[symbol] : null;
   }
+  function roadPointPictogram(symbol) {
+    // Local vector drawings inspired by traffic signs; independent of fonts and network.
+    const drawings = {
+      work_maintenance: '<path d="M12 1 23 12 12 23 1 12Z" fill="#ffcf32" stroke="#222" stroke-width="1.2" stroke-linejoin="round"/><circle cx="9.5" cy="7.5" r="1.5" fill="#222"/><path d="m9 10 3 1.8 2 3.1m-5-5-1.6 4.8-2 3.1m3-4 3 4.5m-1.5-7 3.8-.8 2 2" fill="none" stroke="#222" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="m13 10 4.4 7.1m-2.4.5 3.6-1.8 1.1 2.2-3.5 1.1Z" stroke="#222" stroke-width="1.1" fill="#222" stroke-linejoin="round"/>',
+      generic_warning_triangle: '<path d="M12 2.5 22.5 21H1.5Z" fill="#ffcf32" stroke="#222" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8v6.2" stroke="#222" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.3" fill="#222"/>',
+      speed_bump: '<path d="M12 1 23 12 12 23 1 12Z" fill="#ffcf32" stroke="#222" stroke-width="1.2" stroke-linejoin="round"/><path d="M4.7 15h3.1c.8-3.7 2.1-5.6 4.2-5.6s3.4 1.9 4.2 5.6h3.1v1.5H4.7Z" fill="#222"/>',
+      truck_prohibited: '<circle cx="12" cy="12" r="11" fill="#fff" stroke="#d21e2b" stroke-width="2"/><path d="M4.8 7.6h9.5v7H4.8Zm10.4 2h3.1l2 3v2h-5.1Z" fill="#222"/><circle cx="8" cy="15" r="1.7" fill="#222"/><circle cx="17.5" cy="15" r="1.7" fill="#222"/><path d="M4.4 4.4 19.6 19.6" stroke="#d21e2b" stroke-width="2.6" stroke-linecap="round"/>',
+      animal_crossing: '<path fill="currentColor" d="M4.1 7.7c1.6-1.1 5.8-1.5 8.1-.7l3 1.1 2-3.4 2.5.2 1.1 1.7 2 .6-.3 2.1-3.8.7-1.5 3.1-.5 6.2h-2l-.8-5.3-2.2.1-1.1 5.2h-2l-.2-5.2-2.6-.5-1.4 5.7H2.4l.5-7.6L1 8l.9-2 1.3 2.4Z"/><path d="m17.4 5.2-1.5-1.8m3.6 1.7 1.8-1.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>',
+      slippery_road: '<g transform="rotate(-18 12 8)"><path d="m6 7 1.7-3h8.6L18 7l1 2v3H5V9Z" fill="currentColor"/><path d="M8 4.9h8l1 2.4H7Z" fill="none" stroke="currentColor" stroke-width=".6"/><path d="M6.5 11.5v2m11-2v2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></g><path d="M7 15c-6 2 2 4-3 7m13-7c-6 2 2 4-3 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+      tire_repair: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="4.6"/><circle cx="12" cy="12" r="4.1" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="m12 8 0 8m-4-4h8" stroke="currentColor" stroke-width="1.1"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>',
+      cabin: '<path d="M2 10.5 12 2l10 8.5M4.7 9v12h14.6V9M10 21v-7h4v7M7.3 11.5h2.2v2H7.3Zm7.2 0h2.2v2h-2.2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 17h4m6 0h4M5 19h4m6 0h4M16.5 5V3.5h2.8v4.3" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>'
+    };
+    if (!Object.prototype.hasOwnProperty.call(drawings, symbol)) return null;
+    return '<svg class="road-pictogram" data-road-pictogram="' + symbol + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + drawings[symbol] + '</svg>';
+  }
   function roadPointIconHtml(symbol) {
+    const pictogram = roadPointPictogram(symbol);
+    if (pictogram) return '<span class="point-emoji" aria-hidden="true">' + pictogram + '</span>';
     const emoji = roadPointEmoji(symbol);
     return emoji ? '<span class="point-emoji" aria-hidden="true">' + emoji + '</span>' : '<span class="material-symbol" aria-hidden="true">' + textoSeguro(symbol) + '</span>';
   }
   const reportMarkerStyles = {
     balanca_fixa:["weigh_scale","#146c43"], balanca_movel:["weigh_scale","#8a5a00"], balanca_encerrada:["weigh_scale","#5f6368"],
     radar:["speed_camera","#b3261e"], policia:["local_police","#1967d2"], acidente:["car_crash","#d93025"], interdicao:["block","#b3261e"],
-    buraco:["warning","#a15c00"], objeto:["deployed_code","#b06000"], obra:["construction","#8a5a00"],
+    buraco:["warning","#a15c00"], objeto:["deployed_code","#b06000"], obra:["work_maintenance","#8a5a00"],
     congestionamento:["traffic","#d97706"], veiculo_parado:["minor_crash","#a15c00"], alagamento:["flood","#1769aa"],
-    deslizamento:["landslide","#795548"], pista_escorregadia:["oil_barrel","#6b5b00"], neblina:["foggy","#5f6368"],
-    animal:["pets","#548235"], vento_forte:["air","#4b6c8b"], outro:["warning","#7e57c2"]
+    deslizamento:["landslide","#795548"], pista_escorregadia:["slippery_road","#6b5b00"], neblina:["foggy","#5f6368"],
+    animal:["animal_crossing","#548235"], vento_forte:["air","#4b6c8b"], outro:["generic_warning_triangle","#8a6500"]
   };
+
+  function renderizarLegendaMapa() {
+    const host=document.getElementById('mapLegendContent');
+    if(!host || host.childElementCount) return;
+    const sections=[
+      ['Segurança e rodovias',[
+        ['Radar fixo','Fiscalização de velocidade cadastrada; confira o limite sinalizado.','speed_camera','road-asset-marker road-asset-marker--radar'],
+        ['Lombada / quebra-molas','Redutor de velocidade na pista.','speed_bump','road-asset-marker road-asset-marker--speed_bump'],
+        ['Base policial','Unidade policial cadastrada no mapa.','local_police','police-base-icon'],
+        ['Balança fixa','Local cadastrado de pesagem de veículos; a operação pode variar.','weigh_scale','road-asset-marker road-asset-marker--weigh_station'],
+        ['Pedágio','Praça de cobrança ou ponto de pedágio eletrônico.','toll','road-asset-marker road-asset-marker--toll'],
+        ['Área de escape','Estrutura de emergência para veículos com perda de capacidade de frenagem.','escape_area','road-asset-marker road-asset-marker--escape'],
+        ['Restrição para caminhões','Limitação de circulação, dimensões, peso ou horário.','truck_prohibited','road-asset-marker road-asset-marker--restriction'],
+        ['Viaduto: verde','Dimensões cadastradas compatíveis com o perfil informado; confirme a sinalização.','alt_route','marker-viaduto safe'],
+        ['Viaduto: vermelho','Dimensões ou condições cadastradas incompatíveis com o caminhão.','alt_route','marker-viaduto blocked'],
+        ['Viaduto: laranja','Dados insuficientes para confirmar a passagem.','alt_route','marker-viaduto unknown'],
+        ['Trecho de serra','Trecho cadastrado com característica de serra.','mountain_pass','road-asset-marker road-asset-marker--mountain'],
+        ['Estrada de terra','Trecho cadastrado sem pavimentação.','dirt','road-asset-marker road-asset-marker--dirt']
+      ]],
+      ['Serviços e apoio ao motorista',[
+        ['Posto de combustível','Local de abastecimento; confirme o acesso para caminhões.','local_gas_station','fuel-marker'],
+        ['Restaurante','Estabelecimento de refeições.','restaurant','road-asset-marker road-asset-marker--restaurant'],
+        ['Lanchonete','Local de lanches e alimentação rápida.','fastfood','road-asset-marker road-asset-marker--snack_bar'],
+        ['Cabana','Ponto de apoio cadastrado como cabana.','cabin','road-asset-marker road-asset-marker--cabana'],
+        ['Concessionária','Concessionária de veículos ou caminhões.','store','road-asset-marker road-asset-marker--dealership'],
+        ['Borracharia','Serviço de pneus.','tire_repair','road-asset-marker road-asset-marker--tire_shop'],
+        ['Oficina mecânica','Manutenção mecânica para caminhões.','handyman','road-asset-marker road-asset-marker--truck_workshop'],
+        ['Autoelétrico','Serviço elétrico automotivo.','electrical_services','road-asset-marker road-asset-marker--auto_electrician'],
+        ['Acessórios para caminhões','Comércio de acessórios.','shopping_bag','road-asset-marker road-asset-marker--truck_accessories'],
+        ['Base de apoio','Local cadastrado de apoio ou descanso na rodovia.','support','road-asset-marker road-asset-marker--road_support_base'],
+        ['Estacionamento','Local cadastrado para estacionar.','local_parking','road-asset-marker road-asset-marker--parking']
+      ]],
+      ['Rotas e linhas do mapa',[
+        ['Sua localização','Ponto azul ou seta que indica sua posição e direção.',null,'gps-position'],
+        ['Destino','Local pesquisado ou destino final.','location_on','route-destination-pin'],
+        ['Parada intermediária','Marcador numerado de uma parada inserida na rota.',null,'map-legend-stop'],
+        ['Rota selecionada','Caminho escolhido para o trajeto.',null,'map-legend-line'],
+        ['Rota alternativa','Outra opção de caminho; a cor pode variar.',null,'map-legend-line alternative'],
+        ['Trecho de terra','Linha tracejada indicando pavimento não asfaltado.',null,'map-legend-line dirt'],
+        ['Trecho de serra','Linha tracejada roxa de serra cadastrada.',null,'map-legend-line mountain'],
+        ['Trecho com restrição','Linha tracejada vermelha de restrição cadastrada.',null,'map-legend-line restriction'],
+        ['Grupo de pontos','O número indica quantos pontos estão agrupados. Aproxime o mapa para consultar cada um.',null,'fixed-point-cluster']
+      ]],
+      ['Alertas comunitários temporários',Object.entries(reportLabels).map(([kind,label])=>{
+        const [symbol,color]=reportMarkerStyles[kind]||reportMarkerStyles.outro;
+        return [label,'Relato da comunidade, sujeito a expiração e confirmação no local.',symbol,'community-report-icon',color];
+      })]
+    ];
+    for(const [heading,rows] of sections){
+      const section=document.createElement('section'); section.className='map-legend-section';
+      const h=document.createElement('h3');h.textContent=heading;section.append(h);
+      for(const [label,description,symbol,classes,color] of rows){
+        const row=document.createElement('div'); row.className='map-legend-row';
+        const icon=document.createElement('div'); icon.className='map-legend-icon';icon.setAttribute('aria-hidden','true');
+        const sample=document.createElement('div');sample.className=classes;
+        if(symbol) sample.innerHTML=roadPointIconHtml(symbol);
+        if(classes==='gps-position') sample.innerHTML='<svg viewBox="0 0 38 38" aria-hidden="true"><path class="gps-position-arrow" d="M19 4 32 30 19 24 6 30Z"/></svg>';
+        if(classes==='map-legend-stop') sample.textContent='1';
+        if(classes==='fixed-point-cluster'){const count=document.createElement('span');count.textContent='5';sample.append(count);}
+        if(color){sample.style.backgroundColor=color;sample.style.outline='2px solid '+color;sample.style.outlineOffset='1px';}
+        icon.append(sample);
+        const copy=document.createElement('div');const name=document.createElement('strong');name.textContent=label;
+        const desc=document.createElement('p');desc.className='small';desc.textContent=description;copy.append(name,desc);row.append(icon,copy);section.append(row);
+      }
+      host.append(section);
+    }
+  }
 
   function abrirAlertasRapidos() {
     abrirPainel("roadAlertPanel");
@@ -4853,9 +4984,9 @@
       const title = document.createElement('strong');
       title.textContent = row.name || 'Base policial cadastrada';
       const detail = document.createElement('p');
-      detail.textContent = [row.road_name, row.km && 'KM ' + row.km, row.city, row.state_code, row.description].filter(Boolean).join(' · ');
+      detail.textContent = [row.road_name, row.km != null && String(row.km).trim() !== '' ? 'KM ' + row.km : '', row.city, row.state_code, row.description].filter(Boolean).join(' · ');
       popup.append(title, detail);
-      L.marker(point, {icon:L.divIcon({className:'police-base-icon',html:roadPointIconHtml('local_police'),iconSize:[34,34],iconAnchor:[17,17]}),title:row.name||'Base policial cadastrada',zIndexOffset:1500,routePoliceBase:true}).bindPopup(popup).addTo(routeDetailsLayer);
+      registrarPontoEditavel(L.marker(point, {icon:L.divIcon({className:'police-base-icon',html:roadPointIconHtml('local_police'),iconSize:[34,34],iconAnchor:[17,17]}),title:row.name||'Base policial cadastrada',zIndexOffset:1500,routePoliceBase:true}).bindPopup(popup),row).addTo(routeDetailsLayer);
     }
     for (let start = 0; start < samples.length - 1; start += 179) {
       if (lookup.signal.aborted) return;
@@ -4878,21 +5009,23 @@
           if (item.tags?.amenity === "police") {
             const point = item.lat != null ? item : (item.geometry || item.members?.flatMap(member => member.geometry || []))?.[0];
             if (!point) continue;
-            const coordenadaBase = [Number(point.lat), Number(point.lon)];
+            const row=aplicarCorrecaoCatalogo({id:item.type+'/'+item.id,record_type:'police_base',name:item.tags.name||'Base policial mapeada',latitude:Number(point.lat),longitude:Number(point.lon)},'osm-policia');
+            if(!row) continue;
+            const coordenadaBase = restrictionCoordinates(row);
             const chaveBase = coordenadaBase.map(valor => valor.toFixed(4)).join(',');
             if (chavesBasesPoliciaisNaRota.has(chaveBase) || basesPoliciaisNaRota.some(base =>
               distanciaBasesPoliciaisMetros(base.point,coordenadaBase) <= 150)) continue;
             chavesBasesPoliciaisNaRota.add(chaveBase);
-            const nomeBase = item.tags.name || 'Base policial mapeada';
+            const nomeBase = row.name || 'Base policial mapeada';
             basesPoliciaisNaRota.push({point:coordenadaBase,nome:nomeBase,progressos:pontosDeProgressoDaRota(coordenadaBase)});
             bases++;
-            L.marker(coordenadaBase, {
+            registrarPontoEditavel(L.marker(coordenadaBase, {
               icon: L.divIcon({className:"police-base-icon", html:roadPointIconHtml("local_police"), iconSize:[34,34], iconAnchor:[17,17]}),
               title: nomeBase,
               zIndexOffset: 1500,
               routePoliceBase: true
             })
-              .bindPopup(textoSeguro(item.tags.name || "Base policial mapeada")).addTo(routeDetailsLayer);
+              .bindPopup(textoSeguro(nomeBase)),row).addTo(routeDetailsLayer);
             continue;
           }
           if (!item.nodes || !item.geometry) continue;
@@ -4917,7 +5050,7 @@
     atualizarResumoBases();
     const areasDeEscape = await catalogoEscape;
     if (lookup.signal.aborted) return;
-    const proximas = areasDeEscape?.registros.filter(area =>
+    const proximas = areasDeEscape?.registros.map(row=>aplicarCorrecaoCatalogo(row,'escape')).filter(Boolean).filter(area =>
       pontosDeProgressoDaRota(restrictionCoordinates(area), 150).length > 0
     ) || [];
     const totais = [
@@ -4996,7 +5129,8 @@
       indiceAreasDeEscape = criarIndiceProgressoDaRota(currentRoute);
     }
     areasDeEscapeLayer.clearLayers();
-    for (const area of catalogo.registros) {
+    for (const original of catalogo.registros) {
+      const area=aplicarCorrecaoCatalogo(original,'escape'); if(!area) continue;
       const ponto = restrictionCoordinates(area);
       if (!areaDeEscapeVisivel(ponto, zoom, indiceAreasDeEscape)) continue;
       const popup = document.createElement('div');
@@ -5010,8 +5144,9 @@
       fonte.rel = 'noopener noreferrer';
       fonte.textContent = 'Fonte ANTT';
       popup.append(titulo, local, fonte);
-      L.marker(ponto, {title:'Área de escape',icon:L.divIcon({className:'road-asset-marker road-asset-marker--escape',html:roadPointIconHtml('escape_area'),iconSize:[36,36],iconAnchor:[18,18]})})
-        .bindPopup(popup).addTo(areasDeEscapeLayer);
+      if (area.observacao) { const nota = document.createElement('p'); nota.textContent = area.observacao; popup.append(nota); }
+      registrarPontoEditavel(L.marker(ponto, {title:'Área de escape',icon:L.divIcon({className:'road-asset-marker road-asset-marker--escape',html:roadPointIconHtml('escape_area'),iconSize:[36,36],iconAnchor:[18,18]})})
+        .bindPopup(popup),area).addTo(areasDeEscapeLayer);
     }
   }
 
@@ -5026,7 +5161,8 @@
       }).catch(() => [])))
       .then(partes => partes.flat())
       .then(pracas => {
-        pedagiosAnttDisponiveis = pracas.map(row => ({
+        // Validadores registram a passagem para fins de controle, não são praças tarifárias.
+        pedagiosAnttDisponiveis = pracas.filter(row => row.toll_mode !== 'validator').map(row => ({
           name: row.nome,
           city: row.municipio,
           state_code: row.uf,
@@ -5035,6 +5171,11 @@
           latitude: row.latitude,
           longitude: row.longitude,
           description: [row.concessionaria, row.sentido, row.fonte || 'ANTT'].filter(Boolean).join(' · '),
+          toll_price_by_axle: row.toll_price_by_axle,
+          tariff_source_url: row.tariff_source_url,
+          tariff_source_updated_at: row.tariff_source_updated_at,
+          tariff_note: row.tariff_note,
+          toll_mode: row.toll_mode,
           verification_status: 'official'
         }));
         return pedagiosAnttDisponiveis;
@@ -5050,7 +5191,8 @@
     const cadastrados = roadTollRows.map(row => ({row, ponto: restrictionCoordinates(row)}))
       .filter(item => item.ponto);
     const pracas = [...roadTollRows];
-    for (const row of pracasAntt) {
+    for (const original of pracasAntt) {
+      const row=aplicarCorrecaoCatalogo(original,'pedagio'); if(!row) continue;
       const coincidente = cadastrados.some(({row: manual, ponto: [lat, lon]}) =>
         (!manual.state_code || manual.state_code === row.state_code) &&
         distanciaEntrePontos(lat, lon, row.latitude, row.longitude) <= 120
@@ -5127,7 +5269,7 @@
     const status = String(row.verification_status ?? "").trim().toLowerCase();
     if (!["official", "verified", "verificado", "verificada"].includes(status)) return null;
     try {
-      const url = new URL(row.source);
+      const url = new URL(row.source_url || row.source);
       return url.protocol === "https:" && !url.username && !url.password ? url.href : null;
     } catch {
       return null;
@@ -5398,11 +5540,139 @@
     return null;
   }
 
+  const correcoesCatalogoMapa = new Map();
+  function chavePontoCatalogo(row, fonte) {
+    if (!row || !fonte) return null;
+    const p = restrictionCoordinates(row);
+    if (!p) return null;
+    const identidade = row.id || [row.state_code || row.uf || '',row.road_name || row.rodovia || '',row.name || row.nome || '',...p.map(n=>n.toFixed(6))].join('|');
+    return encodeURIComponent(fonte + ':' + identidade);
+  }
+
+  function aplicarCorrecaoCatalogo(row, fonte) {
+    const key = chavePontoCatalogo(row, fonte);
+    if (!key) return null;
+    const correction = correcoesCatalogoMapa.get(key);
+    if (correction?.removed === true) return null;
+    const patch = correction?.patch || {};
+    const result = {...row,...patch,_gpsCatalogKey:key,_gpsCatalogSource:fonte};
+    if (Number.isFinite(patch.latitude) && Number.isFinite(patch.longitude)) result.location = {latitude:patch.latitude,longitude:patch.longitude};
+    if (fonte === 'escape') {
+      result.rodovia = patch.road_name || row.rodovia;
+      result.uf = patch.state_code || row.uf;
+      result.municipio = patch.city || row.municipio;
+    }
+    return result;
+  }
+
+  async function carregarCorrecoesCatalogo(reutilizar = false) {
+    if (!db) return;
+    try {
+      const snapshot = await lerCatalogoRodoviario('catalog_point_overrides',db.collection('catalog_point_overrides'),reutilizar);
+      correcoesCatalogoMapa.clear();
+      snapshot.docs.forEach(doc=>correcoesCatalogoMapa.set(doc.id,doc.data()));
+    } catch (error) { console.warn('Correções de catálogo indisponíveis:',error.code || error.message); }
+  }
+
+  function dadosPontoEditavel(row, layer) {
+    if (row?._gpsEditCollection && row.id) return {collection:row._gpsEditCollection,id:row.id,layer};
+    if (row?._gpsCatalogKey) return {catalog:true,row,layer};
+    return null;
+  }
+
+  async function abrirEdicaoCatalogoMapa(point) {
+    if (!masterPodeEditarMapa() || !db) return;
+    const uid = currentUser.uid, row=point.row, key=row._gpsCatalogKey;
+    const p = restrictionCoordinates(row);
+    if (!key || !p) return;
+    try {
+      const role=await db.collection('admin_users').doc(uid).get({source:'server'});
+      if (!role.exists || role.data()?.role !== 'master' || !masterPodeEditarMapa() || currentUser.uid !== uid) return aviso('A edição é exclusiva dos masters.', 'warn');
+    } catch (error) { return aviso('Não foi possível confirmar a permissão de master.', 'error'); }
+    if (adminRecordEdit && !window.confirm('Descartar a edição anterior?')) return;
+    if (adminRecordEdit) cancelarEdicaoRegistroAdmin();
+    point.layer?.closePopup?.();
+    const panel=document.getElementById('catalogPointEditPanel');
+    panel.replaceChildren();
+    const heading=document.createElement('div'); heading.className='panel-header';
+    const title=document.createElement('h2'); title.textContent='Editar ponto importado';
+    const close=document.createElement('button'); close.className='btn close-btn'; close.type='button'; close.textContent='✕'; close.addEventListener('click',()=>fecharPaineis());
+    heading.append(title,close);
+    const note=document.createElement('p'); note.className='small'; note.textContent='A alteração será aplicada no GPS Caminhoneiro Seguro. A fonte original permanece intacta. Exclua somente se confirmar que o cadastro está incorreto.';
+    const form=document.createElement('form'); form.className='admin-form card';
+    const fields={};
+    const field=(key,label,value,type='text',max=160)=>{
+      const l=document.createElement('label'); l.textContent=label;
+      const input=document.createElement('input'); input.type=type; input.value=value ?? ''; input.maxLength=max;
+      if(type==='number') input.step='any';
+      l.append(input); form.append(l); fields[key]=input;
+    };
+    field('name','Nome',row.name || row.nome || (row._gpsCatalogSource==='escape'?'Área de escape':'Ponto importado'));
+    field('road_name','Rodovia',row.road_name || row.rodovia,'text',60);
+    field('city','Cidade',row.city || row.municipio,'text',80);
+    field('state_code','UF',row.state_code || row.uf,'text',2);
+    field('latitude','Latitude',p[0],'number'); field('longitude','Longitude',p[1],'number');
+    fields.latitude.required=true; fields.longitude.required=true;
+    if (tipoAlertaFixo(row)==='radar') field('speed_limit_kmh','Limite de velocidade para caminhões (km/h)',row.speed_limit_kmh,'number');
+    field('description','Descrição',row.description || row.observacao,'text',500);
+    const status=document.createElement('p'); status.className='small'; status.setAttribute('aria-live','polite');
+    const save=document.createElement('button'); save.type='submit'; save.className='btn full'; save.textContent='Salvar alterações';
+    const remove=document.createElement('button'); remove.type='button'; remove.className='btn danger full'; remove.textContent='Excluir este ponto';
+    const cancel=document.createElement('button'); cancel.type='button'; cancel.className='btn secondary full'; cancel.textContent='Cancelar edição'; cancel.addEventListener('click',()=>fecharPaineis());
+    form.append(save,cancel,remove,status);panel.append(heading,note,form);
+    let busy=false;
+    async function persist(removed) {
+      if (busy || !masterPodeEditarMapa() || currentUser.uid!==uid) return;
+      const latitude=Number(fields.latitude.value), longitude=Number(fields.longitude.value);
+      if (!removed && (!fields.latitude.value || !fields.longitude.value || !Number.isFinite(latitude)||!Number.isFinite(longitude)||Math.abs(latitude)>90||Math.abs(longitude)>180)) { status.textContent='Informe coordenadas válidas.'; return; }
+      const patch={};
+      if (!removed) {
+        for(const k of ['name','road_name','city','state_code','description']) patch[k]=fields[k].value.trim();
+        patch.state_code=patch.state_code.toUpperCase(); patch.latitude=latitude; patch.longitude=longitude;
+        if(fields.speed_limit_kmh) {
+          const speed=Number(fields.speed_limit_kmh.value);
+          if(!fields.speed_limit_kmh.value || !Number.isFinite(speed)||speed<1||speed>200) {status.textContent='Informe um limite válido entre 1 e 200 km/h.';return;}
+          patch.speed_limit_kmh=speed;
+        }
+      }
+      if (removed && !window.confirm('Excluir este ponto importado do GPS? A fonte oficial será preservada.')) return;
+      busy=true; save.disabled=true; remove.disabled=true; status.textContent='Salvando…';
+      try {
+        const ref=db.collection('catalog_point_overrides').doc(key);
+        const roleRef=db.collection('admin_users').doc(uid);
+        const auditRef=db.collection('admin_audit_logs').doc();
+        const data={removed,patch,updated_at:firebase.firestore.FieldValue.serverTimestamp()};
+        await db.runTransaction(async tx=>{
+          const role=await tx.get(roleRef);
+          if(!role.exists||role.data()?.role!=='master'||!masterPodeEditarMapa()||currentUser.uid!==uid) throw Error('Permissão de master necessária.');
+          tx.set(ref,data);
+          const auditRow=removed?row:{...row,...patch,location:{latitude,longitude}};
+          const auditType=row.record_type||({pedagio:'toll',anp:'fuel_stations',escape:'escape_area'}[row._gpsCatalogSource])||row._gpsCatalogSource;
+          tx.set(auditRef,criarRegistroAuditoria(removed?'delete':'update','catalog_point_overrides',key,auditRow,auditType));
+        });
+        correcoesCatalogoMapa.set(key,{removed,patch});
+        try {localStorage.removeItem('gpsPublicRoadCatalog:v1:catalog_point_overrides');}catch{}
+        fecharPaineis();
+        await loadOfficialAlerts(true);
+        renderizarAreasDeEscape(); renderPostosAnp();
+        if(row._gpsCatalogSource==='osm-policia') agendarCarregamentoCamadasMapa();
+        if(currentRoute) void loadRouteDetails(currentRoute);
+        aviso(removed?'Ponto removido do GPS.':'Ponto corrigido no GPS.', 'ok');
+      } catch(error) {
+        status.textContent='Não foi possível salvar. '+(String(error.code).endsWith('permission-denied')?'Confira a publicação das regras do catálogo no Firebase.':(error.code||'Confira a conexão.'));
+      } finally {busy=false;save.disabled=false;remove.disabled=false;}
+    }
+    form.addEventListener('submit',event=>{event.preventDefault();void persist(false);});
+    remove.addEventListener('click',()=>void persist(true));
+    abrirPainel('catalogPointEditPanel');
+  }
+
   function registrarPontoEditavel(layer, row) {
-    if (!row?._gpsEditCollection || !row.id) return layer;
+    const point = dadosPontoEditavel(row,layer);
+    if (!point) return layer;
     const register = () => {
       const element = layer.getElement?.();
-      if (element) pontosEditaveisMapa.set(element, {collection:row._gpsEditCollection, id:row.id, layer});
+      if (element) pontosEditaveisMapa.set(element, point);
     };
     layer.on('add', register);
     register();
@@ -5417,6 +5687,11 @@
   }
   async function abrirEdicaoPontoMapa(point) {
     if (!masterPodeEditarMapa() || !db || !point) return;
+    if (point.catalog) return abrirEdicaoCatalogoMapa(point);
+    if (point.group) {
+      map.setView(point.group.point, Math.min(17,Math.max(15,map.getZoom()+2)),{animate:false});
+      aviso('Grupo expandido. Segure o ponto individual para editar.', 'ok'); return;
+    }
     const uid = currentUser.uid;
     if (!['road_restrictions','road_clearances','road_segments','fuel_stations'].includes(point.collection)) return;
     point.layer.closePopup?.();
@@ -5453,13 +5728,13 @@
       const point = restrictionCoordinates(row);
       if (point) {
         registrarPontoEditavel(L.marker(point, {
-          icon: L.divIcon({className: 'road-asset-marker road-asset-marker--restriction', html: roadPointIconHtml('warning'), iconSize: [36,36], iconAnchor: [18,18]}),
+          icon: L.divIcon({className: 'road-asset-marker road-asset-marker--restriction', html: roadPointIconHtml('truck_prohibited'), iconSize: [36,36], iconAnchor: [18,18]}),
           title: row.description || row.road_name || 'Restrição de rodovia'
         }).bindPopup(montarPopupRestricao(row)), row).addTo(restrictionLayer);
       }
       if (row.end_location) {
         const end = [Number(row.end_location.latitude ?? row.end_location.lat),Number(row.end_location.longitude ?? row.end_location.lng)];
-        if (end.every(Number.isFinite)) registrarPontoEditavel(L.marker(end, {icon:L.divIcon({className:'road-asset-marker road-asset-marker--restriction',html:roadPointIconHtml('warning'),iconSize:[36,36],iconAnchor:[18,18]}),title:'Fim da restrição'}).bindPopup(montarPopupRestricao(row)), row).addTo(restrictionLayer);
+        if (end.every(Number.isFinite)) registrarPontoEditavel(L.marker(end, {icon:L.divIcon({className:'road-asset-marker road-asset-marker--restriction',html:roadPointIconHtml('truck_prohibited'),iconSize:[36,36],iconAnchor:[18,18]}),title:'Fim da restrição'}).bindPopup(montarPopupRestricao(row)), row).addTo(restrictionLayer);
       }
       const line = row.geometry || row.path;
       if (Array.isArray(line) && line.length > 1) {
@@ -5489,7 +5764,7 @@
       if (!type || !pontoNaJanelaMapa(point,bounds)) continue;
       const radar = type === 'radar';
       const label = radar ? 'Radar fixo' : 'Lombada ou quebra-molas';
-      const iconName = radar ? 'speed_camera' : 'speed';
+      const iconName = radar ? 'speed_camera' : 'speed_bump';
       const popup = document.createElement('div');
       const title = document.createElement('strong');
       title.textContent = row.name || label;
@@ -5538,7 +5813,7 @@
       popup.append(title, detail);
       const axles = Number(obterPerfilCaminhao().axles || 0);
       let tariff = row.toll_price_by_axle?.[String(axles)];
-      if ((tariff == null || tariff === '') && Number.isFinite(Number(row.toll_price_per_axle)) && axles > 0) {
+      if ((tariff == null || tariff === '') && row.toll_price_per_axle != null && String(row.toll_price_per_axle).trim() !== '' && Number.isFinite(Number(row.toll_price_per_axle)) && axles > 0) {
         tariff = Number(row.toll_price_per_axle) * axles;
       }
       if (tariff != null && tariff !== '' && Number.isFinite(Number(tariff))) {
@@ -5546,6 +5821,12 @@
         price.textContent = 'Estimativa para ' + axles + ' eixos: ' +
           Number(tariff).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
         popup.append(price);
+      }
+      if (row.tariff_source_url) {
+        const unit = Number(row.toll_price_by_axle?.['2']) / 2;
+        if (Number.isFinite(unit)) { const line = document.createElement('p'); line.textContent = 'Tarifa cheia por eixo: ' + unit.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); popup.append(line); }
+        const note = document.createElement('p'); note.textContent = (row.toll_mode === 'free_flow' ? 'Pedágio eletrônico sem cancela. ' : '') + (row.tariff_note || 'Confirme a tarifa vigente com a concessionária.'); popup.append(note);
+        const source = document.createElement('a'); source.href = row.tariff_source_url; source.target = '_blank'; source.rel = 'noopener noreferrer'; source.textContent = 'Tabela ANTT' + (row.tariff_source_updated_at ? ' · ' + row.tariff_source_updated_at.split('-').reverse().join('/') : ''); popup.append(source);
       }
       const marker = L.marker(point, {
         icon: L.divIcon({className:'road-asset-marker road-asset-marker--toll', html:roadPointIconHtml('toll'), iconSize:[36,36], iconAnchor:[18,18]}),
@@ -5579,7 +5860,9 @@
   function criarMarcadorGrupoFixo(group, label) {
     if (group.rows.length < 2) return null;
     const marker = L.marker(group.point, {icon:L.divIcon({className:'fixed-point-cluster', html:'<span>' + group.rows.length + '</span>', iconSize:[48,48], iconAnchor:[24,24]}), title:group.rows.length + ' ' + label});
-    marker.on('click', () => map.setView(group.point, Math.min(16, map.getZoom() + 2), {animate:true})); return marker;
+    marker.on('click', () => map.setView(group.point, Math.min(16, map.getZoom() + 2), {animate:true}));
+    const register=()=>{const element=marker.getElement?.();if(element)pontosEditaveisMapa.set(element,{group,layer:marker});};
+    marker.on('add',register);register();return marker;
   }
 
   const fonteRadaresPrf = 'https://www.gov.br/prf/pt-br/assuntos/fiscalizacao-de-velocidade/radares-fixos';
@@ -5687,7 +5970,7 @@
 
   function carregarCatalogoBasesPoliciaisPublicas() {
     catalogoBasesPoliciaisPublicas ??= Promise.all(
-      ['./dados/bases-policiais-mg.json','./dados/bases-pmrv-mg-osm.json','./dados/bases-policiais-mt.json','./dados/bases-policiais-sp.json','./dados/bases-pmrv-sp-osm.json','./dados/bases-pmrv-sp-atlas.json','./dados/bases-policiais-pr.json'].map(path =>
+      ['./dados/bases-policiais-mg.json','./dados/bases-pmrv-mg-osm.json','./dados/bases-policiais-mt.json','./dados/bases-policiais-sp.json','./dados/bases-pmrv-sp-osm.json','./dados/bases-pmrv-sp-atlas.json','./dados/bases-policiais-pr.json','./dados/bases-policiais-sul.json'].map(path =>
         fetch(path,{signal:AbortSignal.timeout(5000)}).then(response => {
           if (!response.ok) throw new Error('HTTP '+response.status);
           return response.json();
@@ -5702,7 +5985,7 @@
     })
       .then(rows => {
         if (!Array.isArray(rows)) throw new Error('Catálogo inválido');
-        return rows.filter(row => row.record_type === 'police_base' && ['MG','MT','SP','PR'].includes(row.state_code) &&
+        return rows.filter(row => row.record_type === 'police_base' && ['MG','MT','SP','PR','SC','RS'].includes(row.state_code) &&
           ['official','mapped'].includes(row.verification_status) && row.id && restrictionCoordinates(row)?.every(Number.isFinite));
       }).catch(error => {
         console.warn('Catálogo público de bases indisponível:',error.message);
@@ -5729,13 +6012,13 @@
   let locaisDescansoSp = [];
   let consultaLocaisDescansoSp;
   function carregarLocaisDescansoSp() {
-    consultaLocaisDescansoSp ??= Promise.all(['./dados/locais-descanso-sp.json','./dados/locais-descanso-pr.json'].map(path =>
+    consultaLocaisDescansoSp ??= Promise.all(['./dados/locais-descanso-sp.json','./dados/locais-descanso-pr.json','./dados/locais-descanso-sul.json','./dados/bases-apoio-sul-antt.json','./dados/oficinas-caminhoes-sul.json','./dados/postos-pesagem-sul-antt.json','./dados/locais-apoio-ms.json'].map(path =>
       fetch(path, {signal: AbortSignal.timeout(8000)}).then(response => {
         if (!response.ok) throw new Error('Catálogo de descanso indisponível: '+path);
         return response.json();
       }).catch(error => { console.warn(error); return []; })
-    )).then(parts => parts.flat().filter(row => ['SP','PR'].includes(row.state_code) &&
-        ['PPA', 'PPD', 'LRD'].includes(row.place_category) && restrictionCoordinates(row)?.every(Number.isFinite)))
+    )).then(parts => parts.flat().filter(row => ['SP','PR','SC','RS','MS'].includes(row.state_code) &&
+        ['PPA', 'PPD', 'LRD', 'SAU', 'OFICINA', 'PPV'].includes(row.place_category) && restrictionCoordinates(row)?.every(Number.isFinite)))
       .catch(error => { consultaLocaisDescansoSp = undefined; console.warn(error); return []; });
     return consultaLocaisDescansoSp;
   }
@@ -5781,6 +6064,7 @@
       renderRestrictionMarkers();
       if (currentRoute) verificarRestricoesDaRota(currentRoute);
     });
+    const correcoes = carregarCorrecoesCatalogo(reutilizar);
     const consultaDescanso = carregarLocaisDescansoSp();
     const radaresPrf = carregarRadaresPrf();
     const basesPublicas = carregarCatalogoBasesPoliciaisPublicas();
@@ -5804,9 +6088,10 @@
       officialRoadError = true;
       restricoesCarregadas = false;
     }
-    locaisDescansoSp = await consultaDescanso;
-    policeBaseRows = combinarBasesPoliciais(basesPoliciaisFirestore, await basesPublicas);
-    fixedRoadAlertRows = combinarRadaresPrf(alertasFixosCadastrados, await radaresPrf);
+    await correcoes;
+    locaisDescansoSp = (await consultaDescanso).map(row=>aplicarCorrecaoCatalogo(row,'servico')).filter(Boolean);
+    policeBaseRows = combinarBasesPoliciais(basesPoliciaisFirestore, (await basesPublicas).map(row=>aplicarCorrecaoCatalogo(row,'policia')).filter(Boolean));
+    fixedRoadAlertRows = combinarRadaresPrf(alertasFixosCadastrados, (await radaresPrf).map(row=>aplicarCorrecaoCatalogo(row,'radar')).filter(Boolean));
     if (document.body.classList.contains('navigation-mode')) iniciarServicoNativoDeNavegacao();
     else sincronizarMonitoramentoNativo(true);
     renderRestrictionMarkers();
@@ -5816,6 +6101,8 @@
     renderOfficialRoadAlerts();
     renderAdminPoliceBaseMarkers();
     renderRoadsidePlaceMarkers();
+    renderizarAreasDeEscape();
+    renderPostosAnp();
     if (routeAlternatives.length) { avaliarAlternativasRotas(); exibirAlternativasDeRota(); }
     atualizarSugestoesAbertas();
   }
@@ -5847,7 +6134,7 @@
       const title = document.createElement('strong');
       title.textContent = row.name || item.label;
       const detail = document.createElement('p');
-      detail.textContent = [row.road_name, row.km && 'KM ' + row.km, row.city, row.state_code, row.description].filter(Boolean).join(' · ');
+      detail.textContent = [row.road_name, row.km != null && String(row.km).trim() !== '' ? 'KM ' + row.km : '', row.city, row.state_code, row.description].filter(Boolean).join(' · ');
       if (type === 'weigh_station') {
         const days = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
         const schedule = row.weigh_24h ? 'Previsão 24h' : row.weigh_start && row.weigh_end ? row.weigh_start+'–'+row.weigh_end : 'Horário previsto não informado';
@@ -5927,7 +6214,7 @@
       const title = document.createElement('strong');
       title.textContent = row.name || 'Base policial cadastrada';
       const detail = document.createElement('p');
-      detail.textContent = [row.road_name, row.km && 'KM ' + row.km, row.city, row.state_code, row.description].filter(Boolean).join(' · ');
+      detail.textContent = [row.road_name, row.km != null && String(row.km).trim() !== '' ? 'KM ' + row.km : '', row.city, row.state_code, row.description].filter(Boolean).join(' · ');
       popup.append(title, detail);
       registrarPontoEditavel(L.marker(point, {
         icon: L.divIcon({className:'police-base-icon', html:roadPointIconHtml('local_police'), iconSize:[34,34], iconAnchor:[17,17]}),
@@ -6108,6 +6395,8 @@
     currentAdminUid = user?.uid || null;
     currentAdminRole = null;
     document.getElementById('deleteAdminRecordEdit').hidden = true;
+    if(document.getElementById('catalogPointEditPanel')?.classList.contains('is-active')) fecharPaineis(true);
+    document.getElementById('catalogPointEditPanel')?.replaceChildren();
     limparDestaqueRegistroAdmin();
     currentAdminIsPrimary = false;
     const menuButton = document.getElementById('adminMenuButton');
@@ -7023,7 +7312,7 @@
   }
 
   const definicoesCategoriasAuditoria = [
-    {id:'mapa', title:'Mapa e rodovias', types:['viaduto','restriction','road_clearances','road_restrictions']},
+    {id:'mapa', title:'Mapa e rodovias', types:['viaduto','restriction','road_clearances','road_restrictions','escape_area']},
     {id:'policia', title:'Bases policiais', types:['police_base']},
     {id:'gps', title:'GPS · trechos de terra e serra', types:['dirt','mountain_pass','trecho sem pavimento','road_segments']},
     {id:'postos', title:'Postos de combustível', types:['fuel_stations','posto de combustível']},
@@ -8509,7 +8798,7 @@
               catalogoTerraMt.push({row,line,bounds:L.latLngBounds(line)});
             }
           }
-          atualizarEstradasTerraMt();
+          atualizarEstradasTerraMt(); atualizarEstradasTerraRs(); atualizarEstradasTerraPr(); atualizarEstradasTerraSc();
         }).catch(error => {
           consultaTerraMt = null;
           console.warn('Referência de estradas MT indisponível:',error.message);
@@ -8534,6 +8823,133 @@
       popup.append(title,detail,note);
       L.polyline(item.line,{color:'#b45309',weight:4,opacity:.85,dashArray:'4 8',smoothFactor:1.5})
         .bindPopup(popup).addTo(dirtRoadReferenceMtLayer);
+    }
+  }
+
+
+  // Referência visual DAER-RS: não altera roteamento nem comprova o piso atual.
+  let catalogoTerraRs = null, consultaTerraRs = null, ultimaJanelaTerraRs = '';
+  function atualizarEstradasTerraRs() {
+    if (!map || !dirtRoadReferenceRsLayer) return;
+    if (!map.hasLayer(dirtRoadReferenceRsLayer) || map.getZoom() < 9 ||
+        !map.getBounds().intersects(L.latLngBounds([[-34,-58],[-27,-49]]))) {
+      dirtRoadReferenceRsLayer.clearLayers(); ultimaJanelaTerraRs = ''; return;
+    }
+    if (!catalogoTerraRs) {
+      consultaTerraRs ??= fetch('./dados/estradas-terra-rs-daer.json',{signal:AbortSignal.timeout(12000)})
+        .then(r => { if (!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+        .then(data => {
+          if (!Array.isArray(data.segments)) throw new Error('Catálogo inválido');
+          const items = [];
+          for (const row of data.segments) {
+            if (row.classification !== 'Revestimento primário – referência DAER' || !Array.isArray(row.paths)) continue;
+            for (const path of row.paths) {
+              if (!Array.isArray(path) || path.length < 2 || !path.every(p => Array.isArray(p) &&
+                Number.isFinite(p[0]) && Number.isFinite(p[1]) && p[0]>=-58 && p[0]<=-49 && p[1]>=-34 && p[1]<=-27)) continue;
+              const line = path.map(([lng,lat])=>[lat,lng]);
+              items.push({row,line,bounds:L.latLngBounds(line)});
+            }
+          }
+          catalogoTerraRs=items; atualizarEstradasTerraRs();
+        }).catch(e=>{consultaTerraRs=null; console.warn('Referência DAER indisponível:',e.message);});
+      return;
+    }
+    const bounds=map.getBounds().pad(.12);
+    const key=[map.getZoom(),bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()].map(n=>Number(n).toFixed(3)).join(',');
+    if (key===ultimaJanelaTerraRs) return;
+    ultimaJanelaTerraRs=key; dirtRoadReferenceRsLayer.clearLayers();
+    for (const item of catalogoTerraRs) {
+      if (!bounds.intersects(item.bounds)) continue;
+      const popup=document.createElement('div'), title=document.createElement('strong'), detail=document.createElement('p'), note=document.createElement('p');
+      title.textContent=item.row.road || 'Trecho de referência DAER';
+      detail.textContent=[item.row.classification,item.row.code,item.row.start,item.row.end].filter(Boolean).join(' · ');
+      note.textContent='Base DAER-RS consultada em 15/12/2026. Data de atualização do traçado não confirmada. O piso pode ter mudado; confirme condições e acesso antes de viajar.';
+      popup.append(title,detail,note);
+      L.polyline(item.line,{color:'#b45309',weight:4,opacity:.85,dashArray:'4 8',smoothFactor:1.5}).bindPopup(popup).addTo(dirtRoadReferenceRsLayer);
+    }
+  }
+
+  // Referência visual IAT/DER-PR: não altera roteamento nem comprova o piso atual.
+  let catalogoTerraPr = null, consultaTerraPr = null, ultimaJanelaTerraPr = '';
+  function atualizarEstradasTerraPr() {
+    if (!map || !dirtRoadReferencePrLayer) return;
+    if (!map.hasLayer(dirtRoadReferencePrLayer) || map.getZoom() < 9 ||
+        !map.getBounds().intersects(L.latLngBounds([[-27,-55],[-22,-48]]))) {
+      dirtRoadReferencePrLayer.clearLayers(); ultimaJanelaTerraPr = ''; return;
+    }
+    if (!catalogoTerraPr) {
+      consultaTerraPr ??= fetch('./dados/estradas-terra-pr-iat.json',{signal:AbortSignal.timeout(12000)})
+        .then(r => { if (!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+        .then(data => {
+          if (!Array.isArray(data.segments)) throw new Error('Catálogo inválido');
+          const items = [];
+          for (const row of data.segments) {
+            if (row.classification !== 'Não pavimentado – referência IAT/DER' || !Array.isArray(row.paths)) continue;
+            for (const path of row.paths) {
+              if (!Array.isArray(path) || path.length < 2 || !path.every(p => Array.isArray(p) &&
+                Number.isFinite(p[0]) && Number.isFinite(p[1]) && p[0]>=-55 && p[0]<=-48 && p[1]>=-27 && p[1]<=-22)) continue;
+              const line = path.map(([lng,lat])=>[lat,lng]);
+              items.push({row,line,bounds:L.latLngBounds(line)});
+            }
+          }
+          catalogoTerraPr=items; atualizarEstradasTerraPr();
+        }).catch(e=>{consultaTerraPr=null; console.warn('Referência IAT/DER indisponível:',e.message);});
+      return;
+    }
+    const bounds=map.getBounds().pad(.12);
+    const key=[map.getZoom(),bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()].map(n=>Number(n).toFixed(3)).join(',');
+    if (key===ultimaJanelaTerraPr) return;
+    ultimaJanelaTerraPr=key; dirtRoadReferencePrLayer.clearLayers();
+    for (const item of catalogoTerraPr) {
+      if (!bounds.intersects(item.bounds)) continue;
+      const popup=document.createElement('div'), title=document.createElement('strong'), detail=document.createElement('p'), note=document.createElement('p');
+      title.textContent=item.row.road || 'Trecho de referência IAT/DER';
+      detail.textContent=[item.row.classification,item.row.code,item.row.start,item.row.end].filter(Boolean).join(' · ');
+      note.textContent='Base IAT/DER-PR consultada em 15/12/2026. Data de atualização do traçado não confirmada. O piso pode ter mudado; confirme condições e acesso antes de viajar.';
+      popup.append(title,detail,note);
+      L.polyline(item.line,{color:'#b45309',weight:4,opacity:.85,dashArray:'4 8',smoothFactor:1.5}).bindPopup(popup).addTo(dirtRoadReferencePrLayer);
+    }
+  }
+
+  // Referência visual SIE/SC: não altera roteamento nem comprova o piso atual.
+  let catalogoTerraSc = null, consultaTerraSc = null, ultimaJanelaTerraSc = '';
+  function atualizarEstradasTerraSc() {
+    if (!map || !dirtRoadReferenceScLayer) return;
+    if (!map.hasLayer(dirtRoadReferenceScLayer) || map.getZoom() < 9 ||
+        !map.getBounds().intersects(L.latLngBounds([[-30,-54],[-25,-48]]))) {
+      dirtRoadReferenceScLayer.clearLayers(); ultimaJanelaTerraSc = ''; return;
+    }
+    if (!catalogoTerraSc) {
+      consultaTerraSc ??= fetch('./dados/estradas-terra-sc-sie.json',{signal:AbortSignal.timeout(12000)})
+        .then(r => { if (!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+        .then(data => {
+          if (!Array.isArray(data.segments)) throw new Error('Catálogo inválido');
+          const items = [];
+          for (const row of data.segments) {
+            if (row.classification !== 'Não pavimentado – referência SIE/SC' || !Array.isArray(row.paths)) continue;
+            for (const path of row.paths) {
+              if (!Array.isArray(path) || path.length < 2 || !path.every(p => Array.isArray(p) &&
+                Number.isFinite(p[0]) && Number.isFinite(p[1]) && p[0]>=-54 && p[0]<=-48 && p[1]>=-30 && p[1]<=-25)) continue;
+              const line = path.map(([lng,lat])=>[lat,lng]);
+              items.push({row,line,bounds:L.latLngBounds(line)});
+            }
+          }
+          catalogoTerraSc=items; atualizarEstradasTerraSc();
+        }).catch(e=>{consultaTerraSc=null; console.warn('Referência SIE/SC indisponível:',e.message);});
+      return;
+    }
+    const bounds=map.getBounds().pad(.12);
+    const key=[map.getZoom(),bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast()].map(n=>Number(n).toFixed(3)).join(',');
+    if (key===ultimaJanelaTerraSc) return;
+    ultimaJanelaTerraSc=key; dirtRoadReferenceScLayer.clearLayers();
+    for (const item of catalogoTerraSc) {
+      if (!bounds.intersects(item.bounds)) continue;
+      const popup=document.createElement('div'), title=document.createElement('strong'), detail=document.createElement('p'), note=document.createElement('p');
+      title.textContent=item.row.road || 'Trecho de referência SIE/SC';
+      detail.textContent=[item.row.classification,item.row.surface_description,item.row.code,item.row.start,item.row.end].filter(Boolean).join(' · ');
+      note.textContent='Base SIE/SC consultada em 15/12/2026. Classificação SIE 2024. O piso pode ter mudado; confirme condições e acesso antes de viajar.';
+      popup.append(title,detail,note);
+      L.polyline(item.line,{color:'#b45309',weight:4,opacity:.85,dashArray:'4 8',smoothFactor:1.5}).bindPopup(popup).addTo(dirtRoadReferenceScLayer);
     }
   }
 
@@ -8575,14 +8991,17 @@
         if (tags.amenity === 'police') {
           const point = item.lat != null ? item : item.center;
           if (!point || !Number.isFinite(Number(point.lat)) || !Number.isFinite(Number(point.lon))) continue;
+          const catalogRow=aplicarCorrecaoCatalogo({id:item.type+'/'+item.id,record_type:'police_base',name:tags.name||'Base policial mapeada',latitude:Number(point.lat),longitude:Number(point.lon)},'osm-policia');
+          if(!catalogRow) continue;
+          const catalogPoint=restrictionCoordinates(catalogRow);
           if (policeBaseRows.some(row => {
             const q = restrictionCoordinates(row);
             return ['official','verified','admin_verified','mapped'].includes(String(row.verification_status||'').toLowerCase()) &&
-              q && distanciaBasesPoliciaisMetros([Number(point.lat),Number(point.lon)],q) <= 150;
+              q && distanciaBasesPoliciaisMetros(catalogPoint,q) <= 150;
           })) continue;
           const popup = document.createElement('div');
           const title = document.createElement('strong');
-          title.textContent = tags.name || 'Base policial mapeada';
+          title.textContent = catalogRow.name || 'Base policial mapeada';
           popup.append(title);
           const subtype = tags.police || tags.amenity;
           if (subtype) {
@@ -8590,10 +9009,10 @@
             description.textContent = `Tipo: ${subtype}`;
             popup.append(description);
           }
-          L.marker([Number(point.lat), Number(point.lon)], {
+          registrarPontoEditavel(L.marker(catalogPoint, {
             icon: L.divIcon({className: 'police-base-icon', html: roadPointIconHtml('local_police'), iconSize: [34,34], iconAnchor: [17,17]}),
-            title: tags.name || 'Base policial mapeada'
-          }).bindPopup(popup).addTo(bases);
+            title: catalogRow.name || 'Base policial mapeada'
+          }).bindPopup(popup),catalogRow).addTo(bases);
           continue;
         }
         if (item.type !== 'way' || !Array.isArray(item.geometry) || item.geometry.length < 2) continue;
@@ -8668,6 +9087,9 @@
       policeLayer = L.layerGroup().addTo(map);
       dirtRoadLayer = L.layerGroup().addTo(map);
       dirtRoadReferenceMtLayer = L.layerGroup().addTo(map);
+      dirtRoadReferenceRsLayer = L.layerGroup().addTo(map);
+      dirtRoadReferencePrLayer = L.layerGroup().addTo(map);
+      dirtRoadReferenceScLayer = L.layerGroup().addTo(map);
       areasDeEscapeLayer = L.layerGroup().addTo(map);
       restrictionLayer = L.layerGroup().addTo(map);
       clearanceLayer = L.layerGroup().addTo(map);
@@ -8679,6 +9101,9 @@
         'Bases policiais': policeLayer,
         'Trechos sem pavimento e de serra': dirtRoadLayer,
         'Estradas de terra MT (referência 2021)': dirtRoadReferenceMtLayer,
+        'Estradas de terra RS (referência DAER)': dirtRoadReferenceRsLayer,
+        'Estradas de terra PR (referência IAT/DER)': dirtRoadReferencePrLayer,
+        'Estradas de terra SC (referência SIE)': dirtRoadReferenceScLayer,
         'Áreas de escape': areasDeEscapeLayer,
         'Viadutos': clearanceLayer,
         'Pedágios': tollLayer,
@@ -8689,7 +9114,7 @@
       }, {collapsed: true, position: 'topright'}).addTo(map);
       map.on('moveend', agendarCarregamentoCamadasMapa);
       map.on('moveend zoomend overlayadd overlayremove', atualizarEstradasTerraMt);
-      atualizarEstradasTerraMt();
+      atualizarEstradasTerraMt(); atualizarEstradasTerraRs(); atualizarEstradasTerraPr(); atualizarEstradasTerraSc();
       map.on('moveend', renderPostosAnp);
       void carregarPostosAnp();
       map.on('rotate zoomend resize', agendarAjusteAncoraVeiculo);
@@ -8829,7 +9254,11 @@
          if (adminPinTarget || reportPin || !temAcessoAoPainelAdmin()) return;
          const marker = event.target.closest('.leaflet-marker-icon, .leaflet-interactive');
          if (marker) {
-           if (masterPodeEditarMapa() && pontoEditavelDoEvento(event)) event.preventDefault();
+           const selected=pontoEditavelDoEvento(event);
+           if (masterPodeEditarMapa() && selected) {
+             event.preventDefault();
+             if (!suppressLongPressClick && event.button===2) { cancelarToqueLongo(); void abrirEdicaoPontoMapa(selected); }
+           }
            return;
          }
          event.preventDefault();
@@ -9083,13 +9512,13 @@
     function enderecoPostoRodoviario(address, city) {
       const norm = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
       const value = norm(address);
-      return /\b(?:RODOVIA|ROD\.?|ESTRADA\s+(?:FEDERAL|ESTADUAL)|(?:BR|MT|MG|SP|MGC|LMG|AMG|CMG|L MG)\s*[- ]?\s*\d{2,4}|ANEL\s+(?:RODO(?:VIARIO)?|VIARIO)|CONTORNO\s+RODOVIARIO)\b/.test(value) ||
+      return /\b(?:RODOVIA|ROD\.?|ESTRADA\s+(?:FEDERAL|ESTADUAL)|(?:BR|MT|MS|MG|SP|PR|SC|RS|ERS|RSC|MGC|LMG|AMG|CMG|L MG)\s*[- ]?\s*\d{2,4}|ANEL\s+(?:RODO(?:VIARIO)?|VIARIO)|CONTORNO\s+RODOVIARIO)\b/.test(value) ||
         (norm(city) === 'GOVERNADOR VALADARES' && /\bRIO\s*\/?\s*BAHIA\b/.test(value) && /\bKM\b/.test(value));
     }
 
     function carregarPostosAnp() {
       consultaPostosAnp ??= Promise.allSettled(
-        ['./dados/postos-anp-mg.json','./dados/postos-anp-mt.json','./dados/postos-anp-sp.json'].map(path =>
+        ['./dados/postos-anp-mg.json','./dados/postos-anp-mt.json','./dados/postos-anp-sp.json','./dados/postos-anp-pr.json','./dados/postos-anp-sul.json','./dados/postos-anp-ms.json'].map(path =>
           fetch(path,{signal:AbortSignal.timeout(8000)}).then(response => {
             if (!response.ok) throw new Error('HTTP '+response.status);
             return response.json();
@@ -9104,7 +9533,7 @@
         return rows;
       }).then(rows => {
           if (!Array.isArray(rows)) throw new Error('Catálogo inválido');
-          catalogoPostosAnp = rows.filter(row => row.source === 'ANP' && ['MG','MT','SP'].includes(row.state_code) &&
+          catalogoPostosAnp = rows.filter(row => row.source === 'ANP' && ['MG','MT','SP','PR','SC','RS','MS'].includes(row.state_code) &&
             row.name && enderecoPostoRodoviario(row.address,row.city) && Array.isArray(row.diesel) &&
             row.diesel.some(product => /diesel/i.test(product)) && restrictionCoordinates(row)?.every(Number.isFinite));
           renderPostosAnp();
@@ -9122,7 +9551,8 @@
       camadaPostosAnp.clearLayers();
       if (map.getZoom() < Math.max(11,MIN_ZOOM_PONTOS_MAPA)) return;
       const bounds = map.getBounds().pad(.1);
-      for (const station of catalogoPostosAnp) {
+      for (const original of catalogoPostosAnp) {
+        const station=aplicarCorrecaoCatalogo(original,'anp'); if(!station) continue;
         const point = restrictionCoordinates(station);
         if (!point || !bounds.contains(point)) continue;
         if (fuelStations.some(manual => {
@@ -9136,9 +9566,9 @@
         const products = document.createElement('p');
         products.textContent = (station.diesel || []).join(' · ');
         const note = document.createElement('p');
-        note.textContent = 'Fonte: cadastro público ANP. Coordenadas não confirmadas em campo; confirme o acesso para caminhões e a disponibilidade do combustível.';
+        note.textContent = ['Fonte: cadastro público ANP.', station.truck_service_note, 'Coordenadas não confirmadas em campo; confirme a entrada, as condições de acesso para o seu veículo e a disponibilidade do combustível.'].filter(Boolean).join(' ');
         popup.append(title,address,products,note);
-        L.marker(point,{icon:L.divIcon({className:'fuel-marker',html:roadPointIconHtml('local_gas_station'),iconSize:[36,36],iconAnchor:[18,18]}),title:station.name}).bindPopup(popup).addTo(camadaPostosAnp);
+        registrarPontoEditavel(L.marker(point,{icon:L.divIcon({className:'fuel-marker',html:roadPointIconHtml('local_gas_station'),iconSize:[36,36],iconAnchor:[18,18]}),title:station.name}).bindPopup(popup),station).addTo(camadaPostosAnp);
       }
     }
 
@@ -9636,7 +10066,7 @@
         ? [...document.querySelectorAll('.panel')].find(painel => painel.style.display === 'block')
         : null;
       try {
-        if (!painelAtivo) {
+        if (!painelAtivo || painelAtivo.id === 'catalogPointEditPanel') {
           localStorage.removeItem(CHAVE_PAINEL_ATIVO);
           return;
         }
@@ -9662,7 +10092,7 @@
           localStorage.removeItem(CHAVE_PAINEL_ATIVO);
           return;
         }
-        if (salvo.id === 'adminPanel' && (!user || !temAcessoAoPainelAdmin())) {
+        if (salvo.id === 'catalogPointEditPanel' || (salvo.id === 'adminPanel' && (!user || !temAcessoAoPainelAdmin()))) {
           localStorage.removeItem(CHAVE_PAINEL_ATIVO);
           return;
         }
@@ -9678,6 +10108,7 @@
     }
 
     function abrirPainel(id, navButton = null, registrarHistorico = true) {
+      if (id === 'catalogPointEditPanel' && (!masterPodeEditarMapa() || !document.getElementById(id)?.firstElementChild)) return;
       if (id === 'adminPanel' && !temAcessoAoPainelAdmin()) {
         if (document.getElementById('adminPanel')?.classList.contains('is-active')) fecharPaineis(true);
         return;
@@ -9709,6 +10140,7 @@
       }
 
       if (id === 'roadAlertPanel') renderOfficialRoadAlerts();
+      if (id === 'mapLegendPanel') renderizarLegendaMapa();
       if (id === 'historyPanel') mostrarHistorico();
       if (id === 'accountPanel') { atualizarConta(); void carregarPreferenciaWhatsAppBusiness(); }
       if (id === 'truckPanel') carregarPerfilCaminhao();
@@ -9775,7 +10207,7 @@
         title.textContent = row.name || 'Base policial cadastrada';
         const detail = document.createElement('p');
         detail.className = 'small';
-        detail.textContent = [row.road_name, row.km && 'KM ' + row.km, row.city, row.state_code, row.description]
+        detail.textContent = [row.road_name, row.km != null && String(row.km).trim() !== '' ? 'KM ' + row.km : '', row.city, row.state_code, row.description]
           .filter(Boolean).join(' · ') || 'Localização cadastrada pela equipe';
         card.append(title, detail);
         if (Number.isFinite(distance)) {
@@ -10057,7 +10489,7 @@
       };
       const icones = {
         'Base policial':'local_police', 'Posto de combustível':'local_gas_station', Pedágio:'toll', Viaduto:'alt_route',
-        Radar:'speed_camera', 'Lombada':'traffic_calming', Restrição:'warning', Restaurante:'restaurant',
+        Radar:'speed_camera', 'Lombada':'speed_bump', Restrição:'truck_prohibited', Restaurante:'restaurant',
         Lanchonete:'fastfood', Cabana:'cabin', Concessionária:'store', Borracharia:'tire_repair',
         'Oficina mecânica':'handyman', Autoelétrico:'electrical_services', Acessórios:'shopping_bag',
         'Base de apoio':'support', Estacionamento:'local_parking', 'Balança fixa':'weigh_scale'
@@ -10199,11 +10631,9 @@
       opcao.type = 'button';
       opcao.className = 'suggestion-item';
       opcao.setAttribute('role', 'option');
-      const icone = document.createElement('span');
-      const figurinha = roadPointEmoji(item.icon);
-      icone.className = figurinha ? 'point-emoji' : 'material-symbol';
-      icone.setAttribute('aria-hidden', 'true');
-      icone.textContent = figurinha || item.icon || 'location_on';
+      const iconTemplate = document.createElement('template');
+      iconTemplate.innerHTML = roadPointIconHtml(item.icon || 'location_on');
+      const icone = iconTemplate.content.firstElementChild;
       const texto = document.createElement('span');
       texto.className = 'suggestion-copy';
       const nome = document.createElement('span');

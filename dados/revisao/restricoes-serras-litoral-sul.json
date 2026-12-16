@@ -1,0 +1,315 @@
+{
+  "descricao": "Referências normativas e geográficas para revisão. Não carregar automaticamente, não emitir avisos nem bloquear/liberar rotas até validar geometria, vigência, exceções e aplicabilidade.",
+  "data_revisao": "2026-12-15",
+  "rules": {
+    "der-pr-239-2026": {
+      "source_url": "https://www.legislacao.pr.gov.br/legislacao/listarAtosAno.do?action=exibirImpressao&codAto=392221",
+      "published": "2026-04-24",
+      "max_pbt_or_pbtc_t": 26,
+      "max_length_m": 18.6,
+      "max_axles": 4,
+      "all_conditions_required": true
+    },
+    "daer-rs-135-2021": {
+      "source_url": "https://www.daer.rs.gov.br/upload/arquivos/202108/18172748-dn-135-21-rota-do-sol-alta-e-baixa-temporadas.pdf",
+      "current_reference": "https://daer.rs.gov.br/restricao-para-veiculos-de-transporte-de-cargas",
+      "high_season": {
+        "start": "12-01",
+        "end": "03-31"
+      },
+      "low_season": {
+        "start": "04-01",
+        "end": "11-30"
+      },
+      "note": "Arts. 2–4 e Anexo I: condições combinadas de comprimento, eixos e peso; horários distintos por subtrecho e temporada, feriados e exceções. Não inferir operador lógico ou autorização de passagem. Produtos perigosos têm norma própria. Revisar texto integral antes de codificar."
+    },
+    "sc-rio-rastro-pm-2025": {
+      "source_url": "https://pm.sc.gov.br/noticias/caminhoes-com-dimensoes-superiores-aos-limites-da-via-sao-flagrados-tentando-cruzar-a-serra-do-rio-do-rastro",
+      "published": "2025-09-05",
+      "reported_limits": {
+        "width_m": 2.6,
+        "length_m": 14,
+        "weekday_pbt_t": 23,
+        "weekend_holiday_pbt_t_08_18": 10
+      },
+      "note": "Não inferir limite fora dos horários explicitamente mencionados; confirmar ato vigente e sinalização."
+    },
+    "sc-corvo-branco-obras-2026": {
+      "source_url": "https://engeplus.com.br/noticia/inauguracao-da-serra-do-corvo-branco-tera-operacao-especial-de-transito-confira",
+      "official_calendar": "https://www.descubra.sc.gov.br/",
+      "planned_inauguration": "2026-12-19",
+      "note": "Inauguração prevista não comprova liberação definitiva para caminhões. Confirmar operação, limites e traçado após abertura."
+    }
+  },
+  "registros": [
+    {
+      "id": "der-pr-239-2026-807S0010EPR",
+      "state_code": "PR",
+      "record_type": "truck_restriction",
+      "road_name": "PR-807",
+      "segment_code": "807S0010EPR",
+      "start": "Guaratuba (antigo mercado)",
+      "end": "Entr. PR-412 (Ferry Boat)",
+      "length_km": 1.2,
+      "rule_id": "der-pr-239-2026",
+      "location": null,
+      "verification_status": "pending_geometry"
+    },
+    {
+      "id": "der-pr-239-2026-412S0025EPR",
+      "state_code": "PR",
+      "record_type": "truck_restriction",
+      "road_name": "PR-412",
+      "segment_code": "412S0025EPR",
+      "start": "Guaratuba (Bombeiros)",
+      "end": "Entr. PR-807",
+      "length_km": 0.69,
+      "rule_id": "der-pr-239-2026",
+      "location": null,
+      "verification_status": "pending_geometry"
+    },
+    {
+      "id": "der-pr-239-2026-412S0027EPR",
+      "state_code": "PR",
+      "record_type": "truck_restriction",
+      "road_name": "PR-412",
+      "segment_code": "412S0027EPR",
+      "start": "Entr. PR-807",
+      "end": "Porto de Passagem Guaratuba",
+      "length_km": 0.19,
+      "rule_id": "der-pr-239-2026",
+      "location": null,
+      "verification_status": "pending_geometry"
+    },
+    {
+      "id": "der-pr-239-2026-412S0030EPR",
+      "state_code": "PR",
+      "record_type": "truck_restriction",
+      "road_name": "PR-412",
+      "segment_code": "412S0030EPR",
+      "start": "Porto de Passagem",
+      "end": "Rua Alvorada (Matinhos)",
+      "length_km": 3.87,
+      "rule_id": "der-pr-239-2026",
+      "location": null,
+      "verification_status": "pending_geometry"
+    },
+    {
+      "id": "der-pr-239-2026-412S0018EPR",
+      "state_code": "PR",
+      "record_type": "truck_restriction",
+      "road_name": "PR-412",
+      "segment_code": "412S0018EPR",
+      "start": "Acesso Balneário Coroados",
+      "end": "Av. Paraná x Antônio A. Correia",
+      "length_km": 7.45,
+      "rule_id": "der-pr-239-2026",
+      "location": null,
+      "verification_status": "pending_geometry"
+    },
+    {
+      "id": "der-pr-239-2026-412S0032EPR",
+      "state_code": "PR",
+      "record_type": "truck_restriction",
+      "road_name": "PR-412",
+      "segment_code": "412S0032EPR",
+      "start": "Rua Alvorada",
+      "end": "Rua Tomazina",
+      "length_km": 0.37,
+      "rule_id": "der-pr-239-2026",
+      "location": null,
+      "verification_status": "pending_geometry"
+    },
+    {
+      "id": "der-pr-239-2026-412S0033EPR",
+      "state_code": "PR",
+      "record_type": "truck_restriction",
+      "road_name": "PR-412",
+      "segment_code": "412S0033EPR",
+      "start": "Rua Tomazina",
+      "end": "Entr. Rua Grande",
+      "length_km": 1.96,
+      "rule_id": "der-pr-239-2026",
+      "location": null,
+      "verification_status": "pending_geometry"
+    },
+    {
+      "id": "der-pr-239-2026-412S0034EPR",
+      "state_code": "PR",
+      "record_type": "truck_restriction",
+      "road_name": "PR-412",
+      "segment_code": "412S0034EPR",
+      "start": "Entr. Rua Grande",
+      "end": "Entr. PR-508",
+      "length_km": 0.62,
+      "rule_id": "der-pr-239-2026",
+      "location": null,
+      "verification_status": "pending_geometry"
+    },
+    {
+      "id": "der-pr-239-2026-508S0020EPR",
+      "state_code": "PR",
+      "record_type": "truck_restriction",
+      "road_name": "PR-508",
+      "segment_code": "508S0020EPR",
+      "start": "Acesso PR-412 (Praia de Leste – Av. Curitiba)",
+      "end": "Acesso PR-412 (Caiobá)",
+      "length_km": 1.13,
+      "rule_id": "der-pr-239-2026",
+      "location": null,
+      "verification_status": "pending_geometry"
+    },
+    {
+      "id": "der-pr-239-2026-508S0030EPR",
+      "state_code": "PR",
+      "record_type": "truck_restriction",
+      "road_name": "PR-508",
+      "segment_code": "508S0030EPR",
+      "start": "Acesso PR-412 (Caiobá)",
+      "end": "Entr. PR-412 (Matinhos)",
+      "length_km": 0.39,
+      "rule_id": "der-pr-239-2026",
+      "location": null,
+      "verification_status": "pending_geometry"
+    },
+    {
+      "id": "daer-rs-135-2021-453RSC0230",
+      "state_code": "RS",
+      "record_type": "truck_restriction",
+      "road_name": "RSC-453",
+      "segment_code": "453RSC0230",
+      "km_start": 141.53,
+      "km_end": 147.89,
+      "subsection": 1,
+      "rule_id": "daer-rs-135-2021",
+      "location": null,
+      "verification_status": "pending_geometry_and_legal_interpretation"
+    },
+    {
+      "id": "daer-rs-135-2021-453RSC0250",
+      "state_code": "RS",
+      "record_type": "truck_restriction",
+      "road_name": "RSC-453",
+      "segment_code": "453RSC0250",
+      "km_start": 147.89,
+      "km_end": 148.39,
+      "subsection": 2,
+      "rule_id": "daer-rs-135-2021",
+      "location": null,
+      "verification_status": "pending_geometry_and_legal_interpretation"
+    },
+    {
+      "id": "daer-rs-135-2021-453RSC0290",
+      "state_code": "RS",
+      "record_type": "truck_restriction",
+      "road_name": "RSC-453",
+      "segment_code": "453RSC0290",
+      "km_start": 148.39,
+      "km_end": 200.81,
+      "subsection": 2,
+      "rule_id": "daer-rs-135-2021",
+      "location": null,
+      "verification_status": "pending_geometry_and_legal_interpretation"
+    },
+    {
+      "id": "daer-rs-135-2021-453RSC0310",
+      "state_code": "RS",
+      "record_type": "truck_restriction",
+      "road_name": "RSC-453",
+      "segment_code": "453RSC0310",
+      "km_start": 200.81,
+      "km_end": 223.3,
+      "subsection": 2,
+      "rule_id": "daer-rs-135-2021",
+      "location": null,
+      "verification_status": "pending_geometry_and_legal_interpretation"
+    },
+    {
+      "id": "daer-rs-135-2021-453RSC0330",
+      "state_code": "RS",
+      "record_type": "truck_restriction",
+      "road_name": "RSC-453",
+      "segment_code": "453RSC0330",
+      "km_start": 223.3,
+      "km_end": 240.26,
+      "subsection": 2,
+      "rule_id": "daer-rs-135-2021",
+      "location": null,
+      "verification_status": "pending_geometry_and_legal_interpretation"
+    },
+    {
+      "id": "daer-rs-135-2021-453RSC0350",
+      "state_code": "RS",
+      "record_type": "truck_restriction",
+      "road_name": "RSC-453",
+      "segment_code": "453RSC0350",
+      "km_start": 240.26,
+      "km_end": 242.17,
+      "subsection": 2,
+      "rule_id": "daer-rs-135-2021",
+      "location": null,
+      "verification_status": "pending_geometry_and_legal_interpretation"
+    },
+    {
+      "id": "daer-rs-135-2021-453RSC0370",
+      "state_code": "RS",
+      "record_type": "truck_restriction",
+      "road_name": "RSC-453",
+      "segment_code": "453RSC0370",
+      "km_start": 242.17,
+      "km_end": 255.77,
+      "subsection": 3,
+      "rule_id": "daer-rs-135-2021",
+      "location": null,
+      "verification_status": "pending_geometry_and_legal_interpretation"
+    },
+    {
+      "id": "daer-rs-135-2021-486ERS0010",
+      "state_code": "RS",
+      "record_type": "truck_restriction",
+      "road_name": "ERS-486",
+      "segment_code": "486ERS0010",
+      "km_start": 0,
+      "km_end": 27.22,
+      "subsection": 3,
+      "rule_id": "daer-rs-135-2021",
+      "location": null,
+      "verification_status": "pending_geometry_and_legal_interpretation"
+    },
+    {
+      "id": "daer-rs-135-2021-486ERS0030",
+      "state_code": "RS",
+      "record_type": "truck_restriction",
+      "road_name": "ERS-486",
+      "segment_code": "486ERS0030",
+      "km_start": 27.22,
+      "km_end": 38.66,
+      "subsection": 3,
+      "rule_id": "daer-rs-135-2021",
+      "location": null,
+      "verification_status": "pending_geometry_and_legal_interpretation"
+    },
+    {
+      "id": "sc-390-serra-rio-rastro",
+      "state_code": "SC",
+      "record_type": "truck_restriction",
+      "road_name": "SC-390",
+      "start": "Lauro Müller",
+      "end": "Bom Jardim da Serra",
+      "rule_id": "sc-rio-rastro-pm-2025",
+      "location": null,
+      "verification_status": "pending_geometry_and_current_order"
+    },
+    {
+      "id": "sc-370-corvo-branco",
+      "state_code": "SC",
+      "record_type": "mountain_pass",
+      "road_name": "SC-370",
+      "start": "Urubici",
+      "end": "Grão-Pará",
+      "rule_id": "sc-corvo-branco-obras-2026",
+      "location": null,
+      "verification_status": "pending_reopening_and_geometry"
+    }
+  ]
+}
