@@ -4,7 +4,7 @@ const {
   assertSucceeds,
   assertFails
 } = require('@firebase/rules-unit-testing');
-const { doc, getDoc, setDoc, updateDoc, deleteDoc, serverTimestamp, GeoPoint } = require('firebase/firestore');
+const { doc, getDoc, getDocs, collection, query, where, setDoc, updateDoc, deleteDoc, serverTimestamp, GeoPoint } = require('firebase/firestore');
 const fs = require('node:fs');
 
 const PROJECT_ID = 'gps-caminhoneiro-seguro-rules-test';
@@ -116,4 +116,28 @@ test('somente master pode excluir registros rodoviários e postos', async () => 
     await assertFails(deleteDoc(doc(env.authenticatedContext('user-a').firestore(),collection,'point-a')));
     await assertSucceeds(deleteDoc(doc(env.authenticatedContext('master-a').firestore(),collection,'point-a')));
   }
+});
+
+test('visitante consulta somente postos verificados; avaliações e gravações exigem autorização', async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await setDoc(doc(db,'fuel_stations/publico'),{location:new GeoPoint(-17.8,-50.9),verification_status:'verified',name:'Posto teste'});
+    await setDoc(doc(db,'fuel_stations/pendente'),{location:new GeoPoint(-17.9,-50.9),verification_status:'pending'});
+    await setDoc(doc(db,'fuel_station_reviews/test'),{station_id:'publico',rating:5});
+  });
+  const guest = env.unauthenticatedContext().firestore();
+  await assertSucceeds(getDoc(doc(guest,'fuel_stations/publico')));
+  await assertSucceeds(getDocs(query(collection(guest,'fuel_stations'),where('verification_status','==','verified'))));
+  await assertFails(getDoc(doc(guest,'fuel_stations/pendente')));
+  await assertFails(getDocs(collection(guest,'fuel_stations')));
+  await assertFails(getDoc(doc(guest,'fuel_station_reviews/test')));
+  await assertFails(setDoc(doc(guest,'fuel_stations/new'),{verification_status:'verified'}));
+});
+test('preferência WhatsApp e perfil podem ser editados separadamente, sem acesso de terceiros', async () => {
+  const db = env.authenticatedContext('owner').firestore();
+  const ref = doc(db,'vehicle_profiles/owner');
+  await assertSucceeds(setDoc(ref,{name:'Carreta',updated_at:serverTimestamp()}));
+  await assertSucceeds(updateDoc(ref,{whatsapp_business_number:'+5511999999999',whatsapp_police_alerts_opt_in:true,whatsapp_alerts_status:'pending_official_integration',whatsapp_preference_updated_at:serverTimestamp()}));
+  await assertSucceeds(updateDoc(ref,{name:'Carreta 2',updated_at:serverTimestamp()}));
+  await assertFails(getDoc(doc(env.authenticatedContext('other').firestore(),'vehicle_profiles/owner')));
 });
