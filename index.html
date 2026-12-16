@@ -9499,13 +9499,13 @@
     function enderecoPostoRodoviario(address, city) {
       const norm = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
       const value = norm(address);
-      return /\b(?:RODOVIA|ROD\.?|ESTRADA\s+(?:FEDERAL|ESTADUAL)|(?:BR|MT|MG|SP|PR|SC|RS|ERS|RSC|MGC|LMG|AMG|CMG|L MG)\s*[- ]?\s*\d{2,4}|ANEL\s+(?:RODO(?:VIARIO)?|VIARIO)|CONTORNO\s+RODOVIARIO)\b/.test(value) ||
+      return /\b(?:RODOVIA|ROD\.?|ESTRADA\s+(?:FEDERAL|ESTADUAL)|(?:BR|MT|MS|MG|SP|PR|SC|RS|ERS|RSC|MGC|LMG|AMG|CMG|L MG)\s*[- ]?\s*\d{2,4}|ANEL\s+(?:RODO(?:VIARIO)?|VIARIO)|CONTORNO\s+RODOVIARIO)\b/.test(value) ||
         (norm(city) === 'GOVERNADOR VALADARES' && /\bRIO\s*\/?\s*BAHIA\b/.test(value) && /\bKM\b/.test(value));
     }
 
     function carregarPostosAnp() {
       consultaPostosAnp ??= Promise.allSettled(
-        ['./dados/postos-anp-mg.json','./dados/postos-anp-mt.json','./dados/postos-anp-sp.json','./dados/postos-anp-pr.json','./dados/postos-anp-sul.json'].map(path =>
+        ['./dados/postos-anp-mg.json','./dados/postos-anp-mt.json','./dados/postos-anp-sp.json','./dados/postos-anp-pr.json','./dados/postos-anp-sul.json','./dados/postos-anp-ms.json'].map(path =>
           fetch(path,{signal:AbortSignal.timeout(8000)}).then(response => {
             if (!response.ok) throw new Error('HTTP '+response.status);
             return response.json();
@@ -9520,7 +9520,7 @@
         return rows;
       }).then(rows => {
           if (!Array.isArray(rows)) throw new Error('Catálogo inválido');
-          catalogoPostosAnp = rows.filter(row => row.source === 'ANP' && ['MG','MT','SP','PR','SC','RS'].includes(row.state_code) &&
+          catalogoPostosAnp = rows.filter(row => row.source === 'ANP' && ['MG','MT','SP','PR','SC','RS','MS'].includes(row.state_code) &&
             row.name && enderecoPostoRodoviario(row.address,row.city) && Array.isArray(row.diesel) &&
             row.diesel.some(product => /diesel/i.test(product)) && restrictionCoordinates(row)?.every(Number.isFinite));
           renderPostosAnp();
