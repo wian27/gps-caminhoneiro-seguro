@@ -744,6 +744,7 @@
     }
     .point-emoji { font-family: "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif; font-size:21px; font-weight:400; line-height:1; display:inline-grid; place-items:center; flex:none; }
     .suggestion-item .point-emoji { flex:0 0 auto; width:24px; font-size:20px; }
+    .point-emoji .road-pictogram { width:24px; height:24px; display:block; flex:none; }
     .road-asset-marker--escape .point-emoji { background:#a4430b; outline:2px solid #78350f; outline-offset:1px; }
     .road-asset-marker--mountain .point-emoji { background:#7e57c2; outline:2px solid #543494; outline-offset:1px; }
     .road-asset-marker--dirt .point-emoji { background:#a65b00; outline:2px solid #704000; outline-offset:1px; }
@@ -4114,7 +4115,20 @@
     const icons = {"weigh_scale":"⚖️","toll":"🛣️","speed_camera":"📷","local_gas_station":"⛽","warning":"🚧","alt_route":"🌉","mountain_pass":"⛰️","escape_area":"🚛","local_police":"👮","restaurant":"🍴","handyman":"🛠️","tire_repair":"🛞","local_parking":"🅿️","speed":"⚠️","traffic_calming":"⚠️","dirt":"🏜️","fastfood":"🍔","cabin":"🛖","store":"🏪","electrical_services":"⚡","shopping_bag":"🛍️","support":"🛟"};
     return Object.prototype.hasOwnProperty.call(icons, symbol) ? icons[symbol] : null;
   }
+  function roadPointPictogram(symbol) {
+    // Local vector drawings inspired by traffic signs; independent of fonts and network.
+    const drawings = {
+      animal_crossing: '<path fill="currentColor" d="M4.1 7.7c1.6-1.1 5.8-1.5 8.1-.7l3 1.1 2-3.4 2.5.2 1.1 1.7 2 .6-.3 2.1-3.8.7-1.5 3.1-.5 6.2h-2l-.8-5.3-2.2.1-1.1 5.2h-2l-.2-5.2-2.6-.5-1.4 5.7H2.4l.5-7.6L1 8l.9-2 1.3 2.4Z"/><path d="m17.4 5.2-1.5-1.8m3.6 1.7 1.8-1.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>',
+      slippery_road: '<g transform="rotate(-18 12 8)"><path d="m6 7 1.7-3h8.6L18 7l1 2v3H5V9Z" fill="currentColor"/><path d="M8 4.9h8l1 2.4H7Z" fill="none" stroke="currentColor" stroke-width=".6"/><path d="M6.5 11.5v2m11-2v2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></g><path d="M7 15c-6 2 2 4-3 7m13-7c-6 2 2 4-3 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+      tire_repair: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="4.6"/><circle cx="12" cy="12" r="4.1" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="m12 8 0 8m-4-4h8" stroke="currentColor" stroke-width="1.1"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>',
+      cabin: '<path d="M2 10.5 12 2l10 8.5M4.7 9v12h14.6V9M10 21v-7h4v7M7.3 11.5h2.2v2H7.3Zm7.2 0h2.2v2h-2.2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 17h4m6 0h4M5 19h4m6 0h4M16.5 5V3.5h2.8v4.3" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>'
+    };
+    if (!Object.prototype.hasOwnProperty.call(drawings, symbol)) return null;
+    return '<svg class="road-pictogram" data-road-pictogram="' + symbol + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + drawings[symbol] + '</svg>';
+  }
   function roadPointIconHtml(symbol) {
+    const pictogram = roadPointPictogram(symbol);
+    if (pictogram) return '<span class="point-emoji" aria-hidden="true">' + pictogram + '</span>';
     const emoji = roadPointEmoji(symbol);
     return emoji ? '<span class="point-emoji" aria-hidden="true">' + emoji + '</span>' : '<span class="material-symbol" aria-hidden="true">' + textoSeguro(symbol) + '</span>';
   }
@@ -4123,8 +4137,8 @@
     radar:["speed_camera","#b3261e"], policia:["local_police","#1967d2"], acidente:["car_crash","#d93025"], interdicao:["block","#b3261e"],
     buraco:["warning","#a15c00"], objeto:["deployed_code","#b06000"], obra:["construction","#8a5a00"],
     congestionamento:["traffic","#d97706"], veiculo_parado:["minor_crash","#a15c00"], alagamento:["flood","#1769aa"],
-    deslizamento:["landslide","#795548"], pista_escorregadia:["oil_barrel","#6b5b00"], neblina:["foggy","#5f6368"],
-    animal:["pets","#548235"], vento_forte:["air","#4b6c8b"], outro:["warning","#7e57c2"]
+    deslizamento:["landslide","#795548"], pista_escorregadia:["slippery_road","#6b5b00"], neblina:["foggy","#5f6368"],
+    animal:["animal_crossing","#548235"], vento_forte:["air","#4b6c8b"], outro:["warning","#7e57c2"]
   };
 
   function renderizarLegendaMapa() {
@@ -10605,11 +10619,9 @@
       opcao.type = 'button';
       opcao.className = 'suggestion-item';
       opcao.setAttribute('role', 'option');
-      const icone = document.createElement('span');
-      const figurinha = roadPointEmoji(item.icon);
-      icone.className = figurinha ? 'point-emoji' : 'material-symbol';
-      icone.setAttribute('aria-hidden', 'true');
-      icone.textContent = figurinha || item.icon || 'location_on';
+      const iconTemplate = document.createElement('template');
+      iconTemplate.innerHTML = roadPointIconHtml(item.icon || 'location_on');
+      const icone = iconTemplate.content.firstElementChild;
       const texto = document.createElement('span');
       texto.className = 'suggestion-copy';
       const nome = document.createElement('span');
