@@ -110,18 +110,6 @@
       "verification_status": "pending_geolocation"
     },
     {
-      "id": "oficina-sul-revisao-10",
-      "state_code": "RS",
-      "city": "Ijuí",
-      "name": "Volvo Dipesul",
-      "record_type": "truck_workshop",
-      "address": "BR-285, km 461",
-      "phone": "(55) 3331-8100",
-      "source_url": "https://www.dealer.volvotrucks.com.br/dipesul/pt-br/our-depots/ijui-rs.html",
-      "location": null,
-      "verification_status": "pending_geolocation"
-    },
-    {
       "id": "oficina-sul-revisao-11",
       "state_code": "PR",
       "city": "Ponta Grossa",
