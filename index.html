@@ -7489,7 +7489,8 @@
           return;
         } catch (error) {
           if (!String(error.code).endsWith('failed-precondition')) throw error;
-          console.warn('Índice da paginação ainda indisponível; usando consulta anterior.',error.message);
+          console.warn('Índice da paginação ainda indisponível; consulta ampla suspensa para preservar a cota.',error.message);
+          throw error;
         }
       }
       if (uid !== currentUser?.uid || key !== chaveFiltroServidorAdmin()) return;
@@ -7500,7 +7501,10 @@
           promise.catch(() => { if (cacheAuditoriaRegionalAdmin?.promise === promise) cacheAuditoriaRegionalAdmin = null; });
         }
         snapshot = await cacheAuditoriaRegionalAdmin.promise;
-      } else snapshot = await ref.where('record_type', 'in', state.definition.types).get();
+      } else {
+        snapshot = await ref.where('record_type', 'in', state.definition.types).limit(251).get();
+        if (snapshot.docs.length > 250) throw new Error('Auditoria sem UF excede o limite seguro; use um filtro regional.');
+      }
       if (uid !== currentUser?.uid || key !== chaveFiltroServidorAdmin()) return;
       state.serverKey = key;
       state.allRows = snapshot.docs.map(doc => ({id:doc.id, ...doc.data()})).filter(row => state.definition.types.includes(row.record_type));
