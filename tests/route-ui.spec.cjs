@@ -539,3 +539,28 @@ test('toque longo identifica radar importado e respeita correções de catálogo
   expect(api.dadosPontoEditavel({...row,id:'manual',_gpsEditCollection:'road_restrictions'},{}).collection).toBe('road_restrictions');
   expect(api.dadosPontoEditavel({id:'unknown'},{})).toBeNull();
 });
+
+
+test('menu com rolagem não encobre opções e legenda usa os símbolos do mapa', async ({page}) => {
+  await page.setViewportSize({width:1024,height:600});
+  await mockServices(page);
+  await page.goto('/');
+  await page.locator('#menuButton').click();
+  const menu=page.locator('#menu');
+  await expect(menu).toBeVisible();
+  const sizes=await menu.evaluate(el=>({bottom:el.getBoundingClientRect().bottom,nav:document.querySelector('.bottom-nav').getBoundingClientRect().top,overflow:getComputedStyle(el).overflowY}));
+  expect(sizes.bottom).toBeLessThanOrEqual(sizes.nav);
+  expect(sizes.overflow).toBe('auto');
+  await page.locator('#mapLegendMenuButton').click();
+  const legend=page.locator('#mapLegendPanel');
+  await expect(legend).toBeVisible();
+  await expect(legend.getByText('Radar fixo',{exact:true})).toBeVisible();
+  await expect(legend.locator('.road-asset-marker--radar .point-emoji')).toHaveText('📷');
+  await expect(legend.getByText('Balança móvel em operação',{exact:true})).toBeAttached();
+  await expect(legend.getByText('Área de escape',{exact:true})).toBeAttached();
+  await expect(legend.getByText('Sua localização',{exact:true})).toBeAttached();
+  const count=await legend.locator('.map-legend-row').count();
+  expect(count).toBeGreaterThan(40);
+  await legend.getByRole('button',{name:'Fechar legenda'}).click();
+  await expect(legend).toBeHidden();
+});
