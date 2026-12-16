@@ -385,6 +385,16 @@ test('road point pictograms use one shared offline-safe mapping', () => {
     expect(roadPointIconHtml(kind)).toContain('class="point-emoji"');
     expect(roadPointIconHtml(kind)).toContain(emoji);
   }
+  for (const kind of ['animal_crossing','slippery_road','tire_repair','cabin','truck_prohibited']) {
+    const pictogram = roadPointIconHtml(kind);
+    expect(pictogram).toContain('class="road-pictogram"');
+    expect(pictogram).toContain('data-road-pictogram="' + kind + '"');
+    expect(pictogram).toContain('viewBox="0 0 24 24"');
+    expect(pictogram).not.toContain('material-symbol');
+  }
+  expect(html).toContain('pista_escorregadia:["slippery_road"');
+  expect(html).toContain('animal:["animal_crossing"');
+  expect(html).toContain("roadPointIconHtml('truck_prohibited')");
   expect(roadPointEmoji('unknown')).toBeNull();
   expect(roadPointIconHtml('location_on')).toContain('material-symbol');
   expect(html).toContain('<option value="radar">📷 Radar fixo');
