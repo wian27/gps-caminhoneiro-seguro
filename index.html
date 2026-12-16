@@ -2002,6 +2002,17 @@
       body.navigation-mode:not(.native-pip-mode) .navigation-eta { margin-top:8px; font-size:15px; font-weight:800; }
       body.navigation-mode:not(.native-pip-mode) .navigation-actions { max-width:220px; justify-content:flex-end; }
     }
+    /* Avisos temporários dentro do HUD: nunca abre modal durante a viagem. */
+    #navigationLiveAlert[hidden] { display:none !important; }
+    #navigationLiveAlert { grid-column:1/-1; display:grid; gap:3px; margin:8px 0 0; padding:8px 10px;
+      border:1px solid #b17815; border-left:4px solid #dc9b22; border-radius:10px; background:#fff4d7; color:#603d08; }
+    #navigationLiveAlert[data-priority="critical"] { border-color:#c44138; background:#ffefec; color:#81251e; }
+    html[data-theme="dark"] #navigationLiveAlert { background:#3c301a; color:#ffe4a0; }
+    html[data-theme="dark"] #navigationLiveAlert[data-priority="critical"] { background:#4b2523; color:#ffd1cc; }
+    #navigationLiveAlert strong { font-size:15px; line-height:1.2; overflow-wrap:anywhere; }
+    #navigationLiveAlert p { font-size:12px; line-height:1.25; margin:0; overflow-wrap:anywhere; }
+    @media(max-height:520px) { #navigationLiveAlert {display:none !important;} }
+    body.native-pip-mode #navigationLiveAlert, body.panel-open #navigationLiveAlert {display:none !important;}
   </style>
 </head>
 
@@ -2682,6 +2693,10 @@
         <div class="nav-profile"><span>Limite do perfil</span><strong id="navigationProfileLimit">—</strong><span id="navigationProfileDimensions">Sem perfil salvo</span></div>
       </div>
       <p id="navigationRouteAlert" role="status"></p>
+      <section id="navigationLiveAlert" role="status" aria-live="polite" aria-atomic="true" hidden>
+        <strong id="navigationLiveAlertTitle"></strong>
+        <p id="navigationLiveAlertDetail"></p>
+      </section>
     </div>
 
     <div class="navigation-actions">
@@ -2973,6 +2988,7 @@
         const mensagem=(reportLabels[row.kind] || 'Balança informada')+' a '+GPSBalancas.textoDistancia(distancia)+
           '. Relato de '+GPSBalancas.idade(row,agora)+' minutos atrás. Confira a sinalização.';
         falar(mensagem);
+        mostrarAlertaVisual('Balança de pesagem próxima',mensagem,'gps-weigh-'+row.id);
         if (window.AndroidNavigation?.showRoadAlert && usaAlertasNativos()) {
           window.AndroidNavigation.showRoadAlert('Balança de pesagem à frente',mensagem,'gps-weigh-'+row.id,false);
         } else void notificarAlertaNavegacao('Balança de pesagem à frente',mensagem,'gps-weigh-'+row.id);
@@ -3641,7 +3657,55 @@
       atualizarBotaoNotificacoesNavegacao();
     }
 
+    const filaAlertasVisuais = [];
+    let alertaVisualAtivo = null;
+    let timerAlertaVisual = null;
+    let ultimoAlertaVisualPorId = new Map();
+    const DURACAO_ALERTA_VISUAL = 10000;
+    function limparAlertasVisuais() {
+      clearTimeout(timerAlertaVisual);
+      timerAlertaVisual = null;
+      filaAlertasVisuais.length = 0;
+      alertaVisualAtivo = null;
+      ultimoAlertaVisualPorId.clear();
+      document.getElementById('navigationLiveAlert').hidden = true;
+    }
+    function proximoAlertaVisual() {
+      clearTimeout(timerAlertaVisual);
+      const card = document.getElementById('navigationLiveAlert');
+      alertaVisualAtivo = null;
+      if (document.hidden || !document.body.classList.contains('navigation-mode')) {
+        card.hidden = true; filaAlertasVisuais.length = 0; return;
+      }
+      const agora = Date.now();
+      while (filaAlertasVisuais.length) {
+        const item = filaAlertasVisuais.shift();
+        if (agora-item.recebido > 15000) continue;
+        alertaVisualAtivo = item;
+        card.dataset.priority = item.critical ? 'critical' : 'normal';
+        document.getElementById('navigationLiveAlertTitle').textContent = item.title;
+        document.getElementById('navigationLiveAlertDetail').textContent = item.detail;
+        card.hidden = false;
+        timerAlertaVisual = setTimeout(proximoAlertaVisual,DURACAO_ALERTA_VISUAL);
+        return;
+      }
+      card.hidden = true;
+    }
+    function mostrarAlertaVisual(titulo, detalhe, tag, critical = false) {
+      if (document.hidden || !document.body.classList.contains('navigation-mode') || !preferenciasAlertas().enabled) return;
+      const id = String(tag);
+      const agora = Date.now();
+      for (const [chave, hora] of ultimoAlertaVisualPorId) if (agora-hora > 3600000) ultimoAlertaVisualPorId.delete(chave);
+      if (ultimoAlertaVisualPorId.has(id)) return;
+      ultimoAlertaVisualPorId.set(id,agora);
+      const item = {title:titulo, detail:detalhe, critical, recebido:agora};
+      if (critical) filaAlertasVisuais.unshift(item); else filaAlertasVisuais.push(item);
+      if (filaAlertasVisuais.length > 5) filaAlertasVisuais.length = 5;
+      if (!alertaVisualAtivo || (critical && !alertaVisualAtivo.critical)) proximoAlertaVisual();
+    }
+
     async function notificarAlertaNavegacao(titulo, corpo, tag = 'gps-navigation-alert', renotify = false) {
+      mostrarAlertaVisual(titulo, corpo, tag);
       if (usaAlertasNativos() || document.hidden) return;
       if (typeof window.AndroidNavigation?.showRoadAlert === 'function') {
         window.AndroidNavigation.showRoadAlert(titulo, corpo, tag, tag.startsWith('gps-road-alert-')); return;
@@ -3936,8 +4000,10 @@
             );
           }
           if (document.body.classList.contains('navigation-mode')) {
-            document.getElementById('navigationInfo').textContent =
-              nomeAlerta + ' a ' + distanciaRedonda + ' m' + (limiteAlerta ? ' · referência ' + limiteAlerta + ' km/h' : '');
+            mostrarAlertaVisual(nomeAlerta + ' próximo',
+              'Aproximadamente ' + distanciaRedonda + ' m' + (limiteAlerta ? ' · referência ' + limiteAlerta + ' km/h' : '') +
+              (alerta.alert_origin === 'community' ? ' · relato comunitário; confirme no local.' : ' · ponto cadastrado; confira a sinalização.'),
+              'gps-road-alert-' + id);
           }
         }
 
@@ -4642,8 +4708,10 @@
     communityRadarReports = communityRoadReports.filter(row=>row.kind === 'radar');
     renderizarRelatosComunitarios();
     if (document.body.classList.contains('navigation-mode')) {
-      if (ultimaPosicaoGps) verificarAlertasPoliciaisNaRota(ultimaPosicaoGps);
-      else exibirBasesNaNavegacao();
+      if (ultimaPosicaoGps) {
+        verificarAlertasPoliciaisNaRota(ultimaPosicaoGps);
+        verificarRelatosDeRiscoNoHud(ultimaPosicaoGps);
+      } else exibirBasesNaNavegacao();
       iniciarServicoNativoDeNavegacao();
     } else sincronizarMonitoramentoNativo(true);
   }
@@ -4822,7 +4890,7 @@
       segmentos.push({a, b, pa:map.project(a, zoom), pb:map.project(b, zoom), comprimento, inicio:acumulado});
       acumulado += comprimento;
     }
-    return segmentos.length ? {zoom, segmentos} : null;
+    return segmentos.length ? {zoom, segmentos, route} : null;
   }
 
   function pontosDeProgressoDaRota(point, limiteMetros = 750, indice = indiceProgressoRotaPolicial) {
@@ -4974,6 +5042,42 @@
     return maisRecentesPorArea;
   }
 
+  let ultimaBuscaVisualRiscos=0;
+  const tiposRiscoNoHud = new Set(['acidente','interdicao','buraco','objeto','obra','congestionamento','veiculo_parado','alagamento','deslizamento','pista_escorregadia','neblina','animal','vento_forte','outro']);
+  const riscosPrioritariosNoHud = new Set(['acidente','interdicao','objeto','alagamento','deslizamento','pista_escorregadia','animal']);
+  function verificarRelatosDeRiscoNoHud(posicao) {
+    if (!document.body.classList.contains('navigation-mode') || document.hidden ||
+        !preferenciasAlertas().enabled || !relatosAoVivoConfirmados || !navigator.onLine || indiceProgressoRotaPolicial?.route !== currentRoute) return;
+    const c = posicao?.coords;
+    if (!c || ![c.latitude,c.longitude,c.accuracy].every(Number.isFinite) || c.accuracy > 50) return;
+    if (!Number.isFinite(posicao.timestamp) || Math.abs(Date.now()-posicao.timestamp) > 15000) return;
+    if (currentRoute?.geometry?.type !== 'LineString' || !Number.isFinite(c.heading) || !Number.isFinite(c.speed) || c.speed < 2.2) return;
+    const rumo = rumoDaRota(c);
+    if (!Number.isFinite(rumo) || Math.abs(((c.heading-rumo+540)%360)-180)>65) return;
+    const atual = pontosDeProgressoDaRota([c.latitude,c.longitude],60);
+    if (atual.length !== 1) return; // Não emitir novo alerta quando houver ambiguidade de via/retorno.
+    const agora = Date.now(), candidatos = [];
+    if (agora-ultimaBuscaVisualRiscos<2000) return;
+    ultimaBuscaVisualRiscos=agora;
+    for (const row of communityRoadReports) {
+      if (!tiposRiscoNoHud.has(row.kind) || !row.id || ultimoAlertaVisualPorId.has('risco-'+row.id)) continue;
+      const lat = row.location?.latitude, lng = row.location?.longitude, ts = horarioDoRelato(row);
+      if (![lat,lng,ts].every(Number.isFinite) || ts>agora || agora-ts>PENDING_REPORT_MAX_AGE) continue;
+      if (distanciaEntrePontos(c.latitude,c.longitude,lat,lng)>3200) continue;
+      const opcoes = pontosDeProgressoDaRota([lat,lng],60);
+      if (opcoes.length!==1) continue;
+      const distancia = opcoes[0]-atual[0];
+      if (distancia<100 || distancia>3000) continue;
+      candidatos.push({row,distancia,ts,critical:riscosPrioritariosNoHud.has(row.kind)});
+    }
+    candidatos.sort((a,b)=>Number(b.critical)-Number(a.critical)||a.distancia-b.distancia);
+    const primeiro = candidatos[0]; if (!primeiro) return;
+    const km = primeiro.distancia>=1000 ? (primeiro.distancia/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+' km' : Math.round(primeiro.distancia/50)*50+' m';
+    const idade = Math.floor((agora-primeiro.ts)/60000);
+    mostrarAlertaVisual(reportLabels[primeiro.row.kind],
+      'Relato comunitário há '+idade+' min · aproximadamente '+km+' no entorno da rota. Confirme a situação na via.',
+      'risco-'+primeiro.row.id,primeiro.critical);
+  }
   function verificarAlertasPoliciaisNaRota(posicao) {
     if (!document.body.classList.contains('navigation-mode')) return;
     const routePoints = obterRotaComMedidas(currentRoute);
@@ -12025,6 +12129,7 @@
       }
 
       document.body.classList.add('navigation-mode');
+      limparAlertasVisuais();
       sincronizarBotaoReabrirPrevia();
       manterCamadasVisiveisNaNavegacao();
       policeApproachAlertStates = new Map();
@@ -12126,6 +12231,7 @@
 
           verificarAlertasRadar(posicao);
           verificarAlertasPoliciaisNaRota(posicao);
+          verificarRelatosDeRiscoNoHud(posicao);
           verificarInstrucoesVoz(
             posicao.coords.latitude,
             posicao.coords.longitude
@@ -12152,6 +12258,7 @@
       // Finaliza primeiro a navegação visível; chamadas nativas e camadas do mapa
       // não podem impedir que o botão encerre a viagem.
       document.body.classList.remove('navigation-mode');
+      limparAlertasVisuais();
       const navigationHud = document.getElementById('navigationHud');
       if (navigationHud) navigationHud.style.display = 'none';
 
@@ -12692,6 +12799,7 @@
         event.returnValue = '';
       });
       document.addEventListener('visibilitychange', () => {
+        if (document.hidden) { clearTimeout(timerAlertaVisual); filaAlertasVisuais.length=0; alertaVisualAtivo=null; document.getElementById('navigationLiveAlert').hidden=true; }
         void sincronizarBloqueioDeTela();
         if (document.visibilityState === 'hidden') {
           // Alternar de aplicativo ou bloquear a tela não encerra a sessão nem a seção aberta.
