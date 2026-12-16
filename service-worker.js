@@ -1,7 +1,8 @@
-const CACHE_NAME = 'gps-caminhoneiro-shell-v87-postos-ms';
+const CACHE_NAME = 'gps-caminhoneiro-shell-v88-malha-ufs';
 const VENDOR_CACHE = 'gps-caminhoneiro-vendor-v1';
 const APP_SHELL = [
   './index.html',
+  './limites-ufs.js',
   './notification-sounds.js?v=20261215-dark',
   './notification-sounds.css?v=20261215-dark',
   './offline-maps.js?v=1',
@@ -69,6 +70,8 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const shell = await caches.open(CACHE_NAME);
     await shell.addAll(APP_SHELL);
+    // Optional until the validated IBGE asset is packaged; never block installation.
+    try { await shell.add('./dados/limites-ufs-ibge.geojson'); } catch {}
 
     const vendor = await caches.open(VENDOR_CACHE);
     await Promise.allSettled(OFFLINE_VENDOR_URLS.map(async url => {
