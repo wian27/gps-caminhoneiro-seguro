@@ -13,13 +13,25 @@ import java.io.File
 
 /** Experimental offline planning: no fabricated graph, no navigation instructions. */
 class NativeOfflineActivity:Activity(){
+    private val etaSamples=java.util.ArrayDeque<Pair<Long,Double>>()
+    private fun recordEtaSpeed(speedKmh:Double) {
+        if(!speedKmh.isFinite() || speedKmh !in 10.0..120.0) return
+        val now=android.os.SystemClock.elapsedRealtime()
+        if(etaSamples.isNotEmpty() && now-etaSamples.peekLast().first<900L) return
+        etaSamples.addLast(now to speedKmh)
+        while(etaSamples.isNotEmpty() && now-etaSamples.peekFirst().first>600000L) etaSamples.removeFirst()
+    }
     private fun estimateArrival(meters:Double):String {
         val average=getSharedPreferences("native_trip_eta",MODE_PRIVATE).getString("average","")?.toIntOrNull()
         if(average==null || average !in 1..120 || !meters.isFinite() || meters<0) return "cadastre uma média válida"
-        val minutes=kotlin.math.ceil(meters/1000/average*60).toLong()
+        val now=android.os.SystemClock.elapsedRealtime()
+        while(etaSamples.isNotEmpty() && now-etaSamples.peekFirst().first>600000L) etaSamples.removeFirst()
+        val observed=etaSamples.size>=120 && etaSamples.peekLast().first-etaSamples.peekFirst().first>=120000L
+        val effective=if(observed) etaSamples.map{it.second}.average() else average.toDouble()
+        val minutes=kotlin.math.ceil(meters/1000/effective*60).toLong()
         val arrival=java.util.Date(System.currentTimeMillis()+minutes*60000L)
         val clock=java.text.SimpleDateFormat("dd/MM HH:mm",java.util.Locale("pt","BR")).format(arrival)
-        return "$clock • ${minutes/60}h ${minutes%60}min (estimativa sem paradas)"
+        return "$clock • ${minutes/60}h ${minutes%60}min (média ${effective.toInt()} km/h, ${if(observed) "GPS" else "cadastrada"}; sem paradas)"
     }
 
     private lateinit var status:TextView
@@ -166,7 +178,7 @@ class NativeOfflineActivity:Activity(){
         if(active==null){status.text="Não existe trajeto compatível no pacote.";return}
         target=b;profile=p;status.text="Simulação GNSS iniciada. Não usar para dirigir."
     }
-    private fun stopGuidance(){active=null;lastOff="";offCount=0;lastCue="";lastFixTime=0;tts?.stop()}
+    private fun stopGuidance(){etaSamples.clear();active=null;lastOff="";offCount=0;lastCue="";lastFixTime=0;tts?.stop()}
     private fun guide(){
         val plan=active?:return
         val p=profile?:return
@@ -189,6 +201,7 @@ class NativeOfflineActivity:Activity(){
             active=current;lastCue="";offCount=0;lastOff=""
         }else{offCount=0;lastOff=""}
         val pr=NativeGuidance.progress(fix,current,match,nodes)?:return
+        recordEtaSpeed(f.speed.toDouble()*3.6)
         val maneuverDistance=if(pr.distance>=1000) "%.1f km".format(pr.distance/1000) else "${pr.distance.toInt()} m"
         status.text="NAVEGAÇÃO EXPERIMENTAL\n${pr.instruction}\nPróxima manobra: $maneuverDistance\nRestante: %.1f km\nPrevisão de chegada: %s".format(pr.remaining/1000,estimateArrival(pr.remaining))
         val band=listOf(200,500,1000,2000,5000).firstOrNull{pr.distance<=it}?:0
