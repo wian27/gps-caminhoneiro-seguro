@@ -1,7 +1,7 @@
 name: Android native preview
 on:
   push:
-    branches: [android-native-preview]
+    branches: [android-native-preview, feat/native-map-parity-20261216]
 permissions:
   contents: read
 jobs:
