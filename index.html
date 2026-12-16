@@ -2306,6 +2306,12 @@
       </div>
       <p id="adminAccessStatus" class="small">Verificando acesso administrativo…</p>
       <div id="adminWorkspace" hidden>
+        <details id="catalogMetricsCard" class="card" hidden>
+          <summary>Monitor local de consultas Firebase</summary>
+          <p class="small">Estimativas desta sessão e deste aparelho; não representam a cota global.</p>
+          <button class="btn secondary" type="button" onclick="renderizarMetricasCatalogo()">Atualizar indicadores</button>
+          <div id="catalogMetricsRows" aria-live="polite"></div>
+        </details>
         <div id="pendingAdminPointsCard" class="card" hidden>
           <p id="pendingAdminPointsSummary" class="small" aria-live="polite"></p>
           <button id="syncAdminPointsButton" class="btn secondary" type="button" onclick="sincronizarPontosAdminPendentes()">Sincronizar pontos agora</button>
@@ -6128,6 +6134,22 @@
   }
   // Session-local estimates only; no telemetry writes or personal data.
   const metricasCatalogoRodoviario = new Map();
+  function renderizarMetricasCatalogo(){
+    const card=document.getElementById('catalogMetricsCard');
+    const host=document.getElementById('catalogMetricsRows');
+    if(!card||!host)return;
+    const permitido=masterPodeEditarMapa();
+    card.hidden=!permitido;
+    host.replaceChildren();
+    if(!permitido)return;
+    for(const [nome,m] of metricasCatalogoRodoviario){
+      const row=document.createElement('p');
+      row.className='small';
+      row.textContent=nome+': '+m.consultas+' consultas; '+m.documentosServidor+' documentos; '+m.reusos+' reusos; '+m.offline+' offline; '+m.erros+' erros.';
+      host.append(row);
+    }
+    if(!host.childNodes.length)host.textContent='Nenhuma consulta registrada nesta sessão.';
+  }
   function contarCatalogo(nome,campo,quantidade=1){
     const m=metricasCatalogoRodoviario.get(nome)||{consultas:0,documentosServidor:0,reusos:0,offline:0,erros:0};
     m[campo]+=quantidade;
@@ -6540,6 +6562,7 @@
   async function carregarAcessoAdmin(user) {
     currentAdminUid = user?.uid || null;
     currentAdminRole = null;
+    renderizarMetricasCatalogo();
     document.getElementById('deleteAdminRecordEdit').hidden = true;
     if(document.getElementById('catalogPointEditPanel')?.classList.contains('is-active')) fecharPaineis(true);
     document.getElementById('catalogPointEditPanel')?.replaceChildren();
@@ -6600,6 +6623,7 @@
         return;
       }
       currentAdminRole = role;
+      renderizarMetricasCatalogo();
       currentAdminIsPrimary = role === 'master' && adminData?.is_primary === true;
       try {
         localStorage.setItem('gpsAdminAccess:' + user.uid, JSON.stringify({
@@ -7751,6 +7775,8 @@
       history.pushState({...(history.state || {}), gpsApp:true, gpsView:'adminSubpage', adminPage:page}, '', location.href);
     }
     const home = page === 'home';
+    renderizarMetricasCatalogo();
+    if(!home)document.getElementById('catalogMetricsCard').hidden=true;
     const pageInfo = {
       road:['adminRoadSection','Cadastro de rodovia'],
       fuel:['adminFuelSection','Postos de combustível'],
