@@ -11791,9 +11791,9 @@
       alternativePreviewLayer = null;
       if (routeDetailsLayer) routeDetailsLayer.clearLayers();
       if (stopsLayer) stopsLayer.clearLayers();
-      currentRoute = null;
       ++sequenciaRegiaoRota;
       candidatosRegionaisRota=[];
+      currentRoute = null;
       renderizarAreasDeEscape();
       if (typeof map?.setPitch === 'function') map.setPitch(0, {animate:true, duration:0.45});
       if (typeof map?.setBearing === 'function') map.setBearing(0, {animate:true, duration:0.45});
