@@ -1,0 +1,149 @@
+{
+  "descricao": "Unidades com endereço publicado; confirmar coordenadas do estabelecimento e entrada antes de mostrar no mapa.",
+  "registros": [
+    {
+      "id": "oficina-sul-revisao-1",
+      "state_code": "SC",
+      "city": "Itajaí",
+      "name": "DAF Barigüi",
+      "record_type": "truck_workshop",
+      "address": "BR-101, 12221, Canhanduba",
+      "phone": "(47) 3046-8300",
+      "source_url": "https://www.dafbarigui.com.br/",
+      "location": null,
+      "verification_status": "pending_geolocation"
+    },
+    {
+      "id": "oficina-sul-revisao-2",
+      "state_code": "PR",
+      "city": "São José dos Pinhais",
+      "name": "DAF Barigüi",
+      "record_type": "truck_workshop",
+      "address": "BR-116, km 98, 7501, Costeira",
+      "phone": "(41) 3098-8000",
+      "source_url": "https://www.dafbarigui.com.br/",
+      "location": null,
+      "verification_status": "pending_geolocation"
+    },
+    {
+      "id": "oficina-sul-revisao-3",
+      "state_code": "PR",
+      "city": "Cascavel",
+      "name": "DAF Barigüi",
+      "record_type": "truck_workshop",
+      "address": "Av. Doutor Ezuel Portes, 16057",
+      "phone": "(45) 3036-6767",
+      "source_url": "https://www.dafbarigui.com.br/",
+      "location": null,
+      "verification_status": "pending_geolocation"
+    },
+    {
+      "id": "oficina-sul-revisao-4",
+      "state_code": "SC",
+      "city": "Cordilheira Alta",
+      "name": "DAF Barigüi",
+      "record_type": "truck_workshop",
+      "address": "BR-282, km 538",
+      "phone": "(49) 3358-9400",
+      "source_url": "https://www.dafbarigui.com.br/",
+      "location": null,
+      "verification_status": "pending_geolocation"
+    },
+    {
+      "id": "oficina-sul-revisao-5",
+      "state_code": "SC",
+      "city": "Tubarão",
+      "name": "DAF Barigüi",
+      "record_type": "truck_workshop",
+      "address": "BR-101, São Cristóvão",
+      "phone": "(48) 3513-1250",
+      "source_url": "https://www.dafbarigui.com.br/",
+      "location": null,
+      "verification_status": "pending_geolocation"
+    },
+    {
+      "id": "oficina-sul-revisao-6",
+      "state_code": "PR",
+      "city": "Ponta Grossa",
+      "name": "DAF MacPonta",
+      "record_type": "truck_workshop",
+      "address": "Rua José Álvaro Goes, 200",
+      "phone": "(42) 3220-0200",
+      "source_url": "https://macpontacaminhoes.com.br/",
+      "location": null,
+      "verification_status": "pending_geolocation"
+    },
+    {
+      "id": "oficina-sul-revisao-7",
+      "state_code": "PR",
+      "city": "Marialva",
+      "name": "DAF MacPonta",
+      "record_type": "truck_workshop",
+      "address": "BR-376, km 188,5",
+      "phone": "(44) 3125-1000",
+      "source_url": "https://macpontacaminhoes.com.br/",
+      "location": null,
+      "verification_status": "pending_geolocation"
+    },
+    {
+      "id": "oficina-sul-revisao-8",
+      "state_code": "RS",
+      "city": "Pelotas",
+      "name": "Volvo Dipesul",
+      "record_type": "truck_workshop",
+      "address": "BR-116, km 522,5, nº 3712",
+      "phone": "(53) 3310-8500",
+      "source_url": "https://www.dealer.volvotrucks.com.br/dipesul/pt-br/our-depots/pelotas-rs.html",
+      "location": null,
+      "verification_status": "pending_geolocation"
+    },
+    {
+      "id": "oficina-sul-revisao-9",
+      "state_code": "RS",
+      "city": "Canoas",
+      "name": "Volvo Dipesul",
+      "record_type": "truck_workshop",
+      "address": "BR-386, km 445,5, nº 950",
+      "phone": "(51) 2121-8800",
+      "source_url": "https://www.dealer.volvotrucks.com.br/dipesul/pt-br/our-depots/canoas-rs-matriz.html",
+      "location": null,
+      "verification_status": "pending_geolocation"
+    },
+    {
+      "id": "oficina-sul-revisao-10",
+      "state_code": "RS",
+      "city": "Ijuí",
+      "name": "Volvo Dipesul",
+      "record_type": "truck_workshop",
+      "address": "BR-285, km 461",
+      "phone": "(55) 3331-8100",
+      "source_url": "https://www.dealer.volvotrucks.com.br/dipesul/pt-br/our-depots/ijui-rs.html",
+      "location": null,
+      "verification_status": "pending_geolocation"
+    },
+    {
+      "id": "oficina-sul-revisao-11",
+      "state_code": "PR",
+      "city": "Ponta Grossa",
+      "name": "Volvo Nórdica",
+      "record_type": "truck_workshop",
+      "address": "Presidente Kennedy, km 106, nº 6446",
+      "phone": "(42) 3220-9600",
+      "source_url": "https://www.dealer.volvotrucks.com.br/nordica/pt-br/our-depots/ponta-grossa.html",
+      "location": null,
+      "verification_status": "pending_geolocation"
+    },
+    {
+      "id": "oficina-sul-revisao-12",
+      "state_code": "PR",
+      "city": "Marmeleiro",
+      "name": "Volvo Nórdica",
+      "record_type": "truck_workshop",
+      "address": "Rua Nelson Pizzani, 344",
+      "phone": "(46) 3525-8000",
+      "source_url": "https://www.dealer.volvotrucks.com.br/nordica/pt-br/our-depots/marmeleiro.html",
+      "location": null,
+      "verification_status": "pending_geolocation"
+    }
+  ]
+}
