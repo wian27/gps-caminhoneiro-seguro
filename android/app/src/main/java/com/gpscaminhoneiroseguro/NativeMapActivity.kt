@@ -206,7 +206,24 @@ class NativeMapActivity : Activity() {
             }
         }
         mapFrame.addView(perspectiveButton,FrameLayout.LayoutParams(-2,dp(48),Gravity.TOP or Gravity.END).apply { setMargins(dp(12),dp(12),dp(16),0) })
+        val controls=LinearLayout(this).apply {
+            orientation=LinearLayout.HORIZONTAL
+            setPadding(dp(4),0,dp(4),0)
+            val shortcuts=listOf("Camadas","Comunidade","Perfil")
+            shortcuts.forEachIndexed { index,label ->
+                addView(mapButton(label,green).apply {
+                    setOnClickListener {
+                        when(index) {
+                            0 -> showFilters()
+                            1 -> openScreen(NativeCommunityActivity::class.java)
+                            2 -> openScreen(NativeTripSettingsActivity::class.java)
+                        }
+                    }
+                },LinearLayout.LayoutParams(0,dp(52),1f))
+            }
+        }
         root.addView(mapFrame,LinearLayout.LayoutParams(-1,0,1f))
+        root.addView(controls)
         setContentView(root)
         ViewCompat.requestApplyInsets(root)
         WindowCompat.getInsetsController(window,root).apply {
