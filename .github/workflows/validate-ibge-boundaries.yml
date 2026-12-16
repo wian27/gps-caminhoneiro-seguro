@@ -1,0 +1,43 @@
+name: Validate IBGE state boundaries
+on:
+  push:
+    branches: [otimizacao-leituras-comunidade]
+    paths:
+      - scripts/baixar-malha-ufs.py
+      - .github/workflows/validate-ibge-boundaries.yml
+      - limites-ufs.js
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and validate official state boundaries
+        run: python3 scripts/baixar-malha-ufs.py
+      - name: Validate real geographic coordinates
+        run: |
+          node <<'JS'
+          const fs=require('fs'), assert=require('node:assert/strict');
+          const geo=require('./limites-ufs.js').create(JSON.parse(fs.readFileSync('dados/limites-ufs-ibge.geojson')));
+          for(const [uf,lon,lat] of [['MS',-51.19,-19.68],['SP',-46.63,-23.55],['MT',-56.10,-15.60],['DF',-47.88,-15.79],['PR',-49.27,-25.43]]) assert(geo.estadosNoPonto(lon,lat).includes(uf),uf);
+          const result=geo.estadosNaRota([[-51.19,-19.68],[-50.55,-20.27],[-46.63,-23.55]]);
+          assert(result.ufs.includes('MS')&&result.ufs.includes('SP'));
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: limites-ufs-ibge
+          path: dados/limites-ufs-ibge.geojson
+          if-no-files-found: error
+      - name: Persist validated boundary asset on test branch
+        if: github.ref == 'refs/heads/otimizacao-leituras-comunidade'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dados/limites-ufs-ibge.geojson
+          if ! git diff --cached --quiet; then
+            git commit -m "Include validated IBGE state boundaries for offline navigation"
+            git push origin HEAD:otimizacao-leituras-comunidade
+          fi

@@ -5,7 +5,7 @@
   const MAX_AUDIO_BYTES = 240 * 1024;
   const MAX_AUDIO_SECONDS = 20;
   const MAX_AGE_MS = 24 * 60 * 60 * 1000;
-  const listeners = [];
+  const listeners = new Map();
   let user = null;
   let unsubAuth = null;
   let recorder = null;
@@ -197,7 +197,8 @@
     else {refreshSubscription(true);startCommunityCleanup();}
   }
   function closeDialog(){stopCommunityCleanup();const dialog=document.getElementById('communityDialog');if(dialog.contains(document.activeElement))document.activeElement.blur();dialog.classList.remove('open');clearListeners();lastCenter=null;messages.clear();if(communityWatchId!==null){navigator.geolocation.clearWatch(communityWatchId);communityWatchId=null;}}
-  function clearListeners(){while(listeners.length)listeners.pop()();lastCenter=null;}
+  function clearListeners(){for(const entry of listeners.values())entry.unsubscribe();listeners.clear();lastCenter=null;}
+  function rebuildMessages(){messages.clear();for(const entry of listeners.values())for(const [id,row] of entry.rows)messages.set(id,row);render();}
   function currentPosition(){
     if(position)return position;
     try { if(ultimaPosicaoGps?.coords)return {lat:ultimaPosicaoGps.coords.latitude,lng:ultimaPosicaoGps.coords.longitude}; } catch {}
@@ -236,22 +237,37 @@
     const mode=document.getElementById('communityScope').value;
     const radiusKm=mode==='route'?30:Math.min(MAX_RADIUS_KM,Number(document.getElementById('communityRadius').value)||15);
     const old=lastCenter;
-    if(!force&&old&&distance(old,center)<700)return;
-    clearListeners();lastCenter={...center};messages.clear();
+    if(!force&&old&&distance(old,center)<700){render();return;}
+    lastCenter={...center};
     const bounds=window['geofire-common'].geohashQueryBounds([center.lat,center.lng],radiusKm*1000);
+    const wanted=new Map(bounds.map(([start,end])=>[JSON.stringify([start,end]),[start,end]]));
+    for(const [key,entry] of listeners){
+      if(!wanted.has(key)){entry.unsubscribe();listeners.delete(key);}
+    }
     const dbRef=window.firebase.firestore();
-    for(const [start,end] of bounds){
+    for(const [key,[start,end]] of wanted){
+      if(listeners.has(key))continue;
+      const entry={rows:new Map(),unsubscribe:()=>{}};
+      listeners.set(key,entry);
       const query=dbRef.collection('road_community_messages').orderBy('geohash').startAt(start).endAt(end).limit(100);
-      listeners.push(query.onSnapshot(snapshot=>{
+      entry.unsubscribe=query.onSnapshot(snapshot=>{
+        if(listeners.get(key)!==entry)return;
         const now=Date.now();
         snapshot.docChanges().forEach(change=>{
           const row={id:change.doc.id,...change.doc.data()};
-          if(change.type==='removed'||row.expires_at?.toMillis?.()<=now){messages.delete(row.id);}
-          else messages.set(row.id,row);
+          if(change.type==='removed'||row.expires_at?.toMillis?.()<=now)entry.rows.delete(row.id);
+          else entry.rows.set(row.id,row);
         });
-        render();
-      },error=>{document.getElementById('communityStatus').textContent=error.code==='permission-denied'?'A comunidade aguarda a publicação das regras de segurança do Firebase.':'Não foi possível atualizar a comunidade. Confira sua conexão.';}));
+        rebuildMessages();
+      },error=>{
+        if(listeners.get(key)!==entry)return;
+        listeners.delete(key);
+        lastCenter=null;
+        rebuildMessages();
+        document.getElementById('communityStatus').textContent=error.code==='permission-denied'?'A comunidade aguarda a publicação das regras de segurança do Firebase.':'Não foi possível atualizar a comunidade. Confira sua conexão.';
+      });
     }
+    rebuildMessages();
     document.getElementById('communityStatus').textContent=mode==='route'?'Mensagens em tempo real: corredor de 5 km, até 30 km à frente.':'Mensagens em tempo real dentro do raio escolhido.';
   }
   function matches(row,center){

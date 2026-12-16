@@ -1865,6 +1865,8 @@
     .map-legend-line.restriction { border-top:5px dashed #ba3b35; }
     .map-legend-line.alternative { border-top:5px dashed #e88422; }
   </style>
+<script src="./limites-ufs.js"></script>
+<script src="./catalogo-regional.js"></script>
 </head>
 
 <body>
@@ -2304,6 +2306,12 @@
       </div>
       <p id="adminAccessStatus" class="small">Verificando acesso administrativo…</p>
       <div id="adminWorkspace" hidden>
+        <details id="catalogMetricsCard" class="card" hidden>
+          <summary>Monitor local de consultas Firebase</summary>
+          <p class="small">Estimativas desta sessão e deste aparelho; não representam a cota global.</p>
+          <button class="btn secondary" type="button" onclick="renderizarMetricasCatalogo()">Atualizar indicadores</button>
+          <div id="catalogMetricsRows" aria-live="polite"></div>
+        </details>
         <div id="pendingAdminPointsCard" class="card" hidden>
           <p id="pendingAdminPointsSummary" class="small" aria-live="polite"></p>
           <button id="syncAdminPointsButton" class="btn secondary" type="button" onclick="sincronizarPontosAdminPendentes()">Sincronizar pontos agora</button>
@@ -2630,6 +2638,7 @@
     let suppressMapReportClick = false;
     let restrictionRows = [];
     let roadSegmentRows = [];
+  let coberturaSegmentosConfirmada = false;
     let fixedRoadAlertRows = [];
     let currentAdminUid = null;
     let adminAuditCategories = [];
@@ -4477,6 +4486,7 @@
   }
 
   let cancelarRelatosAoVivo = null;
+  let uidRelatosAoVivo = null;
   let relatosAoVivoConfirmados = false;
   let proximaConsultaRelatos = 0;
   let consultaRelatosEmCurso = null;
@@ -4491,12 +4501,15 @@
     } else sincronizarMonitoramentoNativo(true);
   }
   function acompanharRelatosAoVivo(user) {
+    if (user && cancelarRelatosAoVivo && uidRelatosAoVivo===user.uid) return;
     cancelarRelatosAoVivo?.();
     cancelarRelatosAoVivo = null;
     relatosAoVivoConfirmados = false;
     proximaConsultaRelatos = 0;
     if (!user || !db) return;
     const uid=user.uid;
+    uidRelatosAoVivo=uid;
+    proximaConsultaRelatos=Date.now()+15000;
     cancelarRelatosAoVivo=db.collection('gps_road_reports')
       .where('created_at','>=',new Date(Date.now()-PENDING_REPORT_MAX_AGE))
       .orderBy('created_at','desc').limit(250).onSnapshot({includeMetadataChanges:true}, snapshot=>{
@@ -4535,6 +4548,8 @@
         .where("created_at", ">=", new Date(Date.now() - PENDING_REPORT_MAX_AGE))
         .orderBy("created_at", "desc").limit(250).get();
       data = snapshot.docs.map(doc => ({id: doc.id, ...doc.data()}));
+      if (currentUser?.uid !== userId) return;
+      proximaConsultaRelatos = Date.now() + 60000;
       salvarCacheRelatos(data);
     } catch (error) {
       if (currentUser?.uid === userId) proximaConsultaRelatos = Date.now() + (String(error.code).endsWith('resource-exhausted') ? 15 : 2)*60000;
@@ -5417,9 +5432,37 @@
       if (exceeds || (criteria==='yes' && !missing) || (criteria==='unspecified' && scheduled && !missing)) bloqueios.push(evento);
       else if (criteria==='unknown' || missing) incertezas.push(evento);
     }
-    return {bloqueios,incertezas,dadosDisponiveis:restricoesCarregadas && catalogoSPPronto, duracao:route.duration, avaliadoEm:agora};
+    return {bloqueios,incertezas,dadosDisponiveis:restricoesCarregadas && coberturaSegmentosConfirmada && catalogoSPPronto, duracao:route.duration, avaliadoEm:agora};
+  }
+  let candidatosRegionaisRota = [];
+  let sequenciaRegiaoRota = 0;
+  let malhaUfsPromise;
+  async function atualizarCandidatosRegionaisRota(rotas) {
+    const seq=++sequenciaRegiaoRota;
+    candidatosRegionaisRota=[];
+    if(!Array.isArray(rotas)||!rotas.length)return;
+    try {
+      if (!globalThis.LimitesUfs) return;
+      malhaUfsPromise ||= fetch('./dados/limites-ufs-ibge.geojson',{signal:AbortSignal.timeout(8000)})
+        .then(r=>{if(!r.ok)throw new Error('Malha indisponível');return r.json();})
+        .then(data=>globalThis.LimitesUfs.create(data))
+        .catch(error=>{malhaUfsPromise=null;throw error;});
+      const geo=await malhaUfsPromise;
+      const ufs=[...new Set(rotas.flatMap(r=>geo.estadosNaRota(r.geometry?.coordinates).ufs))].sort();
+      if(seq===sequenciaRegiaoRota){
+        candidatosRegionaisRota=ufs;
+        // Compute local coverage statistics only; do not discard national alerts.
+        const counts={};
+        for(const nome of memoriaCatalogoRodoviario.keys()){
+          const preview=previaCatalogoRegional(nome);
+          if(preview)counts[nome]=preview.rows.length;
+        }
+        console.debug('Prévia regional local', {ufs,counts});
+      }
+    } catch(error){console.warn('Seleção regional indisponível; mantendo catálogo nacional',error);}
   }
   function avaliarAlternativasRotas() {
+    void atualizarCandidatosRegionaisRota(routeAlternatives);
     const agora=Date.now();
     avaliacoesRotas=routeAlternatives.map(r=>avaliarRestricoesOpcao(r,agora));
   }
@@ -5629,7 +5672,7 @@
           tx.set(auditRef,criarRegistroAuditoria(removed?'delete':'update','catalog_point_overrides',key,auditRow,auditType));
         });
         correcoesCatalogoMapa.set(key,{removed,patch});
-        try {localStorage.removeItem('gpsPublicRoadCatalog:v1:catalog_point_overrides');}catch{}
+        await invalidarCacheCatalogo('catalog_point_overrides');
         fecharPaineis();
         await loadOfficialAlerts(true);
         renderizarAreasDeEscape(); renderPostosAnp();
@@ -6004,32 +6047,208 @@
   // Cache exclusivamente de catálogos rodoviários públicos/verificados. Nunca de permissões.
   const CACHE_CATALOGO_RODOVIARIO_MS = 10*60000;
   const consultasCatalogoRodoviario = new Map();
+  const memoriaCatalogoRodoviario = new Map();
+  let bancoCatalogoPromise;
+  function bancoCatalogoRodoviario(){
+    if (!bancoCatalogoPromise) bancoCatalogoPromise=new Promise((resolve,reject)=>{
+      const req=indexedDB.open('gpsPublicRoadCatalog',1);
+      req.onupgradeneeded=()=>req.result.createObjectStore('catalogs');
+      req.onsuccess=()=>resolve(req.result);
+      req.onerror=()=>reject(req.error);
+      req.onblocked=()=>reject(new Error('Cache bloqueado'));
+    }).catch(error=>{bancoCatalogoPromise=null;throw error;});
+    return bancoCatalogoPromise;
+  }
+  async function operacaoCacheCatalogo(nome, modo, valor){
+    try {
+      const banco=await bancoCatalogoRodoviario();
+      return await new Promise((resolve,reject)=>{
+        const tx=banco.transaction('catalogs',modo);
+        const store=tx.objectStore('catalogs');
+        const req=modo==='readonly'?store.get(nome):valor===null?store.delete(nome):store.put(valor,nome);
+        tx.oncomplete=()=>resolve(req.result);
+        tx.onabort=tx.onerror=()=>reject(tx.error);
+      });
+    } catch { return null; }
+  }
+
+  // Particionamento local: conserva registros sem UF e trechos interestaduais.
+  function particionarCatalogoPorUf(rows) {
+    const buckets = Object.create(null);
+    const valid = new Set('AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' '));
+    for (const row of rows) {
+      const data = row.data || {};
+      const ufs = [...new Set([data.state_code,data.uf,data.end_state_code].map(v=>String(v||'').trim().toUpperCase()).filter(v=>valid.has(v)))];
+      for (const uf of ufs.length ? ufs : ['sem-uf']) (buckets[uf] ||= []).push(row.id);
+    }
+    return buckets;
+  }
+  // Seleção local explícita. Sem região conhecida, conserva cobertura nacional.
+  function selecionarCatalogoPorUf(cache, ufs) {
+    const valid = new Set('AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' '));
+    const requested = [...new Set((ufs || []).map(v=>String(v||'').trim().toUpperCase()).filter(v=>valid.has(v)))];
+    if (!requested.length) return cache.rows;
+    const regions = cache.regioes || particionarCatalogoPorUf(cache.rows);
+    const ids = new Set([...requested,'sem-uf'].flatMap(uf=>regions[uf] || []));
+    return cache.rows.filter(row=>ids.has(row.id));
+  }
+  // Regional preview uses only the existing cache; never replaces the safety catalog.
+  function previaCatalogoRegional(nome) {
+    const cache=memoriaCatalogoRodoviario.get(nome);
+    if(!cache)return null;
+    const ufs=candidatosRegionaisRota.slice();
+    return {ufs,rows:selecionarCatalogoPorUf(cache,ufs),coberturaConfirmada:false};
+  }
+  // No verified production manifest exists yet. Keep remote regional reads disabled.
+  async function consultarCatalogoRegionalVerificado(ref,ufs,manifest=null) {
+    if(!globalThis.CatalogoRegional)return null;
+    return globalThis.CatalogoRegional.consultar(ref,ufs,manifest);
+  }
+  function snapshotCatalogoLocal(cache) {
+    return {docs:cache.rows.map(row=>({id:row.id,data:()=>row.data})),metadata:{fromCache:true},cacheRecente:true};
+  }
+  async function invalidarCacheCatalogo(nome){
+    const pending=consultasCatalogoRodoviario.get(nome);
+    if(pending) await pending.catch(()=>{});
+    memoriaCatalogoRodoviario.delete(nome);
+    try { localStorage.removeItem('gpsPublicRoadCatalog:v1:'+nome); } catch {}
+    await operacaoCacheCatalogo(nome,'readwrite',null);
+  }
+  const catalogosOfflineAviso = new Map();
+  function atualizarAvisoCatalogosOffline(){
+    if(typeof document==='undefined'||!document.body)return;
+    let el=document.getElementById('aviso-catalogos-offline');
+    if(!catalogosOfflineAviso.size){if(el)el.remove();return;}
+    if(!el){
+      el=document.createElement('div');
+      el.id='aviso-catalogos-offline';
+      el.setAttribute('role','status');
+      el.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:env(safe-area-inset-bottom,0px);z-index:1200;max-width:90%;padding:6px 12px;background:#fff3cd;color:#563c00;border-radius:8px;font-size:12px;pointer-events:none;text-align:center';
+      document.body.appendChild(el);
+    }
+    el.textContent='Dados rodoviários offline: podem estar desatualizados. Confira a sinalização.';
+  }
+  function indicarCatalogoOffline(nome,at){
+    catalogosOfflineAviso.set(nome,at);
+    atualizarAvisoCatalogosOffline();
+  }
+  // Session-local estimates only; no telemetry writes or personal data.
+  const metricasCatalogoRodoviario = new Map();
+  function renderizarMetricasCatalogo(){
+    const card=document.getElementById('catalogMetricsCard');
+    const host=document.getElementById('catalogMetricsRows');
+    if(!card||!host)return;
+    const permitido=masterPodeEditarMapa();
+    card.hidden=!permitido;
+    host.replaceChildren();
+    if(!permitido)return;
+    for(const [nome,m] of metricasCatalogoRodoviario){
+      const row=document.createElement('p');
+      row.className='small';
+      row.textContent=nome+': '+m.consultas+' consultas; '+m.documentosServidor+' documentos; '+m.reusos+' reusos; '+m.offline+' offline; '+m.erros+' erros.';
+      host.append(row);
+    }
+    if(!host.childNodes.length)host.textContent='Nenhuma consulta registrada nesta sessão.';
+    const heading=document.createElement('h4'); heading.textContent='Histórico local — últimos 14 dias registrados'; host.append(heading);
+    for(const {dia,totais:m} of historicoMetricasCatalogo().reverse()){
+      const row=document.createElement('p'); row.className='small'; row.textContent=dia+': '+(m.consultas||0)+' consultas; '+(m.documentosServidor||0)+' documentos; '+(m.reusos||0)+' reusos; '+(m.offline||0)+' offline; '+(m.erros||0)+' erros.'; host.append(row);
+    }
+  }
+  // Local calendar-day totals, not the Firebase quota reset window.
+  function historicoMetricasCatalogo(){
+    try { const rows=JSON.parse(localStorage.getItem('gpsCatalogMetricsDaily:v1')||'[]'); return Array.isArray(rows)?rows.filter(r=>r&&typeof r.dia==='string'&&r.totais&&typeof r.totais==='object').slice(-14):[]; } catch { return []; }
+  }
+  function registrarMetricaDiaria(campo,quantidade){
+    try {
+      const now=new Date();
+      const dia=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+      const rows=historicoMetricasCatalogo();
+      let row=rows.find(r=>r.dia===dia);
+      if(!row){row={dia,totais:{}};rows.push(row);}
+      row.totais[campo]=(Number(row.totais[campo])||0)+quantidade;
+      localStorage.setItem('gpsCatalogMetricsDaily:v1',JSON.stringify(rows.slice(-14)));
+    } catch {}
+  }
+  function contarCatalogo(nome,campo,quantidade=1){
+    const m=metricasCatalogoRodoviario.get(nome)||{consultas:0,documentosServidor:0,reusos:0,offline:0,erros:0};
+    m[campo]+=quantidade;
+    metricasCatalogoRodoviario.set(nome,m);
+    registrarMetricaDiaria(campo,quantidade);
+  }
   async function lerCatalogoRodoviario(nome, query, reutilizar = false) {
     const key = 'gpsPublicRoadCatalog:v1:' + nome;
     if (reutilizar) {
+      const memory = memoriaCatalogoRodoviario.get(nome);
+      if (memory && Date.now()-memory.at >= 0 && Date.now()-memory.at < CACHE_CATALOGO_RODOVIARIO_MS) { contarCatalogo(nome,'reusos'); return snapshotCatalogoLocal(memory); }
       try {
         const cache = JSON.parse(localStorage.getItem(key) || 'null');
         if (cache && Array.isArray(cache.rows) && Date.now()-cache.at >= 0 && Date.now()-cache.at < CACHE_CATALOGO_RODOVIARIO_MS) {
-          return {docs:cache.rows.map(row=>({id:row.id,data:()=>row.data})),metadata:{fromCache:true},cacheRecente:true};
+          memoriaCatalogoRodoviario.set(nome,cache);
+          contarCatalogo(nome,'reusos');
+          return snapshotCatalogoLocal(cache);
         }
       } catch {}
-    } else { try { localStorage.removeItem(key); } catch {} }
+      const persisted=await operacaoCacheCatalogo(nome,'readonly');
+      if (persisted && Array.isArray(persisted.rows) && Date.now()-persisted.at>=0 && Date.now()-persisted.at<CACHE_CATALOGO_RODOVIARIO_MS) {
+        memoriaCatalogoRodoviario.set(nome,persisted);
+        contarCatalogo(nome,'reusos');
+        return snapshotCatalogoLocal(persisted);
+      }
+    }
     if (consultasCatalogoRodoviario.has(nome)) {
-      if (reutilizar) return consultasCatalogoRodoviario.get(nome);
+      if (reutilizar) { contarCatalogo(nome,'reusos'); return consultasCatalogoRodoviario.get(nome); }
       await consultasCatalogoRodoviario.get(nome).catch(()=>{});
     }
-    const promise = query.get().then(snapshot => {
+    // Expired local data is retained for explicit offline reuse, never marked fresh.
+    const offlineFallback = async () => {
+      const persisted=await operacaoCacheCatalogo(nome,'readonly');
+      if(!persisted || !Array.isArray(persisted.rows))return null;
+      contarCatalogo(nome,'offline');
+      indicarCatalogoOffline(nome,persisted.at);
+      return {...snapshotCatalogoLocal(persisted),cacheRecente:false,cacheDesatualizado:true};
+    };
+    if(typeof navigator!=='undefined' && navigator.onLine===false){
+      const offline=await offlineFallback();
+      if(offline)return offline;
+      throw new Error('Catálogo indisponível offline');
+    }
+    if(!reutilizar) await invalidarCacheCatalogo(nome);
+    if(consultasCatalogoRodoviario.has(nome)) { contarCatalogo(nome,'reusos'); return consultasCatalogoRodoviario.get(nome); }
+    contarCatalogo(nome,'consultas');
+    const promise = query.get().then(async snapshot => {
       if (!snapshot.metadata?.fromCache) {
+        contarCatalogo(nome,'documentosServidor',snapshot.docs.length);
+        catalogosOfflineAviso.delete(nome);
+        atualizarAvisoCatalogosOffline();
         try {
           const rows = snapshot.docs.map(doc=>({id:doc.id,data:doc.data()}));
           const serialized = JSON.stringify({at:Date.now(),rows},(k,value)=> {
             if (value && typeof value === 'object' && Number.isFinite(value.seconds) && Number.isFinite(value.nanoseconds) && (k==='valid_from'||k==='valid_until')) return new Date(value.seconds*1000+value.nanoseconds/1e6).toISOString();
             return value;
           });
-          if (serialized.length<1500000) localStorage.setItem(key,serialized);
+          const cache=JSON.parse(serialized);
+          cache.regioes=particionarCatalogoPorUf(cache.rows);
+          memoriaCatalogoRodoviario.set(nome,cache);
+          await operacaoCacheCatalogo(nome,'readwrite',cache);
+          const regionalizado=JSON.stringify(cache);
+          if (regionalizado.length<1500000) localStorage.setItem(key,regionalizado);
+          else localStorage.removeItem(key);
         } catch {}
       }
+      if(snapshot.metadata?.fromCache){
+        const offline=await offlineFallback();
+        if(offline)return offline;
+        indicarCatalogoOffline(nome,null);
+        return {...snapshot,docs:snapshot.docs,metadata:snapshot.metadata,cacheRecente:false,cacheDesatualizado:true};
+      }
       return snapshot;
+    }).catch(async error=>{
+      contarCatalogo(nome,'erros');
+      if(reutilizar && typeof navigator!=='undefined' && navigator.onLine===false){
+        const offline=await offlineFallback();
+        if(offline)return offline;
+      }
+      throw error;
     });
     consultasCatalogoRodoviario.set(nome,promise);
     try { return await promise; } finally { if (consultasCatalogoRodoviario.get(nome)===promise) consultasCatalogoRodoviario.delete(nome); }
@@ -6372,6 +6591,7 @@
   async function carregarAcessoAdmin(user) {
     currentAdminUid = user?.uid || null;
     currentAdminRole = null;
+    renderizarMetricasCatalogo();
     document.getElementById('deleteAdminRecordEdit').hidden = true;
     if(document.getElementById('catalogPointEditPanel')?.classList.contains('is-active')) fecharPaineis(true);
     document.getElementById('catalogPointEditPanel')?.replaceChildren();
@@ -6432,6 +6652,7 @@
         return;
       }
       currentAdminRole = role;
+      renderizarMetricasCatalogo();
       currentAdminIsPrimary = role === 'master' && adminData?.is_primary === true;
       try {
         localStorage.setItem('gpsAdminAccess:' + user.uid, JSON.stringify({
@@ -6499,13 +6720,17 @@
     if (!db) return;
     try {
       const snapshot = await lerCatalogoRodoviario('road_segments',db.collection('road_segments').where('verification_status', 'in', ['official', 'verified']).limit(500),reutilizar);
+      coberturaSegmentosConfirmada = snapshot.docs.length < 500 && !(snapshot.metadata?.fromCache && !snapshot.cacheRecente);
       roadSegmentRows = snapshot.docs.map(doc => ({...doc.data(), id: doc.id, is_road_segment: true, _gpsEditCollection:'road_segments'}))
         .filter(row => ['official', 'verified', 'admin_verified'].includes(String(row.verification_status || '').toLowerCase()));
       restrictionRows = [...officialRoadRows, ...roadSegmentRows.map(row => ({...row, surface: row.surface || 'unpaved', is_road_segment: true}))];
       renderRestrictionMarkers();
       agendarCarregamentoCamadasMapa();
     } catch (error) {
+      coberturaSegmentosConfirmada = false;
       console.warn('Trechos cadastrados indisponíveis:', error.code || error.message);
+    } finally {
+      if (routeAlternatives.length) { avaliarAlternativasRotas(); exibirAlternativasDeRota(); }
     }
   }
 
@@ -6555,7 +6780,9 @@
   async function consultarDocumentosPorUfAdmin(ref, ufs, campos = ['state_code','uf','end_state_code']) {
     if (!ufs.length) return ref.get();
     // Consultas de campo único evitam dependência de novos índices compostos.
-    const parts = await Promise.all(campos.map(campo => ref.where(campo, 'in', ufs).get()));
+    const estados=[...new Set(ufs)];
+    const camposUnicos=[...new Set(campos)];
+    const parts = await Promise.all(camposUnicos.map(campo => ref.where(campo, 'in', estados).get()));
     const docs = new Map();
     parts.forEach(part => part.docs.forEach(doc => docs.set(doc.id,doc)));
     return {docs:[...docs.values()]};
@@ -6944,7 +7171,7 @@
   }
 
   async function carregarRegistrosCategoriaAdmin(state, refresh = false) {
-    if (!db || !['master','admin'].includes(currentAdminRole) || adminRecordCategories.some(category => category.loading) || (state.loaded && !refresh)) return;
+    if (!db || !['master','admin'].includes(currentAdminRole) || adminRecordCategories.some(category => category.loading) || (state.loaded && state.serverKey===chaveFiltroServidorAdmin() && !refresh)) return;
     state.loading = true;
     state.error = false;
     const key = chaveFiltroServidorAdmin(), ufs = estadosFiltroServidorAdmin(), uid = currentUser?.uid;
@@ -7429,7 +7656,8 @@
           return;
         } catch (error) {
           if (!String(error.code).endsWith('failed-precondition')) throw error;
-          console.warn('Índice da paginação ainda indisponível; usando consulta anterior.',error.message);
+          console.warn('Índice da paginação ainda indisponível; consulta ampla suspensa para preservar a cota.',error.message);
+          throw error;
         }
       }
       if (uid !== currentUser?.uid || key !== chaveFiltroServidorAdmin()) return;
@@ -7440,7 +7668,10 @@
           promise.catch(() => { if (cacheAuditoriaRegionalAdmin?.promise === promise) cacheAuditoriaRegionalAdmin = null; });
         }
         snapshot = await cacheAuditoriaRegionalAdmin.promise;
-      } else snapshot = await ref.where('record_type', 'in', state.definition.types).get();
+      } else {
+        snapshot = await ref.where('record_type', 'in', state.definition.types).limit(251).get();
+        if (snapshot.docs.length > 250) throw new Error('Auditoria sem UF excede o limite seguro; use um filtro regional.');
+      }
       if (uid !== currentUser?.uid || key !== chaveFiltroServidorAdmin()) return;
       state.serverKey = key;
       state.allRows = snapshot.docs.map(doc => ({id:doc.id, ...doc.data()})).filter(row => state.definition.types.includes(row.record_type));
@@ -7573,6 +7804,8 @@
       history.pushState({...(history.state || {}), gpsApp:true, gpsView:'adminSubpage', adminPage:page}, '', location.href);
     }
     const home = page === 'home';
+    renderizarMetricasCatalogo();
+    if(!home)document.getElementById('catalogMetricsCard').hidden=true;
     const pageInfo = {
       road:['adminRoadSection','Cadastro de rodovia'],
       fuel:['adminFuelSection','Postos de combustível'],
@@ -11626,6 +11859,8 @@
       alternativePreviewLayer = null;
       if (routeDetailsLayer) routeDetailsLayer.clearLayers();
       if (stopsLayer) stopsLayer.clearLayers();
+      ++sequenciaRegiaoRota;
+      candidatosRegionaisRota=[];
       currentRoute = null;
       renderizarAreasDeEscape();
       if (typeof map?.setPitch === 'function') map.setPitch(0, {animate:true, duration:0.45});
@@ -11660,6 +11895,7 @@
       const rotaAlterada = selectedRouteIndex !== indice;
       selectedRouteIndex = indice;
       currentRoute = routeAlternatives[indice];
+      void atualizarCandidatosRegionaisRota(currentRoute ? [currentRoute] : []);
       limparDestinoPesquisa();
       if (emNavegacao && rotaAlterada) navigationStartedAt = Date.now();
       if (emNavegacao) salvarSessaoNavegacaoAtiva();
@@ -12420,7 +12656,18 @@
       let savedOfflinePack = null;
       try { savedOfflinePack = JSON.parse(localStorage.getItem('gpsOfflineRoute') || 'null'); } catch {}
       document.getElementById('loadOfflineRouteButton').hidden = !savedOfflinePack;
+      let timerReconexaoCatalogos, ultimaReconexaoCatalogos=0;
       window.addEventListener('online', () => {
+        clearTimeout(timerReconexaoCatalogos);
+        timerReconexaoCatalogos=setTimeout(()=>{
+          if(!db||!navigator.onLine||!catalogosOfflineAviso.size||Date.now()-ultimaReconexaoCatalogos<60000)return;
+          ultimaReconexaoCatalogos=Date.now();
+          const tarefas=[];
+          if(catalogosOfflineAviso.has('road_clearances'))tarefas.push(carregarViadutosOficiais(true));
+          if(catalogosOfflineAviso.has('road_restrictions')||catalogosOfflineAviso.has('catalog_point_overrides'))tarefas.push(loadOfficialAlerts(true));
+          if(catalogosOfflineAviso.has('road_segments'))tarefas.push(carregarSegmentosAdministrativos(true));
+          void Promise.allSettled(tarefas);
+        },3000);
         atualizarIndicadorConexao();
         atualizarResumoPontosAdminPendentes();
         if (currentUser) {
