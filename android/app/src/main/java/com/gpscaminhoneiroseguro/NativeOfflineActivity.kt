@@ -257,9 +257,14 @@ class NativeOfflineActivity:Activity(){
         }else{offCount=0;lastOff=""}
         val pr=NativeGuidance.progress(fix,current,match,nodes)?:return
         recordEtaSpeed(f.speed.toDouble()*3.6)
-        lastRemainingMeters=pr.remaining
+        val qRemaining=queue?.remainingStops.orEmpty()
+        val futurePoints=if(qRemaining.isNotEmpty()) qRemaining+listOf(queue!!.destination) else emptyList()
+        val future=if(futurePoints.size>=2) NativeGuidance.planItinerary(futurePoints,links,p)?.meters else 0.0
+        val total=future?.let{pr.remaining+it}
+        lastRemainingMeters=total
         val maneuverDistance=if(pr.distance>=1000) "%.1f km".format(pr.distance/1000) else "${pr.distance.toInt()} m"
-        status.text="NAVEGAÇÃO EXPERIMENTAL\n${pr.instruction}\nPróxima manobra: $maneuverDistance\nRestante: %.1f km\nPrevisão de chegada: %s".format(pr.remaining/1000,estimateArrival(pr.remaining))
+        status.text="NAVEGAÇÃO EXPERIMENTAL\n${pr.instruction}\nPróxima manobra: $maneuverDistance\nAté próximo ponto: %.1f km\nParadas restantes: %d".format(pr.remaining/1000,qRemaining.size)+
+            if(total!=null) "\nTotal restante: %.1f km\nChegada final: %s".format(total/1000,estimateArrival(total)) else "\nChegada final indisponível: trecho posterior incompatível."
         val band=listOf(200,500,1000,2000,5000).firstOrNull{pr.distance<=it}?:0
         val cue="${pr.instruction}:$band:${pr.maneuverId}"
         if(voiceReady&&band>0&&cue!=lastCue){
