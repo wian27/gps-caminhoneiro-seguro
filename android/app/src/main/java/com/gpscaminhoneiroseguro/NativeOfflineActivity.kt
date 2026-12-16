@@ -13,6 +13,15 @@ import java.io.File
 
 /** Experimental offline planning: no fabricated graph, no navigation instructions. */
 class NativeOfflineActivity:Activity(){
+    private fun estimateArrival(meters:Double):String {
+        val average=getSharedPreferences("native_trip_eta",MODE_PRIVATE).getString("average","")?.toIntOrNull()
+        if(average==null || average !in 1..120 || !meters.isFinite() || meters<0) return "cadastre uma média válida"
+        val minutes=kotlin.math.ceil(meters/1000/average*60).toLong()
+        val arrival=java.util.Date(System.currentTimeMillis()+minutes*60000L)
+        val clock=java.text.SimpleDateFormat("dd/MM HH:mm",java.util.Locale("pt","BR")).format(arrival)
+        return "$clock • ${minutes/60}h ${minutes%60}min (estimativa sem paradas)"
+    }
+
     private lateinit var status:TextView
     private lateinit var origin:EditText
     private lateinit var destination:EditText
@@ -57,6 +66,19 @@ class NativeOfflineActivity:Activity(){
         root.addView(Button(this).apply{text="Importar pacote JSON";setOnClickListener{startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply{type="application/json";addCategory(Intent.CATEGORY_OPENABLE)},41)}})
         origin=EditText(this).apply{hint="Identificador do nó de origem";root.addView(this)}
         destination=EditText(this).apply{hint="Identificador do nó de destino";root.addView(this)}
+        label("Velocidade média de viagem (km/h)")
+        root.addView(EditText(this).apply {
+            inputType=android.text.InputType.TYPE_CLASS_NUMBER
+            hint="Ex.: 60"
+            setText(getSharedPreferences("native_trip_eta",MODE_PRIVATE).getString("average",""))
+            addTextChangedListener(object:android.text.TextWatcher {
+                override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
+                override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){
+                    getSharedPreferences("native_trip_eta",MODE_PRIVATE).edit().putString("average",s?.toString().orEmpty()).apply()
+                }
+                override fun afterTextChanged(s:android.text.Editable?){}
+            })
+        })
         root.addView(Button(this).apply{text="Calcular offline";setOnClickListener{calculate()}})
         root.addView(Button(this).apply{text="Simular acompanhamento GNSS";setOnClickListener{beginGuidance()}})
         root.addView(Button(this).apply{text="Encerrar acompanhamento";setOnClickListener{stopGuidance();status.text="Acompanhamento encerrado."}})
@@ -168,7 +190,7 @@ class NativeOfflineActivity:Activity(){
         }else{offCount=0;lastOff=""}
         val pr=NativeGuidance.progress(fix,current,match,nodes)?:return
         val maneuverDistance=if(pr.distance>=1000) "%.1f km".format(pr.distance/1000) else "${pr.distance.toInt()} m"
-        status.text="NAVEGAÇÃO EXPERIMENTAL\n${pr.instruction}\nPróxima manobra: $maneuverDistance\nRestante: %.1f km\nPrevisão de chegada: indisponível (sem estimativa validada).".format(pr.remaining/1000)
+        status.text="NAVEGAÇÃO EXPERIMENTAL\n${pr.instruction}\nPróxima manobra: $maneuverDistance\nRestante: %.1f km\nPrevisão de chegada: %s".format(pr.remaining/1000,estimateArrival(pr.remaining))
         val band=listOf(200,500,1000,2000,5000).firstOrNull{pr.distance<=it}?:0
         val cue="${pr.instruction}:$band:${pr.maneuverId}"
         if(voiceReady&&band>0&&cue!=lastCue){
