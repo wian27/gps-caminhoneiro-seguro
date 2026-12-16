@@ -1,8 +1,9 @@
-const CACHE_NAME = 'gps-caminhoneiro-shell-v89-malha-ufs';
+const CACHE_NAME = 'gps-caminhoneiro-shell-v90-catalogo-regional';
 const VENDOR_CACHE = 'gps-caminhoneiro-vendor-v1';
 const APP_SHELL = [
   './index.html',
   './limites-ufs.js',
+  './catalogo-regional.js',
   './dados/limites-ufs-ibge.geojson',
   './notification-sounds.js?v=20261215-dark',
   './notification-sounds.css?v=20261215-dark',
