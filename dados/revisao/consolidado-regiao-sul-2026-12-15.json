@@ -1,0 +1,78 @@
+{
+  "data": "2026-12-15",
+  "scope": "Contagem dos catálogos estáticos do repositório, sem consulta ao Firestore. Não representa locais únicos, cobertura integral, operação em tempo real nem comprovação de campo.",
+  "by_state": {
+    "PR": {
+      "escape": 3,
+      "apoio": 2,
+      "bases": 16,
+      "descanso": 39,
+      "oficinas": 1,
+      "pedagios": 50,
+      "postos": 34,
+      "pesagem": 6,
+      "radares": 92,
+      "terra": 843
+    },
+    "SC": {
+      "apoio": 11,
+      "bases": 12,
+      "descanso": 25,
+      "oficinas": 2,
+      "pedagios": 11,
+      "postos": 10,
+      "pesagem": 3,
+      "radares": 159,
+      "terra": 45
+    },
+    "RS": {
+      "apoio": 2,
+      "bases": 9,
+      "descanso": 55,
+      "oficinas": 11,
+      "pedagios": 7,
+      "postos": 14,
+      "pesagem": 4,
+      "radares": 33,
+      "terra": 117
+    }
+  },
+  "totals_by_category": {
+    "escape": 3,
+    "apoio": 15,
+    "bases": 37,
+    "descanso": 119,
+    "oficinas": 14,
+    "pedagios": 68,
+    "postos": 58,
+    "pesagem": 13,
+    "radares": 284,
+    "terra": 1005
+  },
+  "pending_by_catalog": {
+    "bases-policiais-sul-pendentes": 56,
+    "apoio-rodoviario-sul-pendentes": 13,
+    "locais-descanso-sul-pendentes": 4,
+    "oficinas-sul-pendentes": 11,
+    "borracharias-sul-pendentes": 2,
+    "postos-anp-sul-acesso-pendente": 2,
+    "restricoes-serras-litoral-sul": 21,
+    "restricoes-siaet-sul-dez2026": 38,
+    "seguranca-serras-alturas-sul": 21
+  },
+  "validation": {
+    "issues": [],
+    "checks": [
+      "JSON legível em 15 arquivos",
+      "Identificadores repetidos por arquivo",
+      "Faixa geográfica regional",
+      "Geometrias com ao menos dois vértices"
+    ]
+  },
+  "notes": [
+    "Estradas de terra são referências cartográficas, não bloqueios de rota.",
+    "Alguns postos ANP ainda não têm acesso para carretas confirmado.",
+    "Filas de revisão não equivalem a pontos ativos; podem conter sobreposição.",
+    "Para o Centro-Oeste, verificar primeiro os catálogos já existentes de MT, MS e GO antes de novas importações."
+  ]
+}
