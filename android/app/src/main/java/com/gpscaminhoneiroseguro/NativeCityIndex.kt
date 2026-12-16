@@ -5,6 +5,8 @@ import java.util.Locale
 
 object NativeCityIndex {
     data class City(val code:String,val name:String,val uf:String) {
+        val normalizedName by lazy(LazyThreadSafetyMode.NONE) { normalize(name) }
+        val normalizedLabel by lazy(LazyThreadSafetyMode.NONE) { normalize(toString()) }
         override fun toString() = "$name - $uf"
     }
     fun normalize(value:String):String = Normalizer.normalize(value,Normalizer.Form.NFD)
@@ -13,7 +15,7 @@ object NativeCityIndex {
         val q=normalize(query)
         if(q.length<2) return emptyList()
         return cities.mapNotNull { c ->
-            val name=normalize(c.name); val full=normalize(c.toString())
+            val name=c.normalizedName; val full=c.normalizedLabel
             val rank=when {
                 q==name||q==full -> 0
                 full.startsWith(q) -> 1
@@ -21,7 +23,7 @@ object NativeCityIndex {
                 else -> return@mapNotNull null
             }
             c to rank
-        }.sortedWith(compareBy<Pair<City,Int>> { it.second }.thenBy { normalize(it.first.name) }.thenBy { it.first.uf })
+        }.sortedWith(compareBy<Pair<City,Int>> { it.second }.thenBy { it.first.normalizedName }.thenBy { it.first.uf })
             .take(limit.coerceIn(1,100)).map { it.first }
     }
 }

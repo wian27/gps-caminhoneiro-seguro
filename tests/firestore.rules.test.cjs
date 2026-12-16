@@ -183,3 +183,62 @@ test('relatos de teste nativo são privados e limitados', async () => {
   await assertSucceeds(getDoc(doc(admin,'native_issue_reports',id)));
   await assertSucceeds(deleteDoc(ref));
 });
+
+test('Android e web compartilham o veículo sem alterar WhatsApp, áudio ou histórico', async () => {
+  const db = env.authenticatedContext('motorista').firestore();
+  const ref = doc(db,'vehicle_profiles/motorista');
+  await assertSucceeds(setDoc(ref, {
+    name:'Carreta', whatsapp_business_number:'+5511000000000', whatsapp_police_alerts_opt_in:true,
+    whatsapp_preference_updated_at:serverTimestamp(), radar_audio_enabled:false, updated_at:serverTimestamp()
+  }));
+  const patch = {name:'Carreta azul', vehicle_type:'articulated', height_m:4.4, width_m:2.6, length_m:25,
+    pbtc_t:57, axles:7, speed_limit_kmh:80, safety_margin_m:0.25, updated_at:serverTimestamp()};
+  await assertSucceeds(setDoc(ref,patch,{merge:true}));
+  const data = (await getDoc(ref)).data();
+  require('node:assert/strict').equal(data.whatsapp_police_alerts_opt_in,true);
+  require('node:assert/strict').equal(data.radar_audio_enabled,false);
+  require('node:assert/strict').equal(data.safety_margin_m,0.25);
+  await assertFails(setDoc(doc(env.authenticatedContext('outra-conta').firestore(),ref.path),patch,{merge:true}));
+});
+
+test('áudio nativo precisa pertencer ao autor e ao ID da mensagem', async () => {
+  const db = env.authenticatedContext('motorista').firestore();
+  const expires_at = new Date(Date.now()+3600000);
+  const voice = doc(db,'road_community_audio/test-audio');
+  const message = doc(db,'road_community_messages/test-audio');
+  const payload = {user_id:'motorista', display_name:'Motorista', text:'', audio_id:'test-audio',
+    audio_mime:'audio/mp4', latitude:-25, longitude:-49, geohash:'6g00000000', road:'BR-116',
+    direction:'', scope:'radius', route_active:false, created_at:serverTimestamp(),expires_at};
+  await assertFails(setDoc(message,payload));
+  await assertSucceeds(setDoc(voice,{user_id:'motorista',audio_data:'YQ==',audio_mime:'audio/mp4',expires_at}));
+  await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(),voice.path)));
+  await assertFails(setDoc(doc(env.authenticatedContext('outro').firestore(),message.path),{...payload,user_id:'outro'}));
+  await assertSucceeds(setDoc(message,payload));
+  await assertSucceeds(getDoc(doc(env.authenticatedContext('outro').firestore(),voice.path)));
+});
+
+test('avaliações de postos e serviços mantêm autoria e data de criação', async () => {
+  const db=env.authenticatedContext('user-a').firestore();
+  for(const [name,key] of [['fuel_station_reviews','station_id'],['roadside_place_reviews','place_id']]){
+    const ref=doc(db,name,'local_user-a');
+    const values={[key]:'local',user_id:'user-a',rating:5,comment:'Bom',created_at:serverTimestamp(),updated_at:serverTimestamp()};
+    await assertSucceeds(setDoc(ref,values));
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(),ref.path)));
+    await assertFails(updateDoc(doc(env.authenticatedContext('other').firestore(),ref.path),{rating:2,updated_at:serverTimestamp()}));
+    await assertSucceeds(setDoc(ref,{...values,created_at:(await getDoc(ref)).data().created_at,rating:4}));
+    await assertFails(updateDoc(ref,{rating:6,updated_at:serverTimestamp()}));
+  }
+});
+
+test('diretório compartilhado aceita o próprio cadastro e protege dados de outros motoristas', async () => {
+  const db = env.authenticatedContext('motorista').firestore();
+  const ref = doc(db,'registered_users/motorista');
+  const profile = {uid:'motorista', email:'teste@example.com', display_name:'Teste',
+    last_seen_at:serverTimestamp(),updated_at:serverTimestamp()};
+  await assertSucceeds(setDoc(ref,{...profile,created_at:serverTimestamp()}));
+  await assertSucceeds(setDoc(ref,profile,{merge:true}));
+  const other = doc(env.authenticatedContext('outra-conta').firestore(),ref.path);
+  await assertFails(getDoc(other));
+  await assertFails(setDoc(other,profile,{merge:true}));
+  await assertFails(setDoc(ref,{...profile,role:'master'},{merge:true}));
+});

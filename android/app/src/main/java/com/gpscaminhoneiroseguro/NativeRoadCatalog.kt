@@ -1,0 +1,207 @@
+package com.gpscaminhoneiroseguro
+
+import android.content.Context
+import com.google.android.gms.tasks.Tasks
+import com.google.firebase.FirebaseApp
+import com.google.firebase.firestore.*
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.URLEncoder
+import java.util.Locale
+import java.util.concurrent.Executors
+
+internal data class RoadRecord(val layer:String,val point:RoadPoint,val uf:String,val name:String,
+                               val description:String,val row:JSONObject) {
+    fun tariff(axles:Int?):Double? {
+        if(axles==null || axles !in 2..9)return null
+        return row.optJSONObject("toll_price_by_axle")?.optDouble(axles.toString())?.takeIf { it.isFinite() && it>=0 }
+    }
+    fun conflict(p:NativeTruckProfile?):String? {
+        if(p==null)return null
+        val dimensions=listOf("altura" to (p.height+p.margin),"largura" to p.width,"comprimento" to p.length)
+        val limits=listOf(limit("clearance_height_m","max_height_m"),limit("clearance_width_m","max_width_m"),limit("max_length_m"))
+        for((i,dim) in dimensions.withIndex()) {
+            val limit=limits[i]?:continue
+            if(dim.second==null)return "Confira ${dim.first} • limite $limit m"
+            if(dim.second!!>limit)return "Atenção à ${dim.first} • limite $limit m"
+        }
+        return null
+    }
+    private fun limit(vararg keys:String)=keys.firstNotNullOfOrNull { k-> row.optDouble(k).takeIf { it.isFinite() && it>0 } }
+    fun details(p:NativeTruckProfile?)=listOfNotNull(description,conflict(p),
+        tariff(p?.axles)?.let { "${p?.axles} eixos • R$ %.2f".format(Locale.forLanguageTag("pt-BR"),it) }).joinToString("\n")
+}
+
+internal object RoadCatalog {
+    val sources=mapOf(
+        "radar" to listOf("radares-prf","radares-der-sp"),
+        "pedagio" to listOf("pedagios-antt","pedagios-sp"),
+        "escape" to listOf("areas-de-escape-antt"),
+        "policia" to listOf("bases-policiais-mg","bases-pmrv-mg-osm","bases-policiais-mt","bases-policiais-sp",
+            "bases-pmrv-sp-osm","bases-pmrv-sp-atlas","bases-policiais-pr","bases-policiais-sul"),
+        "servico" to listOf("locais-descanso-sp","locais-descanso-pr","locais-descanso-sul","bases-apoio-sul-antt",
+            "oficinas-caminhoes-sul","postos-pesagem-sul-antt","locais-apoio-ms"),
+        "anp" to listOf("mg","mt","sp","pr","sul","ms").map { "postos-anp-$it" }
+    )
+    private val layers=mapOf("radar" to "radars","pedagio" to "tolls","toll" to "tolls","escape" to "escape",
+        "policia" to "police","police_base" to "police","anp" to "anp","weigh_station" to "weigh",
+        "road_support_base" to "rest","parking" to "rest","truck_workshop" to "services","tire_shop" to "services",
+        "snack_bar" to "services","restaurant" to "services","auto_electrician" to "services","cabana" to "services",
+        "truck_accessories" to "services","dealership" to "services","speed_bump" to "bumps","clearance" to "clearances",
+        "segment" to "segments")
+    fun key(source:String,row:JSONObject,point:RoadPoint):String {
+        val id=when(source) {
+            "radar" -> "prf:${row.optString("uf")}:${row.optString("rodovia")}:${row.optString("codigo")}"
+            "pedagio" -> listOf(row.optString("uf"),row.optString("rodovia"),row.optString("nome"),
+                "%.6f".format(Locale.US,point.lat),"%.6f".format(Locale.US,point.lon)).joinToString("|")
+            else -> row.optString("id")
+        }
+        return URLEncoder.encode("$source:$id","UTF-8").replace("+","%20").replace("%21","!")
+            .replace("%27","'").replace("%28","(").replace("%29",")").replace("%7E","~")
+    }
+    private fun position(row:JSONObject):RoadPoint? {
+        val loc=row.optJSONObject("location")?:row
+        val lat=loc.optDouble("latitude")
+        val lon=loc.optDouble("longitude")
+        return if(lat in -85.0..85.0 && lon in -180.0..180.0)RoadPoint(lat,lon) else null
+    }
+    fun record(source:String,original:JSONObject,edits:Map<String,JSONObject> = emptyMap()):RoadRecord? {
+        if(original.optString("toll_mode")=="validator")return null
+        val pos=position(original)?:return null
+        val correction=if(edits.isEmpty())null else edits[key(source,original,pos)]
+        if(correction?.optBoolean("removed")==true)return null
+        val patch=correction?.optJSONObject("patch")
+        val row=if(patch==null)original else JSONObject(original.toString()).apply {
+            for(k in patch.keys())put(k,patch.get(k))
+        }
+        val point=if(patch==null)pos else position(patch)?:pos
+        fun field(vararg keys:String)=keys.firstNotNullOfOrNull { k ->
+            row.optString(k).trim().takeIf { it.isNotEmpty() && it!="null" }
+        }
+        val type=if(source in listOf("servico","road"))field("record_type") else source
+        val layer="ws-"+(layers[type]?:"restrictions")
+        val uf=field("state_code","uf").orEmpty()
+        val title=field("name","nome")?:when(type) {
+            "radar" -> "Radar "+field("codigo").orEmpty()
+            "escape" -> "Área de escape"
+            "clearance" -> "Viaduto"
+            "speed_bump" -> "Lombada"
+            "segment" -> if(field("surface")=="mountain")"Serra" else "Trecho sem pavimento"
+            else -> "Restrição rodoviária"
+        }
+        val details=listOfNotNull(field("road_name","rodovia"),field("km")?.let { "km $it" },field("city","municipio"),uf,
+            field("address"),field("sentido","direction"),field("description"),
+            field("speed_limit_kmh","limite_pesado_kmh")?.let { "$it km/h" },
+            field("clearance_height_m","max_height_m")?.let { "Altura $it m" },
+            field("clearance_width_m","max_width_m")?.let { "Largura $it m" },
+            field("max_length_m")?.let { "Comprimento $it m" },
+            field("restricted_axles")?.let { "$it eixos" },
+            field("restricted_pbtc_above_t")?.let { "PBTC acima de $it t" },
+            field("restricted_vehicle_type")?.let { "Veículo $it" },
+            field("blocked_hours_start")?.let { "$it – ${field("blocked_hours_end").orEmpty()}" },
+            when {
+                source=="anp" -> "Cadastro ANP. Confirme posição, acesso e combustível."
+                layer=="ws-weigh" -> "Local fixo. Operação não confirmada."
+                source=="policia" -> "Base fixa de referência. Operação não confirmada."
+                else -> null
+            }).joinToString(" • ")
+        return RoadRecord(layer,point,uf,title,details,row)
+    }
+    fun rows(source:String,raw:String):List<JSONObject> {
+        val a=if(source=="escape")JSONObject(raw).getJSONArray("registros") else JSONArray(raw)
+        return List(a.length()) { a.getJSONObject(it) }
+    }
+    fun summary(route:NativeRoute,records:List<RoadRecord>,p:NativeTruckProfile?,status:String):String {
+        val vicinity=RouteVicinity(route.path)
+        val nearby=records.filter { it.layer in setOf("ws-tolls","ws-clearances","ws-restrictions","ws-segments") && vicinity.near(it.point) }
+        val booths=nearby.filter { it.layer=="ws-tolls" }
+        val fees=booths.mapNotNull { it.tariff(p?.axles) }
+        val fee=when {
+            booths.isEmpty() -> "Nenhuma praça identificada no catálogo próximo."
+            p==null || p.axles !in 2..9 -> "Informe de 2 a 9 eixos para estimar pedágios."
+            fees.isEmpty() -> "Sem tarifas cadastradas para ${p.axles} eixos."
+            else -> "Estimativa ${if(fees.size<booths.size)"parcial " else ""}para ${p.axles} eixos • R$ %.2f (${fees.size}/${booths.size})".format(Locale.forLanguageTag("pt-BR"),fees.sum())
+        }
+        val risks=nearby.filter { it.layer!="ws-tolls" }
+        val warnings=risks.mapNotNull { r -> r.conflict(p)?.let { "${r.name} • $it" } }
+        return listOfNotNull(status,if(p==null)"Sem perfil de caminhão salvo." else null,
+            "Até 120 m do traçado • ${booths.size} praça(s). $fee",
+            "${risks.size} viaduto(s), restrição(ões) ou trecho(s) para conferir.",
+            warnings.joinToString("\n").ifBlank { null },
+            "Contagem por proximidade. Sentido, horários, repetições e cobertura incompleta podem alterar o resultado.",
+            nearby.joinToString("\n") { "${it.name} • ${it.details(p)}" }.ifBlank { null }).joinToString("\n\n")
+    }
+}
+
+internal class NativeRoadCatalog(context:Context,private val update:(List<RoadRecord>,String)->Unit) {
+    private val app=context.applicationContext
+    private val worker=Executors.newSingleThreadExecutor()
+    private val main=android.os.Handler(android.os.Looper.getMainLooper())
+    @Volatile private var closed=false
+    private var local=emptyList<Pair<String,JSONObject>>()
+    private var last=0L
+    fun close(){closed=true;worker.shutdownNow()}
+    private fun publish(rows:List<RoadRecord>,status:String) {
+        if(closed)return
+        NativeRadarCatalog.update(rows)
+        main.post { if(!closed)update(rows,status) }
+    }
+    fun refresh(force:Boolean=false) {
+        val now=System.currentTimeMillis()
+        if(!force && now-last in 0..599999)return
+        last=now
+        worker.execute {
+            if(local.isEmpty()) {
+                local=RoadCatalog.sources.flatMap { (source,files) ->
+                    files.flatMap { file ->
+                        runCatching { app.assets.open("$file.json").bufferedReader().use { reader ->
+                            RoadCatalog.rows(source,reader.readText()).map { source to it }
+                        } }.getOrDefault(emptyList())
+                    }
+                }
+                publish(local.mapNotNull { (s,r)->RoadCatalog.record(s,r) },"Catálogos locais. Restrições remotas não confirmadas.")
+            }
+            if(FirebaseApp.getApps(app).isEmpty() || closed)return@execute
+            val db=FirebaseFirestore.getInstance()
+            val queries=mapOf("road" to db.collection("road_restrictions"),
+                "clearance" to db.collection("road_clearances").whereIn("verification_status",listOf("official","verified")),
+                "segment" to db.collection("road_segments").whereIn("verification_status",listOf("official","verified")),
+                "edits" to db.collection("catalog_point_overrides"))
+            val cache=app.getSharedPreferences("catalog_times",Context.MODE_PRIVATE)
+            val tasks=queries.mapValues { (key,q) ->
+                val fresh=now-cache.getLong(key,0L) in 0..599999
+                q.limit(500).get(if(fresh && !force)Source.CACHE else Source.DEFAULT)
+            }
+            val edits=mutableMapOf<String,JSONObject>()
+            val remote=mutableListOf<RoadRecord>()
+            var incomplete=false
+            for((source,task) in tasks) {
+                val snap=runCatching { Tasks.await(task,25,java.util.concurrent.TimeUnit.SECONDS) }.getOrNull()
+                if(closed)return@execute
+                if(snap==null){incomplete=true;continue}
+                if(snap.size()>=500 || snap.metadata.isFromCache)incomplete=true
+                if(!snap.metadata.isFromCache)cache.edit().putLong(source,now).apply()
+                for(doc in snap.documents) {
+                    val fields=doc.data?:continue
+                    if(source=="edits") { edits[doc.id]=JSONObject(fields);continue }
+                    if(fields["verification_status"] !in listOf("official","verified","admin_verified"))continue
+                    val loc=fields["location"] as? GeoPoint?:continue
+                    val row=JSONObject(fields).put("id",doc.id).put("location",JSONObject().put("latitude",loc.latitude).put("longitude",loc.longitude))
+                    (fields["end_location"] as? GeoPoint)?.let { end ->
+                        row.put("end_location",JSONObject().put("latitude",end.latitude).put("longitude",end.longitude))
+                    }
+                    for(k in listOf("valid_from","valid_until")) {
+                        (fields[k] as? com.google.firebase.Timestamp)?.let { row.put(k,it.toDate().time) }
+                    }
+                    RoadCatalog.record(source,row)?.let { remote.add(it) }
+                }
+            }
+            val fixed=local.mapNotNull { (s,r)->RoadCatalog.record(s,r,edits) }
+            val result=remote+fixed.filterNot { ref ->
+                val radius=when(ref.layer) { "ws-tolls"->120; "ws-police"->150;else->return@filterNot false }
+                remote.any { it.layer==ref.layer && NativeCommunityGeo.distanceKm(it.point.lat,it.point.lon,ref.point.lat,ref.point.lon)*1000<=radius }
+            }
+            publish(result,if(incomplete)"Dados parciais ou em cache. Confira atualizações." else "Catálogos consultados. Cobertura parcial.")
+        }
+    }
+}

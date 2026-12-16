@@ -23,14 +23,14 @@ class NativeOfflineActivity:Activity(){
         while(etaSamples.isNotEmpty() && now-etaSamples.peekFirst().first>600000L) etaSamples.removeFirst()
     }
     private fun estimateArrival(meters:Double):String {
-        val average=getSharedPreferences("native_trip_eta",MODE_PRIVATE).getString("average","")?.toIntOrNull()
+        val average=NativeTruckProfile.local(this@NativeOfflineActivity,"native_trip_eta").getString("average","")?.toIntOrNull()
         if(average==null || average !in 1..120 || !meters.isFinite() || meters<0) return "cadastre uma média válida"
         val now=android.os.SystemClock.elapsedRealtime()
         while(etaSamples.isNotEmpty() && now-etaSamples.peekFirst().first>600000L) etaSamples.removeFirst()
         val observed=etaSamples.size>=120 && etaSamples.peekLast().first-etaSamples.peekFirst().first>=120000L
         val effective=if(observed) etaSamples.map{it.second}.average() else average.toDouble()
         val drivingMinutes=kotlin.math.ceil(meters/1000/effective*60).toLong()
-        val plannedStops=getSharedPreferences("native_trip_eta",MODE_PRIVATE).getString("remaining_stops","0")?.toIntOrNull()?.coerceIn(0,1440)?:0
+        val plannedStops=NativeTruckProfile.local(this@NativeOfflineActivity,"native_trip_eta").getString("remaining_stops","0")?.toIntOrNull()?.coerceIn(0,1440)?:0
         val remainingStops=plannedStops.toLong()
         val minutes=drivingMinutes+remainingStops
         val arrival=java.util.Date(System.currentTimeMillis()+minutes*60000L)
@@ -78,7 +78,7 @@ class NativeOfflineActivity:Activity(){
             override fun onItemSelected(parent:android.widget.AdapterView<*>?,view:android.view.View?,position:Int,id:Long){
                 if(switching)return
                 val region=NativeRegionalStore.regions[position]
-                if(region!=selectedRegion){stopGuidance();selectedRegion=region;NativeRegionalStore.select(this@NativeOfflineActivity,region);origin.text.clear();destination.text.clear();load()}
+                if(region!=selectedRegion){stopGuidance();selectedRegion=region;NativeRegionalStore.select(this@NativeOfflineActivity,region);origin.text.clear();intermediate.text.clear();destination.text.clear();load()}
             }
         }
         label("Importe pacote JSON da região. Pacotes de referência mostram estradas reais, mas não autorizam cálculo de rota.")
@@ -90,11 +90,11 @@ class NativeOfflineActivity:Activity(){
         root.addView(EditText(this).apply {
             inputType=android.text.InputType.TYPE_CLASS_NUMBER
             hint="Ex.: 60"
-            setText(getSharedPreferences("native_trip_eta",MODE_PRIVATE).getString("average",""))
+            setText(NativeTruckProfile.local(this@NativeOfflineActivity,"native_trip_eta").getString("average",""))
             addTextChangedListener(object:android.text.TextWatcher {
                 override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
                 override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){
-                    getSharedPreferences("native_trip_eta",MODE_PRIVATE).edit().putString("average",s?.toString().orEmpty()).apply()
+                    NativeTruckProfile.local(this@NativeOfflineActivity,"native_trip_eta").edit().putString("average",s?.toString().orEmpty()).apply()
                 }
                 override fun afterTextChanged(s:android.text.Editable?){}
             })
@@ -102,12 +102,12 @@ class NativeOfflineActivity:Activity(){
         label("Tempo de paradas ainda previstas (minutos)")
         root.addView(EditText(this).apply {
             inputType=android.text.InputType.TYPE_CLASS_NUMBER
-            setText(getSharedPreferences("native_trip_eta",MODE_PRIVATE).getString("remaining_stops","0"))
+            setText(NativeTruckProfile.local(this@NativeOfflineActivity,"native_trip_eta").getString("remaining_stops","0"))
             addTextChangedListener(object:android.text.TextWatcher {
                 override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
                 override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){
                     val value=s?.toString()?.toIntOrNull()
-                    if(value!=null && value in 0..1440) getSharedPreferences("native_trip_eta",MODE_PRIVATE).edit().putString("remaining_stops",value.toString()).apply()
+                    if(value!=null && value in 0..1440) NativeTruckProfile.local(this@NativeOfflineActivity,"native_trip_eta").edit().putString("remaining_stops",value.toString()).apply()
                 }
                 override fun afterTextChanged(s:android.text.Editable?){}
             })
@@ -132,13 +132,14 @@ class NativeOfflineActivity:Activity(){
     }
     private fun parse(data:String):List<NativeOfflineRouter.Edge>{
         val json=JSONObject(data);require(json.getInt("schema") in 1..2)
+        val reference=json.optBoolean("referenceOnly")
         require(json.getString("source").isNotBlank())
         val arr=json.getJSONArray("edges");require(arr.length() in 1..20000)
         return (0 until arr.length()).map{i->
             val x=arr.getJSONObject(i)
             NativeOfflineRouter.Edge(x.getString("from"),x.getString("to"),x.getDouble("meters"),
                 x.getDouble("maxHeightM"),x.getDouble("maxWidthM"),x.getDouble("maxWeightT"),
-                x.getBoolean("truckVerified"),x.getBoolean("paved")).also{e->
+                !reference && x.getBoolean("truckVerified"),x.getBoolean("paved")).also{e->
                 require(e.from.isNotBlank()&&e.to.isNotBlank()&&e.from.length<=100&&e.to.length<=100&&e.meters.isFinite()&&e.meters>0)
             }
         }
@@ -197,9 +198,21 @@ class NativeOfflineActivity:Activity(){
         if(graph.isEmpty()||a==b||a.isEmpty()||b.isEmpty()||graph.none{it.from==a}||graph.none{it.to==b}){status.text="Selecione um pacote e dois nós distintos válidos.";return}
         val points=itineraryPoints()
         if(points.size>2 && (links.isEmpty() || points.any{it !in nodes})){status.text="Paradas exigem nós válidos em pacote schema 2.";return}
-        val meters=if(links.isNotEmpty()) NativeGuidance.planItinerary(points,links,profile)?.meters else NativeOfflineRouter.route(a,b,graph,NativeOfflineRouter.Truck(profile.height,profile.width,profile.weight),profile.avoidDirt)?.meters
+        if(points.zipWithNext().any { it.first==it.second }) {status.text="Revise as paradas repetidas.";return}
+        val itinerary=NativeGuidance.planItinerary(points,links,profile)
+        val meters=if(links.isNotEmpty()) itinerary?.meters else NativeOfflineRouter.route(a,b,graph,NativeOfflineRouter.Truck(profile.height,profile.width,profile.weight,profile.margin),profile.avoidDirt)?.meters
         status.text=if(meters==null)"Nenhuma rota compatível nos dados locais. Não prossiga com base neste teste." else
             "Resultado experimental: %.1f km. Resultado experimental; não use como instrução de direção.".format(meters/1000)
+        if(itinerary!=null) {
+            val path=NativeGuidance.itineraryGeometry(itinerary,nodes)?.flatten()?:return
+            if(path.size !in 2..150000)return
+            val stops=points.map { id -> nodes.getValue(id).let { TripStop(id,RoadPoint(it.lat,it.lon)) } }
+            val route=NativeRoute(stops,path.map { RoadPoint(it.lat,it.lon) },itinerary.meters,null,"Pacote offline • teste")
+            android.app.AlertDialog.Builder(this).setTitle("Traçado experimental")
+                .setMessage(route.summary()+"\nSimulação em pacote local. Não use para dirigir.")
+                .setNegativeButton("Voltar",null)
+                .setPositiveButton("Ver no mapa"){_,_->RouteResult.deliver(this,listOf(route))}.show()
+        }
     }
     private fun beginGuidance(){
         stopGuidance()

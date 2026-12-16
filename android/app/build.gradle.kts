@@ -59,21 +59,17 @@ dependencies {
     implementation("com.google.firebase:firebase-firestore")
     implementation("org.maplibre.gl:android-sdk:11.11.0")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20250517")
 }
 
 val nativeCatalogAssets = layout.buildDirectory.dir("generated/nativeCatalogAssets")
 val copyNativeCatalog by tasks.registering(Sync::class) {
-    from(rootProject.file("../dados/radares-prf.json"))
-    from(rootProject.file("../dados/pedagios-antt.json"))
-    from(rootProject.file("../dados/areas-de-escape-antt.json"))
-    from(rootProject.file("../dados/municipios.json"))
-    from(rootProject.file("../dados/estradas-terra-mt-intermat.json"))
-    from(rootProject.file("../dados/estradas-terra-pr-iat.json"))
-    from(rootProject.file("../dados/estradas-terra-rs-daer.json"))
-    from(rootProject.file("../dados/estradas-terra-sc-sie.json"))
-    from(rootProject.file("../dados/bases-policiais-sul.json"))
-    from(rootProject.file("../dados/postos-pesagem-sul-antt.json"))
-    from(rootProject.file("../dados/locais-descanso-sul.json"))
+    from(rootProject.file("../dados")) {
+        include("municipios.json", "radares-prf.json", "radares-der-sp.json", "pedagios-antt.json", "pedagios-sp.json",
+            "areas-de-escape-antt.json", "estradas-terra-*.json", "bases-policiais-*.json", "bases-pmrv-*.json",
+            "bases-apoio-sul-antt.json", "oficinas-caminhoes-sul.json", "postos-pesagem-sul-antt.json",
+            "locais-descanso-*.json", "locais-apoio-ms.json", "postos-anp-*.json", "restricoes-caminhoes-sp.json")
+    }
     into(nativeCatalogAssets)
 }
 android.sourceSets.getByName("main").assets.srcDir(nativeCatalogAssets)

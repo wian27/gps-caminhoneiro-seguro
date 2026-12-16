@@ -4,7 +4,7 @@ import java.util.PriorityQueue
 
 /** Offline directed graph prototype. Only explicitly verified truck edges are eligible. */
 object NativeOfflineRouter {
-    data class Truck(val heightM:Double,val widthM:Double,val weightT:Double)
+    data class Truck(val heightM:Double,val widthM:Double,val weightT:Double,val margin:Double=0.1)
     data class Edge(val from:String,val to:String,val meters:Double,val maxHeightM:Double?,
         val maxWidthM:Double?,val maxWeightT:Double?,val truckVerified:Boolean,val paved:Boolean)
     data class Route(val nodes:List<String>,val meters:Double)
@@ -13,7 +13,7 @@ object NativeOfflineRouter {
         if(start.isBlank()||end.isBlank()||truck.heightM !in 0.1..10.0||truck.widthM !in 0.1..10.0||truck.weightT !in 0.1..300.0) return null
         val graph=edges.filter { e ->
             e.truckVerified && e.meters.isFinite() && e.meters>0 &&
-            (!avoidDirt||e.paved) && e.maxHeightM?.let { it.isFinite() && it>=truck.heightM+0.1 }==true &&
+            (!avoidDirt||e.paved) && e.maxHeightM?.let { it.isFinite() && it>=truck.heightM+maxOf(0.1,truck.margin) }==true &&
             e.maxWidthM?.let { it.isFinite() && it>=truck.widthM }==true &&
             e.maxWeightT?.let { it.isFinite() && it>=truck.weightT }==true
         }.groupBy { it.from }

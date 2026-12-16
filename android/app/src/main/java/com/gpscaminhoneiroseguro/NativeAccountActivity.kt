@@ -145,7 +145,21 @@ class NativeAccountActivity:Activity() {
             if(user==null&&googleClient.isBlank()&&!signingIn)status.text="Entre com e-mail e senha. Google indisponível nesta compilação: falta configuração OAuth."
             preferences.visibility=if(user==null)View.GONE else View.VISIBLE
             if(user==null){generation++;loadedUid=null;ready=false;number.text.clear();consent.isChecked=false;form.visibility=View.GONE;preferenceStatus.text=""}
-            else if(loadedUid!=user.uid){save.isEnabled=true;clear.isEnabled=true;loadPreferences(user.uid)}
+            else if(loadedUid!=user.uid){
+                save.isEnabled=true;clear.isEnabled=true;loadPreferences(user.uid)
+                // Same directory as registrarUsuarioNoDiretorio in the web client.
+                if(db!=null) {
+                    val ref=db.collection("registered_users").document(user.uid)
+                    val now=FieldValue.serverTimestamp()
+                    db.runTransaction { tx ->
+                        val existing=tx.get(ref)
+                        val profile=mutableMapOf<String,Any>("uid" to user.uid,"email" to user.email.orEmpty().take(254),
+                            "display_name" to user.displayName.orEmpty().take(120),"last_seen_at" to now,"updated_at" to now)
+                        if(!existing.exists())profile["created_at"]=now
+                        tx.set(ref,profile,SetOptions.merge())
+                    }
+                }
+            }
         }
         listener=FirebaseAuth.AuthStateListener { if(!isDestroyed) refresh() }.also { a.addAuthStateListener(it) }
         login.setOnClickListener {
@@ -243,6 +257,7 @@ class NativeAccountActivity:Activity() {
                     })
             }
         }
+        label("Ao entrar, seu nome e e-mail integram o mesmo diretório de usuários da versão web.")
         label("Login não concede acesso administrativo por si só. A preferência do WhatsApp é privada e só pode ser alterada pelo titular da conta.")
         refresh()
     }

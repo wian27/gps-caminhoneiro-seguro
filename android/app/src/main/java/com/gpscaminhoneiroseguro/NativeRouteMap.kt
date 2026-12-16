@@ -1,0 +1,154 @@
+package com.gpscaminhoneiroseguro
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.graphics.Color
+import android.util.AtomicFile
+import android.view.View
+import android.widget.Button
+import android.widget.Toast
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.Style
+import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.PropertyFactory.*
+import org.maplibre.android.style.sources.GeoJsonSource
+import org.maplibre.geojson.*
+import java.util.concurrent.Executors
+
+internal class NativeRouteMap(private val screen:Activity,private val button:Button,
+    private val map:()->MapLibreMap?,private val releaseFollow:()->Unit,
+    private val review:()->Triple<List<RoadRecord>,NativeTruckProfile?,String>) {
+    data class State(val routes:List<NativeRoute>,val selected:Int,val uid:String?)
+    private val worker=Executors.newSingleThreadExecutor()
+    var state:State?=null
+        private set
+    private var fit=false
+    private val current get()=state?.run { routes[selected] }
+    init {
+        button.visibility=View.GONE
+        button.setOnClickListener { options() }
+    }
+    fun close(){worker.shutdownNow()}
+    fun checkOwner() {
+        if(state!=null && state?.uid!=NativeTruckProfile.uid(screen))clear()
+    }
+    private fun clear(){
+        state=null
+        button.visibility=View.GONE
+        draw()
+    }
+    fun install(style:Style) {
+        style.addSource(GeoJsonSource("trip-line",FeatureCollection.fromFeatures(emptyList<Feature>())))
+        style.addLayer(LineLayer("trip-outline","trip-line").withProperties(lineWidth(8f),lineColor(Color.WHITE)))
+        style.addLayer(LineLayer("trip-route","trip-line").withProperties(lineWidth(5f),lineColor(Color.rgb(16,88,196))))
+        style.addSource(GeoJsonSource("trip-points",FeatureCollection.fromFeatures(emptyList<Feature>())))
+        style.addLayer(CircleLayer("trip-stops","trip-points").withProperties(circleRadius(7f),circleStrokeWidth(3f),
+            circleStrokeColor(Color.WHITE),circleColor(Color.rgb(180,69,0))))
+        draw()
+    }
+    fun show(routes:List<NativeRoute>,selected:Int=0) {
+        releaseFollow()
+        state=State(routes,selected,NativeTruckProfile.uid(screen))
+        fit=true
+        button.visibility=View.VISIBLE
+        button.text="Prévia ${selected+1}/${routes.size} • ${routes[selected].summary()}\nSem validação para caminhões • Ver opções"
+        draw()
+    }
+    private fun draw() {
+        val m=map()?:return
+        val s=m.style?:return
+        val line=s.getSourceAs<GeoJsonSource>("trip-line")?:return
+        val route=current
+        val coords=route?.path.orEmpty().map { Point.fromLngLat(it.lon,it.lat) }
+        val lines=if(coords.isEmpty()) emptyList() else listOf(Feature.fromGeometry(LineString.fromLngLats(coords)))
+        line.setGeoJson(FeatureCollection.fromFeatures(lines))
+        s.getSourceAs<GeoJsonSource>("trip-points")?.setGeoJson(FeatureCollection.fromFeatures(
+            route?.stops.orEmpty().map { Feature.fromGeometry(Point.fromLngLat(it.point.lon,it.point.lat)) }))
+        if(route!=null && fit)button.post {
+            if(current!==route || screen.isDestroyed || !fit || m.style==null)return@post
+            fit=false
+            val bounds=LatLngBounds.Builder()
+            for(stop in route.stops)bounds.include(LatLng(stop.point.lat,stop.point.lon))
+            for(p in route.path)bounds.include(LatLng(p.lat,p.lon))
+            val margin=(24*screen.resources.displayMetrics.density).toInt()
+            val viewport=bounds.build()
+            if(viewport.latitudeSpan>0 || viewport.longitudeSpan>0)
+                m.moveCamera(CameraUpdateFactory.newLatLngBounds(viewport,margin))
+        }
+    }
+    private fun toast(text:String)=Toast.makeText(screen,text,Toast.LENGTH_LONG).show()
+    private fun options() {
+        val r=current?:return
+        val actions=linkedMapOf<String,()->Unit>()
+        actions["Resumo, pedágios e restrições"]={
+            val (records,profile,status)=review()
+            val dialog=AlertDialog.Builder(screen).setTitle(r.title).setMessage("Conferindo o traçado…")
+                .setPositiveButton("Fechar",null).show()
+            worker.execute {
+                val sp=if(r.seconds==null)"Horários municipais não avaliados nesta simulação." else runCatching {
+                    val raw=screen.assets.open("restricoes-caminhoes-sp.json").bufferedReader().use { it.readText() }
+                    val warnings=NativeSaoPaulo(org.json.JSONObject(raw)).warnings(r,System.currentTimeMillis())
+                    if(warnings.isEmpty())"" else "Possível restrição no horário estimado em SP • "+warnings.joinToString(", ")
+                }.getOrDefault("Análise municipal de São Paulo indisponível.")
+                val summary=RoadCatalog.summary(r,records,profile,status)
+                val avg=NativeTruckProfile.local(screen,"native_trip_eta").getString("average",null)?.toIntOrNull()
+                val eta=if(avg!=null && avg in 1..120) {
+                    val arrival=java.util.Date(System.currentTimeMillis()+(r.meters*3600/avg).toLong())
+                    "Chegada estimada a $avg km/h sem paradas • "+java.text.SimpleDateFormat("dd/MM HH:mm",java.util.Locale.getDefault()).format(arrival)
+                }else ""
+                val text=listOf(r.source,r.summary(),eta,r.stops.joinToString(" → ") { it.label },
+                    "Prévia experimental. Confira a sinalização e as condições reais. © OpenStreetMap.",sp,summary)
+                    .filter { it.isNotEmpty() }.joinToString("\n\n")
+                screen.runOnUiThread { if(dialog.isShowing && !screen.isDestroyed)dialog.setMessage(text) }
+            }
+        }
+        state?.routes?.forEachIndexed { i,route ->
+            actions["Traçado ${i+1} • ${route.summary()}"]={ state?.let { show(it.routes,i) } }
+        }
+        actions["Salvar traçado offline"]={ save(r) }
+        if(r.seconds!=null)actions["Adicionar ao histórico da conta"]={ TripHistory.store(screen,r) }
+        actions["Fechar prévia"]={ clear() }
+        AlertDialog.Builder(screen).setTitle(r.title).setItems(actions.keys.toTypedArray()){_,i->
+            actions.values.elementAt(i).invoke()
+        }.setNegativeButton("Voltar",null).show()
+    }
+    private fun save(r:NativeRoute) {
+        val file=TripHistory.file(screen)
+        AlertDialog.Builder(screen).setTitle("Guardar neste aparelho?")
+            .setMessage("Substitui o traçado salvo, incluindo as coordenadas. O mapa de fundo ainda pode precisar de internet.")
+            .setNegativeButton("Cancelar",null).setPositiveButton("Salvar"){_,_->
+                worker.execute {
+                    val ok=runCatching {
+                        val data=r.encode().toByteArray()
+                        require(data.size<=10_000_000)
+                        val store=AtomicFile(file)
+                        val out=store.startWrite()
+                        try { out.write(data);store.finishWrite(out) }
+                        catch(e:Exception){store.failWrite(out);throw e}
+                    }.isSuccess
+                    screen.runOnUiThread { if(!screen.isDestroyed)toast(if(ok)"Traçado salvo." else "Falha ao salvar traçado.") }
+                }
+            }.show()
+    }
+    fun load() {
+        val file=TripHistory.file(screen)
+        if(!file.exists())return toast("Nenhum traçado salvo para este perfil.")
+        AlertDialog.Builder(screen).setTitle("Traçado offline")
+            .setMessage("A prévia pode estar desatualizada. Não use como orientação de direção.")
+            .setNeutralButton("Apagar"){_,_->AtomicFile(file).delete()}
+            .setPositiveButton("Abrir"){_,_->
+                worker.execute {
+                    val route=runCatching { NativeRoute.decode(AtomicFile(file).readFully().decodeToString()) }.getOrNull()
+                    screen.runOnUiThread {
+                        if(!screen.isDestroyed && file==TripHistory.file(screen)) {
+                            if(route==null)toast("Arquivo de rota inválido.") else show(listOf(route))
+                        }
+                    }
+                }
+            }.setNegativeButton("Cancelar",null).show()
+    }
+}

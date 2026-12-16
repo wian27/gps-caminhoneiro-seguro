@@ -46,6 +46,7 @@ class NavigationLocationService : Service(), LocationListener {
     private val notifications by lazy { getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager }
     private var hazards: List<Hazard> = emptyList()
     private var truckSpeedLimitKmh: Int? = null
+    private var fixedSnapshot:NativeRadarCatalog.Snapshot?=null
     private var warningDistanceM = 1000
     private var audioEnabled = true
     private var lastLocation: Location? = null
@@ -167,7 +168,9 @@ class NavigationLocationService : Service(), LocationListener {
 
         if (native) {
             try {
-                parsePayload(NativeRadarCatalog.payload(this))
+                val data=NativeRadarCatalog.current(this)
+                parsePayload(NativeRadarCatalog.payload(this,data))
+                fixedSnapshot=data
                 check(hazards.isNotEmpty())
                 NativeTruckProfile.load(this)?.let { truckSpeedLimitKmh = it.speed }
             } catch (error: Exception) {
@@ -349,6 +352,10 @@ class NavigationLocationService : Service(), LocationListener {
             val age = SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos
             if (!hasPreciseLocation || location.provider != LocationManager.GPS_PROVIDER ||
                 age !in 0L..10_000_000_000L || !location.hasAccuracy()) return
+            NativeRadarCatalog.latest?.takeIf { it!==fixedSnapshot }?.let { data ->
+                parsePayload(NativeRadarCatalog.payload(this,data))
+                fixedSnapshot=data
+            }
             NativeGnss.acceptFix(location)
             motion.acceptFix(location)
             if (location.accuracy > 50f) {
@@ -382,6 +389,7 @@ class NavigationLocationService : Service(), LocationListener {
         notifications.notify(ONGOING_NOTIFICATION_ID, buildOngoingNotification(summary))
         if (alertsEnabled && backgroundEnabled && location.accuracy <= 200f) {
             val activeIds = hazards.filter { hazard ->
+                if(abs(hazard.latitude-location.latitude)>0.02)return@filter false
                 val target = Location("hazard").apply { latitude = hazard.latitude; longitude = hazard.longitude }
                 val radius = if (hazard.type == "radar") RadarAlertPolicy.FIRST_WARNING_METERS + 250 else warningDistanceM + 250
                 location.distanceTo(target) <= radius
@@ -454,7 +462,7 @@ class NavigationLocationService : Service(), LocationListener {
             notifications.notify(ALERT_NOTIFICATION_BASE + id.hashCode().ushr(1)%100000,
                 buildAlertNotification(title, message, id))
             restrictionNotified[restriction.id] = now
-            if (ttsReady && voiceEnabled) tts?.speak("$title. ${restriction.name} a aproximadamente $distanceText. $criteria. Confira a sinalização.$profileNote",
+            if (ttsReady && voiceEnabled && (!nativeMonitoringActive || voiceAllowed())) tts?.speak("$title. ${restriction.name} a aproximadamente $distanceText. $criteria. Confira a sinalização.$profileNote",
                 TextToSpeech.QUEUE_ADD, null, id)
         }
     }
@@ -489,6 +497,7 @@ class NavigationLocationService : Service(), LocationListener {
     private fun findNearestHazard(location: Location, safetyHeading: Float? = null): Hazard? {
         val now = System.currentTimeMillis()
         return hazards.asSequence()
+            .filter { abs(it.latitude-location.latitude)<=0.02 }
             .filter { alertsEnabled && (if (it.type == "radar") radarEnabled else bumpEnabled) && (it.validUntilMillis == null || it.validUntilMillis > now) }
             .map { hazard ->
                 val target = Location("hazard").apply {
@@ -500,7 +509,7 @@ class NavigationLocationService : Service(), LocationListener {
             .filter { (hazard, measurements) ->
                 val (distance, bearingToHazard) = measurements
                 val headingDifference = abs(((bearingToHazard - (safetyHeading ?: location.bearing) + 540f) % 360f) - 180f)
-                distance <= (if (hazard.type == "radar") RadarAlertPolicy.FIRST_WARNING_METERS else warningDistanceM) && distance >= 15 &&
+                distance <= (if (hazard.type == "radar" && !nativeMonitoringActive) RadarAlertPolicy.FIRST_WARNING_METERS else warningDistanceM) && distance >= 15 &&
                     (if (safetyOnly) safetyHeading != null && headingDifference <= 65f
                      else !location.hasBearing() || location.speed <= 2.2f || headingDifference <= 100f)
             }
@@ -581,7 +590,7 @@ class NavigationLocationService : Service(), LocationListener {
             )
         }
         if (audioEnabled) playChime(level)
-        if (previous < 0 && ttsReady && voiceEnabled) {
+        if (previous < 0 && ttsReady && voiceEnabled && (!nativeMonitoringActive || voiceAllowed())) {
             val voiceText = "${hazard.label} a $distance metros." +
                 (limit?.let { " Velocidade de referência: $it quilômetros por hora." }
                     ?: " Reduza a velocidade ao se aproximar.")

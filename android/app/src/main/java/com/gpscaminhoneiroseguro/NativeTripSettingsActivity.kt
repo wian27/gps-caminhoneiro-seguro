@@ -9,49 +9,82 @@ import android.text.TextWatcher
 import android.text.Editable
 import org.json.JSONArray
 
-/** Offline profile and municipality selection. Selection is not a calculated route. */
+/** Local planning with explicit online preview and account synchronization. */
 class NativeTripSettingsActivity:Activity() {
+    private val preview by lazy { NativeTripPreview(this) }
+    override fun onDestroy(){preview.close();super.onDestroy()}
     override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState)
         val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;setPadding(24,24,24,24) }
         fun title(s:String) { root.addView(TextView(this).apply { text=s;textSize=18f;setPadding(0,16,0,8) }) }
         fun edit(hintText:String,type:Int,value:String=""):EditText=EditText(this).apply {
+            if(hintText!="Digite município ou UF")root.addView(TextView(this@NativeTripSettingsActivity).apply {
+                text=hintText
+                setPadding(0,14,0,0)
+            })
             hint=hintText;inputType=type;setText(value);root.addView(this)
         }
         title("Perfil do caminhão")
         val saved=NativeTruckProfile.load(this)
+        val name=edit("Nome do veículo",InputType.TYPE_CLASS_TEXT,saved?.name.orEmpty())
         val kinds=Spinner(this)
         kinds.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,NativeTruckProfile.TYPES)
         kinds.setSelection(NativeTruckProfile.TYPES.indexOf(saved?.kind).coerceAtLeast(0));root.addView(kinds)
         val decimal=InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         val height=edit("Altura total (m)",decimal,saved?.height?.toString()?:"")
         val width=edit("Largura total (m)",decimal,saved?.width?.toString()?:"")
+        val length=edit("Comprimento (m, opcional)",decimal,saved?.length?.toString().orEmpty())
+        val margin=edit("Margem de segurança (m)",decimal,(saved?.margin?:0.15).toString())
         val weight=edit("Peso bruto total combinado (t)",decimal,saved?.weight?.toString()?:"")
         val axles=edit("Número de eixos",InputType.TYPE_CLASS_NUMBER,saved?.axles?.toString()?:"")
         val speed=edit("Limite de referência do veículo (km/h)",InputType.TYPE_CLASS_NUMBER,saved?.speed?.toString()?:"")
-        val etaPrefs=getSharedPreferences("native_trip_eta",MODE_PRIVATE)
+        val etaPrefs=NativeTruckProfile.local(this,"native_trip_eta")
         val average=edit("Velocidade média de viagem (km/h)",InputType.TYPE_CLASS_NUMBER,etaPrefs.getString("average","")?:"")
         root.addView(TextView(this).apply { text="Usada apenas para estimar a chegada, não como limite de velocidade." })
-        val dirt=CheckBox(this).apply { text="Evitar estradas de terra";isChecked=saved?.avoidDirt?:true };root.addView(dirt)
-        root.addView(Button(this).apply { text="Salvar perfil";setOnClickListener {
+        val dirt=CheckBox(this).apply { text="Evitar estradas de terra no cálculo offline";isChecked=saved?.avoidDirt?:true };root.addView(dirt)
+        val owner=NativeTruckProfile.uid(this)
+        fun saveProfile():NativeTruckProfile? {
+            if(owner!=NativeTruckProfile.uid(this)) { recreate();return null }
             fun number(e:EditText)=e.text.toString().replace(',','.').toDoubleOrNull()?:Double.NaN
             val p=NativeTruckProfile(kinds.selectedItem.toString(),number(height),number(width),number(weight),
-                axles.text.toString().toIntOrNull()?:0,speed.text.toString().toIntOrNull()?:0,dirt.isChecked)
-            val averageText=average.text.toString().trim()
-            if(averageText.isNotEmpty() && averageText.toIntOrNull()?.let { it in 1..120 }!=true) {
+                axles.text.toString().toIntOrNull()?:0,speed.text.toString().toIntOrNull()?:0,dirt.isChecked,
+                name.text.toString().trim(),if(length.text.isBlank()) null else number(length),number(margin))
+            val avg=average.text.toString().trim()
+            if(avg.isNotEmpty() && avg.toIntOrNull()?.let { it in 1..120 }!=true) {
                 average.error="Informe uma média entre 1 e 120 km/h"
-                return@setOnClickListener
+                return null
             }
-            val ok=NativeTruckProfile.save(this@NativeTripSettingsActivity,p)
-            if(ok) etaPrefs.edit().putString("average",averageText).apply()
-            Toast.makeText(this@NativeTripSettingsActivity,if(ok) "Perfil salvo. Reinicie o monitoramento para aplicar." else "Confira todos os valores.",Toast.LENGTH_LONG).show()
+            if(!NativeTruckProfile.save(this,p)) {
+                Toast.makeText(this,"Confira dimensões, margem (0 a 2 m), peso, eixos e velocidade.",Toast.LENGTH_LONG).show()
+                return null
+            }
+            etaPrefs.edit().putString("average",avg).apply()
+            return p
+        }
+        root.addView(Button(this).apply { text="Salvar no aparelho";setOnClickListener {
+            if(saveProfile()!=null) Toast.makeText(this@NativeTripSettingsActivity,"Perfil salvo. Reinicie o monitoramento para aplicar.",Toast.LENGTH_LONG).show()
         } })
-        title("Planejamento de viagem • municípios offline")
+        NativeProfileSync(this,root,{ fields ->
+            name.setText(fields["name"] as? String ?: "")
+            val type=when(fields["vehicle_type"]) {
+                "rigid" -> "Caminhão rígido"
+                "articulated" -> saved?.takeIf { it.webType=="articulated" }?.kind?:"Carreta"
+                else -> "Outro"
+            }
+            kinds.setSelection(NativeTruckProfile.TYPES.indexOf(type))
+            for((field,key) in listOf(height to "height_m",width to "width_m",weight to "pbtc_t",
+                length to "length_m",axles to "axles",speed to "speed_limit_kmh",margin to "safety_margin_m")) {
+                field.setText((fields[key] as? Number)?.toString() ?: if(key=="safety_margin_m") "0.15" else "")
+            }
+        },::saveProfile)
+        val planner=TextView(this).apply { text="Planejamento de viagem";textSize=20f }
+        root.addView(planner)
         val cities=runCatching {
             val a=assets.open("municipios.json").bufferedReader().use { JSONArray(it.readText()) }
             (0 until a.length()).mapNotNull { i -> a.optJSONObject(i)?.let { NativeCityIndex.City(it.optString("codigo_ibge"),it.optString("nome"),it.optString("uf")) } }
         }.getOrDefault(emptyList())
-        val prefs=getSharedPreferences("native_trip_draft",MODE_PRIVATE)
+        val prefs=NativeTruckProfile.local(this,"native_trip_draft")
+        prefs.edit().remove("origin_lat").remove("origin_lon").apply()
         fun cityField(label:String,key:String) {
             title(label)
             val field=edit("Digite município ou UF",InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
@@ -65,7 +98,7 @@ class NativeTripSettingsActivity:Activity() {
                         Toast.makeText(this@NativeTripSettingsActivity,"Localização indisponível. Ative o GPS e aguarde um sinal preciso.",Toast.LENGTH_LONG).show()
                     } else {
                         prefs.edit().remove("origin").putString("origin_mode","gps")
-                            .putString("origin_lat",fix.latitude.toString()).putString("origin_lon",fix.longitude.toString())
+                            .remove("origin_lat").remove("origin_lon")
                             .putString("origin_label","Minha localização").apply()
                         selected.text="Minha localização";field.setText("")
                     }
@@ -133,10 +166,8 @@ class NativeTripSettingsActivity:Activity() {
         root.addView(Button(this).apply {
             text="Editar ordem da viagem"
             setOnClickListener {
-                val gpsLat=prefs.getString("origin_lat",null)
-                val gpsLon=prefs.getString("origin_lon",null)
-                val gpsPoint=if(prefs.getString("origin_mode","")=="gps" && gpsLat!=null && gpsLon!=null)
-                    NativeCityIndex.City("GPS:$gpsLat,$gpsLon","Localização capturada","GPS") else null
+                val gpsPoint=if(prefs.getString("origin_mode","")=="gps")
+                    NativeCityIndex.City("GPS","Minha localização","GPS") else null
                 val from=gpsPoint?:cities.firstOrNull { it.code==prefs.getString("origin",null) }
                 val to=cities.firstOrNull { it.code==prefs.getString("destination",null) }
                 if(from==null || to==null) {
@@ -181,7 +212,7 @@ class NativeTripSettingsActivity:Activity() {
                     }.show()
             }
         })
-        stops.addView(TextView(this).apply { text="Paradas salvas na ordem de inclusão. Cálculo por paradas ainda não integrado." })
+        stops.addView(TextView(this).apply { text="Até 10 paradas, na ordem selecionada." })
 
         root.addView(Button(this).apply {
             text="Inverter origem e destino"
@@ -208,7 +239,18 @@ class NativeTripSettingsActivity:Activity() {
                 recreate()
             }
         })
-        root.addView(TextView(this).apply { text="Rascunho salvo neste aparelho. Ainda não calcula rota, coordenadas ou tempo de viagem. Perfil não substitui sinalização e limites legais." })
-        setContentView(ScrollView(this).apply { addView(root) })
+        root.addView(TextView(this).apply { text="A lista de municípios funciona offline. O cálculo online mostra alternativas de automóvel e não autoriza a circulação de caminhões." })
+        root.addView(Button(this).apply {
+            text="Calcular e ver no mapa"
+            setOnClickListener { preview.calculate(this,cities,stopList.toList()) }
+        })
+        val scroll=ScrollView(this).apply { addView(root) }
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(scroll) { view,insets ->
+            val safe=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() or androidx.core.view.WindowInsetsCompat.Type.displayCutout())
+            view.setPadding(safe.left,safe.top,safe.right,safe.bottom)
+            insets
+        }
+        setContentView(scroll)
+        if(intent.getBooleanExtra("plan",false))scroll.post { scroll.scrollTo(0,planner.top) }
     }
 }

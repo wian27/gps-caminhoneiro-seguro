@@ -1,4 +1,8 @@
-# GPS Seguro Nativo — protótipo de monitoramento
+# GPS Seguro Nativo
+
+Consulte o [estado atual da paridade com a web e o roteiro de validação](PARIDADE_WEB.md). As seções abaixo registram as etapas históricas do piloto e algumas limitações já superadas.
+
+## Protótipo de monitoramento
 
 Esta branch NÃO deve ser publicada em produção. O identificador Android é
 `com.gpscaminhoneiroseguro.nativepreview`, independente do aplicativo oficial.

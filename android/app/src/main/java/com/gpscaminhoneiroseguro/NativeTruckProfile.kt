@@ -1,23 +1,60 @@
 package com.gpscaminhoneiroseguro
 
 import android.content.Context
+import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseAuth
 
-data class NativeTruckProfile(val kind:String,val height:Double,val width:Double,val weight:Double,
-                              val axles:Int,val speed:Int,val avoidDirt:Boolean) {
+data class NativeTruckProfile(
+    val kind:String, val height:Double, val width:Double, val weight:Double,
+    val axles:Int, val speed:Int, val avoidDirt:Boolean,
+    val name:String="", val length:Double?=null, val margin:Double=0.15
+) {
     fun valid()=kind in TYPES && height in 1.0..6.0 && width in 1.0..4.0 &&
-        weight in 1.0..150.0 && axles in 2..15 && speed in 20..120
+        weight in 1.0..150.0 && axles in 2..15 && speed in 1..200 &&
+        name.length<=80 && (length==null || length>0 && length<=40) && margin in 0.0..2.0
+
+    val webType get()=when(kind) {
+        "Caminhão rígido" -> "rigid"
+        "Carreta","Bitrem","Rodotrem" -> "articulated"
+        else -> ""
+    }
+
+    // Only truck fields. Never replace WhatsApp consent or the web audio preferences.
+    fun sharedFields():Map<String,Any> {
+        require(valid() && axles<=9)
+        return buildMap {
+            put("name",name)
+            put("height_m",height)
+            put("width_m",width)
+            length?.let { put("length_m",it) }
+            put("pbtc_t",weight)
+            put("axles",axles)
+            put("vehicle_type",webType)
+            put("safety_margin_m",margin)
+            put("speed_limit_kmh",speed)
+        }
+    }
     companion object {
         val TYPES=listOf("Caminhão rígido","Carreta","Bitrem","Rodotrem","Outro")
+        fun uid(c:Context):String? = if(FirebaseApp.getApps(c).isEmpty()) null else FirebaseAuth.getInstance().currentUser?.uid
+        fun local(c:Context,key:String)=c.getSharedPreferences(uid(c)?.let {
+            key+"_"+android.util.Base64.encodeToString(it.toByteArray(),android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP)
+        } ?: key, Context.MODE_PRIVATE)
+        private fun prefs(c:Context)=local(c,"native_truck_profile")
         fun load(context:Context):NativeTruckProfile? {
-            val p=context.getSharedPreferences("native_truck_profile",Context.MODE_PRIVATE)
+            val p=prefs(context)
             if(!p.contains("kind")) return null
-            return NativeTruckProfile(p.getString("kind","")?:"",p.getString("height","")?.toDoubleOrNull()?:Double.NaN,
+            return NativeTruckProfile(p.getString("kind","").orEmpty(),p.getString("height","")?.toDoubleOrNull()?:Double.NaN,
                 p.getString("width","")?.toDoubleOrNull()?:Double.NaN,p.getString("weight","")?.toDoubleOrNull()?:Double.NaN,
-                p.getInt("axles",0),p.getInt("speed",0),p.getBoolean("avoidDirt",true)).takeIf { it.valid() }
+                p.getInt("axles",0),p.getInt("speed",0),p.getBoolean("avoidDirt",true),
+                p.getString("name","").orEmpty(),p.getString("length","")?.toDoubleOrNull(),
+                p.getString("margin","")?.toDoubleOrNull()?:0.15).takeIf { it.valid() }
         }
         fun save(context:Context,value:NativeTruckProfile):Boolean {
             if(!value.valid()) return false
-            return context.getSharedPreferences("native_truck_profile",Context.MODE_PRIVATE).edit()
+            return prefs(context).edit()
+                .putString("name",value.name).putString("length",value.length?.toString())
+                .putString("margin",value.margin.toString())
                 .putString("kind",value.kind).putString("height",value.height.toString())
                 .putString("width",value.width.toString()).putString("weight",value.weight.toString())
                 .putInt("axles",value.axles).putInt("speed",value.speed).putBoolean("avoidDirt",value.avoidDirt).commit()

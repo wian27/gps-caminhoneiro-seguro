@@ -600,6 +600,8 @@ class MainActivity : Activity() {
         )
     }
 
+    // Legacy fallback through API 32. API 33+ registers backInvokedCallback in onCreate.
+    @android.annotation.SuppressLint("GestureBackNavigation")
     @Deprecated("Use the platform back-invoked callback on Android 13+")
     override fun onBackPressed() {
         handleBackPress()

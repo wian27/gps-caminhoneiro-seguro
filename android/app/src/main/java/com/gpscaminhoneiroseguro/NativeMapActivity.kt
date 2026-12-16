@@ -68,6 +68,7 @@ class NativeMapActivity : Activity() {
     private val mapPreferences by lazy { getSharedPreferences("native_map_ui",MODE_PRIVATE) }
     private var centerOnNextFix = true
     private var online = true
+    private lateinit var archives:NativePmTiles
     private var requestedStart = false
     private var dirtVisible = false
     private var styleReady = false
@@ -79,7 +80,7 @@ class NativeMapActivity : Activity() {
     private var fuelRetryAt=0L
     private fun refreshFuel() {
         val currentMap=map?:return
-        if(currentMap.cameraPosition.zoom<11.0||fuelLoading||System.currentTimeMillis()<fuelRetryAt)return
+        if(!styleReady||!fuelVisible||currentMap.cameraPosition.zoom<11.0||fuelLoading||System.currentTimeMillis()<fuelRetryAt)return
         val target=currentMap.cameraPosition.target?:return
         val key=round(target.latitude*2)/2
         if(fuelKey==key&&System.currentTimeMillis()-fuelLoadedAt<900_000L)return
@@ -91,7 +92,7 @@ class NativeMapActivity : Activity() {
             .whereLessThanOrEqualTo("location",GeoPoint((key+0.8).coerceAtMost(90.0),180.0))
             .orderBy("location").limit(301).get().addOnCompleteListener { task ->
                 fuelLoading=false
-                if(isDestroyed)return@addOnCompleteListener
+                if(isDestroyed || isFinishing)return@addOnCompleteListener
                 if(!task.isSuccessful){fuelRetryAt=System.currentTimeMillis()+60_000L;return@addOnCompleteListener}
                 fuelKey=key;fuelLoadedAt=System.currentTimeMillis()
                 fuelFeatures=task.result?.documents?.take(300)?.mapNotNull { doc ->
@@ -99,6 +100,9 @@ class NativeMapActivity : Activity() {
                     Feature.fromGeometry(Point.fromLngLat(p.longitude,p.latitude)).apply {
                         addStringProperty("name",doc.getString("name")?:"Posto de combustível")
                         addStringProperty("uf",doc.getString("state_code").orEmpty())
+                        addStringProperty("station_id",doc.id)
+                        addStringProperty("details",listOfNotNull("Posto verificado",doc.getString("city"),doc.getString("osm_address"),
+                            doc.getString("osm_opening_hours"),doc.getString("osm_fuel_types"),doc.getString("osm_services")).joinToString(" • "))
                     }
                 }.orEmpty()
                 applyFuelFilter()
@@ -111,10 +115,24 @@ class NativeMapActivity : Activity() {
         val points=if(!fuelVisible) emptyList() else if(region=="Todas as UFs")fuelFeatures else fuelFeatures.filter { it.getStringProperty("uf").equals(region,true) }
         style.getSourceAs<GeoJsonSource>("ws-fuel")?.setGeoJson(FeatureCollection.fromFeatures(points))
     }
-    private val visibleLayers = mutableMapOf("ws-radars" to true,"ws-tolls" to true,"ws-escape" to true,"ws-police" to true,"ws-weigh" to true,"ws-rest" to true)
-    private val catalogFiles = mapOf("ws-radars" to "radares-prf.json","ws-tolls" to "pedagios-antt.json","ws-escape" to "areas-de-escape-antt.json","ws-police" to "bases-policiais-sul.json","ws-weigh" to "postos-pesagem-sul-antt.json","ws-rest" to "locais-descanso-sul.json")
+    private val layers=mapOf(
+        "ws-radars" to "📷 Radares", "ws-tolls" to "🛣️ Pedágios", "ws-escape" to "🚛 Áreas de escape",
+        "ws-police" to "🚓 Bases policiais fixas", "ws-weigh" to "⚖ Postos de pesagem",
+        "ws-rest" to "🅿 Paradas e descanso", "ws-services" to "🛠 Oficinas e serviços",
+        "ws-anp" to "⛽ Postos ANP • referência", "ws-clearances" to "🌉 Viadutos",
+        "ws-restrictions" to "🚧 Restrições", "ws-segments" to "⛰ Serras e estradas de terra",
+        "ws-bumps" to "⚠ Lombadas", "ws-reports" to "📢 Relatos recentes • todas as UFs"
+    )
+    private val visibleLayers=layers.keys.associateWith { true }.toMutableMap()
+    private lateinit var reports:NativeRoadReports
+    private var events=emptyList<RoadRecord>()
+    private var records=emptyList<RoadRecord>()
+    private var catalogStatus="Carregando catálogos…"
+    private lateinit var trip:NativeRouteMap
+    private lateinit var catalog:NativeRoadCatalog
+    private var profile:NativeTruckProfile?=null
     private val dirtFiles=mapOf("MT" to "estradas-terra-mt-intermat.json","PR" to "estradas-terra-pr-iat.json","RS" to "estradas-terra-rs-daer.json","SC" to "estradas-terra-sc-sie.json")
-    private val rawCatalogs = mutableMapOf<String,List<JSONObject>>()
+
     private val handler = Handler(Looper.getMainLooper())
     private val refresh = object : Runnable {
         override fun run() {
@@ -155,12 +173,13 @@ class NativeMapActivity : Activity() {
                     else -> Color.rgb(130,65,0)
                 })
             }
-            val mode = if(online) "" else " • dados locais"
+            val mode = if(online) "" else archives.active?.let { " • PMTiles $it" }?:" • dados locais"
             info.text = when {
                 fix != null -> "GPS ±${fix.accuracy.toInt()} m$mode"
                 active -> "GPS ativo • aguardando localização$mode"
                 else -> "GPS desligado • Minha localização$mode"
             }
+            reports.refresh()
             handler.postDelayed(this,1000)
         }
     }
@@ -193,8 +212,8 @@ class NativeMapActivity : Activity() {
             text="GPS Seguro";textSize=18f;gravity=Gravity.CENTER_VERTICAL;setTextColor(Color.WHITE)
         },LinearLayout.LayoutParams(0,dp(48),1f).apply { gravity=Gravity.CENTER_VERTICAL })
         val plan=mapButton("Planejar viagem",Color.rgb(38,98,76)).apply {
-            contentDescription="Abrir planejamento offline experimental"
-            setOnClickListener { openScreen(NativeTripSettingsActivity::class.java) }
+            contentDescription="Planejar viagem entre municípios"
+            setOnClickListener { startActivityForResult(Intent(this@NativeMapActivity,NativeTripSettingsActivity::class.java).putExtra("plan",true),RouteResult.REQUEST) }
         }
         val menu=mapButton("Menu",Color.rgb(38,98,76)).apply {
             contentDescription="Abrir menu do GPS"
@@ -208,6 +227,28 @@ class NativeMapActivity : Activity() {
             textSize=13f;setTextColor(Color.WHITE);setPadding(dp(12),0,dp(12),dp(6))
         }
         root.addView(info)
+        val routeButton=mapButton("Prévia",Color.rgb(21,76,142))
+        root.addView(routeButton,LinearLayout.LayoutParams(-1,-2))
+        trip=NativeRouteMap(this,routeButton,{ map },{ follow=false;centerOnNextFix=false }) {
+            Triple(records,profile,catalogStatus)
+        }
+        catalog=NativeRoadCatalog(this) { rows,status ->
+            records=rows
+            catalogStatus=status
+            applyCatalog()
+        }
+        archives=NativePmTiles(this) { _,center ->
+            online=false
+            if(center!=null) {
+                follow=false
+                map?.let { m -> m.cameraPosition=CameraPosition.Builder()
+                    .target(LatLng(center.point.lat,center.point.lon)).zoom(center.zoom.toDouble()).build() }
+            }
+            loadStyle()
+        }
+        archives.pending=savedInstanceState?.getString("pending_pmtiles")
+        online=archives.active==null && (savedInstanceState?.getBoolean("online")?:true)
+        reports=NativeRoadReports(this) { events=it;applyCatalog("ws-reports") }
         mapView=MapView(this)
         val mapFrame=FrameLayout(this)
         mapFrame.addView(mapView,FrameLayout.LayoutParams(-1,-1))
@@ -270,7 +311,11 @@ class NativeMapActivity : Activity() {
         }
         mapView.onCreate(savedInstanceState)
         mapView.addOnDidFailLoadingMapListener { _ ->
-            if(online && !isDestroyed) {
+            if(archives.active!=null && !isDestroyed) {
+                archives.clear()
+                Toast.makeText(this,"Falha ao abrir o mapa local. Confira o arquivo PMTiles.",Toast.LENGTH_LONG).show()
+                loadStyle()
+            } else if(online && !isDestroyed) {
                 online=false
                 Toast.makeText(this,"Mapa online indisponível. Mostrando dados locais; tente novamente pelo menu.",Toast.LENGTH_LONG).show()
                 loadStyle()
@@ -278,16 +323,33 @@ class NativeMapActivity : Activity() {
         }
         mapView.getMapAsync { m ->
             map=m
-            m.cameraPosition=CameraPosition.Builder().target(LatLng(-15.8,-47.9)).zoom(4.0).build()
+            if(savedInstanceState==null) {
+                val center=archives.center()
+                m.cameraPosition=CameraPosition.Builder().target(center?.let { LatLng(it.point.lat,it.point.lon) }?:LatLng(-15.8,-47.9))
+                    .zoom(center?.zoom?.toDouble()?:4.0).build()
+            }
+            (lastNonConfigurationInstance as? NativeRouteMap.State)?.let {
+                if(it.uid==NativeTruckProfile.uid(this) && trip.state==null)trip.show(it.routes,it.selected)
+            }
             m.addOnCameraMoveStartedListener { reason -> if(reason==MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) { follow=false; centerOnNextFix=false } }
             m.addOnCameraIdleListener { refreshFuel() }
+            m.addOnMapLongClickListener { point ->
+                reports.choose(RoadPoint(point.latitude,point.longitude))
+                true
+            }
             m.addOnMapClickListener { point ->
                 val xy=m.projection.toScreenLocation(point)
-                val marker=m.queryRenderedFeatures(xy,"ws-radars-marker","ws-tolls-marker","ws-escape-marker","ws-fuel-marker","ws-police-marker","ws-weigh-marker","ws-rest-marker").firstOrNull()
+                if(!styleReady)return@addOnMapClickListener false
+                val marker=m.queryRenderedFeatures(xy,*(layers.keys+"ws-fuel").map { "$it-marker" }.toTypedArray()).firstOrNull()
                 if(marker!=null){
-                    AlertDialog.Builder(this).setTitle(marker.getStringProperty("name") ?: "Ponto rodoviário")
+                    val details=AlertDialog.Builder(this).setTitle(marker.getStringProperty("name") ?: "Ponto rodoviário")
                         .setMessage(listOfNotNull(marker.getStringProperty("details")?.takeIf { it.isNotBlank() }, (marker.geometry() as? Point)?.let { "Localização: %.5f, %.5f".format(java.util.Locale.US,it.latitude(),it.longitude()) }, "Consulte a sinalização e as condições reais da via.").joinToString("\n\n"))
-                        .setPositiveButton("Fechar",null).show();true
+                        .setPositiveButton("Fechar",null)
+                    val fuel=marker.getStringProperty("station_id")
+                    val id=fuel?:marker.getStringProperty("place_id")
+                    if(!id.isNullOrBlank())details.setNeutralButton("Avaliações"){_,_->NativeReviews.open(this,id,fuel!=null)}
+                    details.show()
+                    true
                 } else false
             }
             loadStyle()
@@ -300,7 +362,19 @@ class NativeMapActivity : Activity() {
         minHeight=dp(48);minimumHeight=dp(48)
     }
     private fun openScreen(screen:Class<out Activity>) {
-        startActivity(Intent(this,screen))
+        val intent=Intent(this,screen)
+        if(screen==NativeOfflineActivity::class.java || screen==NativeTripSettingsActivity::class.java)
+            startActivityForResult(intent,RouteResult.REQUEST)
+        else startActivity(intent)
+    }
+    override fun onRetainNonConfigurationInstance():Any?=trip.state
+    @Deprecated("Activity result API")
+    override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?) {
+        super.onActivityResult(requestCode,resultCode,data)
+        if(requestCode==NativePmTiles.REQUEST)archives.receive(if(resultCode==RESULT_OK)data?.data else null)
+        if(requestCode==RouteResult.REQUEST && resultCode==RESULT_OK) {
+            RouteResult.take(this)?.let { trip.show(it) }
+        }
     }
     private fun showMenu(anchor:View) {
         val active=NavigationLocationService.nativeMonitoringActive
@@ -316,13 +390,18 @@ class NativeMapActivity : Activity() {
             "Comunidade da estrada",
             "Planejamento offline (teste)",
             "Diagnóstico GNSS e sensores",
-            "Reportar problema"
+            "Reportar problema",
+            "Histórico da conta",
+            "Traçado salvo offline",
+            "Atualizar catálogos",
+            "Mapas offline por estado",
+            "Relatar condição na via"
         )
         options.forEachIndexed { index,label -> popup.menu.add(0,index,index,label) }
         popup.setOnMenuItemClickListener { item ->
             when(item.itemId) {
                 0 -> if(active) startService(Intent(this,NavigationLocationService::class.java).setAction(NavigationLocationService.ACTION_STOP)) else locateMe()
-                1 -> { online=!online;loadStyle() }
+                1 -> { archives.clear();online=!online;loadStyle() }
                 2 -> showFilters()
                 3 -> showLegend()
                 4 -> openScreen(NativeAccountActivity::class.java)
@@ -332,6 +411,16 @@ class NativeMapActivity : Activity() {
                 8 -> openScreen(NativeOfflineActivity::class.java)
                 9 -> openScreen(NativeMonitorActivity::class.java)
                 10 -> openScreen(NativeIssueReportActivity::class.java)
+                11 -> TripHistory.show(this)
+                12 -> trip.load()
+                14 -> archives.choose()
+                15 -> {
+                    val fix=NativeGnss.currentFix()
+                    if(fix!=null)reports.choose(RoadPoint(fix.latitude,fix.longitude))
+                    else Toast.makeText(this,"Toque e segure o ponto no mapa ou ative a localização.",Toast.LENGTH_LONG).show()
+                }
+                13 -> { catalog.refresh(true);fuelKey=null;refreshFuel()
+                    Toast.makeText(this,"Atualizando dados rodoviários…",Toast.LENGTH_SHORT).show() }
             }
             true
         }
@@ -342,15 +431,16 @@ class NativeMapActivity : Activity() {
             orientation=LinearLayout.VERTICAL
             setPadding(dp(20),dp(12),dp(20),dp(12))
         }
-        for((id,label) in listOf("ws-radars" to "Radares","ws-tolls" to "Pedágios","ws-escape" to "Áreas de escape","ws-police" to "Bases policiais fixas (Sul)","ws-weigh" to "Postos de pesagem (Sul)","ws-rest" to "Paradas e descanso (Sul)")) {
+        body.addView(TextView(this).apply { text=catalogStatus })
+        for((id,label) in layers) {
             body.addView(CheckBox(this).apply {
                 text=label;isChecked=visibleLayers[id]==true
                 setOnCheckedChangeListener { _,checked -> visibleLayers[id]=checked;mapPreferences.edit().putBoolean(id,checked).apply();applyFilters() }
             })
         }
         body.addView(CheckBox(this).apply {
-            text="Postos de combustível";isChecked=fuelVisible
-            setOnCheckedChangeListener { _,checked -> fuelVisible=checked;mapPreferences.edit().putBoolean("fuel",checked).apply();applyFuelFilter() }
+            text="Postos verificados";isChecked=fuelVisible
+            setOnCheckedChangeListener { _,checked -> fuelVisible=checked;mapPreferences.edit().putBoolean("fuel",checked).apply();applyFuelFilter();refreshFuel() }
         })
         body.addView(CheckBox(this).apply {
             text="Referências históricas de estradas de terra"
@@ -374,7 +464,7 @@ class NativeMapActivity : Activity() {
     }
     private fun showLegend() {
         AlertDialog.Builder(this).setTitle("Legenda do mapa").setMessage(
-            "Vermelho: radares\\nMarrom: pedágios\\nLaranja: áreas de escape\\nVerde: postos de combustível\\nAzul: sua posição GNSS\\n🚓 Bases policiais fixas (Sul)\\n⚖ Postos de pesagem (Sul)\\n🅿 Paradas e descanso (Sul)\\nMarrom: referência histórica de terra; piso atual não confirmado\\nCinza: geometria local não validada para caminhões.\\n\\nMapa online: OpenFreeMap / OpenMapTiles / © OpenStreetMap. Dados OSM (ODbL). As restrições e sinalização reais prevalecem."
+            layers.values.joinToString("\n")+"\n⛽ Postos verificados\nAzul • posição ou prévia de rota\nMarrom • referência histórica de terra\nCinza • geometria local sem validação para caminhões\n\nOpenFreeMap / OpenMapTiles / © OpenStreetMap. Dados OSM (ODbL). A sinalização real prevalece."
         ).setPositiveButton("Fechar",null).show()
     }
     private fun fineGranted()=ContextCompat.checkSelfPermission(this,Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED
@@ -422,18 +512,23 @@ class NativeMapActivity : Activity() {
     private fun loadStyle() {
         styleReady=false
         val builder=if(online) Style.Builder().fromUri("https://tiles.openfreemap.org/styles/liberty")
-            else Style.Builder().fromJson("""{"version":8,"sources":{},"layers":[{"id":"background","type":"background","paint":{"background-color":"#e6eee9"}}]}""")
+            else Style.Builder().fromJson(archives.style()?: """{"version":8,"sources":{},"layers":[{"id":"background","type":"background","paint":{"background-color":"#e6eee9"}}]}""")
         map?.setStyle(builder) { s ->
-            addPoints(s,"ws-radars",readPoints("radares-prf.json"),Color.rgb(179,38,30))
-            addPoints(s,"ws-tolls",readPoints("pedagios-antt.json"),Color.rgb(123,78,0))
-            addPoints(s,"ws-escape",readPoints("areas-de-escape-antt.json"),Color.rgb(164,67,11))
-            addPoints(s,"ws-fuel",FeatureCollection.fromFeatures(fuelFeatures),Color.rgb(20,118,79))
-            addPoints(s,"ws-police",readPoints("bases-policiais-sul.json"),Color.rgb(32,73,145))
-            addPoints(s,"ws-weigh",readPoints("postos-pesagem-sul-antt.json"),Color.rgb(104,62,142))
-            addPoints(s,"ws-rest",readPoints("locais-descanso-sul.json"),Color.rgb(0,105,115))
             addLocalRoads(s)
             s.addSource(GeoJsonSource("ws-dirt-reference",FeatureCollection.fromFeatures(emptyList<Feature>())))
             s.addLayer(LineLayer("ws-dirt-reference-line","ws-dirt-reference").withProperties(lineColor(Color.rgb(166,99,36)),lineWidth(2f)).apply { setMinZoom(9f) })
+            trip.install(s)
+            addPoints(s,"ws-fuel",FeatureCollection.fromFeatures(emptyList<Feature>()),Color.rgb(20,118,79))
+            for(id in layers.keys) {
+                val color=when(id) {
+                    "ws-radars","ws-restrictions","ws-bumps" -> Color.rgb(179,38,30)
+                    "ws-weigh","ws-clearances" -> Color.rgb(104,62,142)
+                    "ws-escape","ws-tolls","ws-segments" -> Color.rgb(145,72,0)
+                    "ws-police","ws-anp" -> Color.rgb(32,73,145)
+                    else -> Color.rgb(0,105,115)
+                }
+                addPoints(s,id,FeatureCollection.fromFeatures(emptyList<Feature>()),color)
+            }
             addPoints(s,"ws-position",FeatureCollection.fromFeatures(emptyList<Feature>()),Color.rgb(0,110,240))
             styleReady=true
             applyFilters()
@@ -489,39 +584,27 @@ class NativeMapActivity : Activity() {
         applyFuelFilter()
         style.getLayer("ws-dirt-reference-line")?.setProperties(visibility(if(dirtVisible) Property.VISIBLE else Property.NONE))
         style.getSourceAs<GeoJsonSource>("ws-dirt-reference")?.setGeoJson(if(dirtVisible) dirtFeatures() else FeatureCollection.fromFeatures(emptyList<Feature>()))
-        for((id,file) in catalogFiles) {
-            style.getSourceAs<GeoJsonSource>(id)?.setGeoJson(readPoints(file))
-            style.getLayer(id+"-marker")?.setProperties(visibility(if(visibleLayers[id]==true) Property.VISIBLE else Property.NONE))
-        }
+        applyCatalog()
     }
-    private fun readPoints(file:String):FeatureCollection {
-        val rows=rawCatalogs.getOrPut(file) {
-            runCatching {
-                val raw=assets.open(file).bufferedReader().use { it.readText() }
-                val a=if(file=="areas-de-escape-antt.json") JSONObject(raw).getJSONArray("registros") else JSONArray(raw)
-                (0 until a.length()).mapNotNull { a.optJSONObject(it) }
-            }.getOrDefault(emptyList())
-        }
-        val points=rows.mapNotNull { p ->
-            if(region!="Todas as UFs" && !p.optString("uf",p.optString("state_code")).equals(region,true)) return@mapNotNull null
-            val location=p.optJSONObject("location") ?: p
-            val lat=location.optDouble("latitude",Double.NaN); val lon=location.optDouble("longitude",Double.NaN)
-            if(lat in -85.0..85.0 && lon in -180.0..180.0) Feature.fromGeometry(Point.fromLngLat(lon,lat)).apply {
-                val kind=when(file){
-                    "radares-prf.json" -> "Radar fixo"
-                    "pedagios-antt.json" -> "Pedágio"
-                    "bases-policiais-sul.json" -> "Base policial fixa"
-                    "postos-pesagem-sul-antt.json" -> "Posto de pesagem"
-                    "locais-descanso-sul.json" -> "Parada e descanso"
-                    else -> "Área de escape"
+    private fun applyCatalog(only:String?=null) {
+        if(!styleReady)return
+        val style=map?.style?:return
+        val grouped=if(only==null)records.groupBy { it.layer } else emptyMap()
+        for(id in layers.keys) {
+            if(only!=null && id!=only)continue
+            val rows=if(id=="ws-reports")events else grouped[id].orEmpty()
+            val visible=visibleLayers[id]==true
+            val points=if(!visible)emptyList() else rows.mapNotNull { r ->
+                if(id!="ws-reports" && region!="Todas as UFs" && !region.equals(r.uf,true))return@mapNotNull null
+                Feature.fromGeometry(Point.fromLngLat(r.point.lon,r.point.lat)).apply {
+                    addStringProperty("name",r.name)
+                    addStringProperty("details",r.details(profile))
+                    if(id in listOf("ws-weigh","ws-rest","ws-services"))addStringProperty("place_id",r.row.optString("id"))
                 }
-                val details=listOf(p.optString("rodovia",p.optString("road_name")),p.optString("km").takeIf { it.isNotBlank() }?.let { "km $it" }.orEmpty())
-                    .filter { it.isNotBlank() && it!="null" }.joinToString(" • ")
-                addStringProperty("name",listOf(p.optString("name",kind),details).filter { it.isNotBlank() }.joinToString(" • "))
-                addStringProperty("details",listOf(p.optString("city"),p.optString("state_code",p.optString("uf")),p.optString("description"),if(p.optString("verification_status")=="official") "Cadastro oficial de referência; situação em tempo real não confirmada." else "").filter { it.isNotBlank() }.joinToString("\n"))
-            } else null
+            }
+            style.getSourceAs<GeoJsonSource>(id)?.setGeoJson(FeatureCollection.fromFeatures(points))
+            style.getLayer(id+"-marker")?.setProperties(visibility(if(visible)Property.VISIBLE else Property.NONE))
         }
-        return FeatureCollection.fromFeatures(points)
     }
     // Same pictograms and colors as roadPointEmoji in the WS web map. Rasterize
     // once per style using Android's local emoji font, so these icons also work
@@ -552,29 +635,29 @@ class NativeMapActivity : Activity() {
                 circleColor(color),circleRadius(8f),circleStrokeWidth(2f),circleStrokeColor(Color.WHITE)))
             return
         }
-        val symbol=when(id) {
-            "ws-radars" -> "📷"
-            "ws-tolls" -> "🛣️"
-            "ws-escape" -> "🚛"
-            "ws-fuel" -> "⛽"
-            "ws-police" -> "🚓"
-            "ws-weigh" -> "⚖"
-            "ws-rest" -> "🅿"
-            else -> "●"
-        }
+        val symbol=layers[id]?.substringBefore(" ")?:"⛽"
         val imageId=id+"-pictogram"
         style.addImage(imageId,markerBitmap(symbol,color))
         val layer=SymbolLayer(id+"-marker",id).withProperties(
             iconImage(imageId),iconSize(1f),iconAllowOverlap(false),iconIgnorePlacement(false))
         // Road names and highway geometry are the priority at country and state scale.
-        layer.setMinZoom(if(id=="ws-escape" || id=="ws-fuel") 11f else 10f)
+        layer.setMinZoom(if(id=="ws-escape" || id=="ws-fuel" || id=="ws-anp") 11f else 10f)
         style.addLayer(layer)
     }
-    override fun onStart(){super.onStart();mapView.onStart()}
-    override fun onResume(){super.onResume();mapView.onResume();handler.removeCallbacks(refresh);handler.post(refresh)}
+    override fun onStart(){super.onStart();mapView.onStart();reports.start()}
+    override fun onResume(){
+        super.onResume()
+        mapView.onResume()
+        trip.checkOwner()
+        val current=NativeTruckProfile.load(this)
+        if(profile!=current){profile=current;applyCatalog()}
+        catalog.refresh()
+        handler.removeCallbacks(refresh)
+        handler.post(refresh)
+    }
     override fun onPause(){handler.removeCallbacks(refresh);mapView.onPause();super.onPause()}
-    override fun onStop(){mapView.onStop();super.onStop()}
+    override fun onStop(){reports.stop();mapView.onStop();super.onStop()}
     override fun onLowMemory(){super.onLowMemory();mapView.onLowMemory()}
-    override fun onSaveInstanceState(outState:Bundle){super.onSaveInstanceState(outState);mapView.onSaveInstanceState(outState)}
-    override fun onDestroy(){handler.removeCallbacks(refresh);mapView.onDestroy();super.onDestroy()}
+    override fun onSaveInstanceState(outState:Bundle){outState.putString("pending_pmtiles",archives.pending);outState.putBoolean("online",online);super.onSaveInstanceState(outState);mapView.onSaveInstanceState(outState)}
+    override fun onDestroy(){archives.close();catalog.close();trip.close();handler.removeCallbacks(refresh);mapView.onDestroy();super.onDestroy()}
 }

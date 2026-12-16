@@ -19,13 +19,13 @@ object NativeGuidance {
         return (atan2(sin(d)*cos(q),cos(p)*sin(q)-sin(p)*cos(q)*cos(d))*180/PI+360)%360
     }
     fun allowed(links:List<Link>,p:NativeTruckProfile)=links.filter{it.maxAxles>=p.axles&&it.unrestrictedHours&&it.edge.truckVerified&&
-        (!p.avoidDirt||it.edge.paved)&&it.edge.maxHeightM?.let{v->v>=p.height+0.1}==true&&
+        (!p.avoidDirt||it.edge.paved)&&it.edge.maxHeightM?.let{v->v>=p.height+maxOf(0.1,p.margin)}==true&&
         it.edge.maxWidthM?.let{v->v>=p.width}==true&&it.edge.maxWeightT?.let{v->v>=p.weight}==true}
     fun plan(start:String,end:String,links:List<Link>,p:NativeTruckProfile):Plan? {
         if(!p.valid()||start==end)return null
         val valid=allowed(links,p)
         val byPair=valid.groupBy{it.edge.from to it.edge.to}
-        val route=NativeOfflineRouter.route(start,end,valid.map{it.edge},NativeOfflineRouter.Truck(p.height,p.width,p.weight),p.avoidDirt)?:return null
+        val route=NativeOfflineRouter.route(start,end,valid.map{it.edge},NativeOfflineRouter.Truck(p.height,p.width,p.weight,p.margin),p.avoidDirt)?:return null
         val selected=route.nodes.zipWithNext().map{byPair[it]?.minByOrNull{l->l.edge.meters}?:return null}
         return Plan(selected,route.meters)
     }
