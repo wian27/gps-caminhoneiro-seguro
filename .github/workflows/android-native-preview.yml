@@ -28,6 +28,14 @@ jobs:
           packages: 'platform-tools'
       - name: Install Android SDK
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Configure optional test Firebase Android client
+        env:
+          FIREBASE_ANDROID_CONFIG: ${{ secrets.NATIVE_PREVIEW_GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$FIREBASE_ANDROID_CONFIG" ]; then
+            printf '%s' "$FIREBASE_ANDROID_CONFIG" > android/app/google-services.json
+            python3 -c 'import json; d=json.load(open("android/app/google-services.json")); assert any(c["client_info"]["android_client_info"]["package_name"] == "com.gpscaminhoneiroseguro.nativepreview" for c in d["client"]), "Wrong Firebase Android package"'
+          fi
       - name: Compile and run unit tests
         working-directory: android
         run: gradle --no-daemon :app:testDebugUnitTest
