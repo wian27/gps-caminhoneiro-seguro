@@ -5498,7 +5498,8 @@
           if(!role.exists||role.data()?.role!=='master'||!masterPodeEditarMapa()||currentUser.uid!==uid) throw Error('Permissão de master necessária.');
           tx.set(ref,data);
           const auditRow=removed?row:{...row,...patch,location:{latitude,longitude}};
-          tx.set(auditRef,criarRegistroAuditoria(removed?'delete':'update','catalog_point_overrides',key,auditRow,row.record_type||row._gpsCatalogSource));
+          const auditType=row.record_type||({pedagio:'toll',anp:'fuel_stations',escape:'escape_area'}[row._gpsCatalogSource])||row._gpsCatalogSource;
+          tx.set(auditRef,criarRegistroAuditoria(removed?'delete':'update','catalog_point_overrides',key,auditRow,auditType));
         });
         correcoesCatalogoMapa.set(key,{removed,patch});
         try {localStorage.removeItem('gpsPublicRoadCatalog:v1:catalog_point_overrides');}catch{}
@@ -7162,7 +7163,7 @@
   }
 
   const definicoesCategoriasAuditoria = [
-    {id:'mapa', title:'Mapa e rodovias', types:['viaduto','restriction','road_clearances','road_restrictions']},
+    {id:'mapa', title:'Mapa e rodovias', types:['viaduto','restriction','road_clearances','road_restrictions','escape_area']},
     {id:'policia', title:'Bases policiais', types:['police_base']},
     {id:'gps', title:'GPS · trechos de terra e serra', types:['dirt','mountain_pass','trecho sem pavimento','road_segments']},
     {id:'postos', title:'Postos de combustível', types:['fuel_stations','posto de combustível']},
