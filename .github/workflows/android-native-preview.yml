@@ -9,6 +9,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Refresh supported catalogs from reviewed production snapshot
+        run: |
+          git fetch --depth=1 origin 32f9ba3c58d2b6e2cddc9c710ae6578a935b7bba
+          for catalog in radares-prf.json pedagios-antt.json areas-de-escape-antt.json municipios.json; do
+            git show "32f9ba3c58d2b6e2cddc9c710ae6578a935b7bba:dados/$catalog" > "dados/$catalog"
+            python3 -m json.tool "dados/$catalog" > /dev/null
+          done
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -21,6 +28,18 @@ jobs:
           packages: 'platform-tools'
       - name: Install Android SDK
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
-      - name: Compile and run unit tests without generating APK
+      - name: Compile and run unit tests
         working-directory: android
         run: gradle --no-daemon :app:testDebugUnitTest
+      - name: Assemble native test APK on explicit request
+        if: contains(github.event.head_commit.message, '[apk]')
+        working-directory: android
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Upload native test APK
+        if: contains(github.event.head_commit.message, '[apk]')
+        uses: actions/upload-artifact@v4
+        with:
+          name: gps-seguro-native-preview-1.4.2
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
