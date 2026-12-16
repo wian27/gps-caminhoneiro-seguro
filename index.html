@@ -2343,7 +2343,7 @@
           <select id="adminRecordType" required>
             <option value="">Selecione o tipo de registro</option>
             <option value="viaduto">🌉 Viaduto: altura e largura</option>
-            <option value="restriction">🚧 Restrição de rodovia: veículo, peso, eixos e horário</option>
+            <option value="restriction">🚛🚫 Restrição de rodovia: veículo, peso, eixos e horário</option>
             <option value="dirt">🏜️ Trecho sem pavimento</option>
             <option value="mountain_pass">⛰️ Trecho de serra (início e fim)</option>
             <option value="radar">📷 Radar fixo</option>
@@ -4118,6 +4118,7 @@
   function roadPointPictogram(symbol) {
     // Local vector drawings inspired by traffic signs; independent of fonts and network.
     const drawings = {
+      truck_prohibited: '<circle cx="12" cy="12" r="11" fill="#fff" stroke="#d21e2b" stroke-width="2"/><path d="M4.8 7.6h9.5v7H4.8Zm10.4 2h3.1l2 3v2h-5.1Z" fill="#222"/><circle cx="8" cy="15" r="1.7" fill="#222"/><circle cx="17.5" cy="15" r="1.7" fill="#222"/><path d="M4.4 4.4 19.6 19.6" stroke="#d21e2b" stroke-width="2.6" stroke-linecap="round"/>',
       animal_crossing: '<path fill="currentColor" d="M4.1 7.7c1.6-1.1 5.8-1.5 8.1-.7l3 1.1 2-3.4 2.5.2 1.1 1.7 2 .6-.3 2.1-3.8.7-1.5 3.1-.5 6.2h-2l-.8-5.3-2.2.1-1.1 5.2h-2l-.2-5.2-2.6-.5-1.4 5.7H2.4l.5-7.6L1 8l.9-2 1.3 2.4Z"/><path d="m17.4 5.2-1.5-1.8m3.6 1.7 1.8-1.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>',
       slippery_road: '<g transform="rotate(-18 12 8)"><path d="m6 7 1.7-3h8.6L18 7l1 2v3H5V9Z" fill="currentColor"/><path d="M8 4.9h8l1 2.4H7Z" fill="none" stroke="currentColor" stroke-width=".6"/><path d="M6.5 11.5v2m11-2v2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></g><path d="M7 15c-6 2 2 4-3 7m13-7c-6 2 2 4-3 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
       tire_repair: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="4.6"/><circle cx="12" cy="12" r="4.1" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="m12 8 0 8m-4-4h8" stroke="currentColor" stroke-width="1.1"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>',
@@ -4152,7 +4153,7 @@
         ['Balança fixa','Local cadastrado de pesagem de veículos; a operação pode variar.','weigh_scale','road-asset-marker road-asset-marker--weigh_station'],
         ['Pedágio','Praça de cobrança ou ponto de pedágio eletrônico.','toll','road-asset-marker road-asset-marker--toll'],
         ['Área de escape','Estrutura de emergência para veículos com perda de capacidade de frenagem.','escape_area','road-asset-marker road-asset-marker--escape'],
-        ['Restrição para caminhões','Limitação de circulação, dimensões, peso ou horário.','warning','road-asset-marker road-asset-marker--restriction'],
+        ['Restrição para caminhões','Limitação de circulação, dimensões, peso ou horário.','truck_prohibited','road-asset-marker road-asset-marker--restriction'],
         ['Viaduto: verde','Dimensões cadastradas compatíveis com o perfil informado; confirme a sinalização.','alt_route','marker-viaduto safe'],
         ['Viaduto: vermelho','Dimensões ou condições cadastradas incompatíveis com o caminhão.','alt_route','marker-viaduto blocked'],
         ['Viaduto: laranja','Dados insuficientes para confirmar a passagem.','alt_route','marker-viaduto unknown'],
@@ -5702,13 +5703,13 @@
       const point = restrictionCoordinates(row);
       if (point) {
         registrarPontoEditavel(L.marker(point, {
-          icon: L.divIcon({className: 'road-asset-marker road-asset-marker--restriction', html: roadPointIconHtml('warning'), iconSize: [36,36], iconAnchor: [18,18]}),
+          icon: L.divIcon({className: 'road-asset-marker road-asset-marker--restriction', html: roadPointIconHtml('truck_prohibited'), iconSize: [36,36], iconAnchor: [18,18]}),
           title: row.description || row.road_name || 'Restrição de rodovia'
         }).bindPopup(montarPopupRestricao(row)), row).addTo(restrictionLayer);
       }
       if (row.end_location) {
         const end = [Number(row.end_location.latitude ?? row.end_location.lat),Number(row.end_location.longitude ?? row.end_location.lng)];
-        if (end.every(Number.isFinite)) registrarPontoEditavel(L.marker(end, {icon:L.divIcon({className:'road-asset-marker road-asset-marker--restriction',html:roadPointIconHtml('warning'),iconSize:[36,36],iconAnchor:[18,18]}),title:'Fim da restrição'}).bindPopup(montarPopupRestricao(row)), row).addTo(restrictionLayer);
+        if (end.every(Number.isFinite)) registrarPontoEditavel(L.marker(end, {icon:L.divIcon({className:'road-asset-marker road-asset-marker--restriction',html:roadPointIconHtml('truck_prohibited'),iconSize:[36,36],iconAnchor:[18,18]}),title:'Fim da restrição'}).bindPopup(montarPopupRestricao(row)), row).addTo(restrictionLayer);
       }
       const line = row.geometry || row.path;
       if (Array.isArray(line) && line.length > 1) {
@@ -10477,7 +10478,7 @@
       };
       const icones = {
         'Base policial':'local_police', 'Posto de combustível':'local_gas_station', Pedágio:'toll', Viaduto:'alt_route',
-        Radar:'speed_camera', 'Lombada':'traffic_calming', Restrição:'warning', Restaurante:'restaurant',
+        Radar:'speed_camera', 'Lombada':'traffic_calming', Restrição:'truck_prohibited', Restaurante:'restaurant',
         Lanchonete:'fastfood', Cabana:'cabin', Concessionária:'store', Borracharia:'tire_repair',
         'Oficina mecânica':'handyman', Autoelétrico:'electrical_services', Acessórios:'shopping_bag',
         'Base de apoio':'support', Estacionamento:'local_parking', 'Balança fixa':'weigh_scale'
