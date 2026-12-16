@@ -29,6 +29,18 @@ object NativeGuidance {
         val selected=route.nodes.zipWithNext().map{byPair[it]?.minByOrNull{l->l.edge.meters}?:return null}
         return Plan(selected,route.meters)
     }
+    /** Preserve leg boundaries, including repeated roads; reject incomplete itineraries. */
+    data class Itinerary(val targets:List<String>,val legs:List<Plan>) {
+        val meters:Double get()=legs.sumOf { it.meters }
+    }
+    fun planItinerary(points:List<String>,links:List<Link>,p:NativeTruckProfile):Itinerary? {
+        if(points.size !in 2..12 || points.any { it.isBlank() } || !p.valid()) return null
+        val legs=points.zipWithNext().map { (from,to) ->
+            if(from==to) Plan(emptyList(),0.0) else plan(from,to,links,p)?:return null
+        }
+        if(legs.all { it.links.isEmpty() }) return null
+        return Itinerary(points.drop(1),legs)
+    }
     fun match(f:Fix,links:List<Link>,nodes:Map<String,Node>):Link? {
         val segments=links.mapNotNull{l->
             val a=nodes[l.edge.from]?:return@mapNotNull null
