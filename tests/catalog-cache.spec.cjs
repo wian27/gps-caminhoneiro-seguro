@@ -42,3 +42,22 @@ test('simultaneous reusable catalog requests share one read',async()=>{
  await Promise.all(Array.from({length:8},()=>a.lerCatalogoRodoviario('test',a.query,true)));
  expect(a.reads()).toBe(1);
 });
+
+test('IndexedDB catalog survives reload without a network read',async({page})=>{
+ const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+ const source=html.slice(html.indexOf('  const CACHE_CATALOGO_RODOVIARIO_MS'),html.indexOf('  async function loadOfficialAlerts('));
+ await page.route('**/cache-test-isolated',route=>route.fulfill({contentType:'text/html',body:'<html><body>Cache test</body></html>'}));
+ await page.goto('http://127.0.0.1:8765/cache-test-isolated');
+ await page.evaluate(async source=>{
+  const api=new Function(source+'return {lerCatalogoRodoviario};')();
+  await api.lerCatalogoRodoviario('persist-test',{get:async()=>({docs:[{id:'a',data:()=>({name:'Persistido'})}],metadata:{fromCache:false}})},true);
+  localStorage.clear();
+ },source);
+ await page.reload();
+ const result=await page.evaluate(async source=>{
+  const api=new Function(source+'return {lerCatalogoRodoviario};')();
+  const snapshot=await api.lerCatalogoRodoviario('persist-test',{get:async()=>{throw new Error('Network unavailable');}},true);
+  return snapshot.docs[0].data().name;
+ },source);
+ expect(result).toBe('Persistido');
+});
