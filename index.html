@@ -4860,21 +4860,23 @@
           if (item.tags?.amenity === "police") {
             const point = item.lat != null ? item : (item.geometry || item.members?.flatMap(member => member.geometry || []))?.[0];
             if (!point) continue;
-            const coordenadaBase = [Number(point.lat), Number(point.lon)];
+            const row=aplicarCorrecaoCatalogo({id:item.type+'/'+item.id,record_type:'police_base',name:item.tags.name||'Base policial mapeada',latitude:Number(point.lat),longitude:Number(point.lon)},'osm-policia');
+            if(!row) continue;
+            const coordenadaBase = restrictionCoordinates(row);
             const chaveBase = coordenadaBase.map(valor => valor.toFixed(4)).join(',');
             if (chavesBasesPoliciaisNaRota.has(chaveBase) || basesPoliciaisNaRota.some(base =>
               distanciaBasesPoliciaisMetros(base.point,coordenadaBase) <= 150)) continue;
             chavesBasesPoliciaisNaRota.add(chaveBase);
-            const nomeBase = item.tags.name || 'Base policial mapeada';
+            const nomeBase = row.name || 'Base policial mapeada';
             basesPoliciaisNaRota.push({point:coordenadaBase,nome:nomeBase,progressos:pontosDeProgressoDaRota(coordenadaBase)});
             bases++;
-            L.marker(coordenadaBase, {
+            registrarPontoEditavel(L.marker(coordenadaBase, {
               icon: L.divIcon({className:"police-base-icon", html:roadPointIconHtml("local_police"), iconSize:[34,34], iconAnchor:[17,17]}),
               title: nomeBase,
               zIndexOffset: 1500,
               routePoliceBase: true
             })
-              .bindPopup(textoSeguro(item.tags.name || "Base policial mapeada")).addTo(routeDetailsLayer);
+              .bindPopup(textoSeguro(nomeBase)),row).addTo(routeDetailsLayer);
             continue;
           }
           if (!item.nodes || !item.geometry) continue;
@@ -5503,6 +5505,7 @@
         fecharPaineis();
         await loadOfficialAlerts(true);
         renderizarAreasDeEscape(); renderPostosAnp();
+        if(row._gpsCatalogSource==='osm-policia') agendarCarregamentoCamadasMapa();
         if(currentRoute) void loadRouteDetails(currentRoute);
         aviso(removed?'Ponto removido do GPS.':'Ponto corrigido no GPS.', 'ok');
       } catch(error) {
@@ -5948,6 +5951,8 @@
     renderOfficialRoadAlerts();
     renderAdminPoliceBaseMarkers();
     renderRoadsidePlaceMarkers();
+    renderizarAreasDeEscape();
+    renderPostosAnp();
     if (routeAlternatives.length) { avaliarAlternativasRotas(); exibirAlternativasDeRota(); }
     atualizarSugestoesAbertas();
   }
@@ -8836,14 +8841,17 @@
         if (tags.amenity === 'police') {
           const point = item.lat != null ? item : item.center;
           if (!point || !Number.isFinite(Number(point.lat)) || !Number.isFinite(Number(point.lon))) continue;
+          const catalogRow=aplicarCorrecaoCatalogo({id:item.type+'/'+item.id,record_type:'police_base',name:tags.name||'Base policial mapeada',latitude:Number(point.lat),longitude:Number(point.lon)},'osm-policia');
+          if(!catalogRow) continue;
+          const catalogPoint=restrictionCoordinates(catalogRow);
           if (policeBaseRows.some(row => {
             const q = restrictionCoordinates(row);
             return ['official','verified','admin_verified','mapped'].includes(String(row.verification_status||'').toLowerCase()) &&
-              q && distanciaBasesPoliciaisMetros([Number(point.lat),Number(point.lon)],q) <= 150;
+              q && distanciaBasesPoliciaisMetros(catalogPoint,q) <= 150;
           })) continue;
           const popup = document.createElement('div');
           const title = document.createElement('strong');
-          title.textContent = tags.name || 'Base policial mapeada';
+          title.textContent = catalogRow.name || 'Base policial mapeada';
           popup.append(title);
           const subtype = tags.police || tags.amenity;
           if (subtype) {
@@ -8851,10 +8859,10 @@
             description.textContent = `Tipo: ${subtype}`;
             popup.append(description);
           }
-          L.marker([Number(point.lat), Number(point.lon)], {
+          registrarPontoEditavel(L.marker(catalogPoint, {
             icon: L.divIcon({className: 'police-base-icon', html: roadPointIconHtml('local_police'), iconSize: [34,34], iconAnchor: [17,17]}),
-            title: tags.name || 'Base policial mapeada'
-          }).bindPopup(popup).addTo(bases);
+            title: catalogRow.name || 'Base policial mapeada'
+          }).bindPopup(popup),catalogRow).addTo(bases);
           continue;
         }
         if (item.type !== 'way' || !Array.isArray(item.geometry) || item.geometry.length < 2) continue;
@@ -9096,7 +9104,11 @@
          if (adminPinTarget || reportPin || !temAcessoAoPainelAdmin()) return;
          const marker = event.target.closest('.leaflet-marker-icon, .leaflet-interactive');
          if (marker) {
-           if (masterPodeEditarMapa() && pontoEditavelDoEvento(event)) event.preventDefault();
+           const selected=pontoEditavelDoEvento(event);
+           if (masterPodeEditarMapa() && selected) {
+             event.preventDefault();
+             if (!suppressLongPressClick && event.button===2) { cancelarToqueLongo(); void abrirEdicaoPontoMapa(selected); }
+           }
            return;
          }
          event.preventDefault();
@@ -9918,7 +9930,7 @@
         ? [...document.querySelectorAll('.panel')].find(painel => painel.style.display === 'block')
         : null;
       try {
-        if (!painelAtivo) {
+        if (!painelAtivo || painelAtivo.id === 'catalogPointEditPanel') {
           localStorage.removeItem(CHAVE_PAINEL_ATIVO);
           return;
         }
@@ -9944,7 +9956,7 @@
           localStorage.removeItem(CHAVE_PAINEL_ATIVO);
           return;
         }
-        if (salvo.id === 'adminPanel' && (!user || !temAcessoAoPainelAdmin())) {
+        if (salvo.id === 'catalogPointEditPanel' || (salvo.id === 'adminPanel' && (!user || !temAcessoAoPainelAdmin()))) {
           localStorage.removeItem(CHAVE_PAINEL_ATIVO);
           return;
         }
@@ -9960,7 +9972,7 @@
     }
 
     function abrirPainel(id, navButton = null, registrarHistorico = true) {
-      if (id === 'catalogPointEditPanel' && !masterPodeEditarMapa()) return;
+      if (id === 'catalogPointEditPanel' && (!masterPodeEditarMapa() || !document.getElementById(id)?.firstElementChild)) return;
       if (id === 'adminPanel' && !temAcessoAoPainelAdmin()) {
         if (document.getElementById('adminPanel')?.classList.contains('is-active')) fecharPaineis(true);
         return;
