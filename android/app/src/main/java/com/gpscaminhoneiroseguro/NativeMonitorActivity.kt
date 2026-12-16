@@ -80,6 +80,7 @@ class NativeMonitorActivity : Activity() {
         }
         root.addView(start)
         root.addView(stop)
+        root.addView(Button(this).apply { text="Reportar problema / testes de campo"; setOnClickListener { startActivity(Intent(this@NativeMonitorActivity, NativeIssueReportActivity::class.java)) } })
         root.addView(Button(this).apply { text="Meu perfil"; setOnClickListener { startActivity(Intent(this@NativeMonitorActivity, NativeAccountActivity::class.java)) } })
         root.addView(Button(this).apply { text="Configurar alertas e sons"; setOnClickListener { startActivity(Intent(this@NativeMonitorActivity, NativeAlertSettingsActivity::class.java)) } })
         root.addView(Button(this).apply { text="Perfil do caminhão e viagem"; setOnClickListener { startActivity(Intent(this@NativeMonitorActivity, NativeTripSettingsActivity::class.java)) } })

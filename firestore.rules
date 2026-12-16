@@ -348,6 +348,158 @@ service cloud.firestore {
         || (request.auth != null && resource.data.expires_at <= request.time);
     }
 
+    // Private field-test reports. No anonymous writes or public reads.
+    match /native_issue_reports/{reportId} {
+      function validReport() {
+        let d = request.resource.data;
+        return d.keys().hasAll(['user_id', 'category', 'description', 'app_version', 'android_api', 'monitoring', 'gnss_recent', 'created_at'])
+          && d.keys().hasOnly(['user_id', 'category', 'description', 'app_version', 'android_api', 'monitoring', 'gnss_recent', 'created_at', 'location'])
+          && reportId.matches('^[a-f0-9-]{36}
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasAll(['message_id', 'reported_by', 'message_user_id', 'created_at', 'reason'])
+        && request.resource.data.keys().hasOnly(['message_id', 'reported_by', 'message_user_id', 'created_at', 'reason'])
+        && request.resource.data.message_id is string
+        && request.resource.data.message_id.size() <= 128
+        && request.resource.data.reported_by == request.auth.uid
+        && request.resource.data.message_user_id is string
+        && request.resource.data.message_user_id.size() <= 128
+        && request.resource.data.reason == 'user_report'
+        && request.resource.data.created_at == request.time;
+      allow read: if adminAtivo();
+      allow update, delete: if adminAtivo();
+    }
+
+    match /fuel_stations/{stationId} {
+      function textoOsmValido(campo, limite) {
+        return !(campo in request.resource.data)
+          || (request.resource.data[campo] is string
+            && request.resource.data[campo].size() <= limite);
+      }
+      function dadosOsmValidos() {
+        return (!('source' in request.resource.data)
+            || (request.resource.data.source == 'openstreetmap'
+              && 'osm_type' in request.resource.data
+              && 'osm_id' in request.resource.data))
+          && (!('osm_type' in request.resource.data)
+            || request.resource.data.osm_type in ['node', 'way', 'relation'])
+          && textoOsmValido('osm_id', 32)
+          && textoOsmValido('osm_brand', 120)
+          && textoOsmValido('osm_operator', 120)
+          && textoOsmValido('osm_address', 240)
+          && textoOsmValido('osm_phone', 60)
+          && textoOsmValido('osm_opening_hours', 120)
+          && textoOsmValido('osm_fuel_types', 160)
+          && textoOsmValido('osm_services', 200)
+          && textoOsmValido('city', 80)
+          && textoOsmValido('state_code', 2);
+      }
+      // Public read only for verified roadside fuel records; reviews and writes remain protected.
+      allow read: if resource.data.verification_status == 'verified' || adminAtivo();
+      // A administração pode gravar dados essenciais vindos do OpenStreetMap.
+      // Perfis comerciais verificados continuam separados deste cadastro.
+      allow create: if adminAtivo()
+        && request.resource.data.keys().hasAll(['location', 'verification_status', 'created_by', 'created_at', 'updated_at'])
+        && request.resource.data.keys().hasOnly(['location', 'verification_status', 'created_by', 'created_at', 'updated_at', 'name', 'city', 'state_code', 'source', 'osm_type', 'osm_id', 'osm_brand', 'osm_operator', 'osm_address', 'osm_phone', 'osm_opening_hours', 'osm_fuel_types', 'osm_services'])
+        && request.resource.data.location is latlng
+        && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 120))
+        && dadosOsmValidos()
+        && request.resource.data.verification_status == 'verified'
+        && registroVerificado();
+      allow update: if adminAtivo()
+        && request.resource.data.keys().hasOnly(['location', 'verification_status', 'created_by', 'created_at', 'updated_at', 'name', 'city', 'state_code', 'source', 'osm_type', 'osm_id', 'osm_brand', 'osm_operator', 'osm_address', 'osm_phone', 'osm_opening_hours', 'osm_fuel_types', 'osm_services'])
+        && request.resource.data.location is latlng
+        && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 120))
+        && dadosOsmValidos()
+        && request.resource.data.verification_status == 'verified'
+        && request.resource.data.updated_at == request.time;
+      allow delete: if masterAtivo();
+    }
+
+    match /roadside_place_reviews/{reviewId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && reviewId == request.resource.data.place_id + '_' + request.auth.uid
+        && request.resource.data.keys().hasAll(['place_id', 'user_id', 'rating', 'comment', 'created_at', 'updated_at'])
+        && request.resource.data.keys().hasOnly(['place_id', 'user_id', 'rating', 'comment', 'created_at', 'updated_at'])
+        && request.resource.data.place_id is string
+        && request.resource.data.place_id.size() > 0
+        && request.resource.data.user_id == request.auth.uid
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && request.resource.data.comment is string
+        && request.resource.data.comment.size() <= 300
+        && request.resource.data.created_at == request.time
+        && request.resource.data.updated_at == request.time;
+      allow update: if request.auth != null
+        && reviewId == request.resource.data.place_id + '_' + request.auth.uid
+        && resource.data.user_id == request.auth.uid
+        && request.resource.data.user_id == request.auth.uid
+        && request.resource.data.place_id == resource.data.place_id
+        && request.resource.data.keys().hasAll(['place_id', 'user_id', 'rating', 'comment', 'created_at', 'updated_at'])
+        && request.resource.data.keys().hasOnly(['place_id', 'user_id', 'rating', 'comment', 'created_at', 'updated_at'])
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && request.resource.data.comment is string
+        && request.resource.data.comment.size() <= 300
+        && request.resource.data.created_at == resource.data.created_at
+        && request.resource.data.updated_at == request.time;
+      allow delete: if request.auth != null && resource.data.user_id == request.auth.uid;
+    }
+
+    match /fuel_station_reviews/{reviewId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && reviewId == request.resource.data.station_id + '_' + request.auth.uid
+        && request.resource.data.keys().hasAll(['station_id', 'user_id', 'rating', 'comment', 'created_at', 'updated_at'])
+        && request.resource.data.keys().hasOnly(['station_id', 'user_id', 'rating', 'comment', 'created_at', 'updated_at'])
+        && request.resource.data.station_id is string
+        && request.resource.data.station_id.size() > 0
+        && request.resource.data.user_id == request.auth.uid
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && request.resource.data.comment is string
+        && request.resource.data.comment.size() <= 300
+        && request.resource.data.created_at == request.time
+        && request.resource.data.updated_at == request.time;
+      allow update: if request.auth != null
+        && reviewId == request.resource.data.station_id + '_' + request.auth.uid
+        && resource.data.user_id == request.auth.uid
+        && request.resource.data.user_id == request.auth.uid
+        && request.resource.data.station_id == resource.data.station_id
+        && request.resource.data.keys().hasAll(['station_id', 'user_id', 'rating', 'comment', 'created_at', 'updated_at'])
+        && request.resource.data.keys().hasOnly(['station_id', 'user_id', 'rating', 'comment', 'created_at', 'updated_at'])
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && request.resource.data.comment is string
+        && request.resource.data.comment.size() <= 300
+        && request.resource.data.created_at == resource.data.created_at
+        && request.resource.data.updated_at == request.time;
+      allow delete: if request.auth != null && resource.data.user_id == request.auth.uid;
+    }
+
+  }
+}
+)
+          && d.user_id == request.auth.uid
+          && d.category in ['route', 'gps', 'alerts', 'offline', 'account', 'community', 'map', 'other']
+          && d.description is string && d.description.size() >= 5 && d.description.size() <= 1000
+          && d.app_version is string && d.app_version.size() <= 80
+          && d.android_api is int && d.android_api >= 26 && d.android_api <= 100
+          && d.monitoring is bool && d.gnss_recent is bool
+          && d.created_at == request.time
+          && (!('location' in d) || d.location is latlng);
+      }
+      allow create: if request.auth != null && validReport();
+      allow get: if adminAtivo() || (request.auth != null && resource.data.user_id == request.auth.uid);
+      allow list: if adminAtivo() && request.query.limit <= 100;
+      allow update: if false;
+      allow delete: if adminAtivo() || (request.auth != null && resource.data.user_id == request.auth.uid);
+    }
+
     match /road_community_reports/{reportId} {
       allow create: if request.auth != null
         && request.resource.data.keys().hasAll(['message_id', 'reported_by', 'message_user_id', 'created_at', 'reason'])

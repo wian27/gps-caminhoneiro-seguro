@@ -141,3 +141,27 @@ test('preferência WhatsApp e perfil podem ser editados separadamente, sem acess
   await assertSucceeds(updateDoc(ref,{name:'Carreta 2',updated_at:serverTimestamp()}));
   await assertFails(getDoc(doc(env.authenticatedContext('other').firestore(),'vehicle_profiles/owner')));
 });
+
+test('relatos de teste nativo são privados e limitados', async () => {
+  const db=env.authenticatedContext('user-a').firestore();
+  const other=env.authenticatedContext('user-b').firestore();
+  const anon=env.unauthenticatedContext().firestore();
+  const id='01234567-89ab-4cde-8123-456789abcdef';
+  const good={user_id:'user-a',category:'gps',description:'Posição não atualizou',app_version:'1.4.3-native-preview',
+    android_api:36,monitoring:true,gnss_recent:false,created_at:serverTimestamp()};
+  const ref=doc(db,'native_issue_reports',id);
+  await assertFails(setDoc(doc(anon,'native_issue_reports',id),good));
+  await assertFails(setDoc(ref,{...good,user_id:'user-b'}));
+  await assertFails(setDoc(ref,{...good,description:'X'.repeat(1001)}));
+  await assertFails(setDoc(ref,{...good,location:'not a point'}));
+  await assertFails(setDoc(ref,{...good,token:'secret'}));
+  await assertSucceeds(setDoc(ref,good));
+  await assertSucceeds(getDoc(ref));
+  await assertFails(getDoc(doc(other,'native_issue_reports',id)));
+  await assertFails(getDocs(collection(other,'native_issue_reports')));
+  await assertFails(updateDoc(ref,{description:'changed'}));
+  await env.withSecurityRulesDisabled(async ctx=>setDoc(doc(ctx.firestore(),'admin_users/admin-a'),{role:'admin'}));
+  const admin=env.authenticatedContext('admin-a').firestore();
+  await assertSucceeds(getDoc(doc(admin,'native_issue_reports',id)));
+  await assertSucceeds(deleteDoc(ref));
+});

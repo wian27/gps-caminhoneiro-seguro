@@ -27,6 +27,7 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
+        <activity android:name=".NativeIssueReportActivity" android:exported="false" />
         <activity android:name=".NativeCommunityActivity" android:exported="false" />
         <activity android:name=".NativeOfflineActivity" android:exported="false" />
         <activity android:name=".NativeAccountActivity" android:exported="false" />

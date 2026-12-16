@@ -35,6 +35,8 @@ jobs:
           if [ -n "$FIREBASE_ANDROID_CONFIG" ]; then
             printf '%s' "$FIREBASE_ANDROID_CONFIG" > android/app/google-services.json
             python3 -c 'import json; d=json.load(open("android/app/google-services.json")); assert any(c["client_info"]["android_client_info"]["package_name"] == "com.gpscaminhoneiroseguro.nativepreview" for c in d["client"]), "Wrong Firebase Android package"'
+          else
+            echo "::warning::Firebase Android client not configured; account, community and remote reports remain unavailable."
           fi
       - name: Compile and run unit tests
         working-directory: android
@@ -47,7 +49,7 @@ jobs:
         if: contains(github.event.head_commit.message, '[apk]')
         uses: actions/upload-artifact@v4
         with:
-          name: gps-seguro-native-preview-1.4.2
+          name: gps-seguro-native-preview-1.4.3
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30

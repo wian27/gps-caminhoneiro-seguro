@@ -1,6 +1,7 @@
 package com.gpscaminhoneiroseguro
 
 import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -132,6 +133,7 @@ class NativeMapActivity : Activity() {
         }
         controls.addView(basemap,LinearLayout.LayoutParams(0,-2,1f))
         root.addView(controls)
+        root.addView(Button(this).apply { text="Reportar problema"; setOnClickListener { startActivity(Intent(this@NativeMapActivity, NativeIssueReportActivity::class.java)) } })
         val filters=LinearLayout(this)
         for((id,label) in listOf("ws-radars" to "Radares","ws-tolls" to "Pedágios","ws-escape" to "Escape")) {
             filters.addView(CheckBox(this).apply { text=label;isChecked=true;setOnCheckedChangeListener { _,checked -> visibleLayers[id]=checked;applyFilters() } })

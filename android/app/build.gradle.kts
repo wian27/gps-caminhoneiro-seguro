@@ -14,8 +14,8 @@ android {
         applicationId = "com.gpscaminhoneiroseguro.nativepreview"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.4.2-native-preview"
+        versionCode = 8
+        versionName = "1.4.3-native-preview"
     }
 
     compileOptions {

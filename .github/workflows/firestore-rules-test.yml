@@ -8,7 +8,7 @@ on:
       - "tests/firestore.rules.test.cjs"
       - ".github/workflows/firestore-rules-test.yml"
   push:
-    branches: [main]
+    branches: [main, android-native-preview]
     paths:
       - "firestore.rules"
       - "firebase.json"
