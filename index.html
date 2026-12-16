@@ -2630,6 +2630,7 @@
     let suppressMapReportClick = false;
     let restrictionRows = [];
     let roadSegmentRows = [];
+  let coberturaSegmentosConfirmada = false;
     let fixedRoadAlertRows = [];
     let currentAdminUid = null;
     let adminAuditCategories = [];
@@ -5423,7 +5424,7 @@
       if (exceeds || (criteria==='yes' && !missing) || (criteria==='unspecified' && scheduled && !missing)) bloqueios.push(evento);
       else if (criteria==='unknown' || missing) incertezas.push(evento);
     }
-    return {bloqueios,incertezas,dadosDisponiveis:restricoesCarregadas && catalogoSPPronto, duracao:route.duration, avaliadoEm:agora};
+    return {bloqueios,incertezas,dadosDisponiveis:restricoesCarregadas && coberturaSegmentosConfirmada && catalogoSPPronto, duracao:route.duration, avaliadoEm:agora};
   }
   function avaliarAlternativasRotas() {
     const agora=Date.now();
@@ -6552,13 +6553,17 @@
     if (!db) return;
     try {
       const snapshot = await lerCatalogoRodoviario('road_segments',db.collection('road_segments').where('verification_status', 'in', ['official', 'verified']).limit(500),reutilizar);
+      coberturaSegmentosConfirmada = snapshot.docs.length < 500 && !(snapshot.metadata?.fromCache && !snapshot.cacheRecente);
       roadSegmentRows = snapshot.docs.map(doc => ({...doc.data(), id: doc.id, is_road_segment: true, _gpsEditCollection:'road_segments'}))
         .filter(row => ['official', 'verified', 'admin_verified'].includes(String(row.verification_status || '').toLowerCase()));
       restrictionRows = [...officialRoadRows, ...roadSegmentRows.map(row => ({...row, surface: row.surface || 'unpaved', is_road_segment: true}))];
       renderRestrictionMarkers();
       agendarCarregamentoCamadasMapa();
     } catch (error) {
+      coberturaSegmentosConfirmada = false;
       console.warn('Trechos cadastrados indisponíveis:', error.code || error.message);
+    } finally {
+      if (routeAlternatives.length) { avaliarAlternativasRotas(); exibirAlternativasDeRota(); }
     }
   }
 
