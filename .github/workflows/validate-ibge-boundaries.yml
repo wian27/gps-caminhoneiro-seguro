@@ -1,0 +1,23 @@
+name: Validate IBGE state boundaries
+on:
+  push:
+    branches: [otimizacao-leituras-comunidade]
+    paths:
+      - scripts/baixar-malha-ufs.py
+      - .github/workflows/validate-ibge-boundaries.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and validate official state boundaries
+        run: python3 scripts/baixar-malha-ufs.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: limites-ufs-ibge
+          path: dados/limites-ufs-ibge.geojson
+          if-no-files-found: error
