@@ -92,7 +92,23 @@ jobs:
         run: gradle --no-daemon :app:assembleDebug
       - name: Report APK public signing fingerprints
         if: contains(github.event.head_commit.message, '[apk]')
-        run: "${ANDROID_HOME}/build-tools/36.0.0/apksigner verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk"
+        env:
+          IS_PILOT_BUILD: ${{ contains(github.event.head_commit.message, '[pilot]') }}
+        run: |
+          set -o pipefail
+          "${ANDROID_HOME}/build-tools/36.0.0/apksigner" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | tee "$RUNNER_TEMP/native-cert.txt"
+          if [ "$IS_PILOT_BUILD" = "true" ]; then
+            python3 - "$RUNNER_TEMP/native-cert.txt" <<'PY'
+          import json, re, sys
+          text=open(sys.argv[1]).read()
+          match=re.search(r"Signer #1 certificate SHA-1 digest:\s*([0-9a-fA-F:]+)",text)
+          assert match, "APK signing certificate fingerprint unavailable"
+          fingerprint=match.group(1).replace(":","").lower()
+          d=json.load(open("android/app/google-services.json"))
+          c=next(c for c in d["client"] if c["client_info"]["android_client_info"]["package_name"]=="com.gpscaminhoneiroseguro.nativepreview")
+          assert any(o.get("client_type")==1 and o.get("android_info",{}).get("package_name")=="com.gpscaminhoneiroseguro.nativepreview" and o.get("android_info",{}).get("certificate_hash","").replace(":","").lower()==fingerprint for o in c.get("oauth_client",[])), "APK signer is not registered for native Google login"
+          PY
+          fi
       - name: Upload native test APK
         if: contains(github.event.head_commit.message, '[apk]')
         uses: actions/upload-artifact@v4
