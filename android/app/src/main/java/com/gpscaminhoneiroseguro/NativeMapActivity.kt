@@ -192,9 +192,9 @@ class NativeMapActivity : Activity() {
         toolbar.addView(TextView(this).apply {
             text="GPS Seguro";textSize=18f;gravity=Gravity.CENTER_VERTICAL;setTextColor(Color.WHITE)
         },LinearLayout.LayoutParams(0,dp(48),1f).apply { gravity=Gravity.CENTER_VERTICAL })
-        val plan=mapButton("Planejar (teste)",Color.rgb(38,98,76)).apply {
+        val plan=mapButton("Planejar viagem",Color.rgb(38,98,76)).apply {
             contentDescription="Abrir planejamento offline experimental"
-            setOnClickListener { openScreen(NativeOfflineActivity::class.java) }
+            setOnClickListener { openScreen(NativeTripSettingsActivity::class.java) }
         }
         val menu=mapButton("Menu",Color.rgb(38,98,76)).apply {
             contentDescription="Abrir menu do GPS"
