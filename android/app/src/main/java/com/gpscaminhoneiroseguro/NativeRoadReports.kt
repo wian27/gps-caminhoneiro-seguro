@@ -79,17 +79,17 @@ internal class NativeRoadReports(private val screen:Activity,private val display
         })
     }
     private fun toast(text:String)=Toast.makeText(screen,text,Toast.LENGTH_LONG).show()
-    fun choose(point:RoadPoint) {
+    fun choose(point:RoadPoint,proposed:String?=null,suggestedSpeed:Int?=null) {
         val uid=NativeTruckProfile.uid(screen)?:return toast("Entre em Meu perfil para publicar um alerta.")
-        AlertDialog.Builder(screen).setTitle("Relatar condição na via")
-            .setItems(RoadReport.types.values.toTypedArray()){_,i->
-                val kind=RoadReport.types.keys.elementAt(i)
+        fun review(kind:String) {
+                if(uid!=NativeTruckProfile.uid(screen))return
                 val at=System.currentTimeMillis()
                 val dialog=AlertDialog.Builder(screen).setTitle(RoadReport.types.getValue(kind))
                     .setMessage("Compartilhar o ponto %.5f, %.5f com os usuários da comunidade? O registro identifica sua conta. Envie apenas o que observou e com o veículo parado.".format(point.lat,point.lon))
                     .setNegativeButton("Cancelar",null)
                 val speed=if(kind=="radar")EditText(screen).apply {
                     hint="Limite em km/h (opcional)"
+                    if(suggestedSpeed!=null)setText(suggestedSpeed.toString())
                     inputType=android.text.InputType.TYPE_CLASS_NUMBER
                     dialog.setView(this)
                 } else null
@@ -115,6 +115,10 @@ internal class NativeRoadReports(private val screen:Activity,private val display
                         toast(if(it.isSuccessful)"Alerta publicado." else "Falha ao publicar. Confira a conexão.")
                     }
                 }.show()
-            }.setNegativeButton("Cancelar",null).show()
+        }
+        if(proposed!=null && proposed in RoadReport.types)return review(proposed)
+        AlertDialog.Builder(screen).setTitle("Relatar condição na via")
+            .setItems(RoadReport.types.values.toTypedArray()){_,i->review(RoadReport.types.keys.elementAt(i))}
+            .setNegativeButton("Cancelar",null).show()
     }
 }

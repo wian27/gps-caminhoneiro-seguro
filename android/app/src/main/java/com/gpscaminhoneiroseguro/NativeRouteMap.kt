@@ -47,13 +47,11 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         if(!tracking || current!==r) {
             state=State(listOf(r),0,NativeTruckProfile.uid(screen))
             fit=false
-            button.visibility=View.VISIBLE
+            button.visibility=View.GONE
             draw()
             if(!tracking)followTruck()
             tracking=true
         }
-        val prompt=if(NativeGnss.currentFix()==null)"GPS sem sinal • orientação suspensa" else TruckNavigation.message
-        button.text=screen.getString(R.string.truck_prompt,prompt)
     }
     fun checkOwner() {
         if(state!=null && state?.uid!=NativeTruckProfile.uid(screen))clear()
@@ -65,8 +63,11 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
     }
     fun install(style:Style) {
         style.addSource(GeoJsonSource("trip-line",FeatureCollection.fromFeatures(emptyList<Feature>())))
-        style.addLayer(LineLayer("trip-outline","trip-line").withProperties(lineWidth(8f),lineColor(Color.WHITE)))
-        style.addLayer(LineLayer("trip-route","trip-line").withProperties(lineWidth(5f),lineColor(Color.rgb(16,88,196))))
+        val active=TruckNavigation.active
+        style.addLayer(LineLayer("trip-outline","trip-line").withProperties(
+            lineWidth(if(active)12f else 8f),lineJoin("round"),lineCap("round"),lineColor(Color.WHITE)))
+        style.addLayer(LineLayer("trip-route","trip-line").withProperties(lineWidth(if(active)9f else 5f),
+            lineJoin("round"),lineCap("round"),lineColor(if(active)Color.rgb(14,128,255) else Color.rgb(16,88,196))))
         style.addSource(GeoJsonSource("trip-points",FeatureCollection.fromFeatures(emptyList<Feature>())))
         style.addLayer(CircleLayer("trip-stops","trip-points").withProperties(circleRadius(7f),circleStrokeWidth(3f),
             circleStrokeColor(Color.WHITE),circleColor(Color.rgb(180,69,0))))
@@ -118,7 +119,7 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
                 if(current===r)TruckNavigation.start(screen,r)?.let { toast(it) }?:sync()
             }.show()
     }
-    private fun options() {
+    fun options() {
         val r=current?:return
         val actions=linkedMapOf<String,()->Unit>()
         if(TruckNavigation.active) {

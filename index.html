@@ -12631,12 +12631,20 @@
           if (!user) {
             renderFuelStationList();
             void carregarPostosCombustivel(true);
-            restaurarPainelAtivo(null);
+            if (parametros.get('action') === 'admin') abrirPainel('accountPanel');
+            else restaurarPainelAtivo(null);
             sincronizarMonitoramentoNativo(true);
             return;
           }
           void acessoAdmin.then(() => {
-            if (currentUser?.uid === user.uid) restaurarPainelAtivo(user);
+            if (currentUser?.uid !== user.uid) return;
+            if (parametros.get('action') === 'admin' && temAcessoAoPainelAdmin()) {
+              abrirPainel('adminPanel');
+              parametros.delete('action');
+              const link = new URL(location.href);
+              link.searchParams.delete('action');
+              history.replaceState(history.state, '', link.href);
+            } else restaurarPainelAtivo(user);
           });
           void carregarPostosCombustivel(true);
           // A assinatura em tempo real já faz a primeira leitura. A contingência permanece no temporizador.

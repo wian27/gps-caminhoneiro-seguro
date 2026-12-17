@@ -4,7 +4,7 @@ const {
   assertSucceeds,
   assertFails
 } = require('@firebase/rules-unit-testing');
-const { doc, getDoc, getDocs, collection, query, where, setDoc, updateDoc, deleteDoc, serverTimestamp, GeoPoint } = require('firebase/firestore');
+const { doc, getDoc, getDocs, collection, query, where, setDoc, updateDoc, deleteDoc, serverTimestamp, GeoPoint, runTransaction } = require('firebase/firestore');
 const fs = require('node:fs');
 
 const PROJECT_ID = 'gps-caminhoneiro-seguro-rules-test';
@@ -241,4 +241,37 @@ test('diretório compartilhado aceita o próprio cadastro e protege dados de out
   await assertFails(getDoc(other));
   await assertFails(setDoc(other,profile,{merge:true}));
   await assertFails(setDoc(ref,{...profile,role:'master'},{merge:true}));
+});
+
+test('cadastro nativo e auditoria exigem função válida e são atômicos', async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    for (const role of ['admin','master']) await setDoc(doc(ctx.firestore(),'admin_users',role),{role});
+  });
+  const location=new GeoPoint(-23.5,-46.6);
+  async function publish(uid,id,actor=uid) {
+    const db=env.authenticatedContext(uid).firestore();
+    return runTransaction(db, async tx=>{
+      await tx.get(doc(db,'admin_users',uid));
+      tx.set(doc(db,'road_restrictions',id),{
+        location,name:'Radar de teste',state_code:'SP',alert_type:'radar',speed_limit_kmh:60,
+        verification_status:'verified',created_by:uid,created_at:serverTimestamp(),updated_at:serverTimestamp()
+      });
+      tx.set(doc(db,'admin_audit_logs',id),{
+        actor_uid:actor,actor_name:'Teste',actor_email:'',action:'insert',entity_collection:'road_restrictions',
+        record_id:id,record_type:'radar',record_name:'Radar de teste',location,created_at:serverTimestamp()
+      });
+    });
+  }
+  await assertSucceeds(publish('master','a'));
+  await assertSucceeds(publish('admin','b'));
+  await assertFails(publish('driver','c'));
+  await assertFails(publish('admin','d','master'));
+  const db=env.authenticatedContext('master').firestore();
+  for (const id of ['a','b','c','d']) {
+    const saved=id==='a'||id==='b';
+    for (const path of ['road_restrictions','admin_audit_logs']) {
+      const snapshot=await getDoc(doc(db,path,id));
+      require('node:assert/strict').equal(snapshot.exists(),saved);
+    }
+  }
 });

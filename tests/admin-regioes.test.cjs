@@ -28,3 +28,21 @@ test('dados legados sem UF continuam acessíveis', () => {
   assert.equal(matches({state_code:'DF'}, {regiao:'sem-uf',uf:''}), false);
   assert.equal(matches({}, {regiao:'',uf:''}), true);
 });
+
+test('atalho do Android só abre o painel após autorização da mesma conta', () => {
+  const callback = html.split('void acessoAdmin.then(() => {')[1].split('});')[0];
+  const run = new Function('currentUser','user','parametros','temAcessoAoPainelAdmin',
+    'abrirPainel','restaurarPainelAtivo','location','history',callback);
+  function open(current, permitted, action='admin') {
+    const link = new URL('https://example.org/gps/?origem=Curitiba&action='+action);
+    const events = [];
+    run({uid:current},{uid:'user-a'},new URLSearchParams(link.search),()=>permitted,
+      panel=>events.push(panel),()=>events.push('restore'),link,
+      {replaceState:(_state,_title,url)=>events.push(url)});
+    return events;
+  }
+  assert.deepEqual(open('user-a',true),['adminPanel','https://example.org/gps/?origem=Curitiba']);
+  assert.deepEqual(open('user-b',true),[]);
+  assert.deepEqual(open('user-a',false),['restore']);
+  assert.deepEqual(open('user-a',true,'route'),['restore']);
+});

@@ -60,9 +60,9 @@ internal object PmArchive {
         require(min in 0..max && max<=30)
         PmCenter(RoadPoint(h.getInt(123)/1e7,h.getInt(119)/1e7),h.get(118).toInt().coerceIn(min,max))
     }
-    fun style(file:File):String {
+    fun style(file:File,dark:Boolean=false):String {
         val url=JSONObject.quote("pmtiles://file://"+file.absolutePath)
-        return """{"version":8,"sources":{"local":{"type":"vector","url":$url,
+        val json="""{"version":8,"sources":{"local":{"type":"vector","url":$url,
           "attribution":"© OpenStreetMap contributors · ESA WorldCover"}},"layers":[
           {"id":"bg","type":"background","paint":{"background-color":"#ecebe3"}},
           {"id":"land","type":"fill","source":"local","source-layer":"landuse","paint":{"fill-color":"#d4e4ce","fill-opacity":0.65}},
@@ -72,6 +72,11 @@ internal object PmArchive {
           {"id":"outline","type":"line","source":"local","source-layer":"roads","paint":{"line-color":"#b0a99e","line-width":["interpolate",["linear"],["zoom"],5,0.5,12,2.5,16,7]}},
           {"id":"roads","type":"line","source":"local","source-layer":"roads","paint":{"line-color":["match",["get","kind"],"highway","#e8ab61","major_road","#f5cf83","#ffffff"],"line-width":["interpolate",["linear"],["zoom"],5,0.3,12,1.5,16,5]}}
         ]}"""
+        if(!dark)return json
+        return json.replace("#ecebe3","#0e1522").replace("#d4e4ce","#132823")
+            .replace("#9bcce3","#112f49").replace("#9a9389","#595c6b")
+            .replace("#d2c8ba","#212939").replace("#b0a99e","#697792")
+            .replace("#e8ab61","#405271").replace("#f5cf83","#344156").replace("#ffffff","#243146")
     }
 }
 
@@ -97,7 +102,7 @@ internal class NativePmTiles(private val screen:Activity,private val display:(St
         val lon=prefs.getString("lon-$region",null)?.toDoubleOrNull()?:return null
         return PmCenter(RoadPoint(lat,lon),prefs.getInt("zoom-$region",6))
     }
-    fun style()=active?.let { file(it) }?.let { PmArchive.style(it) }
+    fun style(dark:Boolean=false)=active?.let { file(it) }?.let { PmArchive.style(it,dark) }
     fun clear(){active=null;prefs.edit().remove("active").apply()}
     fun close(){worker.shutdownNow()}
     private fun toast(text:String)=Toast.makeText(screen,text,Toast.LENGTH_LONG).show()

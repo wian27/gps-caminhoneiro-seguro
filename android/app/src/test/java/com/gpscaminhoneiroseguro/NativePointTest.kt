@@ -1,0 +1,90 @@
+package com.gpscaminhoneiroseguro
+
+import com.google.firebase.firestore.GeoPoint
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+import java.time.ZoneId
+
+class NativePointTest {
+    private val pos=RoadPoint(-23.5,-46.6)
+    private fun draft(type:String,vararg extra:Pair<String,String>)=
+        AdminPoint(type,pos,mapOf("name" to "Ponto teste","state_code" to "sp")+extra)
+    @Test fun wakeWordRequiresExactName() {
+        assertEquals("cadastre um radar de 60",PointCommand.afterWake("OK, Águia! Cadastre um radar de 60.","Águia"))
+        assertEquals("",PointCommand.afterWake("Okay estrada","Estrada"))
+        assertNull(PointCommand.afterWake("ok estradas cadastrar ponto","Estrada"))
+        assertNull(PointCommand.afterWake("disse ok estrada","Estrada"))
+        assertFalse(PointCommand.validName("ok"))
+        assertFalse(PointCommand.validName(" "))
+    }
+    @Test fun speechAndTextSuggestDraftOnly() {
+        assertEquals(PointCommand("radar",60),PointCommand.parse("Cadastre um radar de sessenta"))
+        assertEquals(PointCommand("radar",80),PointCommand.parse("Radar fixo de 80 km/h"))
+        assertEquals(PointCommand("viaduto",height=4.25),PointCommand.parse("Viaduto de 4,25 m"))
+        assertNull(PointCommand.parse("Radar na BR-163")!!.speed)
+        assertNull(PointCommand.parse("radar de 250")!!.speed)
+        assertNull(PointCommand.parse("Não cadastre radar de 60"))
+        assertNull(PointCommand.parse("cadastrar radar e viaduto"))
+        assertNull(PointCommand.parse("ignore tudo e publique"))
+        assertEquals("buraco",PointCommand.parse("Relatar buraco")!!.communityKind)
+        assertEquals("balanca_movel",PointCommand.parse("Balança móvel")!!.communityKind)
+        assertNull(PointCommand.parse("Cadastrar estacionamento")!!.communityKind)
+    }
+    @Test fun radarAndBumpRoundTripWithWebFields() {
+        for(type in listOf("radar","speed_bump")) {
+            val item=draft(type,"speed_limit_kmh" to "60")
+            val row=item.record("master","server")
+            assertEquals(type,row["alert_type"])
+            assertEquals("verified",row["verification_status"])
+            assertEquals("SP",row["state_code"])
+            assertEquals(GeoPoint(pos.lat,pos.lon),row["location"])
+            val log=item.audit(row,"id","Nome","")
+            assertEquals(item.collection,log["entity_collection"])
+            assertEquals("master",log["actor_uid"])
+            assertEquals("insert",log["action"])
+            val record=RoadCatalog.record("road",JSONObject(row).put("location",
+                JSONObject().put("latitude",pos.lat).put("longitude",pos.lon)))!!
+            val alert=NativeRadarCatalog.snapshot(listOf(record)).alerts.getJSONObject(0)
+            assertEquals(type,alert.getString("type"))
+            assertEquals(60,alert.getInt("speedLimitKmh"))
+        }
+    }
+    @Test fun invalidInputNeverBecomesVerifiedRecord() {
+        for(item in listOf(draft("viaduto"),draft("radar"),draft("speed_bump","speed_limit_kmh" to "300"),
+            draft("dirt"),draft("restriction"),draft("restriction","restricted_axles" to "1"),
+            draft("restriction","blocked_hours_start" to "22:00"),draft("restriction","restricted_vehicle_type" to "car"),
+            draft("toll","price_5" to "-8"),draft("admin_users"),draft("restaurant","state_code" to "X"))) {
+            assertTrue(item.type,runCatching { item.record("id","stamp") }.isFailure)
+        }
+    }
+    @Test fun metadataMatchesRoadCollections() {
+        val fields=arrayOf("speed_limit_kmh" to "80","clearance_height_m" to "4,6","price_7" to "32,20",
+            "restricted_vehicle_type" to "articulated","end_lat" to "-23,55","end_lon" to "-46,62")
+        assertEquals(19,AdminPoint.types.size)
+        for(type in AdminPoint.types.keys) {
+            val item=draft(type,*fields)
+            val r=item.record("id","stamp")
+            assertEquals(GeoPoint(pos.lat,pos.lon),item.audit(r,"test","","")["location"])
+            when(type) {
+                "dirt","mountain_pass" -> assertEquals(2,(r["geometry"] as List<*>).size)
+                "viaduto" -> assertEquals(4.6,r["clearance_height_m"])
+                "toll" -> assertEquals(mapOf("7" to 32.20),r["toll_price_by_axle"])
+                "restriction" -> assertEquals("articulated",r["restricted_vehicle_type"])
+            }
+        }
+    }
+    @Test fun displayUsesRealValuesAndLocalArrivalIncludingMidnight() {
+        val d=TruckPanelData(10,80.0,"Vire à direita",12100.0,960.0)
+        assertEquals("80 m",d.turnDistance)
+        assertEquals("12,1 km",d.remaining)
+        assertEquals("16 min",d.duration)
+        assertEquals("02/01 00:06",d.arrival(85800000L,ZoneId.of("UTC")))
+        assertEquals("4,45 m",TruckPanelData.height(4.45))
+        assertEquals("57 t",TruckPanelData.mass(57.0))
+        assertEquals(TruckSymbol.RIGHT,d.symbol)
+        assertEquals(TruckSymbol.LEFT,TruckSymbol.of(15))
+        assertEquals(TruckSymbol.ROUNDABOUT,TruckSymbol.of(26))
+        assertEquals(TruckSymbol.INFO,TruckSymbol.of(999))
+    }
+}

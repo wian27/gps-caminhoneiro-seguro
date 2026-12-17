@@ -48,13 +48,19 @@ class NativeAdminActivity:Activity() {
         val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;setPadding(24,24,24,24) }
         fun label(s:String)=TextView(this).apply { text=s;textSize=16f;setPadding(0,10,0,10);root.addView(this) }
         label("Gerenciamento • GPS Caminhoneiro Seguro").textSize=22f
-        label("Consulta online dos registros compartilhados com a versão web. Nesta etapa, as alterações e exclusões continuam na versão oficial.")
+        label("Use + Ponto no mapa para cadastrar. Edite os registros e gerencie usuários na administração web.")
         status=label("Verificando acesso administrativo…")
         controls=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;visibility=View.GONE;root.addView(this) }
         fun spinner(values:List<String>)=Spinner(this).apply {
             adapter=ArrayAdapter(this@NativeAdminActivity,android.R.layout.simple_spinner_dropdown_item,values)
             controls.addView(this)
         }
+        controls.addView(Button(this).apply {
+            text="Abrir administração web"
+            setOnClickListener {
+                withRole(++generation){_,_->AdminWebsite.open(this@NativeAdminActivity)}
+            }
+        })
         category=spinner(categories.map { it.label })
         state=spinner(states)
         search=Button(this).apply { text="Consultar / atualizar";controls.addView(this);setOnClickListener { loadPage(true) } }

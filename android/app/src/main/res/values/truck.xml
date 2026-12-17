@@ -1,4 +1,15 @@
 <resources>
-    <string name="truck_prompt">Piloto • %1$s\nToque para opções</string>
     <string name="truck_summary">%1$s %2$d/%3$d • %4$s\nVer opções</string>
+    <string name="truck_speed_unit">km/h</string>
+    <string name="truck_radar">Radar</string>
+    <string name="truck_gps">GPS</string>
+    <string name="truck_turn_action">%1$s. %2$s. Abrir opções da rota</string>
+    <string name="truck_profile_action">%1$s. Altura %2$s. Peso total %3$s. Ver medidas</string>
+    <string name="truck_unmute">Ativar voz das manobras</string>
+    <string name="truck_mute">Silenciar voz das manobras</string>
+    <string name="truck_2d">2D</string>
+    <string name="truck_3d">3D</string>
+    <string name="truck_left">%1$s  |  %2$s</string>
+    <string name="truck_eta">Chegada %1$s  •  Piloto</string>
+    <string name="truck_pilot">Navegação em teste</string>
 </resources>

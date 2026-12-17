@@ -81,7 +81,7 @@ internal object RoadCatalog {
         fun field(vararg keys:String)=keys.firstNotNullOfOrNull { k ->
             row.optString(k).trim().takeIf { it.isNotEmpty() && it!="null" }
         }
-        val type=if(source in listOf("servico","road"))field("record_type") else source
+        val type=if(source in listOf("servico","road"))field("alert_type","record_type") else source
         val layer="ws-"+(layers[type]?:"restrictions")
         val uf=field("state_code","uf").orEmpty()
         val title=field("name","nome")?:when(type) {

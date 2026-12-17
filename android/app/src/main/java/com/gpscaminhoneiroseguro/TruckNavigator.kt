@@ -5,7 +5,7 @@ import kotlin.math.*
 internal data class TruckFix(val point:RoadPoint,val heading:Double?,val speed:Double,
                             val accuracy:Double,val time:Long)
 internal data class TruckUpdate(val text:String,val voice:String?=null,
-                                val reroute:Boolean=false,val arrived:Boolean=false)
+                                val reroute:Boolean=false,val arrived:Boolean=false,val panel:TruckPanelData?=null)
 
 /** Distances refer to the continuous polyline, but matching never crosses a pending stop. */
 internal class TruckNavigator(val route:NativeRoute,originTime:Long?=null) {
@@ -90,6 +90,7 @@ internal class TruckNavigator(val route:NativeRoute,originTime:Long?=null) {
         val left=along.last()-progress
         val eta=ceil(requireNotNull(route.seconds)*left/along.last()/60).toInt()
         val label=if(distance<1000)"${distance.roundToInt()} m" else "%.1f km".format(distance/1000)
-        return TruckUpdate("$label • $target\nRestam %.1f km • ~%dh %02dmin".format(left/1000,eta/60,eta%60),voice)
+        val panel=TruckPanelData(turn.type,distance,target,left,route.seconds*left/along.last())
+        return TruckUpdate("$label • $target\nRestam %.1f km • ~%dh %02dmin".format(left/1000,eta/60,eta%60),voice,panel=panel)
     }
 }

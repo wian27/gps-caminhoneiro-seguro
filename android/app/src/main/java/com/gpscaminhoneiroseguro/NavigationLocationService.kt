@@ -206,6 +206,7 @@ class NavigationLocationService : Service(), LocationListener {
             audioEnabled = root.optBoolean("audioEnabled", true)
             safetyOnly = root.optBoolean("safetyOnly", false)
             voiceEnabled = root.optBoolean("voiceEnabled", true)
+            nativeVoiceEnabled=voiceEnabled
             val nearby = root.optJSONArray("policeNearby")
             nearbyPolice = buildList {
                 if (nearby != null) for (i in 0 until nearby.length()) {
@@ -390,6 +391,8 @@ class NavigationLocationService : Service(), LocationListener {
         val upcoming = if (location.accuracy <= 200f && (!safetyOnly || heading != null))
             findNearestHazard(location, heading) else null
         activeHazard = upcoming
+        nativeRadarLimit=if(nativeMonitoringActive && upcoming?.type=="radar")
+            upcoming.pointLimitKmh?.let { RadarLimit(it,location.elapsedRealtimeNanos) } else null
         val speedKmh = (location.speed * 3.6f).toInt().takeIf { location.hasSpeed() }
 
         val summary = if (upcoming == null) {
@@ -828,6 +831,7 @@ class NavigationLocationService : Service(), LocationListener {
 
     override fun onDestroy() {
         TruckNavigation.stop()
+        nativeRadarLimit=null
         routingCatalog?.close()
         watchdogHandler.removeCallbacks(watchdog)
         nativeMonitoringActive = false
@@ -883,6 +887,11 @@ class NavigationLocationService : Service(), LocationListener {
             private set
         data class RoadNotice(val title: String, val message: String, val createdAt: Long)
         @Volatile var nativeRoadNotice: RoadNotice? = null
+            private set
+        data class RadarLimit(val kmh:Int,val fixTimeNanos:Long)
+        @Volatile var nativeRadarLimit:RadarLimit?=null
+            private set
+        @Volatile var nativeVoiceEnabled=true
             private set
         @Volatile var nativeMonitoringActive = false
             private set

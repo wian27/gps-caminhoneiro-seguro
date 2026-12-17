@@ -1,0 +1,185 @@
+package com.gpscaminhoneiroseguro
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
+import android.net.Uri
+import android.text.InputFilter
+import android.text.InputType
+import android.view.View
+import android.widget.*
+import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.*
+import java.util.Locale
+
+internal object AdminWebsite {
+    fun open(screen:Activity) {
+        val url=Uri.parse("https://wian27.github.io/gps-caminhoneiro-seguro/?action=admin")
+        runCatching { screen.startActivity(Intent(Intent.ACTION_VIEW,url)) }
+            .onFailure { Toast.makeText(screen,"Não foi possível abrir o navegador.",Toast.LENGTH_LONG).show() }
+    }
+}
+
+/** Only expose privileged actions after an online role snapshot. Writes recheck inside the transaction. */
+internal class NativePointAdmin(private val screen:Activity,private val button:Button,private val refresh:()->Unit) {
+    private var owner:String?=null
+    private var listener:ListenerRegistration?=null
+    private var authListener:FirebaseAuth.AuthStateListener?=null
+    private var editor:AlertDialog?=null
+    private var confirmation:AlertDialog?=null
+    private var saving=false
+    private var generation=0
+    val allowed get()=owner!=null && owner==NativeTruckProfile.uid(screen)
+    private fun toast(text:String)=Toast.makeText(screen,text,Toast.LENGTH_LONG).show()
+    init {
+        button.visibility=View.GONE
+        button.setOnClickListener { choose() }
+    }
+    private fun hide() {
+        owner=null
+        button.visibility=View.GONE
+        confirmation?.dismiss()
+        confirmation=null
+        editor?.dismiss()
+        editor=null
+    }
+    fun start() {
+        if(FirebaseApp.getApps(screen).isEmpty())return
+        val auth=FirebaseAuth.getInstance()
+        val db=FirebaseFirestore.getInstance()
+        authListener=FirebaseAuth.AuthStateListener { a ->
+            val ticket=++generation
+            listener?.remove()
+            hide()
+            val uid=a.currentUser?.uid?:return@AuthStateListener
+            listener=db.collection("admin_users").document(uid).addSnapshotListener(MetadataChanges.INCLUDE) { snap,_ ->
+                if(generation==ticket && auth.currentUser?.uid==uid) {
+                    if(snap!=null && !snap.metadata.isFromCache && !snap.metadata.hasPendingWrites() &&
+                        NativeAdminAccess.isAllowed(snap.get("role") as? String)) {
+                        owner=uid
+                        button.visibility=View.VISIBLE
+                    } else hide()
+                }
+            }
+        }.also { auth.addAuthStateListener(it) }
+    }
+    fun stop() {
+        generation++
+        listener?.remove()
+        authListener?.let { FirebaseAuth.getInstance().removeAuthStateListener(it) }
+        authListener=null
+        hide()
+    }
+    fun web(){if(allowed)AdminWebsite.open(screen)}
+    fun choose(point:RoadPoint?=null,seed:PointCommand?=null) {
+        if(!allowed || saving)return
+        val uid=owner?:return
+        if(point==null) {
+            AlertDialog.Builder(screen).setTitle("Novo registro")
+                .setItems(arrayOf("Usar posição GPS atual","Escolher no mapa","Administração web")){_,i->
+                    if(!allowed || owner!=uid)return@setItems
+                    when(i) {
+                        0 -> {
+                            val here=PointCommand.currentPoint()
+                            if(here==null)toast("Ative Minha localização e aguarde precisão de até 20 m.")
+                            else choose(here)
+                        }
+                        1 -> toast("Toque e segure o local no mapa e selecione Cadastrar ponto.")
+                        2 -> web()
+                    }
+                }.setNegativeButton("Cancelar",null).show()
+            return
+        }
+        if(seed!=null && seed.type in AdminPoint.types)return form(uid,point,seed.type,seed)
+        AlertDialog.Builder(screen).setTitle("Cadastrar ponto")
+            .setItems(AdminPoint.types.values.toTypedArray()){_,i->
+                if(allowed && owner==uid)form(uid,point,AdminPoint.types.keys.elementAt(i),null)
+            }.setNegativeButton("Cancelar",null).show()
+    }
+    private fun form(uid:String,point:RoadPoint,type:String,seed:PointCommand?) {
+        if(saving || !allowed || owner!=uid)return
+        val body=LinearLayout(screen).apply {
+            orientation=LinearLayout.VERTICAL
+            val margin=(20*screen.resources.displayMetrics.density).toInt()
+            setPadding(margin,12,margin,8)
+        }
+        val coords="%.6f, %.6f".format(Locale.ROOT,point.lat,point.lon)
+        fun label(text:String)=body.addView(TextView(screen).also { it.text=text })
+        label("$coords\nComplete o cadastro com o veículo parado.")
+        val readers=linkedMapOf<String,()->String>()
+        val keys=listOf("name")+AdminPoint.specific(type)+listOf("road_name","km","city","state_code","description","source_url")
+        for(k in keys) {
+            label(AdminPoint.labels.getValue(k))
+            if(k=="restricted_vehicle_type" || k=="state_code") {
+                val items=if(k=="state_code")listOf("")+AdminPoint.states else AdminPoint.vehicles.keys.toList()
+                val display=if(k=="state_code")listOf("Selecione a UF")+AdminPoint.states else AdminPoint.vehicles.values.toList()
+                val spinner=Spinner(screen).apply { adapter=ArrayAdapter(screen,android.R.layout.simple_spinner_dropdown_item,display) }
+                body.addView(spinner)
+                readers[k]={ items[spinner.selectedItemPosition.coerceAtLeast(0)] }
+            } else {
+                val input=EditText(screen).apply {
+                    inputType=when {
+                        k=="name" || k in AdminPoint.sizes -> InputType.TYPE_CLASS_TEXT
+                        k.startsWith("blocked_hours") -> InputType.TYPE_CLASS_DATETIME or InputType.TYPE_DATETIME_VARIATION_TIME
+                        k in listOf("speed_limit_kmh","restricted_axles") -> InputType.TYPE_CLASS_NUMBER
+                        else -> InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED
+                    }
+                    filters=arrayOf(InputFilter.LengthFilter(AdminPoint.sizes[k]?:if(k=="name")120 else 22))
+                    setText(when(k) {
+                        "name" -> AdminPoint.types.getValue(type)
+                        "speed_limit_kmh" -> seed?.speed?.toString().orEmpty()
+                        "clearance_height_m" -> seed?.height?.toString().orEmpty()
+                        else -> ""
+                    })
+                }
+                body.addView(input)
+                readers[k]={ input.text.toString().trim() }
+            }
+        }
+        val dialog=AlertDialog.Builder(screen).setTitle(AdminPoint.types.getValue(type))
+            .setView(ScrollView(screen).apply { addView(body) })
+            .setNegativeButton("Cancelar",null).setPositiveButton("Revisar",null).show()
+        editor=dialog
+        val review=dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+        review.setOnClickListener {
+            if(saving || !allowed || owner!=uid)return@setOnClickListener
+            val fields=readers.mapValues { it.value() }
+            val draft=AdminPoint(type,point,fields)
+            val data=try { draft.record(uid,FieldValue.serverTimestamp()) }
+                catch(e:IllegalArgumentException){toast(e.message?:"Confira os campos.");return@setOnClickListener}
+            val summary=fields.filterValues { it.isNotBlank() }.entries.joinToString("\n") { (k,v)->
+                "${AdminPoint.labels.getValue(k)} • "+(if(k=="restricted_vehicle_type")AdminPoint.vehicles[v] else v)
+            }
+            confirmation=AlertDialog.Builder(screen).setTitle("Publicar como verificado?")
+                .setMessage("${AdminPoint.types[type]}\n$coords\n$summary\n\nO registro ficará disponível no Android e na web. Sua conta constará na auditoria.")
+                .setNegativeButton("Voltar",null).setPositiveButton("Publicar"){_,_->
+                    if(saving || !allowed || owner!=uid)return@setPositiveButton
+                    val user=FirebaseAuth.getInstance().currentUser?.takeIf { it.uid==uid }?:return@setPositiveButton
+                    val db=FirebaseFirestore.getInstance()
+                    val ref=db.collection(draft.collection).document()
+                    val audit=db.collection("admin_audit_logs").document()
+                    val log=draft.audit(data,ref.id,user.displayName.orEmpty(),user.email.orEmpty())
+                    val role=db.collection("admin_users").document(uid)
+                    saving=true
+                    review.isEnabled=false
+                    db.runTransaction { tx ->
+                        check(FirebaseAuth.getInstance().currentUser?.uid==uid)
+                        check(NativeAdminAccess.isAllowed(tx.get(role).get("role") as? String))
+                        tx.set(ref,data)
+                        tx.set(audit,log)
+                        true
+                    }.addOnCompleteListener { result ->
+                        saving=false
+                        if(screen.isDestroyed || screen.isFinishing || !allowed || owner!=uid)return@addOnCompleteListener
+                        review.isEnabled=true
+                        if(result.isSuccessful) {
+                            dialog.dismiss()
+                            refresh()
+                            toast("Ponto publicado com registro na auditoria.")
+                        } else toast("Falha ao publicar. Confira sua permissão e a conexão.")
+                    }
+                }.show()
+        }
+    }
+}

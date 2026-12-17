@@ -1,0 +1,232 @@
+package com.gpscaminhoneiroseguro
+
+import android.Manifest
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.*
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.text.InputFilter
+import android.view.View
+import android.widget.*
+
+/** Short opt-in wake sessions use the on-device recognizer exclusively. No audio is stored. */
+internal class PointAssistant(private val screen:Activity,private val indicator:Button,
+                             private val admin:NativePointAdmin,private val reports:NativeRoadReports) {
+    companion object {
+        const val AUDIO=728
+        const val DICTATION=729
+    }
+    private var owner:String?=null
+    private var wakeName="Estrada"
+    private val handler=Handler(Looper.getMainLooper())
+    private var recognizer:SpeechRecognizer?=null
+    private var awaitingPermission=false
+    private var awaitingCommand=false
+    private var armed=false
+    private var point:RoadPoint?=null
+    private var pending:PointCommand?=null
+    private var heardAt=0L
+    private var wakeTime=0L
+    private var generation=0
+    private val expiry=Runnable { stop();toast("Escuta encerrada.") }
+    private fun toast(s:String)=Toast.makeText(screen,s,Toast.LENGTH_LONG).show()
+    private fun userValid()=owner!=null && NativeTruckProfile.uid(screen)==owner
+    private fun localAvailable()=Build.VERSION.SDK_INT>=31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(screen)
+    init {
+        indicator.visibility=View.GONE
+        indicator.setOnClickListener { if(pending!=null)reviewPending() else stop() }
+    }
+    fun open() {
+        if(pending!=null)return reviewPending()
+        if(armed){stop();return}
+        owner=NativeTruckProfile.uid(screen)?:return toast("Entre em Meu perfil para cadastrar ou relatar pontos.")
+        val prefs=NativeTruckProfile.local(screen,"point_assistant")
+        val content=LinearLayout(screen).apply {
+            orientation=LinearLayout.VERTICAL
+            val pad=(20*resources.displayMetrics.density).toInt()
+            setPadding(pad,10,pad,0)
+        }
+        fun note(s:String)=content.addView(TextView(screen).apply { text=s })
+        note("Nome para chamar o assistente")
+        val name=EditText(screen).apply {
+            filters=arrayOf(InputFilter.LengthFilter(37))
+            setSingleLine()
+            setText(prefs.getString("wake_name","Estrada"))
+            content.addView(this)
+        }
+        note(if(admin.allowed)"Exemplo • OK Estrada, cadastre um radar de 60. Revise antes de publicar."
+             else "Exemplo • OK Estrada, relatar buraco. Apenas relatos comunitários, com confirmação.")
+        val input=EditText(screen).apply {
+            hint="Ou digite uma mensagem"
+            filters=arrayOf(InputFilter.LengthFilter(180))
+            content.addView(this)
+        }
+        val local=localAvailable()
+        note(if(local)"A escuta local dura até 2 minutos com o mapa aberto. Diga OK e o nome escolhido antes do pedido. Toque em Parar para desligar. Use o formulário com o veículo parado."
+            else "Este aparelho não oferece escuta local. Falar abre o ditado do Android, que pode enviar áudio ao provedor. Também é possível digitar.")
+        val dialog=AlertDialog.Builder(screen).setTitle("Assistente de pontos").setView(content)
+            .setNeutralButton("Salvar nome",null).setNegativeButton("Enviar",null)
+            .setPositiveButton(if(local)"Ouvir" else "Falar",null).show()
+        fun save():Boolean {
+            if(!userValid())return false
+            wakeName=name.text.toString().trim()
+            if(!PointCommand.validName(wakeName)) {
+                name.error="Use um ou dois nomes com 2 a 18 letras cada."
+                return false
+            }
+            prefs.edit().putString("wake_name",wakeName).apply()
+            return true
+        }
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+            if(save()){dialog.dismiss();toast("Chame com OK $wakeName.")}
+        }
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener {
+            if(!save())return@setOnClickListener
+            val phrase=input.text.toString()
+            val cmd=PointCommand.parse(PointCommand.afterWake(phrase,wakeName)?:phrase)
+            if(cmd==null){input.error="Informe um único tipo de ponto.";return@setOnClickListener}
+            capture()
+            dialog.dismiss()
+            propose(cmd)
+        }
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            if(!save())return@setOnClickListener
+            dialog.dismiss()
+            if(PointCommand.currentPoint()==null)return@setOnClickListener noGps()
+            if(!local) {
+                capture()
+                runCatching { screen.startActivityForResult(intent(),DICTATION) }
+                    .onFailure { toast("Ditado indisponível. Use uma mensagem de texto.") }
+            } else if(screen.checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)arm()
+            else {
+                awaitingPermission=true
+                screen.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO),AUDIO)
+            }
+        }
+    }
+
+    private fun intent()=Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+        .putExtra(RecognizerIntent.EXTRA_LANGUAGE,"pt-BR")
+        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+        .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS,1)
+    fun permission(granted:Boolean) {
+        if(!awaitingPermission)return
+        awaitingPermission=false
+        if(granted && userValid())arm() else toast("Microfone indisponível. Você pode digitar o pedido.")
+    }
+    fun dictation(text:String?) {
+        if(text.isNullOrBlank() || !userValid())return
+        val cmd=PointCommand.parse(PointCommand.afterWake(text,wakeName)?:text)
+        if(cmd==null)toast("Comando não reconhecido.") else propose(cmd)
+    }
+    private fun capture() {
+        point=PointCommand.currentPoint()
+        heardAt=SystemClock.elapsedRealtime()
+    }
+    private fun noGps()=toast("Ative Minha localização e aguarde precisão de até 20 m.")
+    private fun moving()=NativeGnss.currentFix()?.let { it.hasSpeed() && it.speed>=1.5f }==true
+    private fun reviewPending() {
+        val cmd=pending?:return
+        if(!userValid())return stop()
+        if(moving())return toast("Aguarde o veículo parar para revisar.")
+        val captured=point
+        stop()
+        if(captured==null || SystemClock.elapsedRealtime()-heardAt !in 0..120000)
+            return toast("Rascunho vencido. Faça o pedido novamente.")
+        showDraft(cmd,captured)
+    }
+    private fun propose(cmd:PointCommand) {
+        if(!userValid())return
+        val p=point?.takeIf { SystemClock.elapsedRealtime()-heardAt in 0..30000 }?:return noGps()
+        if(moving()) {
+            pending=cmd
+            indicator.text="Ponto marcado • revisar ao parar"
+            indicator.visibility=View.VISIBLE
+            handler.postDelayed({ if(pending!=null){ stop();toast("Rascunho de ponto expirado.") } },
+                (heardAt+120000-SystemClock.elapsedRealtime()).coerceAtLeast(0))
+            return
+        }
+        showDraft(cmd,p)
+    }
+    private fun showDraft(cmd:PointCommand,p:RoadPoint) {
+        if(admin.allowed && cmd.type in AdminPoint.types)admin.choose(p,cmd)
+        else if(cmd.communityKind!=null)reports.choose(p,cmd.communityKind,cmd.speed)
+        else toast("Este ponto exige acesso administrativo confirmado online.")
+    }
+    private fun arm() {
+        stop()
+        if(!localAvailable() || !userValid())return
+        armed=true
+        indicator.visibility=View.VISIBLE
+        handler.postDelayed(expiry,120000)
+        listen()
+    }
+    private fun listen() {
+        if(!armed || !userValid() || screen.isFinishing || screen.isDestroyed || Build.VERSION.SDK_INT<31)return stop()
+        if(awaitingCommand && SystemClock.elapsedRealtime()-wakeTime>12000)awaitingCommand=false
+        val token=++generation
+        indicator.text=if(awaitingCommand)"Diga o ponto • Parar" else "Ouvindo • Parar"
+        runCatching {
+            val engine=SpeechRecognizer.createOnDeviceSpeechRecognizer(screen)
+            recognizer=engine
+            engine.setRecognitionListener(object:RecognitionListener {
+                override fun onReadyForSpeech(params:Bundle?) {}
+                override fun onBeginningOfSpeech(){if(token==generation && !awaitingCommand)capture()}
+                override fun onRmsChanged(rmsdB:Float) {}
+                override fun onBufferReceived(buffer:ByteArray?) {}
+                override fun onEndOfSpeech() {}
+                override fun onEvent(eventType:Int,params:Bundle?) {}
+                override fun onPartialResults(partialResults:Bundle?) {}
+                override fun onError(error:Int) {
+                    if(token!=generation)return
+                    if(error==SpeechRecognizer.ERROR_NO_MATCH || error==SpeechRecognizer.ERROR_SPEECH_TIMEOUT)
+                        retry()
+                    else {
+                        stop()
+                        toast("Escuta local indisponível. Confira o pacote de voz em português ou digite o pedido.")
+                    }
+                }
+                override fun onResults(results:Bundle?) {
+                    if(token!=generation || !userValid())return stopIfCurrent(token)
+                    val text=results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                    val now=SystemClock.elapsedRealtime()
+                    val request=PointCommand.afterWake(text,wakeName)?:text.takeIf { awaitingCommand && now-wakeTime in 0..12000 }
+                    when {
+                        request==null -> retry()
+                        request.isBlank() -> { awaitingCommand=true;wakeTime=now;retry() }
+                        else -> {
+                            stop()
+                            val command=PointCommand.parse(request)
+                            if(command==null)toast("Nenhum cadastro preparado. Informe um tipo de ponto.") else propose(command)
+                        }
+                    }
+                }
+            })
+            if(!awaitingCommand)capture()
+            engine.startListening(intent().putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true))
+        }.onFailure { stop();toast("Não foi possível iniciar a escuta local.") }
+    }
+    private fun stopIfCurrent(token:Int){if(token==generation)stop()}
+    private fun retry() {
+        release()
+        if(armed)handler.postDelayed({listen()},650)
+    }
+    private fun release() {
+        generation++
+        val old=recognizer
+        recognizer=null
+        old?.destroy()
+    }
+    fun stop() {
+        armed=false
+        pending=null
+        awaitingCommand=false
+        handler.removeCallbacksAndMessages(null)
+        release()
+        indicator.visibility=View.GONE
+    }
+}

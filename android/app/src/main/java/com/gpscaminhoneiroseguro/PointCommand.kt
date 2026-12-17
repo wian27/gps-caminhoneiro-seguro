@@ -1,0 +1,63 @@
+package com.gpscaminhoneiroseguro
+
+import java.text.Normalizer
+import java.util.Locale
+
+/** A recognized sentence proposes a draft. It never grants access or publishes anything. */
+internal data class PointCommand(val type:String,val speed:Int?=null,val height:Double?=null) {
+    val communityKind get()=when(type) {
+        "weigh_station" -> "balanca_fixa"
+        in RoadReport.types -> type
+        else -> null
+    }
+    companion object {
+        fun currentPoint():RoadPoint? {
+            val fix=NativeGnss.currentFix()?:return null
+            if(!NavigationLocationService.nativeMonitoringActive || fix.accuracy !in 0.1f..20f ||
+                android.os.SystemClock.elapsedRealtimeNanos()-fix.elapsedRealtimeNanos !in 0..5_000_000_000L ||
+                fix.latitude !in -85.0..85.0 || fix.longitude !in -180.0..180.0)return null
+            return RoadPoint(fix.latitude,fix.longitude)
+        }
+        private fun normalized(input:String)=Normalizer.normalize(input.lowercase(Locale.ROOT),Normalizer.Form.NFD)
+            .replace(Regex("""\p{M}+"""),"").replace(Regex("""(?<=\d),(?=\d)"""),".")
+            .replace(Regex("""[^a-z0-9.]+""")," ").trim(' ','.')
+        fun validName(name:String)=name.trim().matches(Regex("""[\p{L}]{2,18}( [\p{L}]{2,18})?""")) &&
+            normalized(name) !in setOf("ok","okay","cancelar","parar","salvar","publicar")
+        fun afterWake(phrase:String,name:String):String? {
+            if(!validName(name))return null
+            val words=normalized(phrase).replace(Regex("""^o k """),"ok ").replace(Regex("""^okay """),"ok ")
+            val prefix="ok "+normalized(name)
+            return when {
+                words==prefix -> ""
+                words.startsWith("$prefix ") -> words.removePrefix("$prefix ")
+                else -> null
+            }
+        }
+        private val aliases=mapOf("quebra molas" to "speed_bump","quebra mola" to "speed_bump",
+            "balanca" to "weigh_station","oficina" to "truck_workshop","restricao" to "restriction",
+            "serra" to "mountain_pass","estrada de terra" to "dirt","radar" to "radar",
+            "auto eletrico" to "auto_electrician","obra" to "obra","animal" to "animal")
+        private val speeds=listOf("dez","vinte","trinta","quarenta","cinquenta","sessenta","setenta","oitenta","noventa","cem")
+        fun parse(input:String):PointCommand? {
+            val s=normalized(input)
+            if(Regex("""\b(nao|cancelar|cancele|apagar|remover|excluir|desfazer|pare)\b""").containsMatchIn(s))return null
+            val names=AdminPoint.types.map { normalized(it.value) to it.key }+
+                RoadReport.types.map { normalized(it.value) to it.key }+aliases.toList()
+            val hits=names.sortedByDescending { it.first.length }.filter { (alias,_)->
+                " $s ".contains(" $alias ")
+            }
+            val type=hits.firstOrNull()?.second?:return null
+            if(hits.any { it.second!=type && !hits.first().first.contains(it.first) })return null
+            val text=s.substringAfter(hits.first().first).trim()
+            val speed=if(type in listOf("radar","speed_bump")){
+                val token=Regex("""^(?:(?:de|a|limite|velocidade|fixo|para caminhoes) )*(\d{1,3}|[a-z]+)(?: |$)""")
+                    .find(text)?.groupValues?.get(1)
+                val candidate=token?.toIntOrNull()?:((speeds.indexOf(token)+1)*10)
+                candidate.takeIf { it in 1..200 && !Regex("""\b(br|km da|quilometro|rodovia|e [a-z]+)\b""").containsMatchIn(text) }
+            } else null
+            val height=if(type=="viaduto")Regex("""^(?:(?:de|com|altura|livre) )*(\d{1,2}\.\d{1,2})(?: |m|$)""")
+                .find(text)?.groupValues?.get(1)?.toDoubleOrNull()?.takeIf { it>0 } else null
+            return PointCommand(type,speed,height)
+        }
+    }
+}

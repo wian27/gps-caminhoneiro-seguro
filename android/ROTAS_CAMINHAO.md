@@ -1,4 +1,4 @@
-# Navegação de caminhão no Android 1.5.0
+# Navegação de caminhão no Android 1.6.0
 
 Piloto em Kotlin e MapLibre para teste controlado. A passagem de caminhão ou carreta depende da sinalização, das autorizações aplicáveis e das condições reais da via. Uma rota calculada não comprova que o veículo pode circular. Não use o piloto para dirigir.
 
@@ -9,6 +9,14 @@ Piloto em Kotlin e MapLibre para teste controlado. A passagem de caminhão ou ca
 3. Toque em **Calcular rota de caminhão**. Confira o perfil e o servidor antes de autorizar o envio. No mapa, abra a prévia e revise **Resumo, pedágios e restrições** e **Manobras por trecho**. Verifique também as alternativas quando existirem.
 4. Use **Iniciar navegação de caminhão** em até dez minutos e a até 60 m do início do traçado. A confirmação autoriza recálculos automáticos, inclusive em segundo plano. Se os dados estiverem indisponíveis, confira o Firebase e use **Menu → Atualizar catálogos**. No teste, valide a voz em **Alertas e sons** e a permissão de notificações.
 5. Simule uma parada, o retorno ao percurso, um desvio e a perda de sinal. Confira a notificação com tela apagada. Para finalizar, toque na orientação e em **Encerrar navegação**. A notificação também permite parar o monitoramento inteiro. Uma viagem encerrada ou interrompida pelo fechamento do processo exige novo início.
+
+## Tela de orientação
+
+Ao iniciar, o piloto troca para o mapa escuro. O cabeçalho mostra a manobra e a distância. A seta segue o tipo de manobra do Valhalla. Sem direção conhecida, a posição aparece como um ponto laranja. O mapa volta ao estilo de planejamento ao encerrar.
+
+O indicador de velocidade usa o GPS. A placa com a legenda Radar mostra o limite cadastrado para o radar detectado à frente. O limite pessoal do perfil pode reduzir a referência dos alertas. A placa some quando os dados são insuficientes. A altura exibida é a altura física do veículo e o peso é o PBTC do perfil usado no cálculo.
+
+O rodapé estima tempo, distância restante e hora de chegada no fuso do aparelho. Toque no centro para consultar opções ou no X para encerrar. O botão de som silencia as manobras desta viagem e preserva os alertas rodoviários. O microfone abre o [assistente de pontos](ASSISTENTE_E_PONTOS.md).
 
 ## Servidor e privacidade
 

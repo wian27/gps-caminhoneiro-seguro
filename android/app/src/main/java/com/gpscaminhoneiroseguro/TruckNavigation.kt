@@ -18,14 +18,26 @@ internal object TruckNavigation {
         var busy=false
         var retryAt=0L
         var done=false
+        var guidanceMuted=false
+        var panel:TruckPanelData?=null
+        var fixTime=0L
         var text="Aguardando movimento"
+            set(value) {
+                field=value
+                panel=null
+            }
         var awaitingCatalog=false
         @Volatile var generation=0
     }
     private var session:Session?=null
     val active get()=session!=null
+    val muted get()=session?.guidanceMuted==true
+    fun toggleMute(){session?.let { it.guidanceMuted=!it.guidanceMuted }}
+    fun panel(now:Long)=session?.let { s->s.panel?.takeIf { now-s.fixTime in 0..5000 } }
     val route get()=session?.nav?.route
-    val message get()=session?.text
+    val message get()=session?.let {
+        if(it.panel!=null && panel(SystemClock.elapsedRealtime())==null)"Aguardando GPS recente" else it.text
+    }
     fun stop(){
         session?.let { it.generation++ }
         session=null
@@ -142,8 +154,10 @@ internal object TruckNavigation {
         val update=s.nav.update(f,now)
         if(update.reroute && now<s.retryAt)return null
         s.text=update.text
+        s.panel=update.panel
+        s.fixTime=f.time
         s.done=update.arrived
         if(update.reroute)validate(context.applicationContext,s,f)
-        return update.voice
+        return update.voice?.takeUnless { s.guidanceMuted }
     }
 }

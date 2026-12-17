@@ -21,7 +21,8 @@ O piloto usa telas em Kotlin e MapLibre Native. O pacote `com.gpscaminhoneiroseg
 | Relatos | Toque longo no mapa ou Menu → Relatar condição na via | Exige conta e confirmação. Até 250 eventos recentes. A validade das balanças e o encerramento próximo seguem a lógica da web. O envio requer conexão. O ponto escolhido fica visível aos usuários autenticados. |
 | Comunidade | Comunidade → Gravar áudio ou Enviar mensagem | Texto, gravação AAC/MP4 de até 20 segundos, prévia, descarte, reprodução, denúncia, raio e rodovia. Posição aproximada e validade de 24 horas. A reprodução depende dos codecs do aparelho. |
 | Avaliações | Toque em posto verificado ou serviço → Avaliações | Consulta, criação e edição da própria nota e comentário. Os pontos ANP sem cadastro de posto verificado são referências. |
-| Administração | Meu perfil → Gerenciamento | Consulta conforme permissão do servidor. Alterações administrativas, aprovações, gestão de usuários e edição de pontos continuam na web. |
+| Administração | + Ponto, Menu → Administração web, Meu perfil → Gerenciamento e auditoria | Administradores e masters podem criar pontos, consultar e abrir a administração web. Edições, exclusões, aprovações, postos de combustível e gestão de usuários permanecem na web. |
+| Assistente | Microfone ou Menu → Assistente de pontos | Comando por texto ou voz, nome por conta e revisão do ponto. O perfil determina se é um cadastro rodoviário ou um relato comunitário. Consulte o [guia de uso e privacidade](ASSISTENTE_E_PONTOS.md). |
 
 ## Como os dados são compartilhados
 
@@ -38,7 +39,7 @@ Use o mesmo UID de Firebase Authentication nos dois clientes. Não é necessári
 
 1. Validar uma malha de caminhões com cobertura suficiente, direção, bloqueios, acessos, horários e atualização. Homologar o servidor próprio e validar em testes controlados a orientação, o recálculo e a voz com tela apagada e conectividade instável.
 2. Portar a busca livre por endereço, favoritos, roteamento direto a pontos, desvios em torno de bloqueios do cadastro, opções avançadas de rota e compartilhamento. A estimativa por proximidade pode contar vias paralelas, omitir passagens repetidas e não avaliar todos os horários. Confira a direção e as tarifas.
-3. Completar rótulos no fundo PMTiles, modo de janela flutuante, seleção de toques, avisos de voz de relatos, fila de alertas sem rede, comunidade no corredor de rota e edição administrativa. O histórico visível nos dois clientes depende também de uma alteração na web para ler o histórico remoto.
+3. Completar rótulos no fundo PMTiles, modo de janela flutuante, seleção de toques, avisos de voz de relatos, fila de alertas sem rede, comunidade no corredor de rota e edição administrativa nativa. O histórico visível nos dois clientes depende também de uma alteração na web para ler o histórico remoto.
 4. Validar o APK assinado no aparelho com contas de teste. O CI do piloto exige configuração e assinatura próprias para distribuir APK. O arquivo `google-services.json` fica fora do Git. Não implante regras ou publique esta branch como aplicativo oficial sem revisar os testes de campo.
 
 ## Verificação
