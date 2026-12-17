@@ -2,8 +2,8 @@ package com.gpscaminhoneiroseguro
 import org.junit.Test
 import org.junit.Assert.*
 class NativeGuidanceTest {
-    private val p=NativeTruckProfile("Carreta",4.4,2.6,57.0,7,80,true)
-    private fun l(id:String,a:String,b:String,ax:Int=9,h:Boolean=true)=NativeGuidance.Link(id,NativeOfflineRouter.Edge(a,b,100.0,5.0,3.0,70.0,true,true),ax,h)
+    private val p=NativeTruckProfile("Carreta",4.4,2.6,57.0,7,80,true,length=25.0,axleLoad=10.0,hazardous=false)
+    private fun l(id:String,a:String,b:String,ax:Int=9,h:Boolean=true)=NativeGuidance.Link(id,NativeOfflineRouter.Edge(a,b,100.0,5.0,3.0,70.0,true,true),ax,h,30.0,12.0,false,"all")
     @Test fun filtersAndReroutes(){
         val a=l("a","A","B");val b=l("b","B","C");val c=l("c","D","B")
         val links=listOf(a,b,c,l("x","A","C",5),l("y","A","C",9,false))

@@ -28,29 +28,51 @@ class NativeTripSettingsActivity:Activity() {
         val saved=NativeTruckProfile.load(this)
         val name=edit("Nome do veículo",InputType.TYPE_CLASS_TEXT,saved?.name.orEmpty())
         val kinds=Spinner(this)
-        kinds.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,NativeTruckProfile.TYPES)
-        kinds.setSelection(NativeTruckProfile.TYPES.indexOf(saved?.kind).coerceAtLeast(0));root.addView(kinds)
+        val choices=listOf("Selecione o tipo de caminhão")+NativeTruckProfile.TYPES.filterNot { it=="Outro" }
+        kinds.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,choices)
+        kinds.setSelection(choices.indexOf(saved?.kind).coerceAtLeast(0));root.addView(kinds)
         val decimal=InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         val height=edit("Altura total (m)",decimal,saved?.height?.toString()?:"")
         val width=edit("Largura total (m)",decimal,saved?.width?.toString()?:"")
-        val length=edit("Comprimento (m, opcional)",decimal,saved?.length?.toString().orEmpty())
+        val length=edit("Comprimento total do conjunto (m)",decimal,saved?.length?.toString().orEmpty())
         val margin=edit("Margem de segurança (m)",decimal,(saved?.margin?:0.15).toString())
         val weight=edit("Peso bruto total combinado (t)",decimal,saved?.weight?.toString()?:"")
         val axles=edit("Número de eixos",InputType.TYPE_CLASS_NUMBER,saved?.axles?.toString()?:"")
+        val axleLoad=edit("Peso no eixo mais carregado (t)",decimal,saved?.axleLoad?.toString().orEmpty())
+        root.addView(TextView(this).apply { text="Use o maior peso por eixo do conjunto carregado. Não divida o PBTC pelo número de eixos." })
+        val cargo=Spinner(this).apply {
+            adapter=ArrayAdapter(this@NativeTripSettingsActivity,android.R.layout.simple_spinner_dropdown_item,
+                listOf("Tipo de carga • selecione","Sem carga perigosa","Carga perigosa"))
+            setSelection(when(saved?.hazardous){true->2;false->1;null->0})
+            root.addView(this)
+        }
+        root.addView(TextView(this).apply { text="Peso por eixo e tipo de carga ficam no aparelho e são enviados ao motor de rotas ao calcular. A margem mínima de altura é de 10 cm." })
         val speed=edit("Limite de referência do veículo (km/h)",InputType.TYPE_CLASS_NUMBER,saved?.speed?.toString()?:"")
         val etaPrefs=NativeTruckProfile.local(this,"native_trip_eta")
         val average=edit("Velocidade média de viagem (km/h)",InputType.TYPE_CLASS_NUMBER,etaPrefs.getString("average","")?:"")
         root.addView(TextView(this).apply { text="Usada apenas para estimar a chegada, não como limite de velocidade." })
-        val dirt=CheckBox(this).apply { text="Evitar estradas de terra no cálculo offline";isChecked=saved?.avoidDirt?:true };root.addView(dirt)
+        val dirt=CheckBox(this).apply { text="Evitar estradas sem pavimento";isChecked=saved?.avoidDirt?:true };root.addView(dirt)
         val owner=NativeTruckProfile.uid(this)
         fun saveProfile():NativeTruckProfile? {
             if(owner!=NativeTruckProfile.uid(this)) { recreate();return null }
+            if(kinds.selectedItemPosition==0) {
+                root.post { (root.parent as? ScrollView)?.smoothScrollTo(0,0) }
+                Toast.makeText(this,"Selecione caminhão rígido, carreta, bitrem ou rodotrem.",Toast.LENGTH_LONG).show()
+                return null
+            }
             fun number(e:EditText)=e.text.toString().replace(',','.').toDoubleOrNull()?:Double.NaN
             val p=NativeTruckProfile(kinds.selectedItem.toString(),number(height),number(width),number(weight),
                 axles.text.toString().toIntOrNull()?:0,speed.text.toString().toIntOrNull()?:0,dirt.isChecked,
-                name.text.toString().trim(),if(length.text.isBlank()) null else number(length),number(margin))
+                name.text.toString().trim(),if(length.text.isBlank()) null else number(length),number(margin),
+                if(axleLoad.text.isBlank())null else number(axleLoad),when(cargo.selectedItemPosition){1->false;2->true;else->null})
+            if(p.axleLoad!=null && (p.axleLoad !in 0.001..minOf(p.weight,40.0) || p.axleLoad*p.axles+0.000001<p.weight)){
+                axleLoad.requestFocus()
+                axleLoad.error="O valor não é compatível com o PBTC e o número de eixos."
+                return null
+            }
             val avg=average.text.toString().trim()
             if(avg.isNotEmpty() && avg.toIntOrNull()?.let { it in 1..120 }!=true) {
+                average.requestFocus()
                 average.error="Informe uma média entre 1 e 120 km/h"
                 return null
             }
@@ -65,13 +87,14 @@ class NativeTripSettingsActivity:Activity() {
             if(saveProfile()!=null) Toast.makeText(this@NativeTripSettingsActivity,"Perfil salvo. Reinicie o monitoramento para aplicar.",Toast.LENGTH_LONG).show()
         } })
         NativeProfileSync(this,root,{ fields ->
+            axleLoad.text.clear();cargo.setSelection(0)
             name.setText(fields["name"] as? String ?: "")
             val type=when(fields["vehicle_type"]) {
                 "rigid" -> "Caminhão rígido"
                 "articulated" -> saved?.takeIf { it.webType=="articulated" }?.kind?:"Carreta"
                 else -> "Outro"
             }
-            kinds.setSelection(NativeTruckProfile.TYPES.indexOf(type))
+            kinds.setSelection(choices.indexOf(type).coerceAtLeast(0))
             for((field,key) in listOf(height to "height_m",width to "width_m",weight to "pbtc_t",
                 length to "length_m",axles to "axles",speed to "speed_limit_kmh",margin to "safety_margin_m")) {
                 field.setText((fields[key] as? Number)?.toString() ?: if(key=="safety_margin_m") "0.15" else "")
@@ -239,10 +262,18 @@ class NativeTripSettingsActivity:Activity() {
                 recreate()
             }
         })
-        root.addView(TextView(this).apply { text="A lista de municípios funciona offline. O cálculo online mostra alternativas de automóvel e não autoriza a circulação de caminhões." })
+        root.addView(TextView(this).apply { text="Cálculo exclusivo para veículos pesados. Revise o perfil acima. O resultado é experimental e depende da cobertura das restrições." })
         root.addView(Button(this).apply {
-            text="Calcular e ver no mapa"
-            setOnClickListener { preview.calculate(this,cities,stopList.toList()) }
+            text="Calcular rota de caminhão"
+            setOnClickListener {
+                val profile=saveProfile()?:return@setOnClickListener
+                val problem=profile.routingProblem()
+                if(problem!=null) {
+                    (root.parent as? ScrollView)?.smoothScrollTo(0,0)
+                    Toast.makeText(this@NativeTripSettingsActivity,problem,Toast.LENGTH_LONG).show()
+                }
+                else preview.calculate(this,cities,stopList.toList(),profile)
+            }
         })
         val scroll=ScrollView(this).apply { addView(root) }
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(scroll) { view,insets ->
@@ -251,6 +282,6 @@ class NativeTripSettingsActivity:Activity() {
             insets
         }
         setContentView(scroll)
-        if(intent.getBooleanExtra("plan",false))scroll.post { scroll.scrollTo(0,planner.top) }
+        if(intent.getBooleanExtra("plan",false) && saved!=null && saved.routingProblem()==null)scroll.post { scroll.scrollTo(0,planner.top) }
     }
 }

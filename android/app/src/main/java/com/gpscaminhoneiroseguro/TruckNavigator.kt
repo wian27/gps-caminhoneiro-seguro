@@ -1,0 +1,95 @@
+package com.gpscaminhoneiroseguro
+
+import kotlin.math.*
+
+internal data class TruckFix(val point:RoadPoint,val heading:Double?,val speed:Double,
+                            val accuracy:Double,val time:Long)
+internal data class TruckUpdate(val text:String,val voice:String?=null,
+                                val reroute:Boolean=false,val arrived:Boolean=false)
+
+/** Distances refer to the continuous polyline, but matching never crosses a pending stop. */
+internal class TruckNavigator(val route:NativeRoute,originTime:Long?=null) {
+    private val plan=requireNotNull(route.guidance)
+    private val along=plan.distances
+    private var legIndex=0
+    private var progress=0.0
+    private var lastTime=-1L
+    private var matchedAt=originTime?:-1L
+    private var misses=0
+    private var spoken=""
+    private var finished=false
+    fun remaining(point:RoadPoint)=listOf(TripStop("Minha localização",point))+route.stops.drop(legIndex+1)
+
+    private data class Match(val distance:Double,val position:Double)
+    fun update(f:TruckFix,now:Long):TruckUpdate {
+        if(finished)return TruckUpdate("Destino alcançado",arrived=true)
+        fun pause(text:String):TruckUpdate {
+            misses=0
+            return TruckUpdate(text)
+        }
+        if(now-f.time !in 0..5000 || f.time<=lastTime || f.accuracy !in 0.1..20.0)
+            return pause("Aguardando GPS preciso")
+        if(f.time-lastTime>6000)misses=0
+        lastTime=f.time
+        val leg=plan.legs[legIndex]
+        val gap=if(matchedAt<0)0L else (f.time-matchedAt).coerceIn(0,30000)
+        val ahead=progress+max(125.0,45.0*gap/1000+50)
+        val end=along[leg.to]
+        if(end<=ahead && route.path[leg.to].metersTo(f.point)<=20 &&
+            (end-progress<=max(50.0,45.0*gap/1000+25))) {
+            val name=route.stops[legIndex+1].label
+            finished=legIndex==plan.legs.lastIndex
+            if(!finished)legIndex++
+            progress=end
+            misses=0
+            matchedAt=f.time
+            val text=if(finished)"Chegada ao ponto de destino • $name" else "Parada alcançada • $name"
+            return TruckUpdate(text,text,arrived=finished)
+        }
+        if(f.speed !in 1.5..55.0 || f.heading==null || f.heading !in 0.0..360.0)
+            return pause("Aguardando movimento e direção do GPS")
+        val scale=111320*cos(f.point.lat*PI/180)
+        val lower=along.binarySearch(progress-40).let { if(it<0)-it-2 else it }
+        val candidates=ArrayList<Match>()
+        var nearest=Double.POSITIVE_INFINITY
+        for(i in max(leg.from,lower) until leg.to) {
+            if(along[i]>ahead)break
+            val a=route.path[i];val b=route.path[i+1]
+            val dx=(b.lon-a.lon)*scale;val dy=(b.lat-a.lat)*111320
+            val squared=dx*dx+dy*dy
+            if(squared<0.01)continue
+            val x=(f.point.lon-a.lon)*scale;val y=(f.point.lat-a.lat)*111320
+            val t=((x*dx+y*dy)/squared).coerceIn(0.0,1.0)
+            val d=hypot(x-dx*t,y-dy*t)
+            val position=along[i]+(along[i+1]-along[i])*t
+            if(position in progress-40..ahead)nearest=min(nearest,d)
+            val angle=abs((atan2(dx,dy)*180/PI-f.heading+900)%360-180)
+            if(d<=max(15.0,1.5*f.accuracy) && angle<=50 && position in progress-25..ahead)
+                candidates.add(Match(d,position))
+        }
+        val best=candidates.minByOrNull { it.distance }
+        if(best==null) {
+            if(nearest<=45)return pause("Sentido ou posição incertos • orientação suspensa")
+            misses++
+            return TruckUpdate("Fora do trajeto • orientação suspensa",reroute=misses>=3)
+        }
+        if(candidates.any { abs(it.position-best.position)>40 && it.distance<=best.distance+f.accuracy })
+            return pause("Traçados próximos • aguardando confirmação pelo GPS")
+        misses=0
+        progress=max(progress,best.position)
+        matchedAt=f.time
+        val turn=leg.turns.firstOrNull { along[it.index]>progress+2 }?:leg.turns.last()
+        val distance=max(0.0,along[turn.index]-progress)
+        val band=when { distance<=100->100;distance<=500->500;distance<=1500->1500;else->0 }
+        val key="$legIndex/${turn.index}/$band"
+        val target=if(turn==leg.turns.last()) {
+            if(legIndex==plan.legs.lastIndex)"Ponto de destino" else "Próxima parada"
+        } else turn.instruction
+        val prompt="Em ${(distance/10).roundToInt()*10} metros. $target"
+        val voice=if(band>0 && key!=spoken && distance>=5) { spoken=key;prompt } else null
+        val left=along.last()-progress
+        val eta=ceil(requireNotNull(route.seconds)*left/along.last()/60).toInt()
+        val label=if(distance<1000)"${distance.roundToInt()} m" else "%.1f km".format(distance/1000)
+        return TruckUpdate("$label • $target\nRestam %.1f km • ~%dh %02dmin".format(left/1000,eta/60,eta%60),voice)
+    }
+}

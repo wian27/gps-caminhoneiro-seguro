@@ -5,7 +5,9 @@ import kotlin.math.*
 /** Local experimental guidance over a directed, explicitly reviewed graph. */
 object NativeGuidance {
     data class Node(val id:String,val lat:Double,val lon:Double)
-    data class Link(val id:String,val edge:NativeOfflineRouter.Edge,val maxAxles:Int,val unrestrictedHours:Boolean)
+    data class Link(val id:String,val edge:NativeOfflineRouter.Edge,val maxAxles:Int,val unrestrictedHours:Boolean,
+                    val maxLengthM:Double?,val maxAxleLoadT:Double?,val hazmatAllowed:Boolean?,
+                    val vehicleType:String)
     data class Plan(val links:List<Link>,val meters:Double)
     data class Fix(val lat:Double,val lon:Double,val heading:Double,val accuracy:Double)
     data class Progress(val distance:Double,val remaining:Double,val instruction:String,val arrived:Boolean,val maneuverId:String)
@@ -18,8 +20,12 @@ object NativeGuidance {
         val d=(b.lon-a.lon)*PI/180;val p=a.lat*PI/180;val q=b.lat*PI/180
         return (atan2(sin(d)*cos(q),cos(p)*sin(q)-sin(p)*cos(q)*cos(d))*180/PI+360)%360
     }
-    fun allowed(links:List<Link>,p:NativeTruckProfile)=links.filter{it.maxAxles>=p.axles&&it.unrestrictedHours&&it.edge.truckVerified&&
-        (!p.avoidDirt||it.edge.paved)&&it.edge.maxHeightM?.let{v->v>=p.height+maxOf(0.1,p.margin)}==true&&
+    fun allowed(links:List<Link>,p:NativeTruckProfile)=links.filter{
+        p.routingProblem()==null && it.vehicleType in setOf("all",p.webType) &&
+        it.maxLengthM?.let { limit->limit.isFinite() && limit>=requireNotNull(p.length) }==true &&
+        it.maxAxleLoadT?.let { limit->limit.isFinite() && limit>=requireNotNull(p.axleLoad) }==true &&
+        (p.hazardous==false || it.hazmatAllowed==true) && it.maxAxles>=p.axles&&it.unrestrictedHours&&it.edge.truckVerified&&
+        (!p.avoidDirt||it.edge.paved)&&it.edge.maxHeightM?.let{v->v>=p.routingHeight}==true&&
         it.edge.maxWidthM?.let{v->v>=p.width}==true&&it.edge.maxWeightT?.let{v->v>=p.weight}==true}
     fun plan(start:String,end:String,links:List<Link>,p:NativeTruckProfile):Plan? {
         if(!p.valid()||start==end)return null

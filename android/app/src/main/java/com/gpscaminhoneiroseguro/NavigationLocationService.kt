@@ -129,6 +129,7 @@ class NavigationLocationService : Service(), LocationListener {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
             getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().remove(KEY_PAYLOAD).remove(KEY_NATIVE).apply()
+            TruckNavigation.stop()
             nativeMonitoringActive = false
             stopSelf()
             return START_NOT_STICKY
@@ -346,7 +347,10 @@ class NavigationLocationService : Service(), LocationListener {
     private fun hasFineLocationPermission(): Boolean =
         ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
+    private var routingCatalog:NativeRoadCatalog?=null
+    private var lastRefresh=0L
     override fun onLocationChanged(location: Location) {
+        var turn:String?=null
         val hasPreciseLocation = hasFineLocationPermission()
         if (nativeMonitoringActive) {
             val age = SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos
@@ -358,6 +362,19 @@ class NavigationLocationService : Service(), LocationListener {
             }
             NativeGnss.acceptFix(location)
             motion.acceptFix(location)
+            if(TruckNavigation.active) {
+                val now=System.currentTimeMillis()
+                if(!TruckNavigation.freshCatalog(now+60000) && now-lastRefresh>60000) {
+                    lastRefresh=now
+                    if(routingCatalog==null)routingCatalog=NativeRoadCatalog(this){_,_->}
+                    routingCatalog?.refresh(true)
+                }
+                turn=TruckNavigation.fix(this,location)
+                TruckNavigation.route?.guidance?.profile?.let {
+                    restrictionProfile=RestrictionRules.Profile(it.webType,it.axles,it.weight)
+                    truckSpeedLimitKmh=it.speed
+                }
+            }
             if (location.accuracy > 50f) {
                 nativeStatus = "Sinal GNSS impreciso · alertas aguardando"
                 notifications.notify(ONGOING_NOTIFICATION_ID, buildOngoingNotification(nativeStatus))
@@ -386,7 +403,8 @@ class NavigationLocationService : Service(), LocationListener {
             "${upcoming.label} a ${distance} m" + (limit?.let { " · ref. ${it} km/h" } ?: " · reduza a velocidade")
         }
         nativeStatus = summary
-        notifications.notify(ONGOING_NOTIFICATION_ID, buildOngoingNotification(summary))
+        val guidance=if(nativeMonitoringActive && upcoming==null)TruckNavigation.message else null
+        notifications.notify(ONGOING_NOTIFICATION_ID, buildOngoingNotification(guidance?:summary))
         if (alertsEnabled && backgroundEnabled && location.accuracy <= 200f) {
             val activeIds = hazards.filter { hazard ->
                 if(abs(hazard.latitude-location.latitude)>0.02)return@filter false
@@ -404,6 +422,8 @@ class NavigationLocationService : Service(), LocationListener {
                 else if (!safetyOnly) sendPoliceAlerts(location)
             }
         }
+        if(turn!=null && upcoming==null && ttsReady && voiceEnabled && voiceAllowed() && tts?.isSpeaking==false)
+            tts?.speak(turn,TextToSpeech.QUEUE_ADD,null,"truck-turn")
     }
 
     private fun updateSafetyBearing(location: Location): Float? {
@@ -807,6 +827,8 @@ class NavigationLocationService : Service(), LocationListener {
         PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
 
     override fun onDestroy() {
+        TruckNavigation.stop()
+        routingCatalog?.close()
         watchdogHandler.removeCallbacks(watchdog)
         nativeMonitoringActive = false
         if (motionStarted) motion.stop()

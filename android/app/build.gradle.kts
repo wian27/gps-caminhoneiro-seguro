@@ -1,3 +1,5 @@
+import java.net.URI
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -10,12 +12,26 @@ android {
     namespace = "com.gpscaminhoneiroseguro"
     compileSdk = 36
 
+    // An operator endpoint is required outside the development build.
+    val truckEndpoint = providers.gradleProperty("truckRouteUrl")
+        .orElse(providers.environmentVariable("TRUCK_ROUTE_URL")).orNull
+    if (truckEndpoint != null) {
+        val uri = URI(truckEndpoint)
+        require(uri.scheme == "https" && uri.host != null && uri.userInfo == null &&
+            uri.query == null && uri.fragment == null && uri.path.endsWith("/route"))
+    }
+    buildTypes {
+        getByName("debug").resValue("string", "truck_route_url",
+            truckEndpoint ?: "https://valhalla1.openstreetmap.de/route")
+        getByName("release").resValue("string", "truck_route_url", truckEndpoint?.takeUnless { URI(it).host.lowercase().trimEnd('.').endsWith("openstreetmap.de") } ?: "")
+    }
+
     defaultConfig {
         applicationId = "com.gpscaminhoneiroseguro.nativepreview"
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
-        versionName = "1.4.8-native-preview"
+        versionCode = 14
+        versionName = "1.5.0-native-preview"
     }
 
     // For repeatable test APK updates, supply a dedicated test keystore through CI secrets.

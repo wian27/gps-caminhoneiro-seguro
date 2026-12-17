@@ -157,7 +157,9 @@ class NativeOfflineActivity:Activity(){
             // Dense straight segments only. Refuse geometry that cannot represent its length.
             require(length in 2.0..1000.0&&e.meters in length*0.95..length*1.05)
             val x=raw.getJSONObject(i);val ax=x.getInt("maxAxles");require(ax in 1..15)
-            NativeGuidance.Link(x.getString("id"),e,ax,x.getBoolean("unrestrictedHours")).also{require(it.id.isNotBlank())}
+            NativeGuidance.Link(x.getString("id"),e,ax,x.getBoolean("unrestrictedHours"),
+                x.optDouble("maxLengthM").takeIf { it.isFinite() },x.optDouble("maxAxleLoadT").takeIf { it.isFinite() },
+                x.opt("hazmatAllowed") as? Boolean,x.optString("vehicleType")).also{require(it.id.isNotBlank())}
         }
         require(ls.map{it.id}.distinct().size==ls.size)
         return ns to ls
@@ -194,13 +196,14 @@ class NativeOfflineActivity:Activity(){
     }
     private fun calculate(){
         val profile=NativeTruckProfile.load(this)?:run{status.text="Configure o perfil do caminhão primeiro.";return}
+        profile.routingProblem()?.let { status.text=it;return }
         val a=origin.text.toString().trim();val b=destination.text.toString().trim()
         if(graph.isEmpty()||a==b||a.isEmpty()||b.isEmpty()||graph.none{it.from==a}||graph.none{it.to==b}){status.text="Selecione um pacote e dois nós distintos válidos.";return}
         val points=itineraryPoints()
         if(points.size>2 && (links.isEmpty() || points.any{it !in nodes})){status.text="Paradas exigem nós válidos em pacote schema 2.";return}
         if(points.zipWithNext().any { it.first==it.second }) {status.text="Revise as paradas repetidas.";return}
         val itinerary=NativeGuidance.planItinerary(points,links,profile)
-        val meters=if(links.isNotEmpty()) itinerary?.meters else NativeOfflineRouter.route(a,b,graph,NativeOfflineRouter.Truck(profile.height,profile.width,profile.weight,profile.margin),profile.avoidDirt)?.meters
+        val meters=itinerary?.meters
         status.text=if(meters==null)"Nenhuma rota compatível nos dados locais. Não prossiga com base neste teste." else
             "Resultado experimental: %.1f km. Resultado experimental; não use como instrução de direção.".format(meters/1000)
         if(itinerary!=null) {
@@ -217,6 +220,8 @@ class NativeOfflineActivity:Activity(){
     private fun beginGuidance(){
         stopGuidance()
         val p=NativeTruckProfile.load(this)?:run{status.text="Configure o caminhão.";return}
+        p.routingProblem()?.let { status.text=it;return }
+        if(TruckNavigation.active){status.text="Encerre a navegação online.";return}
         val a=origin.text.toString().trim();val b=destination.text.toString().trim()
         if(links.isEmpty()||a !in nodes||b !in nodes){status.text="Importe pacote schema 2 e selecione IDs válidos.";return}
         val points=itineraryPoints()

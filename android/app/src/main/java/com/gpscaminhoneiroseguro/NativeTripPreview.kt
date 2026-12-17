@@ -25,22 +25,26 @@ internal class NativeTripPreview(private val screen:Activity) {
     private val owner=NativeTruckProfile.uid(screen)
     private fun active()=!screen.isDestroyed && !screen.isFinishing && owner==NativeTruckProfile.uid(screen)
     fun close(){worker.shutdownNow()}
-    fun calculate(button:Button,cities:List<NativeCityIndex.City>,stops:List<NativeCityIndex.City>) {
+    fun calculate(button:Button,cities:List<NativeCityIndex.City>,stops:List<NativeCityIndex.City>,profile:NativeTruckProfile) {
+        val endpoint=screen.getString(R.string.truck_route_url)
+        if(endpoint.isBlank())return toast("O servidor de rotas de caminhão não está configurado.")
         val prefs=NativeTruckProfile.local(screen,"native_trip_draft")
         val gps=prefs.getString("origin_mode","")=="gps"
         val fix=if(gps)NativeGnss.currentFix() else null
-        if(gps && fix==null)return toast("Ative o monitoramento e aguarde uma posição GPS recente.")
+        if(gps && (fix==null || fix.accuracy !in 0.1f..20f))return toast("Ative o monitoramento e aguarde precisão de até 20 m.")
         val first=cities.find { it.code==prefs.getString("origin",null) }
         val last=cities.find { it.code==prefs.getString("destination",null) }
         if((!gps && first==null)||last==null)return toast("Selecione origem e destino.")
         val itinerary=listOfNotNull(if(gps)null else first)+stops+last
         if(itinerary.zipWithNext().any { it.first==it.second })return toast("Remova os municípios repetidos em sequência.")
         val names=(if(gps)listOf("Minha localização") else emptyList())+itinerary.map { it.toString() }
-        AlertDialog.Builder(screen).setTitle("Calcular prévia online?")
-            .setMessage(names.joinToString(" → ")+"\n\nO OSRM receberá as coordenadas dos pontos, inclusive a posição GPS se selecionada. Os municípios usam pontos centrais aproximados. A rota é para automóveis e não valida passagem de caminhões.")
+        val dialog=AlertDialog.Builder(screen).setTitle("Rota de caminhão • piloto")
+            .setMessage(names.joinToString(" → ")+"\n\n"+profile.description()+
+                "\n\n${java.net.URL(endpoint).host} receberá as coordenadas, inclusive o GPS se selecionado, e os parâmetros do veículo. Os pontos municipais são aproximados. Dados de restrições podem estar incompletos. Uso em teste controlado.\n\n© OpenStreetMap • ODbL\nhttps://www.openstreetmap.org/fixthemap")
             .setNegativeButton("Cancelar",null).setPositiveButton("Calcular"){_,_->
                 if(!active())return@setPositiveButton
-                if(fix!=null && android.os.SystemClock.elapsedRealtimeNanos()-fix.elapsedRealtimeNanos !in 0..10_000_000_000L) {
+                val origin=if(gps)NativeGnss.currentFix() else null
+                if(gps && (origin==null || origin.accuracy !in 0.1f..20f || fix==null || fix.distanceTo(origin)>60)) {
                     toast("A posição mudou ou ficou desatualizada. Calcule novamente.")
                     return@setPositiveButton
                 }
@@ -55,22 +59,25 @@ internal class NativeTripPreview(private val screen:Activity) {
                             }
                         }
                         val points=itinerary.map { TripStop(it.toString(),byCode.getValue(it.code)) }
-                        val start=fix?.let { TripStop("Minha localização",RoadPoint(it.latitude,it.longitude)) }
-                        NativeRoute.request(listOfNotNull(start)+points)
+                        val start=origin?.let { TripStop("Minha localização",RoadPoint(it.latitude,it.longitude)) }
+                        TruckRouting.request(endpoint,listOfNotNull(start)+points,profile)
                     }
                     screen.runOnUiThread {
                         if(!active())return@runOnUiThread
                         button.isEnabled=true
-                        button.text="Calcular e ver no mapa"
+                        button.text="Calcular rota de caminhão"
                         val routes=result.getOrNull()
                         when {
                             routes==null -> toast("Serviço de rotas indisponível. Confira a conexão e tente novamente.")
-                            routes.isEmpty() -> toast("Nenhum trajeto encontrado. Revise os pontos.")
+                            routes.isEmpty() -> toast("Nenhuma rota de caminhão confirmada. Revise os pontos.")
                             else -> RouteResult.deliver(screen,routes)
                         }
                     }
                 }
             }.show()
+        dialog.findViewById<TextView>(android.R.id.message)?.let {
+            android.text.util.Linkify.addLinks(it,android.text.util.Linkify.WEB_URLS)
+        }
     }
     private fun toast(text:String)=Toast.makeText(screen,text,Toast.LENGTH_LONG).show()
 }

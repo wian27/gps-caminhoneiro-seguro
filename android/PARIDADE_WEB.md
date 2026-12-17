@@ -2,7 +2,7 @@
 
 O piloto usa telas em Kotlin e MapLibre Native. O pacote `com.gpscaminhoneiroseguro.nativepreview` pode coexistir com o aplicativo oficial. A comparação abaixo usa a web em `b0e2b49` e parte do piloto em `67922f0`. A branch mantém os arquivos da web e os catálogos da revisão de referência. Os dois clientes usam o projeto Firebase `gps-caminhoneiro-seguro`.
 
-**Limite de uso** — o traçado online é uma prévia de automóvel. A análise de restrições é auxiliar e parcial. Não use a prévia para orientar uma viagem de caminhão. O acompanhamento GNSS de teste exige uma malha offline revisada. Manipule as telas somente com o veículo parado ou como passageiro.
+**Uso em teste controlado.** O cálculo online usa exclusivamente o modo de caminhão do Valhalla. A cobertura de limites físicos, horários, acessos e proibições é parcial. Não use o piloto para dirigir nem como autorização de circulação. Consulte o [guia de navegação de caminhão](ROTAS_CAMINHAO.md).
 
 ## O que o motorista encontra
 
@@ -10,7 +10,8 @@ O piloto usa telas em Kotlin e MapLibre Native. O pacote `com.gpscaminhoneiroseg
 | --- | --- | --- |
 | Conta e perfil | Menu → Meu perfil | E-mail, cadastro, recuperação, Google e preferência privada de WhatsApp. O cliente Firebase e a assinatura do piloto precisam estar configurados. O envio automático por WhatsApp continua indisponível. |
 | Caminhão | Perfil → Carregar perfil da web | Importação com revisão. Salve no aparelho para aplicar. Para publicar, use Salvar no aparelho e na web. Tipo, nome, altura, largura, comprimento, PBTC, eixos, margem e velocidade usam o mesmo documento. O envio verifica mudanças entre a leitura e a confirmação. |
-| Viagem | Planejar viagem → Calcular e ver no mapa | Município ou GPS recente na origem, destino municipal, até dez paradas, inversão, reordenação e até três alternativas quando o OSRM fornecer. A confirmação envia as coordenadas ao OSRM. Pontos centrais são aproximados. |
+| Viagem | Planejar viagem → Calcular rota de caminhão | Município ou GPS recente na origem, destino municipal, até dez paradas, inversão e reordenação. Até três traçados quando disponíveis entre dois pontos. O Valhalla recebe as coordenadas e os parâmetros após confirmação. Pontos municipais são aproximados. |
+| Orientação | Prévia → Iniciar navegação de caminhão | Teste com GPS, manobras em português, voz, serviço em segundo plano e recálculo com paradas pendentes. Exige perfil completo, proximidade da origem, catálogos recentes e validação de restrições. |
 | Prévia | Botão azul → Resumo, pedágios e restrições | Distância, duração do serviço, estimativa pela média cadastrada, tarifas por eixo e possíveis conflitos de dimensões. Considera o horário estimado na ZMRC e nas vias municipais do catálogo de SP. |
 | Traçado e histórico | Prévia → Salvar traçado offline ou Adicionar ao histórico da conta | Um traçado local por perfil. O histórico da conta guarda origem, destino, distância, duração e data. O menu consulta até 50 viagens. A tela de histórico da web atual ainda exibe o armazenamento do navegador. |
 | Mapas por UF | Menu → Mapas offline por estado | Importa, abre, substitui ou remove PMTiles v3 vetorial com camadas roads e places. A UF é escolhida manualmente. O estilo local desenha vias sem rótulos. O GPS, o arquivo de mapa e a malha de rotas são independentes. |
@@ -27,7 +28,7 @@ O piloto usa telas em Kotlin e MapLibre Native. O pacote `com.gpscaminhoneiroseg
 Use o mesmo UID de Firebase Authentication nos dois clientes. Não é necessário importar o banco nem criar uma segunda base.
 
 - `registered_users/{uid}` recebe o cadastro no diretório. `admin_users` define o acesso administrativo.
-- `vehicle_profiles/{uid}` recebe somente os campos de veículo que o formulário publica. A escrita parcial preserva WhatsApp e preferências de áudio da web. Comprimento em branco remove o valor anterior após confirmação. Bitrem e rodotrem usam a categoria articulada da web. O sincronismo de pedágio aceita de dois a nove eixos.
+- `vehicle_profiles/{uid}` recebe somente os campos de veículo que o formulário publica. A escrita parcial preserva WhatsApp e preferências de áudio da web. Comprimento em branco remove o valor anterior após confirmação. Bitrem e rodotrem usam a categoria articulada da web. O sincronismo do piloto aceita de dois a nove eixos. Carga máxima por eixo informada e indicação de carga perigosa ficam no perfil local. Ao carregar o perfil da web, preencha esses dois campos novamente.
 - `vehicle_profiles/{uid}/trip_history` recebe o resumo mediante ação explícita. As coordenadas do traçado ficam no aparelho se o usuário optar por salvar.
 - `road_restrictions`, `road_clearances`, `road_segments` e `catalog_point_overrides` complementam os catálogos empacotados. Cada consulta tem limite de 500 documentos, com cache de dez minutos. O menu permite atualizar. O app informa quando a consulta é parcial ou está em cache. Os postos verificados usam `fuel_stations` por faixa de latitude a partir do zoom 11.
 - `gps_road_reports`, `road_community_messages`, `road_community_audio`, `road_community_reports`, `roadside_place_reviews` e `fuel_station_reviews` mantêm os nomes e campos usados pela web. Um relato de tráfego é diferente de um relato privado de falha em `native_issue_reports`.
@@ -35,8 +36,8 @@ Use o mesmo UID de Firebase Authentication nos dois clientes. Não é necessári
 
 ## O que falta antes do uso em viagem
 
-1. Validar uma malha de caminhões com cobertura suficiente, direção, bloqueios, acessos, horários e atualização. Integrar ao mapa o acompanhamento curva a curva, desvio, recálculo e voz com a segurança do piloto offline. A prévia OSRM não alimenta esse modo.
-2. Portar a busca livre por endereço, favoritos, roteamento direto a pontos, desvios automáticos, opções avançadas de rota e compartilhamento. A estimativa por proximidade pode contar vias paralelas, omitir passagens repetidas e não avaliar todos os horários. Confira a direção e as tarifas.
+1. Validar uma malha de caminhões com cobertura suficiente, direção, bloqueios, acessos, horários e atualização. Homologar o servidor próprio e validar em testes controlados a orientação, o recálculo e a voz com tela apagada e conectividade instável.
+2. Portar a busca livre por endereço, favoritos, roteamento direto a pontos, desvios em torno de bloqueios do cadastro, opções avançadas de rota e compartilhamento. A estimativa por proximidade pode contar vias paralelas, omitir passagens repetidas e não avaliar todos os horários. Confira a direção e as tarifas.
 3. Completar rótulos no fundo PMTiles, modo de janela flutuante, seleção de toques, avisos de voz de relatos, fila de alertas sem rede, comunidade no corredor de rota e edição administrativa. O histórico visível nos dois clientes depende também de uma alteração na web para ler o histórico remoto.
 4. Validar o APK assinado no aparelho com contas de teste. O CI do piloto exige configuração e assinatura próprias para distribuir APK. O arquivo `google-services.json` fica fora do Git. Não implante regras ou publique esta branch como aplicativo oficial sem revisar os testes de campo.
 

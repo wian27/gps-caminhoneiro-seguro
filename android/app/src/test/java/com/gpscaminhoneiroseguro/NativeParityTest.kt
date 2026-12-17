@@ -7,7 +7,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class NativeParityTest {
-    private val truck=NativeTruckProfile("Bitrem",4.4,2.6,57.0,7,80,true,"Azul",25.0,0.25)
+    private val truck=NativeTruckProfile("Bitrem",4.4,2.6,57.0,7,80,true,"Azul",25.0,0.25,10.0,false)
     private val a=RoadPoint(-25.4195,-49.2719)
     private val b=RoadPoint(-25.5161,-48.5225)
     private val stops=listOf(TripStop("Curitiba",a),TripStop("Paranaguá",b))
@@ -25,7 +25,7 @@ class NativeParityTest {
     }
     @Test fun safetyMarginIsUsedByRouterAndMap() {
         val e=NativeOfflineRouter.Edge("a","b",100.0,4.6,3.0,60.0,true,true)
-        val links=listOf(NativeGuidance.Link("id",e,9,true))
+        val links=listOf(NativeGuidance.Link("id",e,9,true,30.0,12.0,false,"all"))
         assertNull(NativeGuidance.plan("a","b",links,truck))
         assertNotNull(NativeGuidance.plan("a","b",links,truck.copy(margin=0.15)))
         val r=RoadCatalog.record("clearance",JSONObject().put("latitude",a.lat).put("longitude",a.lon).put("clearance_height_m",4.6))!!
@@ -46,20 +46,18 @@ class NativeParityTest {
     }
     @Test fun orderedRequestAndRoundTrip() {
         val via=TripStop("Parada",RoadPoint(-25.48,-49.0))
-        val url=NativeRoute.routeUrl(listOf(stops.first(),via,stops.last()))
-        assertTrue(url.contains("-49.271900,-25.419500;-49.000000,-25.480000;-48.522500,-25.516100"))
-        assertFalse(url.contains("Curitiba"))
+        val p=truck.copy(axleLoad=10.0,hazardous=false)
+        val request=TruckRouting.body(listOf(stops.first(),via,stops.last()),p)
+        val points=request.getJSONArray("locations")
+        for((i,stop) in listOf(stops.first(),via,stops.last()).withIndex()) {
+            assertEquals(stop.point.lat,points.getJSONObject(i).getDouble("lat"),0.0)
+            assertEquals(stop.point.lon,points.getJSONObject(i).getDouble("lon"),0.0)
+        }
+        assertFalse(request.toString().contains("Curitiba"))
         assertEquals(route,NativeRoute.decode(route.encode()))
         val offline=route.copy(seconds=null)
         assertEquals(offline,NativeRoute.decode(offline.encode()))
-        assertTrue(runCatching { NativeRoute.routeUrl(stops+stops.last()) }.isFailure)
-    }
-    @Test fun invalidGeometryOrMissingLegDoesNotProduceRoute() {
-        val sample="""{"code":"Ok","routes":[{"legs":[{}],"distance":91000,"duration":4300,"geometry":{"type":"LineString","coordinates":[[-49,-25],[-48,-26]]}}]}"""
-        assertEquals(RoadPoint(-25.0,-49.0),NativeRoute.parseOsrm(sample,stops).single().path.first())
-        assertTrue(NativeRoute.parseOsrm(sample,stops+stops.first()).isEmpty())
-        assertTrue(NativeRoute.parseOsrm(sample.replace("-26","-91"),stops).isEmpty())
-        assertTrue(NativeRoute.parseOsrm("""{"code":"NoRoute"}""",stops).isEmpty())
+        assertTrue(runCatching { TruckRouting.body(stops+stops.last(),p) }.isFailure)
     }
     @Test fun matchesSegmentInteriorAndRejectsDistantPoints() {
         val index=RouteVicinity(listOf(a,a,b))

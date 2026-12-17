@@ -18,13 +18,16 @@ internal data class RoadRecord(val layer:String,val point:RoadPoint,val uf:Strin
     }
     fun conflict(p:NativeTruckProfile?):String? {
         if(p==null)return null
-        val dimensions=listOf("altura" to (p.height+p.margin),"largura" to p.width,"comprimento" to p.length)
+        val dimensions=listOf("altura" to p.routingHeight,"largura" to p.width,"comprimento" to p.length)
         val limits=listOf(limit("clearance_height_m","max_height_m"),limit("clearance_width_m","max_width_m"),limit("max_length_m"))
         for((i,dim) in dimensions.withIndex()) {
             val limit=limits[i]?:continue
             if(dim.second==null)return "Confira ${dim.first} • limite $limit m"
             if(dim.second!!>limit)return "Atenção à ${dim.first} • limite $limit m"
         }
+        limit("max_weight_t","max_pbtc_t")?.let { if(p.weight>it)return "Limite de peso $it t" }
+        limit("max_axles")?.let { if(p.axles>it)return "Limite de $it eixos" }
+        limit("max_axle_load_t")?.let { if(p.axleLoad==null || p.axleLoad>it)return "Limite por eixo $it t" }
         return null
     }
     private fun limit(vararg keys:String)=keys.firstNotNullOfOrNull { k-> row.optDouble(k).takeIf { it.isFinite() && it>0 } }
@@ -59,7 +62,7 @@ internal object RoadCatalog {
         return URLEncoder.encode("$source:$id","UTF-8").replace("+","%20").replace("%21","!")
             .replace("%27","'").replace("%28","(").replace("%29",")").replace("%7E","~")
     }
-    private fun position(row:JSONObject):RoadPoint? {
+    fun position(row:JSONObject):RoadPoint? {
         val loc=row.optJSONObject("location")?:row
         val lat=loc.optDouble("latitude")
         val lon=loc.optDouble("longitude")
@@ -169,7 +172,7 @@ internal class NativeRoadCatalog(context:Context,private val update:(List<RoadRe
                 "edits" to db.collection("catalog_point_overrides"))
             val cache=app.getSharedPreferences("catalog_times",Context.MODE_PRIVATE)
             val tasks=queries.mapValues { (key,q) ->
-                val fresh=now-cache.getLong(key,0L) in 0..599999
+                val fresh=TruckNavigation.freshCatalog(now) && now-cache.getLong(key,0L) in 0..599999
                 q.limit(500).get(if(fresh && !force)Source.CACHE else Source.DEFAULT)
             }
             val edits=mutableMapOf<String,JSONObject>()
@@ -179,14 +182,24 @@ internal class NativeRoadCatalog(context:Context,private val update:(List<RoadRe
                 val snap=runCatching { Tasks.await(task,25,java.util.concurrent.TimeUnit.SECONDS) }.getOrNull()
                 if(closed)return@execute
                 if(snap==null){incomplete=true;continue}
-                if(snap.size()>=500 || snap.metadata.isFromCache)incomplete=true
+                if(snap.size()>=500 || snap.metadata.isFromCache || snap.metadata.hasPendingWrites())incomplete=true
                 if(!snap.metadata.isFromCache)cache.edit().putLong(source,now).apply()
                 for(doc in snap.documents) {
                     val fields=doc.data?:continue
                     if(source=="edits") { edits[doc.id]=JSONObject(fields);continue }
                     if(fields["verification_status"] !in listOf("official","verified","admin_verified"))continue
-                    val loc=fields["location"] as? GeoPoint?:continue
+                    val loc=(fields["location"]?:fields["start_location"]) as? GeoPoint
+                    if(loc==null){incomplete=true;continue}
                     val row=JSONObject(fields).put("id",doc.id).put("location",JSONObject().put("latitude",loc.latitude).put("longitude",loc.longitude))
+                    ((fields["geometry"]?:fields["path"]) as? List<*>)?.let { points ->
+                        val line=JSONArray()
+                        for(point in points) {
+                            if(point is GeoPoint)line.put(JSONObject().put("latitude",point.latitude).put("longitude",point.longitude))
+                            else if(point is Map<*,*>)line.put(JSONObject(point))
+                            else incomplete=true
+                        }
+                        row.put("geometry",line)
+                    }
                     (fields["end_location"] as? GeoPoint)?.let { end ->
                         row.put("end_location",JSONObject().put("latitude",end.latitude).put("longitude",end.longitude))
                     }
@@ -201,6 +214,9 @@ internal class NativeRoadCatalog(context:Context,private val update:(List<RoadRe
                 val radius=when(ref.layer) { "ws-tolls"->120; "ws-police"->150;else->return@filterNot false }
                 remote.any { it.layer==ref.layer && NativeCommunityGeo.distanceKm(it.point.lat,it.point.lon,ref.point.lat,ref.point.lon)*1000<=radius }
             }
+            val relevant=result.filter { it.layer in setOf("ws-clearances","ws-restrictions","ws-segments") }
+            main.post { if(!closed && (!incomplete || force || !TruckNavigation.freshCatalog(now)))
+                TruckNavigation.catalog(app,if(incomplete)null else relevant,now) }
             publish(result,if(incomplete)"Dados parciais ou em cache. Confira atualizações." else "Catálogos consultados. Cobertura parcial.")
         }
     }

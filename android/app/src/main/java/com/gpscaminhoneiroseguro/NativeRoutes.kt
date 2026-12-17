@@ -2,8 +2,6 @@ package com.gpscaminhoneiroseguro
 
 import org.json.JSONArray
 import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.Locale
 import kotlin.math.*
 
@@ -16,7 +14,8 @@ internal data class RoadPoint(val lat:Double,val lon:Double) {
 }
 internal data class TripStop(val label:String,val point:RoadPoint)
 internal data class NativeRoute(val stops:List<TripStop>,val path:List<RoadPoint>,
-                                val meters:Double,val seconds:Double?,val source:String) {
+                                val meters:Double,val seconds:Double?,val source:String,
+                                val guidance:TruckPlan?=null) {
     init {
         require(stops.size in 2..12 && path.size in 2..150000 && meters.isFinite() && meters>0)
         require(seconds==null || (seconds.isFinite() && seconds>0))
@@ -47,50 +46,6 @@ internal data class NativeRoute(val stops:List<TripStop>,val path:List<RoadPoint
         private fun geometry(coords:JSONArray):List<RoadPoint> {
             require(coords.length() in 2..150000)
             return List(coords.length()) { RoadPoint.from(coords.getJSONArray(it)) }
-        }
-        fun parseOsrm(raw:String,stops:List<TripStop>):List<NativeRoute> {
-            val data=JSONObject(raw)
-            if(data.optString("code")!="Ok")return emptyList()
-            val options=data.getJSONArray("routes")
-            return (0 until min(3,options.length())).mapNotNull { i ->
-                runCatching {
-                    val row=options.getJSONObject(i)
-                    require(row.getJSONArray("legs").length()==stops.size-1)
-                    val line=row.getJSONObject("geometry")
-                    require(line.getString("type")=="LineString")
-                    NativeRoute(stops,geometry(line.getJSONArray("coordinates")),row.getDouble("distance"),
-                        row.getDouble("duration"),"OSRM • automóvel")
-                }.getOrNull()
-            }
-        }
-        fun routeUrl(stops:List<TripStop>):String {
-            require(stops.size in 2..12 && stops.zipWithNext().none { (a,b)->a.point==b.point })
-            val coords=stops.joinToString(";") { "%.6f,%.6f".format(Locale.US,it.point.lon,it.point.lat) }
-            return "https://router.project-osrm.org/route/v1/driving/$coords"+
-                "?overview=full&geometries=geojson&alternatives=2&continue_straight=false"
-        }
-        fun request(stops:List<TripStop>):List<NativeRoute> {
-            val request=URL(routeUrl(stops)).openConnection() as HttpURLConnection
-            return try {
-                request.connectTimeout=10000
-                request.readTimeout=20000
-                request.instanceFollowRedirects=false
-                request.setRequestProperty("User-Agent","GPS-Caminhoneiro-Seguro/Android (github.com/wian27/gps-caminhoneiro-seguro)")
-                if(request.responseCode==400) return emptyList()
-                check(request.responseCode==200)
-                val raw=request.inputStream.bufferedReader().use { reader ->
-                    val buf=CharArray(8192)
-                    val text=StringBuilder()
-                    while(true) {
-                        val n=reader.read(buf)
-                        if(n<0)break
-                        require(text.length+n<=6_000_000)
-                        text.append(buf,0,n)
-                    }
-                    text.toString()
-                }
-                parseOsrm(raw,stops)
-            } finally { request.disconnect() }
         }
     }
 }

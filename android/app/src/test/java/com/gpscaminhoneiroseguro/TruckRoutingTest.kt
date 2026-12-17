@@ -1,0 +1,137 @@
+package com.gpscaminhoneiroseguro
+
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+
+class TruckRoutingTest {
+    private val truck=NativeTruckProfile("Bitrem",4.4,2.6,57.0,7,80,true,"Nome privado",25.0,0.15,10.0,false)
+    private fun point(n:Int)=RoadPoint(-25+n*0.001,-49.0)
+    private val stops=listOf(TripStop("Origem",point(0)),TripStop("Destino",point(2)))
+    private val response="""{"trip":{"status":0,"language":"pt-BR","units":"kilometers",
+        "summary":{"time":30.0,"length":0.222},"legs":[{"shape":"~b{tn@~bvm|Ao}@?o}@?",
+        "maneuvers":[{"travel_type":"truck","travel_mode":"drive","begin_shape_index":0,"end_shape_index":1,"instruction":"Siga"},
+        {"travel_type":"truck","travel_mode":"drive","begin_shape_index":1,"end_shape_index":2,"instruction":"Vire à direita"},
+        {"travel_type":"truck","travel_mode":"drive","begin_shape_index":2,"end_shape_index":2,"instruction":"Chegou"}]}]}}"""
+    private fun route()=TruckRouting.parse(response,stops,truck,0).single()
+    @Test fun allTruckParametersAndOnlyTruck() {
+        val request=TruckRouting.body(stops,truck.copy(hazardous=true),359.9)
+        assertEquals("truck",request.getString("costing"))
+        assertFalse(request.toString().contains("Nome privado"))
+        assertEquals(0,request.getJSONArray("locations").getJSONObject(0).getInt("heading"))
+        val opts=request.getJSONObject("costing_options").getJSONObject("truck")
+        assertEquals(4.55,opts.getDouble("height"),0.0)
+        assertEquals(25.0,opts.getDouble("length"),0.0)
+        assertEquals(2.6,opts.getDouble("width"),0.0)
+        assertEquals(57.0,opts.getDouble("weight"),0.0)
+        assertEquals(10.0,opts.getDouble("axle_load"),0.0)
+        assertEquals(7,opts.getInt("axle_count"))
+        assertEquals(80,opts.getInt("top_speed"))
+        assertTrue(opts.getBoolean("hazmat") && opts.getBoolean("exclude_unpaved"))
+        assertEquals(4.5,truck.copy(margin=0.0).routingHeight,0.0)
+    }
+    @Test fun rejectsMissingOrUnsupportedDataBeforeNetwork() {
+        for(p in listOf(truck.copy(length=null),truck.copy(axleLoad=null),truck.copy(axleLoad=8.0),
+            truck.copy(hazardous=null),truck.copy(kind="Outro"),truck.copy(speed=141),
+            truck.copy(weight=110.0,axleLoad=20.0),truck.copy(kind="Carro"))) {
+            assertTrue(runCatching { TruckRouting.body(stops,p) }.isFailure)
+        }
+    }
+    @Test fun invalidGeometryMissingLegCarAndWarningsAreRejected() {
+        assertEquals(3,route().path.size)
+        assertNull(NativeRoute.decode(route().encode()).guidance)
+        assertTrue(TruckRouting.parse(response,stops+stops.first(),truck,0).isEmpty())
+        for(raw in listOf(response.replaceFirst("truck","car"),response.replace("~b{tn","!"),
+            response.replace("0.222","45.0"),response.replace("pt-BR","en-US"),
+            response.replaceFirst("1,\"end_shape_index\"", "0,\"end_shape_index\""),
+            JSONObject(response).put("warnings",org.json.JSONArray().put("clamped")).toString(),
+            """{"code":"Ok","routes":[]}""")) {
+            assertTrue(TruckRouting.parse(raw,stops,truck,0).isEmpty())
+        }
+    }
+    @Test fun checksSharedRestrictionsAtRouteAndEndPoints() {
+        fun blocked(extra:String):Boolean {
+            val row=JSONObject("""{"latitude":-24.999,"longitude":-49,"record_type":"restriction",$extra}""")
+            val record=RoadCatalog.record("road",row)!!
+            return TruckSafety.conflict(route(),listOf(record),1000)!=null
+        }
+        assertTrue(blocked(""""restricted_vehicle_type":"articulated","restricted_axles":7,"restricted_pbtc_above_t":56"""))
+        assertFalse(blocked(""""restricted_pbtc_above_t":57"""))
+        assertFalse(blocked(""""restricted_vehicle_type":"rigid""""))
+        assertFalse(blocked(""""restricted_axles":8"""))
+        assertFalse(blocked(""""restricted_axles":7,"valid_until":900"""))
+        val low=RoadCatalog.record("clearance",JSONObject("""{"latitude":-23,"longitude":-49,
+            "end_location":{"latitude":-24.999,"longitude":-49},"clearance_height_m":4.54}"""))!!
+        assertNotNull(TruckSafety.conflict(route(),listOf(low),1000))
+        assertNull(TruckSafety.conflict(route(),listOf(low.copy(row=JSONObject().put("clearance_height_m",4.54))),1000))
+    }
+    @Test fun offlineRequiresExplicitTruckLimits() {
+        val e=NativeOfflineRouter.Edge("a","b",100.0,4.6,2.7,60.0,true,true)
+        val link=NativeGuidance.Link("e",e,7,true,25.0,10.0,false,"articulated")
+        assertNotNull(NativeGuidance.plan("a","b",listOf(link),truck))
+        for(invalid in listOf(link.copy(maxLengthM=null),link.copy(maxLengthM=24.9),
+            link.copy(maxAxleLoadT=9.9),link.copy(maxAxles=6),link.copy(vehicleType="rigid")))
+            assertNull(NativeGuidance.plan("a","b",listOf(invalid),truck))
+        assertNull(NativeGuidance.plan("a","b",listOf(link),truck.copy(hazardous=true)))
+    }
+
+    private fun fix(time:Long,n:Int=0,heading:Double=0.0)=TruckFix(point(n),heading,15.0,5.0,time)
+    @Test fun noSpeechForUnreliableFixesAndNoDuplicates() {
+        val nav=TruckNavigator(route())
+        assertNull(nav.update(fix(0),6000).voice)
+        assertNull(nav.update(fix(1000).copy(accuracy=21.0),1000).voice)
+        assertNull(nav.update(fix(2000).copy(speed=0.0),2000).voice)
+        assertNull(nav.update(fix(3000,heading=180.0),3000).voice)
+        assertTrue(nav.update(fix(4000),4000).voice!!.contains("direita"))
+        assertNull(nav.update(fix(5000),5000).voice)
+        assertFalse(nav.update(fix(6000,2),6000).arrived)
+    }
+    @Test fun confirmedDeviationRequiresConsecutiveAccurateFixes() {
+        val nav=TruckNavigator(route())
+        val away=RoadPoint(-25.0,-49.002)
+        fun update(t:Long)=nav.update(fix(t).copy(point=away),t)
+        assertFalse(update(1000).reroute)
+        assertFalse(update(2000).reroute)
+        assertFalse(update(2000).reroute)
+        assertFalse(update(3000).reroute)
+        assertFalse(update(4000).reroute)
+        assertTrue(update(5000).reroute)
+        assertFalse(nav.update(fix(6000),6000).reroute)
+        assertFalse(update(7000).reroute)
+    }
+    @Test fun rerouteKeepsOnlyUnvisitedStopsAndArrivalIsAnnouncedOnce() {
+        val base=route()
+        val plan=base.guidance!!
+        val next=TruckLeg(2,3,listOf(TruckTurn(2,"Siga"),TruckTurn(3,"Chegou")))
+        val end=TripStop("Fim",point(3))
+        val nav=TruckNavigator(base.copy(stops=stops+end,path=base.path+end.point,
+            guidance=plan.copy(legs=plan.legs+next,distances=plan.distances+333.6)))
+        assertEquals(listOf(stops.last(),end),nav.remaining(point(0)).drop(1))
+        nav.update(fix(1000),1000)
+        nav.update(fix(4000,1),4000)
+        assertTrue(nav.update(fix(7000,2),7000).voice!!.contains("Parada"))
+        assertEquals(listOf(end),nav.remaining(point(2)).drop(1))
+        assertTrue(nav.update(fix(10000,3),10000).arrived)
+        assertNull(nav.update(fix(11000,3),11000).voice)
+    }
+    @Test fun parallelPassesAndStoppedVehicleDoNotTriggerSpeechOrReroute() {
+        val base=route()
+        val route=base.copy(path=listOf(point(0),point(1),point(0),point(1),point(2)),
+            guidance=base.guidance!!.copy(distances=doubleArrayOf(0.0,111.0,222.0,333.0,444.0),
+                legs=listOf(TruckLeg(0,4,listOf(TruckTurn(0,"Siga"),TruckTurn(4,"Destino"))))))
+        val nav=TruckNavigator(route,0)
+        val ambiguous=nav.update(fix(6000),6000)
+        assertNull(ambiguous.voice)
+        assertTrue(ambiguous.text.contains("próximos"))
+        for(t in 7000L..12000L step 1000L) {
+            val update=nav.update(fix(t,8).copy(speed=0.0),t)
+            assertNull(update.voice)
+            assertFalse(update.reroute)
+        }
+    }
+    @Test fun incompletePlanOrWrongModeNeverStartsGuidance() {
+        val restored=NativeRoute.decode(route().encode())
+        assertTrue(runCatching { TruckNavigator(restored) }.isFailure)
+        assertTrue(TruckRouting.parse(response.replace("drive","pedestrian"),stops,truck,0).isEmpty())
+    }
+}

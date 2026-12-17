@@ -136,6 +136,7 @@ class NativeMapActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
     private val refresh = object : Runnable {
         override fun run() {
+            trip.sync()
             val fix = if(NavigationLocationService.nativeMonitoringActive) NativeGnss.currentFix() else null
             if(styleReady) map?.style?.getSourceAs<GeoJsonSource>("ws-position")?.setGeoJson(
                 FeatureCollection.fromFeatures(if(fix!=null) listOf(Feature.fromGeometry(Point.fromLngLat(fix.longitude,fix.latitude))) else emptyList()))
@@ -213,7 +214,7 @@ class NativeMapActivity : Activity() {
         },LinearLayout.LayoutParams(0,dp(48),1f).apply { gravity=Gravity.CENTER_VERTICAL })
         val plan=mapButton("Planejar viagem",Color.rgb(38,98,76)).apply {
             contentDescription="Planejar viagem entre municípios"
-            setOnClickListener { startActivityForResult(Intent(this@NativeMapActivity,NativeTripSettingsActivity::class.java).putExtra("plan",true),RouteResult.REQUEST) }
+            setOnClickListener { if(canPlan())startActivityForResult(Intent(this@NativeMapActivity,NativeTripSettingsActivity::class.java).putExtra("plan",true),RouteResult.REQUEST) }
         }
         val menu=mapButton("Menu",Color.rgb(38,98,76)).apply {
             contentDescription="Abrir menu do GPS"
@@ -229,7 +230,7 @@ class NativeMapActivity : Activity() {
         root.addView(info)
         val routeButton=mapButton("Prévia",Color.rgb(21,76,142))
         root.addView(routeButton,LinearLayout.LayoutParams(-1,-2))
-        trip=NativeRouteMap(this,routeButton,{ map },{ follow=false;centerOnNextFix=false }) {
+        trip=NativeRouteMap(this,routeButton,{ map },{ follow=false;centerOnNextFix=false },{ locateMe() }) {
             Triple(records,profile,catalogStatus)
         }
         catalog=NativeRoadCatalog(this) { rows,status ->
@@ -361,7 +362,13 @@ class NativeMapActivity : Activity() {
         setTextColor(Color.WHITE);backgroundTintList=ColorStateList.valueOf(color)
         minHeight=dp(48);minimumHeight=dp(48)
     }
+    private fun canPlan():Boolean {
+        if(!TruckNavigation.active)return true
+        Toast.makeText(this,"Toque na orientação e encerre a navegação atual primeiro.",Toast.LENGTH_LONG).show()
+        return false
+    }
     private fun openScreen(screen:Class<out Activity>) {
+        if((screen==NativeOfflineActivity::class.java || screen==NativeTripSettingsActivity::class.java) && !canPlan())return
         val intent=Intent(this,screen)
         if(screen==NativeOfflineActivity::class.java || screen==NativeTripSettingsActivity::class.java)
             startActivityForResult(intent,RouteResult.REQUEST)
@@ -412,7 +419,7 @@ class NativeMapActivity : Activity() {
                 9 -> openScreen(NativeMonitorActivity::class.java)
                 10 -> openScreen(NativeIssueReportActivity::class.java)
                 11 -> TripHistory.show(this)
-                12 -> trip.load()
+                12 -> if(canPlan())trip.load()
                 14 -> archives.choose()
                 15 -> {
                     val fix=NativeGnss.currentFix()

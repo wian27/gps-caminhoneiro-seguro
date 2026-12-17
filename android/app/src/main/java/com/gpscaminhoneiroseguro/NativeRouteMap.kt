@@ -20,7 +20,7 @@ import org.maplibre.geojson.*
 import java.util.concurrent.Executors
 
 internal class NativeRouteMap(private val screen:Activity,private val button:Button,
-    private val map:()->MapLibreMap?,private val releaseFollow:()->Unit,
+    private val map:()->MapLibreMap?,private val releaseFollow:()->Unit,private val followTruck:()->Unit,
     private val review:()->Triple<List<RoadRecord>,NativeTruckProfile?,String>) {
     data class State(val routes:List<NativeRoute>,val selected:Int,val uid:String?)
     private val worker=Executors.newSingleThreadExecutor()
@@ -30,9 +30,31 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
     private val current get()=state?.run { routes[selected] }
     init {
         button.visibility=View.GONE
+        button.maxLines=4
+        button.ellipsize=android.text.TextUtils.TruncateAt.END
         button.setOnClickListener { options() }
     }
     fun close(){worker.shutdownNow()}
+    private var tracking=false
+    fun sync() {
+        TruckNavigation.checkOwner(screen)
+        val r=TruckNavigation.route
+        if(r==null) {
+            if(tracking)clear()
+            tracking=false
+            return
+        }
+        if(!tracking || current!==r) {
+            state=State(listOf(r),0,NativeTruckProfile.uid(screen))
+            fit=false
+            button.visibility=View.VISIBLE
+            draw()
+            if(!tracking)followTruck()
+            tracking=true
+        }
+        val prompt=if(NativeGnss.currentFix()==null)"GPS sem sinal • orientação suspensa" else TruckNavigation.message
+        button.text=screen.getString(R.string.truck_prompt,prompt)
+    }
     fun checkOwner() {
         if(state!=null && state?.uid!=NativeTruckProfile.uid(screen))clear()
     }
@@ -55,7 +77,8 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         state=State(routes,selected,NativeTruckProfile.uid(screen))
         fit=true
         button.visibility=View.VISIBLE
-        button.text="Prévia ${selected+1}/${routes.size} • ${routes[selected].summary()}\nSem validação para caminhões • Ver opções"
+        val label=if(routes[selected].guidance!=null)"Caminhão • prévia" else "Referência visual"
+        button.text=screen.getString(R.string.truck_summary,label,selected+1,routes.size,routes[selected].summary())
         draw()
     }
     private fun draw() {
@@ -81,9 +104,38 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         }
     }
     private fun toast(text:String)=Toast.makeText(screen,text,Toast.LENGTH_LONG).show()
+    private fun start(r:NativeRoute) {
+        val plan=r.guidance?:return
+        if(!NavigationLocationService.nativeMonitoringActive || NativeGnss.currentFix()==null) {
+            followTruck()
+            return toast("Com sinal GPS, toque novamente em Iniciar.")
+        }
+        val host=java.net.URL(screen.getString(R.string.truck_route_url)).host
+        AlertDialog.Builder(screen).setTitle("Iniciar teste de navegação?")
+            .setMessage(plan.profile.description()+"\n\nEm desvios, o recálculo automático envia posição, direção, paradas pendentes e parâmetros do caminhão a $host, inclusive em segundo plano. Para interromper, toque na orientação e escolha Encerrar.\n\nO destino é aproximado. Os mapas e as restrições têm cobertura parcial. Teste controlado. Não use para dirigir.")
+            .setNegativeButton("Cancelar",null).setPositiveButton("Iniciar"){_,_->
+                checkOwner()
+                if(current===r)TruckNavigation.start(screen,r)?.let { toast(it) }?:sync()
+            }.show()
+    }
     private fun options() {
         val r=current?:return
         val actions=linkedMapOf<String,()->Unit>()
+        if(TruckNavigation.active) {
+            actions["Encerrar navegação"]={ TruckNavigation.stop();sync() }
+            actions["Ver orientação completa"]={
+                AlertDialog.Builder(screen).setMessage(TruckNavigation.message).setPositiveButton("Voltar",null).show()
+            }
+        } else if(r.guidance!=null)actions["Iniciar navegação de caminhão • teste"]={ start(r) }
+        r.guidance?.let { plan ->
+            actions["Manobras por trecho"]={
+                val items=plan.legs.flatMapIndexed { i,leg ->
+                    listOf("Até ${r.stops[i+1].label}")+leg.turns.map { it.instruction }
+                }
+                AlertDialog.Builder(screen).setTitle(r.title).setItems(items.toTypedArray(),null)
+                    .setPositiveButton("Voltar",null).show()
+            }
+        }
         actions["Resumo, pedágios e restrições"]={
             val (records,profile,status)=review()
             val dialog=AlertDialog.Builder(screen).setTitle(r.title).setMessage("Conferindo o traçado…")
@@ -100,18 +152,21 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
                     val arrival=java.util.Date(System.currentTimeMillis()+(r.meters*3600/avg).toLong())
                     "Chegada estimada a $avg km/h sem paradas • "+java.text.SimpleDateFormat("dd/MM HH:mm",java.util.Locale.getDefault()).format(arrival)
                 }else ""
-                val text=listOf(r.source,r.summary(),eta,r.stops.joinToString(" → ") { it.label },
+                val conflict=r.guidance?.let { TruckSafety.conflict(r,records,System.currentTimeMillis()) }
+                val text=listOf(r.source,r.summary(),r.guidance?.profile?.description().orEmpty(),
+                    if(r.guidance?.timed==true)"Há restrições de horário. Confira o horário de passagem." else "",
+                    conflict.orEmpty(),eta,r.stops.joinToString(" → ") { it.label },
                     "Prévia experimental. Confira a sinalização e as condições reais. © OpenStreetMap.",sp,summary)
                     .filter { it.isNotEmpty() }.joinToString("\n\n")
                 screen.runOnUiThread { if(dialog.isShowing && !screen.isDestroyed)dialog.setMessage(text) }
             }
         }
-        state?.routes?.forEachIndexed { i,route ->
+        if(!TruckNavigation.active)state?.routes?.forEachIndexed { i,route ->
             actions["Traçado ${i+1} • ${route.summary()}"]={ state?.let { show(it.routes,i) } }
         }
         actions["Salvar traçado offline"]={ save(r) }
         if(r.seconds!=null)actions["Adicionar ao histórico da conta"]={ TripHistory.store(screen,r) }
-        actions["Fechar prévia"]={ clear() }
+        if(!TruckNavigation.active)actions["Fechar prévia"]={ clear() }
         AlertDialog.Builder(screen).setTitle(r.title).setItems(actions.keys.toTypedArray()){_,i->
             actions.values.elementAt(i).invoke()
         }.setNegativeButton("Voltar",null).show()
@@ -145,7 +200,11 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
                     val route=runCatching { NativeRoute.decode(AtomicFile(file).readFully().decodeToString()) }.getOrNull()
                     screen.runOnUiThread {
                         if(!screen.isDestroyed && file==TripHistory.file(screen)) {
-                            if(route==null)toast("Arquivo de rota inválido.") else show(listOf(route))
+                            when {
+                                route==null -> toast("Arquivo de rota inválido.")
+                                route.source.startsWith("OSRM",true) -> toast("Traçado antigo de automóvel. Recalcule para caminhão.")
+                                !TruckNavigation.active -> show(listOf(route))
+                            }
                         }
                     }
                 }
