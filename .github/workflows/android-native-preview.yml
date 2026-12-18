@@ -1,11 +1,12 @@
 name: Android native preview
 on:
   push:
-    branches: [android-native-preview, feat/native-map-parity-20261216]
+    branches: [android-native-preview, feat/native-map-parity-20261216, codex/android-paridade-web]
 permissions:
   contents: read
 jobs:
   build:
+    if: github.ref != 'refs/heads/codex/android-paridade-web' || contains(github.event.head_commit.message, '[apk]')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
