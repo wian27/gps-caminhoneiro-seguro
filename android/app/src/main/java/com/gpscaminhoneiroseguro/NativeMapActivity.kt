@@ -1,6 +1,8 @@
 package com.gpscaminhoneiroseguro
 
 import android.Manifest
+import com.gpscaminhoneiroseguro.MapExplorer.Action
+import org.maplibre.android.camera.CameraUpdateFactory
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.pm.PackageManager
@@ -48,7 +50,6 @@ import org.maplibre.android.maps.Style
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.style.sources.GeoJsonSource
-import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.geojson.LineString
@@ -60,12 +61,12 @@ import org.maplibre.geojson.Point
 /** Native map experiment. Offline POI layers are independent from the online basemap. */
 class NativeMapActivity : Activity() {
     private lateinit var mapView: MapView
-    private lateinit var info: TextView
-    private lateinit var speedView: TextView
+    private lateinit var explorer:MapExplorer
+    private lateinit var destinations:MapDestinations
     private lateinit var alertView: TextView
     private var map: MapLibreMap? = null
     private var follow = true
-    private var perspective = true
+    private var perspective = false
     private var fuelVisible = true
     private val mapPreferences by lazy { getSharedPreferences("native_map_ui",MODE_PRIVATE) }
     private var centerOnNextFix = true
@@ -147,7 +148,10 @@ class NativeMapActivity : Activity() {
             val vehicle=TruckNavigation.route?.guidance?.profile
             if(driving!=(vehicle!=null)) {
                 driving=vehicle!=null
+                perspective=mapPreferences.getBoolean("perspective",driving)
                 dashboard.visible(driving)
+                WindowCompat.getInsetsController(window,mapView).isAppearanceLightStatusBars=!driving
+                map?.uiSettings?.isCompassEnabled=driving
                 voiceShortcut.visibility=if(driving)View.VISIBLE else View.GONE
                 if(!driving)map?.let { m->
                     m.cameraPosition=CameraPosition.Builder(m.cameraPosition).padding(0.0,0.0,0.0,0.0).build()
@@ -165,22 +169,22 @@ class NativeMapActivity : Activity() {
                 val prompt=if(fix==null)"GPS impreciso • orientação suspensa" else TruckNavigation.message.orEmpty()
                 dashboard.render(vehicle,if(fix==null)null else TruckNavigation.panel(elapsed),
                     prompt,speed,radar?.kmh,TruckNavigation.muted || !NavigationLocationService.nativeVoiceEnabled,perspective,System.currentTimeMillis())
-                if(styleReady)map?.style?.getLayer("ws-position-truck")?.setProperties(
-                    iconImage(if(course==null)"truck-still" else "truck-arrow"),iconRotate(course?:0f))
             }
+            if(styleReady)map?.style?.getLayer("ws-position-truck")?.setProperties(
+                iconImage(if(course==null)"truck-still" else "truck-arrow"),iconRotate(course?:0f))
             if(styleReady) map?.style?.getSourceAs<GeoJsonSource>("ws-position")?.setGeoJson(
                 FeatureCollection.fromFeatures(if(fix!=null) listOf(Feature.fromGeometry(Point.fromLngLat(fix.longitude,fix.latitude))) else emptyList()))
             if(fix!=null && follow && styleReady) map?.let {
                 val camera = CameraPosition.Builder(it.cameraPosition)
                     .target(LatLng(fix.latitude,fix.longitude))
-                if(driving)camera.padding(0.0,mapView.height*0.21,0.0,0.0)
+                val ahead=when { driving->0.21;mapView.height>mapView.width->0.50;else->0.13 }
+                camera.padding(0.0,mapView.height*ahead,0.0,0.0)
                 if(centerOnNextFix) { camera.zoom(if(driving)16.8 else 16.0); centerOnNextFix=false }
                 camera.tilt(if(perspective) 45.0 else 0.0)
                 if(!perspective) camera.bearing(0.0)
                 else if(fix.hasBearing() && fix.hasSpeed() && fix.speed >= 2.0f) camera.bearing(fix.bearing.toDouble())
                 it.cameraPosition = camera.build()
             }
-            speedView.text=if(fix!=null && fix.hasSpeed()) "${kotlin.math.round(fix.speed * 3.6).toInt()}\nkm/h" else "—\nkm/h"
             val active = NavigationLocationService.nativeMonitoringActive
             val status=NavigationLocationService.nativeStatus
             val notice=NavigationLocationService.nativeRoadNotice?.takeIf {
@@ -189,7 +193,7 @@ class NativeMapActivity : Activity() {
             val showAlert=active && fix!=null && (notice!=null || status.contains(Regex(" a [0-9]+ m")))
             alertView.visibility=if(showAlert) View.VISIBLE else View.GONE
             if(showAlert) {
-                alertView.maxLines=if(driving)2 else Int.MAX_VALUE
+                alertView.maxLines=if(driving || resources.configuration.screenHeightDp<500)2 else 4
                 alertView.ellipsize=android.text.TextUtils.TruncateAt.END
                 alertView.textSize=if(driving)15f else 18f
             }
@@ -211,27 +215,33 @@ class NativeMapActivity : Activity() {
                 })
             }
             val mode = if(online) "" else archives.active?.let { " • PMTiles $it" }?:" • dados locais"
-            info.text = when {
+            val gps = when {
                 fix != null -> "GPS ±${fix.accuracy.toInt()} m$mode"
                 active -> "GPS ativo • aguardando localização$mode"
                 else -> "GPS desligado • Minha localização$mode"
             }
+            val summary=when {
+                active && fix==null->"Aguardando GPS$mode"
+                fix!=null && fix.hasSpeed() && fix.speed>=1.5f->"${round(fix.speed*3.6).toInt()} km/h • GPS ±${fix.accuracy.toInt()} m"
+                !online->mode.removePrefix(" • ")
+                else->""
+            }
+            explorer.updateStatus(gps,summary,perspective,(map?.cameraPosition?.bearing?:0.0).toFloat())
             reports.refresh()
             handler.postDelayed(this,1000)
         }
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        perspective=mapPreferences.getBoolean("perspective",true)
+        perspective=mapPreferences.getBoolean("perspective",false)
         fuelVisible=mapPreferences.getBoolean("fuel",true)
         dirtVisible=mapPreferences.getBoolean("dirt",false)
         region=mapPreferences.getString("region","Todas as UFs") ?: "Todas as UFs"
         visibleLayers.keys.toList().forEach { visibleLayers[it]=mapPreferences.getBoolean(it,true) }
         MapLibre.getInstance(this)
-        val green=Color.rgb(14,62,47)
         val root=LinearLayout(this).apply {
             orientation=LinearLayout.VERTICAL
-            setBackgroundColor(green)
+            setBackgroundColor(Color.rgb(243,240,234))
         }
         // Android 15/16 enforce edge-to-edge. Keep content outside both system bars,
         // including cutouts and three-button navigation, in portrait and landscape.
@@ -240,30 +250,8 @@ class NativeMapActivity : Activity() {
             view.setPadding(safe.left,safe.top,safe.right,safe.bottom)
             insets
         }
-        val toolbar=LinearLayout(this).apply {
-            orientation=LinearLayout.HORIZONTAL
-            gravity=Gravity.CENTER_VERTICAL
-            setPadding(dp(12),0,dp(8),0)
-        }
-        toolbar.addView(TextView(this).apply {
-            text="GPS Seguro";textSize=18f;gravity=Gravity.CENTER_VERTICAL;setTextColor(Color.WHITE)
-        },LinearLayout.LayoutParams(0,dp(48),1f).apply { gravity=Gravity.CENTER_VERTICAL })
-        val plan=mapButton("Planejar viagem",Color.rgb(38,98,76)).apply {
-            contentDescription="Planejar viagem entre municípios"
-            setOnClickListener { if(canPlan())startActivityForResult(Intent(this@NativeMapActivity,NativeTripSettingsActivity::class.java).putExtra("plan",true),RouteResult.REQUEST) }
-        }
-        val menu=mapButton("Menu",Color.rgb(38,98,76)).apply {
-            contentDescription="Abrir menu do GPS"
-            setOnClickListener { showMenu(this) }
-        }
-        toolbar.addView(plan,LinearLayout.LayoutParams(-2,dp(48)))
-        toolbar.addView(menu,LinearLayout.LayoutParams(-2,dp(48)))
-        root.addView(toolbar)
-        info=TextView(this).apply {
-            text="GPS desligado • toque em Minha localização"
-            textSize=13f;setTextColor(Color.WHITE);setPadding(dp(12),0,dp(12),dp(6))
-        }
-        root.addView(info)
+        destinations=MapDestinations(this,::planTrip)
+        explorer=MapExplorer(this,::onMapAction)
         val routeButton=mapButton("Prévia",Color.rgb(21,76,142))
         root.addView(routeButton,LinearLayout.LayoutParams(-1,-2))
         trip=NativeRouteMap(this,routeButton,{ map },{ follow=false;centerOnNextFix=false },{ locateMe() }) {
@@ -289,49 +277,7 @@ class NativeMapActivity : Activity() {
         mapView=MapView(this)
         val mapFrame=FrameLayout(this)
         mapFrame.addView(mapView,FrameLayout.LayoutParams(-1,-1))
-        speedView=TextView(this).apply {
-            text="—\nkm/h";textSize=22f;gravity=Gravity.CENTER;setTextColor(Color.WHITE)
-            setBackgroundColor(green);elevation=dp(4).toFloat()
-            contentDescription="Velocidade medida pelo GPS em quilômetros por hora"
-        }
-        mapFrame.addView(speedView,FrameLayout.LayoutParams(dp(88),dp(78),Gravity.TOP or Gravity.START).apply { setMargins(dp(12),dp(12),0,0) })
-        val locate=mapButton("⊕  Minha localização",green).apply {
-            contentDescription="Ativar GPS ou recentralizar minha localização"
-            elevation=dp(6).toFloat()
-            setOnClickListener { locateMe() }
-        }
-        // Leave the map's attribution visible and keep the control above
-        // the bottom navigation bar; the root additionally consumes system insets.
-        mapFrame.addView(locate,FrameLayout.LayoutParams(-2,dp(52),Gravity.BOTTOM or Gravity.END).apply {
-            setMargins(dp(12),dp(12),dp(16),dp(48))
-        })
-        val perspectiveButton=mapButton("2D / 3D",green).apply {
-            contentDescription="Alternar perspectiva do mapa"
-            setOnClickListener {
-                perspective=!perspective
-                mapPreferences.edit().putBoolean("perspective",perspective).apply()
-                map?.let { m -> m.cameraPosition=CameraPosition.Builder(m.cameraPosition)
-                    .tilt(if(perspective) 45.0 else 0.0).bearing(if(perspective) m.cameraPosition.bearing else 0.0).build() }
-                Toast.makeText(this@NativeMapActivity,if(perspective) "Perspectiva 3D" else "Mapa 2D",Toast.LENGTH_SHORT).show()
-            }
-        }
-        mapFrame.addView(perspectiveButton,FrameLayout.LayoutParams(-2,dp(48),Gravity.TOP or Gravity.END).apply { setMargins(dp(12),dp(12),dp(16),0) })
-        val controls=LinearLayout(this).apply {
-            orientation=LinearLayout.HORIZONTAL
-            setPadding(dp(4),0,dp(4),0)
-            val shortcuts=listOf("Camadas","Comunidade","Perfil")
-            shortcuts.forEachIndexed { index,label ->
-                addView(mapButton(label,green).apply {
-                    setOnClickListener {
-                        when(index) {
-                            0 -> showFilters()
-                            1 -> openScreen(NativeCommunityActivity::class.java)
-                            2 -> openScreen(NativeTripSettingsActivity::class.java)
-                        }
-                    }
-                },LinearLayout.LayoutParams(0,dp(52),1f))
-            }
-        }
+        mapFrame.addView(explorer,FrameLayout.LayoutParams(-1,-1))
         alertView=TextView(this).apply {
             textSize=18f;gravity=Gravity.CENTER;setTextColor(Color.WHITE)
             setBackgroundColor(Color.rgb(130,65,0));setPadding(dp(12),dp(10),dp(12),dp(10))
@@ -340,8 +286,13 @@ class NativeMapActivity : Activity() {
         val addPoint=mapButton("+ Ponto",Color.rgb(15,78,149)).apply {
             contentDescription="Cadastrar ponto permanente"
         }
-        mapFrame.addView(addPoint,FrameLayout.LayoutParams(-2,dp(48),Gravity.BOTTOM or Gravity.START).apply {
-            setMargins(dp(12),0,0,dp(48))
+        val quick=LinearLayout(this).apply {
+            orientation=if(resources.configuration.screenWidthDp>=500 && resources.configuration.screenHeightDp<500)LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+            addView(addPoint,LinearLayout.LayoutParams(-2,dp(48)).apply { bottomMargin=dp(6);marginEnd=dp(6) })
+            addView(explorer.community,dp(114),dp(48))
+        }
+        mapFrame.addView(quick,FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM or Gravity.START).apply {
+            setMargins(dp(14),0,0,dp(14))
         })
         pointAdmin=NativePointAdmin(this,addPoint){ catalog.refresh(true) }
         val listening=mapButton("Ouvindo • Parar",Color.rgb(144,39,24))
@@ -357,7 +308,6 @@ class NativeMapActivity : Activity() {
             }
             setOnClickListener { assistant.open() }
         }
-        controls.addView(mic(),LinearLayout.LayoutParams(dp(48),dp(48)))
         voiceShortcut=mic().apply { visibility=View.GONE }
         mapFrame.addView(voiceShortcut,FrameLayout.LayoutParams(dp(48),dp(48),Gravity.BOTTOM or Gravity.END).apply {
             setMargins(0,0,dp(12),dp(48))
@@ -365,12 +315,12 @@ class NativeMapActivity : Activity() {
         root.addView(listening,LinearLayout.LayoutParams(-1,dp(48)))
         root.addView(alertView,LinearLayout.LayoutParams(-1,-2))
         root.addView(mapFrame,LinearLayout.LayoutParams(-1,0,1f))
-        root.addView(controls)
+        root.addView(explorer.tabs,LinearLayout.LayoutParams(-1,-2))
         dashboard=TruckDashboard(this,trip::options,{
             AlertDialog.Builder(this).setTitle("Encerrar navegação?")
                 .setMessage("O monitoramento de estrada continuará ativo.")
                 .setNegativeButton("Voltar",null).setPositiveButton("Encerrar"){_,_->TruckNavigation.stop()}.show()
-        },::showMenu,::locateMe,{ perspectiveButton.performClick() },{
+        },::showMenu,::locateMe,::togglePerspective,{
             if(!NavigationLocationService.nativeVoiceEnabled) {
                 Toast.makeText(this,"Ative os avisos de voz e reinicie o monitoramento.",Toast.LENGTH_LONG).show()
                 openScreen(NativeAlertSettingsActivity::class.java)
@@ -384,11 +334,13 @@ class NativeMapActivity : Activity() {
                     .setPositiveButton("Voltar",null).show()
             }
         })
-        dashboard.attach(root,mapFrame,alertView,listOf(toolbar,info,speedView,locate,perspectiveButton,controls))
+        dashboard.attach(root,mapFrame,alertView,listOf(explorer,explorer.tabs,explorer.community))
+        WindowCompat.setDecorFitsSystemWindows(window,false)
+        if(Build.VERSION.SDK_INT<35)window.statusBarColor=Color.TRANSPARENT
         setContentView(root)
         ViewCompat.requestApplyInsets(root)
         WindowCompat.getInsetsController(window,root).apply {
-            isAppearanceLightStatusBars=false
+            isAppearanceLightStatusBars=true
             isAppearanceLightNavigationBars=false
         }
         mapView.onCreate(savedInstanceState)
@@ -405,6 +357,13 @@ class NativeMapActivity : Activity() {
         }
         mapView.getMapAsync { m ->
             map=m
+            m.uiSettings.apply {
+                isCompassEnabled=driving
+                setAttributionGravity(Gravity.BOTTOM or Gravity.END)
+                setAttributionMargins(0,0,dp(5),dp(4))
+                setLogoGravity(Gravity.BOTTOM or Gravity.END)
+                setLogoMargins(0,0,dp(38),dp(5))
+            }
             if(savedInstanceState==null) {
                 val center=archives.center()
                 m.cameraPosition=CameraPosition.Builder().target(center?.let { LatLng(it.point.lat,it.point.lon) }?:LatLng(-15.8,-47.9))
@@ -448,6 +407,151 @@ class NativeMapActivity : Activity() {
         text=label;setAllCaps(false);textSize=14f
         setTextColor(Color.WHITE);backgroundTintList=ColorStateList.valueOf(color)
         minHeight=dp(48);minimumHeight=dp(48)
+    }
+    private fun locationIcon(moving:Boolean):Bitmap {
+        val size=dp(42)
+        val image=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888).apply {
+            density=resources.displayMetrics.densityDpi
+        }
+        val canvas=Canvas(image)
+        val blue=Color.rgb(30,108,222)
+        val paint=Paint(Paint.ANTI_ALIAS_FLAG)
+        if(moving) {
+            val arrow=requireNotNull(getDrawable(R.drawable.map_navigation)).mutate()
+            for((padding,color) in listOf(0 to Color.WHITE,5 to blue)) {
+                val edge=dp(padding)
+                arrow.setTint(color)
+                arrow.setBounds(edge,edge,size-edge,size-edge)
+                arrow.draw(canvas)
+            }
+        } else {
+            paint.color=Color.WHITE
+            canvas.drawCircle(size/2f,size/2f,dp(11).toFloat(),paint)
+            paint.color=blue
+            canvas.drawCircle(size/2f,size/2f,dp(8).toFloat(),paint)
+        }
+        return image
+    }
+
+    private fun planTrip() {
+        if(canPlan())startActivityForResult(Intent(this,NativeTripSettingsActivity::class.java)
+            .putExtra("plan",true),RouteResult.REQUEST)
+    }
+    private fun togglePerspective() {
+        perspective=!perspective
+        mapPreferences.edit().putBoolean("perspective",perspective).apply()
+        map?.let { m -> m.cameraPosition=CameraPosition.Builder(m.cameraPosition)
+            .tilt(if(perspective)45.0 else 0.0).bearing(if(perspective)m.cameraPosition.bearing else 0.0).build() }
+        Toast.makeText(this,if(perspective)"Perspectiva 3D" else "Mapa 2D",Toast.LENGTH_SHORT).show()
+    }
+    private fun reportHere() {
+        val point=PointCommand.currentPoint()
+        if(point!=null)reports.choose(point)
+        else AlertDialog.Builder(this).setTitle("Adicionar alerta")
+            .setMessage("Para usar a posição atual, ative o GPS e aguarde precisão de até 20 m. Também é possível tocar e segurar o local no mapa.")
+            .setPositiveButton("Minha localização"){_,_->locateMe()}.setNegativeButton("Voltar",null).show()
+    }
+    private fun onMapAction(action:Action,anchor:View) {
+        when(action) {
+            Action.SEARCH -> if(canPlan())destinations.open()
+            Action.VOICE -> assistant.open()
+            Action.SETTINGS -> {
+                val popup=PopupMenu(this,anchor)
+                listOf("Camadas e filtros","Alertas e sons","Caminhão e viagem","Meu perfil","Planejar viagem")
+                    .forEachIndexed { i,label -> popup.menu.add(0,i,i,label) }
+                popup.setOnMenuItemClickListener {
+                    when(it.itemId) {
+                        0 -> showFilters()
+                        1 -> openScreen(NativeAlertSettingsActivity::class.java)
+                        2 -> openScreen(NativeTripSettingsActivity::class.java)
+                        3 -> openScreen(NativeAccountActivity::class.java)
+                        4 -> planTrip()
+                    }
+                    true
+                }
+                popup.show()
+            }
+            Action.MENU -> showMenu(anchor)
+            Action.IN,Action.OUT -> {
+                centerOnNextFix=false
+                map?.easeCamera(CameraUpdateFactory.zoomBy(if(action==Action.IN)1.0 else -1.0),200)
+            }
+            Action.TILT -> togglePerspective()
+            Action.LAYERS -> showFilters()
+            Action.REPORT -> reportHere()
+            Action.SHARE -> destinations.share(trip.current)
+            Action.LOCATE -> locateMe()
+            Action.COMMUNITY -> openScreen(NativeCommunityActivity::class.java)
+            Action.EXPLORE -> {
+                if(NavigationLocationService.nativeMonitoringActive)locateMe()
+                else {
+                    val center=archives.center()
+                    val target=center?.let { LatLng(it.point.lat,it.point.lon) }?:LatLng(-15.8,-47.9)
+                    map?.easeCamera(CameraUpdateFactory.newLatLngZoom(target,center?.zoom?.toDouble()?:4.0),400)
+                }
+            }
+            Action.SAVED -> if(canPlan())destinations.open(true)
+            Action.FUEL -> nearby(true)
+            Action.POLICE -> nearby(false)
+            Action.TRUCK -> openScreen(NativeTripSettingsActivity::class.java)
+        }
+    }
+    private fun nearby(fuel:Boolean) {
+        val target=map?.cameraPosition?.target
+        if(target==null || target.latitude !in -85.0..85.0) {
+            Toast.makeText(this,"Aguarde o mapa carregar ou aproxime a região.",Toast.LENGTH_SHORT).show()
+            return
+        }
+        val center=RoadPoint(target.latitude,target.longitude)
+        val source=if(fuel)"ws-anp" else "ws-police"
+        if(fuel)refreshFuel()
+        val local=records.asSequence().filter { it.layer==source }.map {
+            MapPlace(it.layer,it.point,it.name,it.uf,it.description)
+        }
+        val verified=if(!fuel || fuelKey!=round(center.lat*2)/2)emptySequence()
+            else fuelFeatures.asSequence().mapNotNull { f ->
+                val p=f.geometry() as? Point?:return@mapNotNull null
+                MapPlace("ws-fuel",RoadPoint(p.latitude(),p.longitude()),f.getStringProperty("name"),
+                    f.getStringProperty("uf"),f.getStringProperty("details"),true)
+            }
+        val items=MapPlace.nearest(local+verified,center,region)
+        val title=if(fuel)"Postos" else "Bases policiais"
+        val message=when {
+            fuel && fuelLoading -> "Buscando postos verificados. Atualize a lista em instantes."
+            fuel && (map?.cameraPosition?.zoom?:0.0)<11 -> "Aproxime o mapa para incluir postos verificados."
+            fuel && !fuelVisible -> "Ative os postos verificados em Camadas."
+            else -> region
+        }
+        val dialog=AlertDialog.Builder(this).setTitle("$title • centro do mapa")
+            .setNegativeButton("Fechar",null)
+            .setNeutralButton("Atualizar"){_,_->nearby(fuel)}
+            .setPositiveButton("Camadas"){_,_->showFilters()}
+        if(items.isEmpty())dialog.setMessage("Nenhum resultado disponível. $message\n$catalogStatus")
+        else {
+            val labels=items.map { (place,km)->
+                val origin=when {place.verified->"Verificado";fuel->"Ref. ANP";else->place.uf}
+                val distance=if(km<1)"${round(km*1000).toInt()} m" else "%.1f km".format(java.util.Locale.forLanguageTag("pt-BR"),km)
+                "${place.name}\n$origin • $distance em linha reta"
+            }
+            dialog.setItems(labels.toTypedArray()){_,i->
+                val place=items[i].first
+                follow=false;centerOnNextFix=false
+                if(place.verified) {
+                    fuelVisible=true
+                    mapPreferences.edit().putBoolean("fuel",true).apply()
+                    applyFuelFilter()
+                } else if(visibleLayers[place.layer]!=true) {
+                    visibleLayers[place.layer]=true
+                    mapPreferences.edit().putBoolean(place.layer,true).apply()
+                    applyCatalog(place.layer)
+                }
+                map?.easeCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder()
+                    .target(LatLng(place.point.lat,place.point.lon)).zoom(16.0).padding(0.0,0.0,0.0,0.0).build()),450)
+                Toast.makeText(this,place.name+" • "+place.details,Toast.LENGTH_LONG).show()
+            }
+            if(message!=region)Toast.makeText(this,message,Toast.LENGTH_LONG).show()
+        }
+        dialog.show()
     }
     private fun canPlan():Boolean {
         if(!TruckNavigation.active)return true
@@ -520,11 +624,7 @@ class NativeMapActivity : Activity() {
                 18 -> if(pointAdmin.allowed)openScreen(NativeAdminActivity::class.java)
                 19 -> pointAdmin.choose()
                 14 -> archives.choose()
-                15 -> {
-                    val fix=NativeGnss.currentFix()
-                    if(fix!=null)reports.choose(RoadPoint(fix.latitude,fix.longitude))
-                    else Toast.makeText(this,"Toque e segure o ponto no mapa ou ative a localização.",Toast.LENGTH_LONG).show()
-                }
+                15 -> reportHere()
                 13 -> { catalog.refresh(true);fuelKey=null;refreshFuel()
                     Toast.makeText(this,"Atualizando dados rodoviários…",Toast.LENGTH_SHORT).show() }
             }
@@ -740,17 +840,12 @@ class NativeMapActivity : Activity() {
     private fun addPoints(style:Style,id:String,features:FeatureCollection,color:Int) {
         style.addSource(GeoJsonSource(id,features))
         if(id=="ws-position"){
-            if(driving) {
-                style.addImage("truck-arrow",TruckIcons.position(dp(48),true))
-                style.addImage("truck-still",TruckIcons.position(dp(48),false))
-                style.addLayer(SymbolLayer("ws-position-truck",id).withProperties(
-                    iconImage("truck-still"),iconSize(1f),iconAllowOverlap(true),iconIgnorePlacement(true),
-                    iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
-                    iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_VIEWPORT)))
-                return
-            }
-            style.addLayer(CircleLayer(id+"-circle",id).withProperties(
-                circleColor(color),circleRadius(8f),circleStrokeWidth(2f),circleStrokeColor(Color.WHITE)))
+            style.addImage("truck-arrow",if(driving)TruckIcons.position(dp(48),true) else locationIcon(true))
+            style.addImage("truck-still",if(driving)TruckIcons.position(dp(48),false) else locationIcon(false))
+            style.addLayer(SymbolLayer("ws-position-truck",id).withProperties(
+                iconImage("truck-still"),iconSize(1f),iconAllowOverlap(true),iconIgnorePlacement(true),
+                iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
+                iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_VIEWPORT)))
             return
         }
         val symbol=layers[id]?.substringBefore(" ")?:"⛽"
@@ -777,5 +872,5 @@ class NativeMapActivity : Activity() {
     override fun onStop(){pointAdmin.stop();reports.stop();mapView.onStop();super.onStop()}
     override fun onLowMemory(){super.onLowMemory();mapView.onLowMemory()}
     override fun onSaveInstanceState(outState:Bundle){outState.putString("pending_pmtiles",archives.pending);outState.putBoolean("online",online);super.onSaveInstanceState(outState);mapView.onSaveInstanceState(outState)}
-    override fun onDestroy(){archives.close();catalog.close();trip.close();handler.removeCallbacks(refresh);mapView.onDestroy();super.onDestroy()}
+    override fun onDestroy(){destinations.close();archives.close();catalog.close();trip.close();handler.removeCallbacks(refresh);mapView.onDestroy();super.onDestroy()}
 }

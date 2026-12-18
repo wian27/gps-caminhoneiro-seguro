@@ -1,0 +1,170 @@
+package com.gpscaminhoneiroseguro
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.app.Dialog
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.net.Uri
+import android.view.Gravity
+import android.view.View
+import android.view.WindowManager
+import android.widget.*
+import androidx.core.widget.doAfterTextChanged
+import kotlinx.coroutines.*
+import org.json.JSONArray
+import kotlin.math.roundToInt
+
+/** Municipal destinations use the same IBGE codes and account partition as the truck planner. */
+internal class MapDestinations(private val screen:Activity, private val plan:()->Unit) {
+    private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
+    private val cities=scope.async(Dispatchers.Default,start=CoroutineStart.LAZY) {
+        val a=screen.assets.open("municipios.json").bufferedReader().use { JSONArray(it.readText()) }
+        (0 until a.length()).map { i ->
+            val o=a.getJSONObject(i)
+            NativeCityIndex.City(o.getString("codigo_ibge"),o.getString("nome"),o.getString("uf")).apply {
+                normalizedName;normalizedLabel
+            }
+        }
+    }
+    private var dialog:Dialog?=null
+    fun close(){dialog?.dismiss();scope.cancel()}
+    private fun dp(n:Int)=(n*screen.resources.displayMetrics.density).roundToInt()
+    private fun toast(s:String)=Toast.makeText(screen,s,Toast.LENGTH_SHORT).show()
+    private val green=Color.rgb(16,78,57)
+    fun open(savedOnly:Boolean=false) {
+        dialog?.dismiss()
+        val owner=NativeTruckProfile.uid(screen)
+        val bookmarks=NativeTruckProfile.local(screen,"saved_cities")
+        val draft=NativeTruckProfile.local(screen,"native_trip_draft")
+        val sheet=Dialog(screen)
+        dialog=sheet
+        sheet.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        val content=LinearLayout(screen).apply {
+            orientation=LinearLayout.VERTICAL
+            background=GradientDrawable().apply { setColor(Color.WHITE);cornerRadius=dp(20).toFloat() }
+            setPadding(dp(16),dp(12),dp(16),dp(8))
+        }
+        val field=EditText(screen).apply {
+            hint=if(savedOnly)"Filtrar salvos" else "Pesquisar destino"
+            setSingleLine()
+            importantForAutofill=View.IMPORTANT_FOR_AUTOFILL_NO
+            setTextColor(green)
+            setHintTextColor(Color.DKGRAY)
+            textSize=17f
+        }
+        content.addView(field,-1,dp(52))
+        val status=TextView(screen).apply {
+            setTextColor(Color.DKGRAY);textSize=14f;setPadding(dp(4),dp(8),0,dp(8))
+        }
+        content.addView(status)
+        val results=LinearLayout(screen).apply { orientation=LinearLayout.VERTICAL }
+        content.addView(ScrollView(screen).apply { addView(results) },LinearLayout.LayoutParams(-1,0,1f))
+        val footer=LinearLayout(screen)
+        fun option(title:String,click:()->Unit) {
+            footer.addView(Button(screen,null,android.R.attr.borderlessButtonStyle).apply {
+                text=title;isAllCaps=false;setTextColor(green);setOnClickListener { sheet.dismiss();click() }
+            },LinearLayout.LayoutParams(0,dp(52),1f))
+        }
+        option("Voltar"){}
+        option(if(savedOnly)"Pesquisar" else "Planejar viagem"){ if(savedOnly)open() else plan() }
+        content.addView(footer)
+        sheet.setContentView(content)
+        sheet.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setGravity(Gravity.TOP)
+            setLayout((screen.resources.displayMetrics.widthPixels-dp(20)).coerceAtMost(dp(540)),
+                screen.resources.displayMetrics.heightPixels.coerceAtMost(dp(580)))
+            setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
+                if(savedOnly)WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN else WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+        }
+        var queryJob:Job?=null
+        fun valid()=sheet.isShowing && !screen.isFinishing && !screen.isDestroyed && NativeTruckProfile.uid(screen)==owner
+        fun update() {
+            queryJob?.cancel()
+            results.removeAllViews()
+            val query=field.text.toString()
+            val saved=bookmarks.getStringSet("codes",emptySet()).orEmpty().toSet()
+            val typing=NativeCityIndex.normalize(query).length>=2
+            status.text=when {
+                savedOnly && saved.isEmpty()->"Salve um município pelo marcador ao lado do nome na pesquisa."
+                !typing && saved.isEmpty()->"Digite pelo menos duas letras do município ou da UF."
+                else->"Buscando municípios…"
+            }
+            if((savedOnly || !typing) && saved.isEmpty())return
+            queryJob=scope.launch {
+                if(typing)delay(120)
+                val list=try {
+                    val all=cities.await()
+                    withContext(Dispatchers.Default) {
+                        val base=if(savedOnly || !typing)all.filter { it.code in saved } else all
+                        if(typing)NativeCityIndex.search(base,query,25) else base.sortedBy { it.normalizedName }
+                    }
+                } catch(e:CancellationException){throw e}
+                  catch(_:Exception){status.text="Catálogo de municípios indisponível.";return@launch}
+                if(!valid())return@launch
+                status.text=when {
+                    list.isEmpty()->"Nenhum município encontrado."
+                    !typing || savedOnly->"Destinos salvos neste aparelho"
+                    else->"Selecione o município para planejar a viagem."
+                }
+                for(city in list) {
+                    val row=LinearLayout(screen).apply { gravity=Gravity.CENTER_VERTICAL }
+                    val favorite=city.code in saved
+                    row.addView(TextView(screen).apply {
+                        text=city.toString();textSize=16f;setTextColor(green)
+                        typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL)
+                        gravity=Gravity.CENTER_VERTICAL;minHeight=dp(52);setPadding(dp(4),dp(4),dp(4),dp(4))
+                        setOnClickListener {
+                            if(!valid())return@setOnClickListener
+                            draft.edit().putString("destination",city.code)
+                                .putString("destination_label",city.toString()).apply()
+                            sheet.dismiss()
+                            plan()
+                        }
+                    },LinearLayout.LayoutParams(0,-2,1f))
+                    row.addView(ImageButton(screen,null,android.R.attr.borderlessButtonStyle).apply {
+                        setImageResource(if(favorite)R.drawable.map_bookmark_saved else R.drawable.map_bookmark)
+                        setColorFilter(if(favorite)green else Color.GRAY)
+                        contentDescription=if(favorite)"Remover $city dos salvos" else "Salvar $city"
+                        setOnClickListener {
+                            if(!valid())return@setOnClickListener
+                            bookmarks.edit().putStringSet("codes",if(favorite)saved-city.code else saved+city.code).apply()
+                            update()
+                        }
+                    },dp(48),dp(48))
+                    results.addView(row)
+                }
+            }
+        }
+        field.doAfterTextChanged { update() }
+        sheet.setOnDismissListener { queryJob?.cancel();if(dialog===sheet)dialog=null }
+        sheet.show()
+        if(!savedOnly)field.requestFocus()
+        update()
+    }
+
+    fun share(route:NativeRoute?) {
+        val draft=NativeTruckProfile.local(screen,"native_trip_draft")
+        val to=route?.stops?.lastOrNull()?.label?:draft.getString("destination_label",null)
+        if(to.isNullOrBlank()) {
+            toast("Escolha o destino antes de compartilhar.")
+            open()
+            return
+        }
+        val from=route?.stops?.firstOrNull()?.label?:draft.getString("origin_label",null)
+        val url=Uri.parse("https://wian27.github.io/gps-caminhoneiro-seguro/").buildUpon()
+        if(!from.isNullOrBlank() && from!="Minha localização")url.appendQueryParameter("origem",from)
+        url.appendQueryParameter("destino",to)
+        val text=listOfNotNull(from,to).joinToString(" → ")+"\n"+url.build()
+        AlertDialog.Builder(screen).setTitle("Compartilhar rota")
+            .setMessage("Só serão enviados os nomes da origem e do destino, sem o traçado ou as paradas.\n\n$text")
+            .setNegativeButton("Cancelar",null).setPositiveButton("Compartilhar"){_,_->
+                val send=Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,text)
+                screen.startActivity(Intent.createChooser(send,"Compartilhar rota"))
+            }.show()
+    }
+}

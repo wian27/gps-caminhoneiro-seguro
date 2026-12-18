@@ -4,13 +4,24 @@ O piloto usa telas em Kotlin e MapLibre Native. O pacote `com.gpscaminhoneiroseg
 
 **Uso em teste controlado.** O cálculo online usa exclusivamente o modo de caminhão do Valhalla. A cobertura de limites físicos, horários, acessos e proibições é parcial. Não use o piloto para dirigir nem como autorização de circulação. Consulte o [guia de navegação de caminhão](ROTAS_CAMINHAO.md).
 
+## Mapa inicial do piloto 1.8.0
+
+A tela **Explorar** usa o mapa nativo MapLibre. A barra de pesquisa, a engrenagem, o menu e os controles flutuam sobre o mapa. O botão de camadas filtra os pontos. A bússola alterna a perspectiva. O alvo azul ativa ou recentraliza o GPS. Um ponto azul indica posição sem rumo confiável. A seta azul acompanha o rumo do GPS em movimento. Na orientação de uma viagem, o painel de manobras volta a ocupar o topo e a base.
+
+- **Pesquisar destino** busca um município por nome ou UF. Toque no marcador ao lado de um resultado para guardá-lo em **Salvos** no aparelho, separado por conta. Toque no nome para preencher o destino no planejamento. A busca não resolve endereços de rua.
+- **Postos** e **Polícia** listam até 50 pontos por distância em linha reta a partir do centro do mapa, respeitando o filtro por UF. Selecione para ver no mapa. Para incluir postos verificados, ative a camada, aproxime o mapa e atualize a lista. A cobertura é parcial.
+- **Caminhão** abre o perfil do veículo e a viagem. O botão de compartilhar mostra uma prévia com origem e destino, sem enviar o traçado ou as paradas. Escolha o aplicativo destinatário no Android.
+- O sino vermelho inicia um relato com confirmação. Para escolher uma posição manualmente, toque e segure o mapa. **Comunidade** abre as conversas. O microfone na busca abre o assistente de pontos. O botão **+ Ponto** aparece com permissão administrativa confirmada.
+
+Os ícones dos controles são do Google Material Design Icons, convertidos em vetores Android. Consulte a [licença Apache 2.0](MATERIAL-ICONS-LICENSE.txt).
+
 ## O que o motorista encontra
 
 | Recurso da web | Acesso no piloto Android | Alcance e diferenças |
 | --- | --- | --- |
 | Conta e perfil | Menu → Meu perfil | E-mail, cadastro, recuperação, Google e preferência privada de WhatsApp. O cliente Firebase e a assinatura do piloto precisam estar configurados. O envio automático por WhatsApp continua indisponível. |
-| Caminhão | Perfil → Carregar perfil da web | Importação com revisão. Salve no aparelho para aplicar. Para publicar, use Salvar no aparelho e na web. Tipo, nome, altura, largura, comprimento, PBTC, eixos, margem e velocidade usam o mesmo documento. O envio verifica mudanças entre a leitura e a confirmação. |
-| Viagem | Planejar viagem → Calcular rota de caminhão | Município ou GPS recente na origem, destino municipal, até dez paradas, inversão e reordenação. Até três traçados quando disponíveis entre dois pontos. O Valhalla recebe as coordenadas e os parâmetros após confirmação. Pontos municipais são aproximados. |
+| Caminhão | Caminhão → Carregar perfil da web | Importação com revisão. Salve no aparelho para aplicar. Para publicar, use Salvar no aparelho e na web. Tipo, nome, altura, largura, comprimento, PBTC, eixos, margem e velocidade usam o mesmo documento. O envio verifica mudanças entre a leitura e a confirmação. |
+| Viagem | Pesquisar destino → Planejar viagem → Calcular rota de caminhão | Município ou GPS recente na origem, destino municipal, até dez paradas, inversão e reordenação. Até três traçados quando disponíveis entre dois pontos. O Valhalla recebe as coordenadas e os parâmetros após confirmação. Pontos municipais são aproximados. |
 | Orientação | Prévia → Iniciar navegação de caminhão | Teste com GPS, manobras em português, voz, serviço em segundo plano e recálculo com paradas pendentes. Exige perfil completo, proximidade da origem, catálogos recentes e validação de restrições. |
 | Prévia | Botão azul → Resumo, pedágios e restrições | Distância, duração do serviço, estimativa pela média cadastrada, tarifas por eixo e possíveis conflitos de dimensões. Considera o horário estimado na ZMRC e nas vias municipais do catálogo de SP. |
 | Traçado e histórico | Prévia → Salvar traçado offline ou Adicionar ao histórico da conta | Um traçado local por perfil. O histórico da conta guarda origem, destino, distância, duração e data. O menu consulta até 50 viagens. A tela de histórico da web atual ainda exibe o armazenamento do navegador. |

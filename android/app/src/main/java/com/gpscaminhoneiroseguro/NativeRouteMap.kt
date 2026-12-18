@@ -27,7 +27,7 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
     var state:State?=null
         private set
     private var fit=false
-    private val current get()=state?.run { routes[selected] }
+    val current get()=state?.run { routes[selected] }
     init {
         button.visibility=View.GONE
         button.maxLines=4
@@ -101,7 +101,7 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
             val margin=(24*screen.resources.displayMetrics.density).toInt()
             val viewport=bounds.build()
             if(viewport.latitudeSpan>0 || viewport.longitudeSpan>0)
-                m.moveCamera(CameraUpdateFactory.newLatLngBounds(viewport,margin))
+                m.moveCamera(CameraUpdateFactory.newLatLngBounds(viewport,margin,margin*3,margin,margin))
         }
     }
     private fun toast(text:String)=Toast.makeText(screen,text,Toast.LENGTH_LONG).show()
