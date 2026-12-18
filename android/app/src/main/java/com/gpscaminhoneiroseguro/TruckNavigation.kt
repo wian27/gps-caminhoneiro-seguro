@@ -14,14 +14,17 @@ internal object TruckNavigation {
     private var latest:Catalog?=null
     private val worker=Executors.newSingleThreadExecutor()
     private val main=Handler(Looper.getMainLooper())
-    private class Session(val owner:String?,var nav:TruckNavigator) {
+    private class Session(val owner:String?,var initial:NativeRoute) {
+        var nav:TruckNavigator?=null
+        val route get()=nav?.route?:initial
+        var catalogIssue:String?=null
         var busy=false
         var retryAt=0L
         var done=false
         var guidanceMuted=false
         var panel:TruckPanelData?=null
         var fixTime=0L
-        val lang=requireNotNull(nav.route.guidance).language
+        val lang=initial.guidance?.language?:RouteLanguage.PT
         var text=lang.text("Aguardando movimento","Waiting for movement","Esperando movimiento")
             set(value) {
                 field=value
@@ -35,9 +38,12 @@ internal object TruckNavigation {
     val muted get()=session?.guidanceMuted==true
     fun toggleMute(){session?.let { it.guidanceMuted=!it.guidanceMuted }}
     fun panel(now:Long)=session?.let { s->s.panel?.takeIf { now-s.fixTime in 0..5000 } }
-    val route get()=session?.nav?.route
+    val route get()=session?.route
     val message get()=session?.let {
         if(it.panel!=null && panel(SystemClock.elapsedRealtime())==null)it.lang.text("Aguardando GPS recente","Waiting for GPS","Esperando GPS") else it.text
+    }
+    val details get()=session?.let { s ->
+        listOfNotNull(message,s.catalogIssue?.takeIf { s.awaitingCatalog }).joinToString("\n\n")
     }
     fun stop(){
         session?.let { it.generation++ }
@@ -45,8 +51,15 @@ internal object TruckNavigation {
     }
     fun checkOwner(context:Context) {
         session?.let {
-            if(it.owner!=NativeTruckProfile.uid(context) ||
-                it.nav.route.guidance?.profile!=NativeTruckProfile.load(context))stop()
+            if(it.owner!=NativeTruckProfile.uid(context))stop()
+            else if(it.nav!=null && it.route.guidance?.profile!=NativeTruckProfile.load(context)) {
+                it.generation++
+                it.initial=it.route
+                it.nav=null
+                it.busy=false
+                it.done=true
+                it.text="Só mapa • perfil alterado. Recalcule a rota."
+            }
         }
     }
     fun freshCatalog(now:Long)=latest?.let { now-it.time in 0..599999 }==true
@@ -54,34 +67,49 @@ internal object TruckNavigation {
         if(now<(latest?.time?:0L))return
         latest=records?.let { Catalog(it,now) }
         val s=session?:return
-        if(!s.done)validate(app,s)
+        if(records!=null)s.catalogIssue=null
+        if(!s.done && s.nav!=null)validate(app,s)
     }
-    fun start(context:Context,r:NativeRoute,catalogIssue:String?):String? {
-        val plan=r.guidance?:return "Calcule novamente a rota do caminhão."
-        val now=System.currentTimeMillis()
-        if(active)return "Encerre primeiro a navegação atual."
-        if(plan.profile!=NativeTruckProfile.load(context) || now-plan.created !in 0..600000)
-            return "Perfil alterado ou previsão vencida. Calcule novamente."
-        if(com.google.firebase.FirebaseApp.getApps(context).isEmpty())
-            return "Este piloto precisa do Firebase configurado para consultar as restrições. Apenas prévia disponível."
-        if(!freshCatalog(now))return "Não foi possível confirmar as restrições.\n\n"+
-            (catalogIssue?:"Os dados do catálogo estão incompletos ou vencidos.")
-        val fix=NativeGnss.currentFix()
-        if(!NavigationLocationService.nativeMonitoringActive || fix==null || fix.accuracy !in 0.1f..20f)
-            return "Aguarde o GPS com precisão de até 20 m."
-        if(RoadPoint(fix.latitude,fix.longitude).metersTo(r.path.first())>60)
-            return "Início distante. Recalcule usando Minha localização."
-        val s=Session(NativeTruckProfile.uid(context),TruckNavigator(r))
+
+    private var initialRefreshAt=0L
+    fun needsRefresh(now:Long)=route?.guidance!=null &&
+        now-initialRefreshAt !in 0..59999 && !freshCatalog(now+60000)
+
+    fun start(context:Context,r:NativeRoute,refresh:((String?)->Unit)->Unit) {
+        if(active)return
+        val s=Session(NativeTruckProfile.uid(context),r)
         session=s
+        prepare(context,s,NativeGnss.currentFix())
+        if(r.guidance!=null && !freshCatalog(System.currentTimeMillis())) {
+            initialRefreshAt=System.currentTimeMillis()
+            refresh { issue ->
+                if(session===s && !freshCatalog(System.currentTimeMillis()))s.catalogIssue=issue
+            }
+        }
+    }
+
+    private fun prepare(context:Context,s:Session,fix:Location?) {
+        val route=s.route
+        val plan=route.guidance
+        val usable=NavigationLocationService.nativeMonitoringActive && fix!=null &&
+            fix.accuracy in 0.1f..20f && fix.latitude in -85.0..85.0 && fix.longitude in -180.0..180.0
+        val distance=if(usable && fix!=null)RoadPoint(fix.latitude,fix.longitude).metersTo(route.path.first()) else null
+        val reason=guidancePause(plan?.let { System.currentTimeMillis()-it.created },
+            plan!=null && plan.profile==NativeTruckProfile.load(context),distance)
+        if(reason!=null) {
+            s.text=reason
+            return
+        }
+        s.nav=TruckNavigator(route)
         validate(context.applicationContext,s)
-        return null
     }
 
     private fun validate(app:Context,s:Session,deviation:TruckFix?=null) {
+        val nav=s.nav?:return
         val id=++s.generation
         val data=latest
         if(data==null || !freshCatalog(System.currentTimeMillis())) {
-            s.text=s.lang.text("Orientação suspensa • atualize os catálogos no menu","Guidance paused • refresh the catalogs from the menu","Guía en pausa • actualice los catálogos en el menú")
+            s.text=s.lang.text("Só mapa • restrições não confirmadas","Map only • restrictions unconfirmed","Solo mapa • restricciones sin confirmar")
             s.busy=false
             s.awaitingCatalog=true
             return
@@ -89,9 +117,9 @@ internal object TruckNavigation {
         s.awaitingCatalog=false
         s.busy=true
         s.text=if(deviation==null)s.lang.text("Conferindo restrições…","Checking restrictions…","Comprobando restricciones…") else s.lang.text("Desvio • recalculando para caminhão…","Off route • recalculating truck route…","Desvío • recalculando para camión…")
-        val current=s.nav.route
+        val current=nav.route
         val truck=requireNotNull(current.guidance).profile
-        val stops=deviation?.let { s.nav.remaining(it.point) }
+        val stops=deviation?.let { nav.remaining(it.point) }
         val endpoint=app.getString(R.string.truck_route_url)
         worker.execute {
             if(s.generation!=id)return@execute
@@ -113,12 +141,12 @@ internal object TruckNavigation {
             main.post {
                 if(session!==s || id!=s.generation)return@post
                 checkOwner(app)
-                if(session!==s || !NavigationLocationService.nativeMonitoringActive)return@post stop()
+                if(session!==s || id!=s.generation)return@post
                 s.busy=false
                 val elapsed=deviation?.let { SystemClock.elapsedRealtime()-it.time }
                 if(!freshCatalog(System.currentTimeMillis())) {
                     s.awaitingCatalog=true
-                    s.text=s.lang.text("Orientação suspensa • atualize os catálogos no menu","Guidance paused • refresh the catalogs from the menu","Guía en pausa • actualice los catálogos en el menú")
+                    s.text=s.lang.text("Só mapa • restrições não confirmadas","Map only • restrictions unconfirmed","Solo mapa • restricciones sin confirmar")
                 } else if(elapsed!=null && elapsed !in 0..15000) {
                     s.text=s.lang.text("Recálculo atrasado • aguardando nova posição","Recalculation delayed • waiting for location","Recálculo demorado • esperando ubicación")
                     s.retryAt=SystemClock.elapsedRealtime()+10000
@@ -139,6 +167,11 @@ internal object TruckNavigation {
         checkOwner(context)
         val s=session?:return null
         if(s.busy || s.done || s.awaitingCatalog)return null
+        val nav=s.nav
+        if(nav==null) {
+            prepare(context,s,location)
+            return null
+        }
         if(!freshCatalog(System.currentTimeMillis())) {
             s.awaitingCatalog=true
             s.text=s.lang.text("Orientação suspensa • aguardando atualização dos catálogos","Guidance paused • waiting for catalog update","Guía en pausa • esperando actualización de los catálogos")
@@ -153,7 +186,7 @@ internal object TruckNavigation {
             if(location.hasBearing())location.bearing.toDouble() else null,
             if(location.hasSpeed())location.speed.toDouble() else 0.0,
             location.accuracy.toDouble(),location.elapsedRealtimeNanos/1000000)
-        val update=s.nav.update(f,now)
+        val update=nav.update(f,now)
         if(update.reroute && now<s.retryAt)return null
         s.text=update.text
         s.panel=update.panel

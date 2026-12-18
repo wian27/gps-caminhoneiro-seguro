@@ -181,7 +181,7 @@ class NativeMapActivity : Activity() {
                 val radar=NavigationLocationService.nativeRadarLimit?.takeIf { it.fixTimeNanos==fix?.elapsedRealtimeNanos }
                 val speed=fix?.takeIf { it.hasSpeed() && it.speed.isFinite() && it.speed>=0 }?.let { round(it.speed*3.6).toInt() }
                 val lang=TruckNavigation.route?.guidance?.language?:RouteLanguage.PT
-                val prompt=if(fix==null)lang.text("GPS impreciso • orientação suspensa",
+                val prompt=if(fix==null)lang.text("Viagem iniciada • aguardando GPS",
                     "Weak GPS • guidance paused","GPS impreciso • guía en pausa") else TruckNavigation.message.orEmpty()
                 dashboard.render(if(fix==null)null else TruckNavigation.panel(elapsed),
                     prompt,speed,radar?.kmh,TruckNavigation.muted || !NavigationLocationService.nativeVoiceEnabled,perspective,System.currentTimeMillis())
@@ -975,7 +975,6 @@ class NativeMapActivity : Activity() {
     }
     override fun onStop(){
         visibleWindow=false
-        trip.cancelPendingStart()
         updateRendering()
         setupPrompt?.dismiss()
         setupPrompt=null

@@ -95,7 +95,6 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         if(state!=null && state?.uid!=NativeTruckProfile.uid(screen))clear()
     }
     private fun clear(){
-        cancelPendingStart()
         state=null
         fit=false
         previewActions.visibility=View.GONE
@@ -133,11 +132,10 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
     fun show(routes:List<NativeRoute>,selected:Int=0) {
         releaseFollow()
         state=State(routes,selected,NativeTruckProfile.uid(screen))
-        cancelPendingStart()
         fit=true
         button.visibility=View.VISIBLE
         previewActions.visibility=View.VISIBLE
-        begin.visibility=if(routes[selected].guidance!=null)View.VISIBLE else View.GONE
+        begin.text=language.text("Iniciar viagem","Start trip","Iniciar viaje")
         val name=language.text("Rota","Route","Ruta")
         val label=when {
             routes[selected].guidance==null -> language.text("Referência visual","Preview only","Solo referencia")
@@ -177,55 +175,22 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
     }
     private fun toast(text:String)=Toast.makeText(screen,text,Toast.LENGTH_LONG).show()
     private fun start(r:NativeRoute) {
-        if(r.guidance==null || !begin.isEnabled)return
-        if(!NavigationLocationService.nativeMonitoringActive || NativeGnss.currentFix()==null) {
-            followTruck()
-            return toast(language.text("Com sinal GPS, toque novamente em Iniciar viagem.","Once GPS is ready, tap Start trip again.","Con señal GPS, toque Iniciar viaje de nuevo."))
+        if(TruckNavigation.active)return
+        fun openTrip() {
+            checkOwner()
+            if(current!==r || TruckNavigation.active)return
+            TruckNavigation.start(screen,r,refreshForTrip)
+            sync()
         }
-        val host=java.net.URL(screen.getString(R.string.truck_route_url)).host
+        if(r.guidance==null)return openTrip()
+        val host=android.net.Uri.parse(screen.getString(R.string.truck_route_url)).host?:"servidor de rotas"
         AlertDialog.Builder(screen).setTitle(language.text("Iniciar teste de navegação?","Start navigation test?","¿Iniciar prueba de navegación?"))
             .setMessage(language.text("Em desvios, o recálculo automático envia posição, direção, paradas pendentes e parâmetros do caminhão a $host, inclusive em segundo plano. Para interromper, toque na orientação e escolha Encerrar.\n\nO destino é aproximado. Os mapas e as restrições têm cobertura parcial. Teste controlado. Não use para dirigir.",
                 "When you leave the route, automatic rerouting sends location, direction, pending stops and truck parameters to $host, including in the background. Tap the directions and choose End navigation to stop.\n\nDestination is approximate. Map and restriction coverage is partial. For testing only. Do not use while driving.",
                 "Al desviarse, el recálculo automático envía ubicación, rumbo, paradas pendientes y datos del camión a $host, incluso en segundo plano. Toque las indicaciones y elija Finalizar navegación para detenerlo.\n\nEl destino es aproximado. Los mapas y las restricciones tienen cobertura parcial. Solo para pruebas. No utilizar al conducir."))
             .setNegativeButton(language.text("Cancelar","Cancel","Cancelar"),null).setPositiveButton(language.text("Iniciar","Start","Iniciar")){_,_->
-                checkOwner()
-                if(current===r && begin.isEnabled)startWhenReady(r)
+                openTrip()
             }.showDetail()
-    }
-    private var startGeneration=0
-    fun cancelPendingStart() {
-        startGeneration++
-        begin.isEnabled=true
-        begin.text=language.text("Iniciar viagem","Start trip","Iniciar viaje")
-    }
-
-    private fun startWhenReady(r:NativeRoute) {
-        val generation=++startGeneration
-        val preview=state
-        fun proceed(issue:String?) {
-            if(screen.isDestroyed || screen.isFinishing || generation!=startGeneration)return
-            cancelPendingStart()
-            checkOwner()
-            if(state!==preview || current!==r || TruckNavigation.active)return
-            val error=TruckNavigation.start(screen,r,issue)
-            if(error==null)return sync()
-            val dialog=AlertDialog.Builder(screen)
-                .setTitle("Viagem não iniciada")
-                .setMessage(error)
-                .setNegativeButton("Fechar",null)
-            if(issue!=null && !TruckNavigation.freshCatalog(System.currentTimeMillis())) {
-                dialog.setPositiveButton("Tentar novamente") { _,_ ->
-                    checkOwner()
-                    if(state===preview && current===r && !TruckNavigation.active && begin.isEnabled)
-                        startWhenReady(r)
-                }
-            }
-            dialog.showDetail()
-        }
-        if(TruckNavigation.freshCatalog(System.currentTimeMillis()))return proceed(null)
-        begin.isEnabled=false
-        begin.text=language.text("Atualizando restrições…","Updating restrictions…","Actualizando restricciones…")
-        refreshForTrip(::proceed)
     }
 
     fun options() {
@@ -234,9 +199,9 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         if(TruckNavigation.active) {
             actions[language.text("Encerrar navegação","End navigation","Finalizar navegación")]={ TruckNavigation.stop();sync() }
             actions[language.text("Ver orientação completa","View full instructions","Ver indicaciones completas")]={
-                AlertDialog.Builder(screen).setMessage(TruckNavigation.message).setPositiveButton(language.text("Voltar","Back","Volver"),null).showDetail()
+                AlertDialog.Builder(screen).setMessage(TruckNavigation.details).setPositiveButton(language.text("Voltar","Back","Volver"),null).showDetail()
             }
-        } else if(r.guidance!=null)actions[language.text("Iniciar viagem • teste","Start trip • test","Iniciar viaje • prueba")]={ start(r) }
+        } else actions[language.text("Iniciar viagem • teste","Start trip • test","Iniciar viaje • prueba")]={ start(r) }
         r.guidance?.let { plan ->
             actions[language.text("Manobras por trecho","Turn-by-turn directions","Indicaciones por tramo")]={
                 val items=plan.legs.flatMapIndexed { i,leg ->

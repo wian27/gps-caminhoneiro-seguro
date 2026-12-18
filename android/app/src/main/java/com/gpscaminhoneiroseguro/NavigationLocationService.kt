@@ -365,7 +365,7 @@ class NavigationLocationService : Service(), LocationListener {
             motion.acceptFix(location)
             if(TruckNavigation.active) {
                 val now=System.currentTimeMillis()
-                if(!TruckNavigation.freshCatalog(now+60000) && now-lastRefresh>60000) {
+                if(TruckNavigation.needsRefresh(now) && now-lastRefresh>60000) {
                     lastRefresh=now
                     if(routingCatalog==null)routingCatalog=NativeRoadCatalog(this){_,_->}
                     routingCatalog?.refresh(true)

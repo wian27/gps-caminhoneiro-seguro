@@ -178,7 +178,7 @@ internal class TruckDashboard(
         }
         viewMode.text=screen.getString(if(perspective)R.string.truck_2d else R.string.truck_3d)
         val lang=TruckNavigation.route?.guidance?.language?:RouteLanguage.PT
-        remaining.text=if(data!=null)screen.getString(R.string.truck_left,data.duration,data.remaining) else lang.text("Opções da rota","Route options","Opciones de ruta")
+        remaining.text=if(data!=null)screen.getString(R.string.truck_left,data.duration,data.remaining) else TruckNavigation.route?.summary().orEmpty()
         arrival.text=if(data!=null)lang.text("Chegada","Arrival","Llegada")+" "+data.arrival(now)+
             lang.text("  •  Piloto","  •  Test","  •  Prueba") else lang.text("Navegação em teste","Navigation test","Navegación de prueba")
     }
