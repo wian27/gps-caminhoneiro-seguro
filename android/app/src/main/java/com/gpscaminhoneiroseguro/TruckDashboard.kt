@@ -17,7 +17,7 @@ import kotlin.math.roundToInt
 internal class TruckDashboard(
     private val screen:Activity, private val options:()->Unit, private val close:()->Unit,
     private val menu:(View)->Unit, private val center:()->Unit, private val tilt:()->Unit,
-    private val toggleSound:()->Unit, private val profile:()->Unit
+    private val toggleSound:()->Unit
 ) {
     private val config=screen.resources.configuration
     private val compact=config.screenHeightDp<510 && config.screenWidthDp>=480
@@ -65,9 +65,6 @@ internal class TruckDashboard(
     private val speed=label(33,minimum=16)
     private val radar=row(true)
     private val limit=label(23,Color.rgb(15,19,30))
-    private val height=label(16,minimum=10)
-    private val mass=label(14,minimum=10)
-    private val truck=row(true)
     private val sound=icon(TruckIcons.SOUND,"Voz das manobras"){toggleSound()}
     private val viewMode=label(16)
     private val remaining=label(24,sky,14)
@@ -116,16 +113,6 @@ internal class TruckDashboard(
         radar.addView(limit,dp(sign),dp(sign))
         radar.addView(label(12,minimum=10).apply { text=screen.getString(R.string.truck_radar) },dp(48),dp(16))
         rail(metrics,radar,sign+4,sign+21)
-        truck.action("Ver medidas do caminhão",Color.rgb(26,62,113),13){profile()}
-        val truckRow=row()
-        truckRow.addView(ImageView(screen).apply {
-            scaleType=ImageView.ScaleType.FIT_XY
-            setImageDrawable(TruckIcons.Icon(TruckIcons.TRUCK))
-        },dp(20),dp(20))
-        truckRow.addView(height,dp(51),dp(21))
-        truck.addView(truckRow)
-        truck.addView(mass,dp(67),dp(18))
-        rail(metrics,truck,80,52)
         rail(actions,icon(TruckIcons.LOCATE,"Recentralizar no caminhão"){center()},48,48)
         rail(actions,sound,48,48)
         viewMode.action("Alternar entre 2D e 3D",navy){tilt()}
@@ -153,7 +140,7 @@ internal class TruckDashboard(
         root.background=if(show)android.graphics.drawable.ColorDrawable(base) else originalBackground
     }
 
-    fun render(p:NativeTruckProfile,data:TruckPanelData?,status:String,speedKmh:Int?,radarKmh:Int?,
+    fun render(data:TruckPanelData?,status:String,speedKmh:Int?,radarKmh:Int?,
                muted:Boolean,perspective:Boolean,now:Long) {
         val direction=data?.symbol?:TruckSymbol.INFO
         if(symbol!=direction) {
@@ -166,16 +153,13 @@ internal class TruckDashboard(
         speed.text=speedKmh?.toString()?:"—"
         radar.visibility=if(radarKmh==null)View.GONE else View.VISIBLE
         limit.text=radarKmh?.toString()
-        height.text=TruckPanelData.height(p.height)
-        mass.text=TruckPanelData.mass(p.weight)
-        truck.contentDescription=screen.getString(R.string.truck_profile_action,p.kind,height.text,mass.text)
         if(previousSound!=muted) {
             previousSound=muted
             sound.setImageDrawable(TruckIcons.Icon(if(muted)TruckIcons.MUTE else TruckIcons.SOUND))
             sound.contentDescription=screen.getString(if(muted)R.string.truck_unmute else R.string.truck_mute)
         }
         viewMode.text=screen.getString(if(perspective)R.string.truck_2d else R.string.truck_3d)
-        remaining.text=if(data!=null)screen.getString(R.string.truck_left,data.duration,data.remaining) else p.kind
+        remaining.text=if(data!=null)screen.getString(R.string.truck_left,data.duration,data.remaining) else screen.getString(R.string.truck_route_options)
         arrival.text=if(data!=null)screen.getString(R.string.truck_eta,data.arrival(now)) else screen.getString(R.string.truck_pilot)
     }
 }

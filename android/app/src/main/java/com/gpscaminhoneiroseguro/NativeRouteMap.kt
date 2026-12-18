@@ -106,14 +106,14 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
     }
     private fun toast(text:String)=Toast.makeText(screen,text,Toast.LENGTH_LONG).show()
     private fun start(r:NativeRoute) {
-        val plan=r.guidance?:return
+        if(r.guidance==null)return
         if(!NavigationLocationService.nativeMonitoringActive || NativeGnss.currentFix()==null) {
             followTruck()
             return toast("Com sinal GPS, toque novamente em Iniciar.")
         }
         val host=java.net.URL(screen.getString(R.string.truck_route_url)).host
         AlertDialog.Builder(screen).setTitle("Iniciar teste de navegação?")
-            .setMessage(plan.profile.description()+"\n\nEm desvios, o recálculo automático envia posição, direção, paradas pendentes e parâmetros do caminhão a $host, inclusive em segundo plano. Para interromper, toque na orientação e escolha Encerrar.\n\nO destino é aproximado. Os mapas e as restrições têm cobertura parcial. Teste controlado. Não use para dirigir.")
+            .setMessage("Em desvios, o recálculo automático envia posição, direção, paradas pendentes e parâmetros do caminhão a $host, inclusive em segundo plano. Para interromper, toque na orientação e escolha Encerrar.\n\nO destino é aproximado. Os mapas e as restrições têm cobertura parcial. Teste controlado. Não use para dirigir.")
             .setNegativeButton("Cancelar",null).setPositiveButton("Iniciar"){_,_->
                 checkOwner()
                 if(current===r)TruckNavigation.start(screen,r)?.let { toast(it) }?:sync()
@@ -154,7 +154,7 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
                     "Chegada estimada a $avg km/h sem paradas • "+java.text.SimpleDateFormat("dd/MM HH:mm",java.util.Locale.getDefault()).format(arrival)
                 }else ""
                 val conflict=r.guidance?.let { TruckSafety.conflict(r,records,System.currentTimeMillis()) }
-                val text=listOf(r.source,r.summary(),r.guidance?.profile?.description().orEmpty(),
+                val text=listOf(r.source,r.summary(),
                     if(r.guidance?.timed==true)"Há restrições de horário. Confira o horário de passagem." else "",
                     conflict.orEmpty(),eta,r.stops.joinToString(" → ") { it.label },
                     "Prévia experimental. Confira a sinalização e as condições reais. © OpenStreetMap.",sp,summary)

@@ -4,7 +4,7 @@
     <string name="truck_radar">Radar</string>
     <string name="truck_gps">GPS</string>
     <string name="truck_turn_action">%1$s. %2$s. Abrir opções da rota</string>
-    <string name="truck_profile_action">%1$s. Altura %2$s. Peso total %3$s. Ver medidas</string>
+    <string name="truck_route_options">Opções da rota</string>
     <string name="truck_unmute">Ativar voz das manobras</string>
     <string name="truck_mute">Silenciar voz das manobras</string>
     <string name="truck_2d">2D</string>

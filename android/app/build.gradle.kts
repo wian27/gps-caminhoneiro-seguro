@@ -35,8 +35,8 @@ android {
         applicationId = "com.gpscaminhoneiroseguro.nativepreview"
         minSdk = 26
         targetSdk = 36
-        versionCode = 17
-        versionName = "1.8.0-native-preview"
+        versionCode = 18
+        versionName = "1.8.1-native-preview"
     }
 
     // For repeatable test APK updates, supply a dedicated test keystore through CI secrets.

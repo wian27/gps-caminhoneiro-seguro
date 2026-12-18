@@ -145,9 +145,9 @@ class NativeMapActivity : Activity() {
     private val refresh = object : Runnable {
         override fun run() {
             trip.sync()
-            val vehicle=TruckNavigation.route?.guidance?.profile
-            if(driving!=(vehicle!=null)) {
-                driving=vehicle!=null
+            val navigating=TruckNavigation.active
+            if(driving!=navigating) {
+                driving=navigating
                 perspective=mapPreferences.getBoolean("perspective",driving)
                 dashboard.visible(driving)
                 WindowCompat.getInsetsController(window,mapView).isAppearanceLightStatusBars=!driving
@@ -163,11 +163,11 @@ class NativeMapActivity : Activity() {
                 !driving || (it.accuracy in 0.1f..20f && elapsed-it.elapsedRealtimeNanos/1000000 in 0..5000)
             } else null
             val course=fix?.takeIf { it.hasBearing() && it.hasSpeed() && it.speed>=2f }?.bearing
-            if(vehicle!=null) {
+            if(driving) {
                 val radar=NavigationLocationService.nativeRadarLimit?.takeIf { it.fixTimeNanos==fix?.elapsedRealtimeNanos }
                 val speed=fix?.takeIf { it.hasSpeed() && it.speed.isFinite() && it.speed>=0 }?.let { round(it.speed*3.6).toInt() }
                 val prompt=if(fix==null)"GPS impreciso • orientação suspensa" else TruckNavigation.message.orEmpty()
-                dashboard.render(vehicle,if(fix==null)null else TruckNavigation.panel(elapsed),
+                dashboard.render(if(fix==null)null else TruckNavigation.panel(elapsed),
                     prompt,speed,radar?.kmh,TruckNavigation.muted || !NavigationLocationService.nativeVoiceEnabled,perspective,System.currentTimeMillis())
             }
             if(styleReady)map?.style?.getLayer("ws-position-truck")?.setProperties(
@@ -327,11 +327,6 @@ class NativeMapActivity : Activity() {
             } else {
                 TruckNavigation.toggleMute()
                 Toast.makeText(this,if(TruckNavigation.muted)"Manobras sem voz • alertas mantidos" else "Voz das manobras ativada",Toast.LENGTH_SHORT).show()
-            }
-        },{
-            TruckNavigation.route?.guidance?.profile?.let { truck ->
-                AlertDialog.Builder(this).setTitle("Caminhão nesta viagem").setMessage(truck.description())
-                    .setPositiveButton("Voltar",null).show()
             }
         })
         dashboard.attach(root,mapFrame,alertView,listOf(explorer,explorer.tabs,explorer.community))

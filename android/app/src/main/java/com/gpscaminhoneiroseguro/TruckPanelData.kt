@@ -54,7 +54,5 @@ internal data class TruckPanelData(val type:Int,val turnMeters:Double,val instru
         private val clock=DateTimeFormatter.ofPattern("HH:mm",br)
         private val withDate=DateTimeFormatter.ofPattern("dd/MM HH:mm",br)
         fun distance(m:Double)=if(m<1000)"${m.roundToInt()} m" else "%.1f km".format(br,m/1000)
-        fun height(m:Double)="%.2f".format(br,m).let { if(it.endsWith("0"))it.dropLast(1) else it }+" m"
-        fun mass(t:Double)=java.math.BigDecimal.valueOf(t).stripTrailingZeros().toPlainString().replace('.',',')+" t"
     }
 }

@@ -1,4 +1,4 @@
-# Navegação de caminhão no Android 1.8.0
+# Navegação de caminhão no Android 1.8.1
 
 Piloto em Kotlin e MapLibre para teste controlado. A passagem de caminhão ou carreta depende da sinalização, das autorizações aplicáveis e das condições reais da via. Uma rota calculada não comprova que o veículo pode circular. Não use o piloto para dirigir.
 
@@ -14,7 +14,7 @@ Piloto em Kotlin e MapLibre para teste controlado. A passagem de caminhão ou ca
 
 Ao iniciar, o piloto troca para o mapa escuro. O cabeçalho mostra a manobra e a distância. A seta segue o tipo de manobra do Valhalla. Sem direção conhecida, a posição aparece como um ponto laranja. O mapa volta ao estilo de planejamento ao encerrar.
 
-O indicador de velocidade usa o GPS. A placa com a legenda Radar mostra o limite cadastrado para o radar detectado à frente. O limite pessoal do perfil pode reduzir a referência dos alertas. A placa some quando os dados são insuficientes. A altura exibida é a altura física do veículo e o peso é o PBTC do perfil usado no cálculo.
+O indicador de velocidade usa o GPS. A placa com a legenda Radar mostra o limite cadastrado para o radar detectado à frente. O limite pessoal do perfil pode reduzir a referência dos alertas. A placa some quando os dados são insuficientes. O painel e o resumo da rota ocultam o tipo, as medidas, o peso e o número de eixos do veículo. Para conferir esses dados antes da viagem, abra **Caminhão**. O perfil continua orientando o cálculo, o recálculo, os alertas e as estimativas de pedágio.
 
 O rodapé estima tempo, distância restante e hora de chegada no fuso do aparelho. Toque no centro para consultar opções ou no X para encerrar. O botão de som silencia as manobras desta viagem e preserva os alertas rodoviários. O microfone abre o [assistente de pontos](ASSISTENTE_E_PONTOS.md).
 

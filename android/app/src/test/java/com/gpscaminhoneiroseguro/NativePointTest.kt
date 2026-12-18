@@ -74,14 +74,25 @@ class NativePointTest {
             }
         }
     }
+    @Test fun routeSummaryUsesProfileWithoutDisplayingVehicleData() {
+        val truck=NativeTruckProfile("Bitrem",4.4,2.6,57.0,7,80,true,"",25.0,0.15,10.0,false)
+        val end=RoadPoint(-23.51,-46.6)
+        val route=NativeRoute(listOf(TripStop("A",pos),TripStop("B",end)),listOf(pos,end),1100.0,120.0,"Teste")
+        val toll=RoadRecord("ws-tolls",pos,"SP","Pedágio","",JSONObject()
+            .put("toll_price_by_axle",JSONObject().put("2",8.0).put("7",28.0)))
+        val bridge=RoadRecord("ws-clearances",end,"SP","Viaduto","",JSONObject().put("clearance_height_m",4.5))
+        val summary=RoadCatalog.summary(route,listOf(toll,bridge),truck,"")
+        assertTrue(summary.contains("R$ 28,00"))
+        assertTrue(summary.contains("Atenção à altura"))
+        for(value in listOf("7 eixos","Bitrem","4,4 m","4.4 m","57 t","57.0 t"))
+            assertFalse(value,summary.contains(value))
+    }
     @Test fun displayUsesRealValuesAndLocalArrivalIncludingMidnight() {
         val d=TruckPanelData(10,80.0,"Vire à direita",12100.0,960.0)
         assertEquals("80 m",d.turnDistance)
         assertEquals("12,1 km",d.remaining)
         assertEquals("16 min",d.duration)
         assertEquals("02/01 00:06",d.arrival(85800000L,ZoneId.of("UTC")))
-        assertEquals("4,45 m",TruckPanelData.height(4.45))
-        assertEquals("57 t",TruckPanelData.mass(57.0))
         assertEquals(TruckSymbol.RIGHT,d.symbol)
         assertEquals(TruckSymbol.LEFT,TruckSymbol.of(15))
         assertEquals(TruckSymbol.ROUNDABOUT,TruckSymbol.of(26))

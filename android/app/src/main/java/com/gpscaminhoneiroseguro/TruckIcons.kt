@@ -11,7 +11,6 @@ internal object TruckIcons {
     const val MUTE="M3 9H7L12 5V19L7 15H3Z M16 10L21 15 M21 10L16 15"
     const val CLOSE="M6 6L18 18 M18 6L6 18"
     const val MENU="M4 6H20 M4 12H20 M4 18H15"
-    const val TRUCK="M2 16V6H14V16H9 M14 9H19L22 13V16H21 M14 16H16 M4 17A2 2 0 1 0 8 17A2 2 0 1 0 4 17 M16 17A2 2 0 1 0 20 17A2 2 0 1 0 16 17"
     const val INFO="M3 12A9 9 0 1 0 21 12A9 9 0 1 0 3 12 M12 11V16 M12 7.8V8"
     fun turn(symbol:TruckSymbol):Drawable {
         val path=when(symbol) {

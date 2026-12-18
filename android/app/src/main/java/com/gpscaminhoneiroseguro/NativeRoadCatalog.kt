@@ -32,7 +32,7 @@ internal data class RoadRecord(val layer:String,val point:RoadPoint,val uf:Strin
     }
     private fun limit(vararg keys:String)=keys.firstNotNullOfOrNull { k-> row.optDouble(k).takeIf { it.isFinite() && it>0 } }
     fun details(p:NativeTruckProfile?)=listOfNotNull(description,conflict(p),
-        tariff(p?.axles)?.let { "${p?.axles} eixos • R$ %.2f".format(Locale.forLanguageTag("pt-BR"),it) }).joinToString("\n")
+        tariff(p?.axles)?.let { "Pedágio estimado • R$ %.2f".format(Locale.forLanguageTag("pt-BR"),it) }).joinToString("\n")
 }
 
 internal object RoadCatalog {
@@ -122,8 +122,8 @@ internal object RoadCatalog {
         val fee=when {
             booths.isEmpty() -> "Nenhuma praça identificada no catálogo próximo."
             p==null || p.axles !in 2..9 -> "Informe de 2 a 9 eixos para estimar pedágios."
-            fees.isEmpty() -> "Sem tarifas cadastradas para ${p.axles} eixos."
-            else -> "Estimativa ${if(fees.size<booths.size)"parcial " else ""}para ${p.axles} eixos • R$ %.2f (${fees.size}/${booths.size})".format(Locale.forLanguageTag("pt-BR"),fees.sum())
+            fees.isEmpty() -> "Sem tarifas cadastradas para este perfil."
+            else -> "Estimativa${if(fees.size<booths.size)" parcial" else ""} • R$ %.2f (${fees.size}/${booths.size})".format(Locale.forLanguageTag("pt-BR"),fees.sum())
         }
         val risks=nearby.filter { it.layer!="ws-tolls" }
         val warnings=risks.mapNotNull { r -> r.conflict(p)?.let { "${r.name} • $it" } }
