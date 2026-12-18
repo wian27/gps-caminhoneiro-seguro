@@ -56,7 +56,7 @@ internal object TruckNavigation {
         val s=session?:return
         if(!s.done)validate(app,s)
     }
-    fun start(context:Context,r:NativeRoute):String? {
+    fun start(context:Context,r:NativeRoute,catalogIssue:String?):String? {
         val plan=r.guidance?:return "Calcule novamente a rota do caminhão."
         val now=System.currentTimeMillis()
         if(active)return "Encerre primeiro a navegação atual."
@@ -64,7 +64,8 @@ internal object TruckNavigation {
             return "Perfil alterado ou previsão vencida. Calcule novamente."
         if(com.google.firebase.FirebaseApp.getApps(context).isEmpty())
             return "Este piloto precisa do Firebase configurado para consultar as restrições. Apenas prévia disponível."
-        if(!freshCatalog(now))return "Não foi possível confirmar as restrições. Verifique a conexão e toque em Iniciar viagem novamente."
+        if(!freshCatalog(now))return "Não foi possível confirmar as restrições.\n\n"+
+            (catalogIssue?:"Os dados do catálogo estão incompletos ou vencidos.")
         val fix=NativeGnss.currentFix()
         if(!NavigationLocationService.nativeMonitoringActive || fix==null || fix.accuracy !in 0.1f..20f)
             return "Aguarde o GPS com precisão de até 20 m."

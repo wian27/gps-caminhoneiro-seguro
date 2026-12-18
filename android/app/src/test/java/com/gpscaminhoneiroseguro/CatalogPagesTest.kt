@@ -4,6 +4,12 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CatalogPagesTest {
+    @Test fun failuresDistinguishAccessTimeoutAndService() {
+        assertTrue(catalogFailure("PERMISSION_DENIED",false).contains("negou acesso"))
+        assertEquals(catalogFailure(null,true),catalogFailure("DEADLINE_EXCEEDED",false))
+        assertTrue(catalogFailure("UNAVAILABLE",false).contains("conexão"))
+        assertFalse(catalogFailure(null,false).contains("conexão"))
+    }
     @Test fun fullPageRequiresAnotherConfirmedPage() {
         for(count in listOf(0,1,499,500,501,1000,1001)) {
             val pages=CatalogPages<Int>()

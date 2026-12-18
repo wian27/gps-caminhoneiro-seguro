@@ -22,7 +22,7 @@ import java.util.concurrent.Executors
 
 internal class NativeRouteMap(private val screen:Activity,private val button:Button,
     private val map:()->MapLibreMap?,private val releaseFollow:()->Unit,private val followTruck:()->Unit,
-    private val refreshForTrip:(()->Unit)->Unit,
+    private val refreshForTrip:((String?)->Unit)->Unit,
     private val review:()->Triple<List<RoadRecord>,NativeTruckProfile?,String>) {
     data class State(val routes:List<NativeRoute>,val selected:Int,val uid:String?)
     private val choices=RouteChoices(screen)
@@ -202,14 +202,27 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
     private fun startWhenReady(r:NativeRoute) {
         val generation=++startGeneration
         val preview=state
-        fun proceed() {
+        fun proceed(issue:String?) {
             if(screen.isDestroyed || screen.isFinishing || generation!=startGeneration)return
             cancelPendingStart()
             checkOwner()
             if(state!==preview || current!==r || TruckNavigation.active)return
-            TruckNavigation.start(screen,r)?.let { toast(it) }?:sync()
+            val error=TruckNavigation.start(screen,r,issue)
+            if(error==null)return sync()
+            val dialog=AlertDialog.Builder(screen)
+                .setTitle("Viagem não iniciada")
+                .setMessage(error)
+                .setNegativeButton("Fechar",null)
+            if(issue!=null && !TruckNavigation.freshCatalog(System.currentTimeMillis())) {
+                dialog.setPositiveButton("Tentar novamente") { _,_ ->
+                    checkOwner()
+                    if(state===preview && current===r && !TruckNavigation.active && begin.isEnabled)
+                        startWhenReady(r)
+                }
+            }
+            dialog.showDetail()
         }
-        if(TruckNavigation.freshCatalog(System.currentTimeMillis()))return proceed()
+        if(TruckNavigation.freshCatalog(System.currentTimeMillis()))return proceed(null)
         begin.isEnabled=false
         begin.text=language.text("Atualizando restrições…","Updating restrictions…","Actualizando restricciones…")
         refreshForTrip(::proceed)

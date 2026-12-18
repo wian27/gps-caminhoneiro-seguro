@@ -157,23 +157,25 @@ internal class NativeRoadCatalog(context:Context,private val update:(List<RoadRe
         NativeRadarCatalog.update(rows)
         main.post { if(!closed)update(rows,status) }
     }
-    fun refresh(force:Boolean=false,done:(()->Unit)?=null) {
+    fun refresh(force:Boolean=false,done:((String?)->Unit)?=null) {
         val now=System.currentTimeMillis()
         if(done==null && !force && now-last in 0..599999)return
         last=now
         worker.execute {
+            var issue:String?=null
             try {
                 if(done==null || !TruckNavigation.freshCatalog(System.currentTimeMillis()))
-                    load(force,System.currentTimeMillis())
+                    issue=load(force,System.currentTimeMillis())
             } catch(e:Exception) {
+                issue="Não foi possível processar os dados do catálogo."
                 android.util.Log.w("RoadCatalog","Falha ao atualizar catálogos",e)
             } finally {
-                if(done!=null)main.post { if(!closed)done() }
+                if(done!=null)main.post { if(!closed)done(issue) }
             }
         }
     }
 
-    private fun load(force:Boolean,now:Long) {
+    private fun load(force:Boolean,now:Long):String? {
         if(local.isEmpty()) {
             local=RoadCatalog.sources.flatMap { (source,files) ->
                 files.flatMap { file ->
@@ -184,7 +186,7 @@ internal class NativeRoadCatalog(context:Context,private val update:(List<RoadRe
             }
             publish(local.mapNotNull { (s,r)->RoadCatalog.record(s,r) },"Catálogos locais. Restrições remotas não confirmadas.")
         }
-        if(FirebaseApp.getApps(app).isEmpty() || closed)return
+        if(FirebaseApp.getApps(app).isEmpty() || closed)return null
         val db=FirebaseFirestore.getInstance()
         val queries=mapOf("road" to db.collection("road_restrictions"),
             "clearance" to db.collection("road_clearances").whereIn("verification_status",listOf("official","verified")),
@@ -193,37 +195,49 @@ internal class NativeRoadCatalog(context:Context,private val update:(List<RoadRe
         val cache=app.getSharedPreferences("catalog_times",Context.MODE_PRIVATE)
         val tasks=queries.mapValues { (key,q) ->
             val fresh=TruckNavigation.freshCatalog(now) && now-cache.getLong(key,0L) in 0..599999
-            q.limit(CATALOG_PAGE_SIZE.toLong()).get(if(fresh && !force)Source.CACHE else Source.DEFAULT)
+            q.limit(CATALOG_PAGE_SIZE.toLong()).get(when { force -> Source.SERVER; fresh -> Source.CACHE; else -> Source.DEFAULT })
         }
         val edits=mutableMapOf<String,JSONObject>()
         val remote=mutableListOf<RoadRecord>()
-        var incomplete=false
+        val issues=linkedSetOf<String>()
+        val names=mapOf("road" to "Restrições", "clearance" to "Alturas livres",
+            "segment" to "Trechos", "edits" to "Correções do mapa")
         for((source,task) in tasks) {
+            val name=names.getValue(source)
+            var reason="Consulta incompleta."
             var page=task
             val pages=CatalogPages<DocumentSnapshot>()
             while(!closed) {
-                val snap=runCatching { Tasks.await(page,25,java.util.concurrent.TimeUnit.SECONDS) }.getOrNull()
-                if(snap==null)break
+                val snap=try {
+                    Tasks.await(page,25,java.util.concurrent.TimeUnit.SECONDS)
+                } catch(e:Exception) {
+                    val cause=e.cause?:e
+                    val code=(cause as? FirebaseFirestoreException)?.code?.name
+                    reason=catalogFailure(code,cause is java.util.concurrent.TimeoutException)
+                    break
+                }
+                if(snap.metadata.isFromCache)reason="Só há dados salvos no aparelho."
+                else if(snap.metadata.hasPendingWrites())reason="Há alterações aguardando sincronização."
                 val confirmed=!snap.metadata.isFromCache && !snap.metadata.hasPendingWrites()
                 if(!pages.append(snap.documents,confirmed))break
                 page=queries.getValue(source).startAfter(snap.documents.last())
                     .limit(CATALOG_PAGE_SIZE.toLong()).get(Source.SERVER)
             }
-            if(closed)return
-            if(pages.complete)cache.edit().putLong(source,now).apply() else incomplete=true
+            if(closed)return null
+            if(pages.complete)cache.edit().putLong(source,now).apply() else issues.add("$name • $reason")
             for(doc in pages.documents) {
                 val fields=doc.data?:continue
                 if(source=="edits") { edits[doc.id]=JSONObject(fields);continue }
                 if(fields["verification_status"] !in listOf("official","verified","admin_verified"))continue
                 val loc=(fields["location"]?:fields["start_location"]) as? GeoPoint
-                if(loc==null){incomplete=true;continue}
+                if(loc==null){issues.add("$name • Registro sem localização válida.");continue}
                 val row=JSONObject(fields).put("id",doc.id).put("location",JSONObject().put("latitude",loc.latitude).put("longitude",loc.longitude))
                 ((fields["geometry"]?:fields["path"]) as? List<*>)?.let { points ->
                     val line=JSONArray()
                     for(point in points) {
                         if(point is GeoPoint)line.put(JSONObject().put("latitude",point.latitude).put("longitude",point.longitude))
                         else if(point is Map<*,*>)line.put(JSONObject(point))
-                        else incomplete=true
+                        else issues.add("$name • Traçado inválido.")
                     }
                     row.put("geometry",line)
                 }
@@ -242,8 +256,10 @@ internal class NativeRoadCatalog(context:Context,private val update:(List<RoadRe
             remote.any { it.layer==ref.layer && NativeCommunityGeo.distanceKm(it.point.lat,it.point.lon,ref.point.lat,ref.point.lon)*1000<=radius }
         }
         val relevant=result.filter { it.layer in setOf("ws-clearances","ws-restrictions","ws-segments") }
+        val incomplete=issues.isNotEmpty()
         main.post { if(!closed && (!incomplete || force || !TruckNavigation.freshCatalog(now)))
             TruckNavigation.catalog(app,if(incomplete)null else relevant,now) }
         publish(result,if(incomplete)"Dados parciais ou em cache. Confira atualizações." else "Catálogos consultados. Cobertura parcial.")
+        return issues.joinToString("\n\n").ifBlank { null }
     }
 }

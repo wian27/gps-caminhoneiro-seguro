@@ -14,3 +14,13 @@ internal class CatalogPages<T> {
         return confirmed && !complete
     }
 }
+
+internal fun catalogFailure(code:String?,timeout:Boolean):String = when {
+    timeout || code=="DEADLINE_EXCEEDED" -> "O servidor demorou para responder."
+    code=="PERMISSION_DENIED" -> "O servidor negou acesso ao catálogo."
+    code=="UNAUTHENTICATED" -> "Entre na sua conta e tente novamente."
+    code=="UNAVAILABLE" -> "Servidor indisponível. Verifique a conexão e tente novamente."
+    code=="RESOURCE_EXHAUSTED" -> "Limite de consultas atingido. Tente mais tarde."
+    code!=null -> "Falha na consulta ($code)."
+    else -> "A consulta não foi concluída."
+}
