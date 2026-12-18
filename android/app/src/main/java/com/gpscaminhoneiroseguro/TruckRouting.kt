@@ -32,13 +32,13 @@ internal object TruckRouting {
         val request=truckOptions(truck)
         if(shortest)request.getJSONObject("costing_options").getJSONObject("truck").put("shortest",true)
         return request.put("locations",points).put("shape_format","polyline6")
-            .put("alternates",if(stops.size==2 && !shortest)2 else 0)
+            .put("alternates",if(stops.size==2)2 else 0)
     }
 
     fun truckOptions(truck:NativeTruckProfile):JSONObject {
         require(truck.routingProblem()==null)
         val options=JSONObject().put("height",truck.routingHeight).put("width",truck.width)
-            .put("weight",truck.weight).put("length",truck.length).put("axle_load",truck.axleLoad)
+            .put("weight",truck.weight).put("length",truck.length)
             .put("axle_count",truck.axles).put("hazmat",truck.hazardous).put("top_speed",truck.speed)
             .put("exclude_unpaved",truck.avoidDirt).put("use_truck_route",0.8)
         return JSONObject().put("costing","truck")
@@ -81,7 +81,7 @@ internal object TruckRouting {
         if(root.has("error") || (root.optJSONArray("warnings")?.length()?:0) != 0)return emptyList()
         val options=mutableListOf(root)
         root.optJSONArray("alternates")?.let { a ->
-            for(i in 0 until min(2,a.length()))a.optJSONObject(i)?.let { options.add(it) }
+            for(i in 0 until a.length())a.optJSONObject(i)?.let { options.add(it) }
         }
         return options.mapNotNull { option ->
             runCatching {
@@ -149,54 +149,42 @@ internal object TruckRouting {
 
     // Only the explicit trip preview compares routes. Rerouting keeps the original heading and one request.
     fun preview(endpoint:String,stops:List<TripStop>,truck:NativeTruckProfile):List<NativeRoute> =
-        compare(stops.size) { shortest ->
+        compare { shortest ->
             val raw=post(URL(endpoint),body(stops,truck,shortest=shortest))?:return@compare emptyList()
             parse(raw,stops,truck,System.currentTimeMillis())
         }
 
-    fun compare(stopCount:Int,fetch:(Boolean)->List<NativeRoute>):List<NativeRoute> {
-        val routes=mutableListOf<NativeRoute>()
-        fun add(candidates:List<NativeRoute>) {
-            for(route in candidates) {
-                if(routes.size>=3)break
-                if(routes.none { samePath(it,route) })routes.add(route)
+    // Always ask for both costs, including trips with intermediate stops. Preserve every
+    // distinct validated geometry, even if two adjacent roads have the same distance.
+    fun compare(fetch:(Boolean)->List<NativeRoute>):List<NativeRoute> {
+        val candidates=mutableListOf<NativeRoute>()
+        var failure:Exception?=null
+        for(shortest in listOf(false,true)) {
+            if(Thread.currentThread().isInterrupted)throw InterruptedException()
+            try {
+                candidates.addAll(fetch(shortest))
+            } catch(e:InterruptedException) {
+                throw e
+            } catch(e:java.util.concurrent.CancellationException) {
+                throw e
+            } catch(e:Exception) {
+                failure=e
+                if(e is RateLimited)break
             }
         }
-        add(fetch(false))
-        if(stopCount==2 && routes.size==1 && !Thread.currentThread().isInterrupted) {
-            try { add(fetch(true)) }
-            catch(e:InterruptedException) { throw e }
-            catch(_:Exception) { /* The validated first route remains available. */ }
-        }
-        return routes
+        if(candidates.isEmpty())failure?.let { throw it }
+        return rank(candidates)
     }
 
-    private fun samePath(a:NativeRoute,b:NativeRoute):Boolean {
-        if(a.path==b.path)return true
-        val ad=a.guidance?.distances?:return false
-        val bd=b.guidance?.distances?:return false
-        if(abs(ad.last()-bd.last())>max(50.0,ad.last()*0.01))return false
-        // Compare positions along both shapes, independent of the number of encoded vertices.
-        fun at(path:List<RoadPoint>,d:DoubleArray,fraction:Double):RoadPoint {
-            val offset=d.last()*fraction
-            val index=d.binarySearch(offset)
-            if(index>=0)return path[index]
-            val i=-index-1
-            val t=(offset-d[i-1])/(d[i]-d[i-1])
-            val p=path[i-1]
-            val q=path[i]
-            return RoadPoint(p.lat+t*(q.lat-p.lat),p.lon+t*(q.lon-p.lon))
-        }
-        val samples=(ad.last()/100).toInt().coerceIn(32,3000)
-        return (1 until samples).all { i ->
-            val f=i.toDouble()/samples
-            at(a.path,ad,f).metersTo(at(b.path,bd,f))<60
-        }
-    }
+    private fun rank(routes:List<NativeRoute>)=routes
+        .sortedWith(compareBy<NativeRoute> { it.meters }.thenBy { it.seconds?:Double.POSITIVE_INFINITY })
+        .distinctBy { it.path }
+
+    private class RateLimited:java.io.IOException("Limite de consultas atingido")
 
     fun request(endpoint:String,stops:List<TripStop>,truck:NativeTruckProfile,heading:Double?=null):List<NativeRoute> {
         val raw=post(URL(endpoint),body(stops,truck,heading))?:return emptyList()
-        return parse(raw,stops,truck,System.currentTimeMillis())
+        return rank(parse(raw,stops,truck,System.currentTimeMillis()))
     }
 
     private var lastRequest:Long?=null
@@ -217,13 +205,14 @@ internal object TruckRouting {
             conn.connectTimeout=10000
             conn.readTimeout=20000
             conn.setRequestProperty("Content-Type","application/json")
-            conn.setRequestProperty("User-Agent","GPS-Caminhoneiro-Seguro/1.9.1 (https://github.com/wian27/gps-caminhoneiro-seguro)")
+            conn.setRequestProperty("User-Agent","GPS-Caminhoneiro-Seguro/1.9.2 (https://github.com/wian27/gps-caminhoneiro-seguro)")
             conn.setRequestProperty("X-Client-Id","gps-caminhoneiro-seguro-nativepreview")
             conn.setRequestProperty("Referer","https://github.com/wian27/gps-caminhoneiro-seguro")
             conn.setFixedLengthStreamingMode(bytes.size)
             conn.outputStream.use { it.write(bytes) }
             when(conn.responseCode) {
                 400,404,422 -> return null
+                429 -> throw RateLimited()
                 200 -> Unit
                 else -> throw java.io.IOException("Roteador indisponível")
             }

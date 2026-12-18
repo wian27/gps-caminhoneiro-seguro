@@ -101,7 +101,8 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
     }
     private fun choice(index:Int,route:NativeRoute):String {
         val via=route.guidance?.roads.orEmpty().joinToString(" • ")
-        return "Rota ${index+1} • ${route.summary()}"+if(via.isBlank())"" else "\n$via"
+        val label=if(index==0 && (state?.routes?.size?:0)>1)"Rota 1 • Mais curta" else "Rota ${index+1}"
+        return "$label • ${route.summary()}"+if(via.isBlank())"" else "\n$via"
     }
 
     fun preview(routes:List<NativeRoute>) {
@@ -110,7 +111,8 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         val snapshot=state
         val choices=routes.mapIndexed(::choice).toTypedArray()
         AlertDialog.Builder(screen).setTitle("Escolha a rota de caminhão")
-            .setItems(choices){_,index->
+            .setSingleChoiceItems(choices,0){dialog,index->
+                dialog.dismiss()
                 checkOwner()
                 if(state===snapshot && !TruckNavigation.active)show(routes,index)
             }
@@ -126,6 +128,7 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         begin.visibility=if(routes[selected].guidance!=null)View.VISIBLE else View.GONE
         val label=when {
             routes[selected].guidance==null -> "Referência visual"
+            routes.size>1 && selected==0 -> "Mais curta • Rota"
             routes.size>1 -> "Rota"
             else -> "Caminhão • prévia"
         }

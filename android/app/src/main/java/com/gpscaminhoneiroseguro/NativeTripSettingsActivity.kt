@@ -86,34 +86,19 @@ class NativeTripSettingsActivity:Activity() {
         val width=edit("Largura total (m)",decimal,saved?.width?.toString()?:"")
         val length=edit("Comprimento total do conjunto (m)",decimal,saved?.length?.toString().orEmpty())
         val margin=edit("Margem de segurança (m)",decimal,(saved?.margin?:0.15).toString())
-        val weight=edit("Peso bruto total combinado (t)",decimal,saved?.weight?.toString()?:"")
-        val axles=edit("Número de eixos",InputType.TYPE_CLASS_NUMBER,saved?.axles?.toString()?:"")
-        val axleLoad=edit("Maior peso em um só eixo (t)",decimal,saved?.axleLoad?.toString().orEmpty()).apply {
-            hint="Valor individual em toneladas"
+        val weight=edit("Peso total do conjunto (PBTC em t)",decimal,saved?.weight?.toString().orEmpty()).apply {
+            hint="Caminhão, carreta e carga"
             keyListener=android.text.method.DigitsKeyListener.getInstance("0123456789,.")
             setRawInputType(decimal)
         }
-        root.addView(TextView(this).apply {
-            text="No comprovante da balança, procure o eixo com maior peso, contando cavalo e carreta carregados. Se o maior valor individual for 9.200 kg, digite 9,2."
-        })
-        root.addView(Button(this,null,android.R.attr.borderlessButtonStyle).apply {
-            text="E se a balança mostrar só o total?"
-            isAllCaps=false
-            setTextColor(green)
-            setOnClickListener {
-                AlertDialog.Builder(this@NativeTripSettingsActivity)
-                    .setTitle("Como conferir a pesagem")
-                    .setMessage("O peso total dividido pelo número de eixos dá uma média. A carga pode estar distribuída de forma desigual.\n\nSe o comprovante só mostrar o total do conjunto ou de um grupo de eixos (tandem ou tridem), peça uma pesagem por eixo. Não use o limite legal como se fosse o peso medido.\n\nVocê pode salvar o cadastro incompleto e preencher depois. O cálculo de rotas precisa desse dado para verificar limites por eixo.")
-                    .setPositiveButton("Entendi",null).show()
-            }
-        })
+        val axles=edit("Número de eixos",InputType.TYPE_CLASS_NUMBER,saved?.axles?.toString()?:"")
         val cargo=Spinner(this).apply {
             adapter=ArrayAdapter(this@NativeTripSettingsActivity,android.R.layout.simple_spinner_dropdown_item,
                 listOf("Tipo de carga • selecione","Sem carga perigosa","Carga perigosa"))
             setSelection(when(saved?.hazardous){true->2;false->1;null->0})
             root.addView(this)
         }
-        root.addView(TextView(this).apply { text="Peso por eixo e tipo de carga ficam no aparelho e são enviados ao motor de rotas ao calcular. A margem mínima de altura é de 10 cm." })
+        root.addView(TextView(this).apply { text="O tipo de carga fica no aparelho e é enviado ao motor de rotas ao calcular. A margem mínima de altura é de 10 cm." })
         val speed=edit("Limite de referência do veículo (km/h)",InputType.TYPE_CLASS_NUMBER,saved?.speed?.toString()?:"")
         val etaPrefs=NativeTruckProfile.local(this,"native_trip_eta")
         val average=edit("Velocidade média de viagem (km/h)",InputType.TYPE_CLASS_NUMBER,etaPrefs.getString("average","")?:"")
@@ -131,12 +116,7 @@ class NativeTripSettingsActivity:Activity() {
             val p=NativeTruckProfile(kinds.selectedItem.toString(),number(height),number(width),number(weight),
                 axles.text.toString().toIntOrNull()?:0,speed.text.toString().toIntOrNull()?:0,dirt.isChecked,
                 name.text.toString().trim(),if(length.text.isBlank()) null else number(length),number(margin),
-                if(axleLoad.text.isBlank())null else number(axleLoad),when(cargo.selectedItemPosition){1->false;2->true;else->null})
-            if(p.axleLoad!=null && (p.axleLoad !in 0.001..minOf(p.weight,40.0) || p.axleLoad*p.axles+0.000001<p.weight)){
-                axleLoad.requestFocus()
-                axleLoad.error="Confira a pesagem individual em toneladas, o peso total e a quantidade de eixos."
-                return null
-            }
+                when(cargo.selectedItemPosition){1->false;2->true;else->null})
             val avg=average.text.toString().trim()
             if(avg.isNotEmpty() && avg.toIntOrNull()?.let { it in 1..120 }!=true) {
                 average.requestFocus()
@@ -166,7 +146,7 @@ class NativeTripSettingsActivity:Activity() {
             }
         })
         NativeProfileSync(this,root,{ fields ->
-            axleLoad.text.clear();cargo.setSelection(0)
+            cargo.setSelection(0)
             name.setText(fields["name"] as? String ?: "")
             val type=when(fields["vehicle_type"]) {
                 "rigid" -> "Caminhão rígido"

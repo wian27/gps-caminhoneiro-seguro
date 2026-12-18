@@ -41,9 +41,9 @@ class NativeMapDataTest {
         } finally {file.delete()}
     }
     @Test fun orderedOfflineRouteDoesNotBridgeMissingNodes(){
-        val truck=NativeTruckProfile("Carreta",4.4,2.6,57.0,7,80,true,length=25.0,axleLoad=10.0,hazardous=false)
+        val truck=NativeTruckProfile("Carreta",4.4,2.6,57.0,7,80,true,length=25.0,hazardous=false)
         val links=listOf("A" to "B","B" to "C").map { (a,b)->
-            NativeGuidance.Link(a,NativeOfflineRouter.Edge(a,b,100.0,5.0,3.0,60.0,true,true),9,true,30.0,12.0,false,"all")
+            NativeGuidance.Link(a,NativeOfflineRouter.Edge(a,b,100.0,5.0,3.0,60.0,true,true),9,true,30.0,null,false,"all",unrestrictedAxleLoad=true)
         }
         val nodes=listOf("A","B","C").mapIndexed { i,id->NativeGuidance.Node(id,-19.0+i*0.001,-51.0) }.associateBy { it.id }
         val itinerary=NativeGuidance.planItinerary(listOf("A","B","C"),links,truck)!!

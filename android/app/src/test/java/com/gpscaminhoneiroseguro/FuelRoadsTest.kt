@@ -6,7 +6,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class FuelRoadsTest {
-    private val truck=NativeTruckProfile("Carreta",4.3,2.5,48.5,6,90,true,"Particular",18.5,0.15,9.2,false)
+    private val truck=NativeTruckProfile("Carreta",4.3,2.5,48.5,6,90,true,"Particular",18.5,0.15,false)
     private val start=RoadPoint(-18.0,-52.0)
     private val a=MapPlace("ws-anp",RoadPoint(-18.01,-52.0),"Posto A","GO","")
     private val b=a.copy(name="Posto B",point=RoadPoint(-18.02,-52.0))
@@ -26,16 +26,30 @@ class FuelRoadsTest {
         assertEquals("truck",body.getString("costing"))
         assertEquals(2,body.getJSONArray("targets").length())
         assertEquals(1,body.getJSONArray("sources").length())
-        assertEquals(9.2,body.getJSONObject("costing_options").getJSONObject("truck").getDouble("axle_load"),0.0)
+        val opts=body.getJSONObject("costing_options").getJSONObject("truck")
+        assertEquals(48.5,opts.getDouble("weight"),0.0)
+        assertEquals(6,opts.getInt("axle_count"))
+        assertFalse(opts.has("axle_load"))
         assertFalse(body.toString().contains("Particular"))
         assertTrue(runCatching { FuelRoads.body(start,places,truck) }.isFailure)
-        assertTrue(runCatching { FuelRoads.body(start,batch,truck.copy(axleLoad=null)) }.isFailure)
+        assertTrue(runCatching { FuelRoads.body(start,batch,truck.copy(weight=0.0)) }.isFailure)
     }
     @Test fun rankByRoadAndNeverSubstituteGeodesicDistance() {
         val distances=FuelRoads.parse(matrix().toString(),start,batch)
-        assertEquals(listOf(b,a,c),FuelRoads.ordered(places,distances))
+        assertEquals(listOf(b,a),FuelRoads.ordered(places,distances))
         assertTrue(FuelRoads.label(b,distances[b]).contains("3,2 km por rodovia"))
         assertFalse(FuelRoads.label(c,distances[c]).contains("km"))
+    }
+    @Test fun enforceHundredKmBeforeSendingAndOnActualRoadDistance() {
+        val distant=a.copy(point=RoadPoint(-19.0,-52.0))
+        assertEquals(listOf(a,b),FuelRoads.targets(start,listOf(distant,b,a)))
+        assertTrue(runCatching { FuelRoads.body(start,listOf(distant),truck) }.isFailure)
+        val km=FuelRoads.parse(matrix(pair(0,100.001),pair(1,100.0)).toString(),start,batch)
+        assertEquals(listOf(b),FuelRoads.ordered(batch,km))
+        assertFalse(FuelRoads.withinLimit(100.001))
+        assertTrue(FuelRoads.withinLimit(100.0))
+        assertFalse(FuelRoads.withinLimit(null))
+        assertTrue(runCatching { FuelRoads.label(a,100.001) }.isFailure)
     }
     @Test fun rejectWrongUnitsIndicesDistantSnapsAndInvalidRoutes() {
         val invalid=listOf(

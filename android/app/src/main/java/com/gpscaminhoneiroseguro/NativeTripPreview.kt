@@ -40,7 +40,7 @@ internal class NativeTripPreview(private val screen:Activity) {
         if(gps && fix==null)return toast("Aguarde o GPS com precisão de até 20 m ou selecione uma cidade de origem.")
         val dialog=AlertDialog.Builder(screen).setTitle("Rota de caminhão • piloto")
             .setMessage(trip.labels.joinToString(" → ")+
-                "\n\n${java.net.URL(endpoint).host} receberá as coordenadas, inclusive o GPS se selecionado, e os dados do perfil salvo, incluindo medidas, peso, eixos e tipo de carga. Para comparar dois trajetos, podemos consultar o mesmo servidor mais uma vez. Os pontos municipais são aproximados. Dados de restrições podem estar incompletos. Uso em teste controlado.\n\n© OpenStreetMap • ODbL\nhttps://www.openstreetmap.org/fixthemap")
+                "\n\n${java.net.URL(endpoint).host} receberá as coordenadas, inclusive o GPS se selecionado, e os dados do perfil salvo, incluindo medidas, peso total, número de eixos e tipo de carga. Vamos comparar as rotas em duas consultas. Os pontos municipais são aproximados. Confira os limites por eixo e a sinalização. A cobertura de restrições é parcial. Uso em teste controlado.\n\n© OpenStreetMap • ODbL\nhttps://www.openstreetmap.org/fixthemap")
             .setNegativeButton("Cancelar",null).setPositiveButton("Traçar rotas"){_,_->
                 if(!active())return@setPositiveButton
                 val origin=if(gps)currentFix() else null

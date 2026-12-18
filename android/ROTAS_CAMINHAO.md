@@ -1,10 +1,10 @@
-# Navegação de caminhão no Android 1.9.1
+# Navegação de caminhão no Android 1.9.2
 
 Piloto em Kotlin e MapLibre para teste controlado. A passagem de caminhão ou carreta depende da sinalização, das autorizações aplicáveis e das condições reais da via. Uma rota calculada não comprova que o veículo pode circular. Não use o piloto para dirigir.
 
 ## Teste com veículo parado ou posição simulada
 
-1. Em **Menu → Configuração do caminhão**, escolha caminhão rígido, carreta, bitrem ou rodotrem. Confira altura total carregada, margem, largura, comprimento total, PBTC, número de eixos, carga do eixo mais pesado, carga perigosa, velocidade e preferência de pavimento. Use os valores reais do conjunto. O app aplica pelo menos 10 cm à altura. O limite do piloto é 100 t de PBTC, 40 t por eixo, 15 eixos, comprimento de 40 m e velocidade entre 10 e 140 km/h. Não reduza os valores para contornar uma recusa.
+1. Em **Menu → Configuração do caminhão**, escolha caminhão rígido, carreta, bitrem ou rodotrem. Confira altura total carregada, margem, largura, comprimento total, PBTC, número de eixos, carga perigosa, velocidade e preferência de pavimento. Use os valores reais do conjunto. O app aplica pelo menos 10 cm à altura. O limite do piloto é 100 t de PBTC, 15 eixos, comprimento de 40 m e velocidade entre 10 e 140 km/h. Não reduza os valores para contornar uma recusa.
 2. Em **Pesquisar destino** ou **Salvos**, escolha a cidade e toque em **Traçar rota**. Digite e selecione a cidade de origem ou toque em **Meu local** e aguarde precisão de até 20 m. Se necessário, use **Adicionar paradas** e **Editar ordem da viagem**. Destino e paradas são pontos centrais municipais aproximados. Os locais acessíveis podem ficar até 300 m do ponto solicitado.
 3. Toque em **Traçar rotas**. Se faltarem dados, escolha **Configurar caminhão**, salve e volte ao cálculo. Confira os pontos e o servidor antes de autorizar o envio. No mapa, abra a prévia e revise **Resumo, pedágios e restrições** e **Manobras por trecho**. Quando houver alternativas, compare tempo, distância e rodovias. A rota escolhida aparece em azul e as outras em cinza. Para trocar, toque em **Ver opções**.
 4. Na prévia, escolha **Cancelar** para remover o traçado ou **Iniciar viagem** para testar a navegação. Se necessário, permita o monitoramento e toque de novo quando o GPS estiver pronto. Inicie em até dez minutos e a até 60 m do início do traçado. A confirmação autoriza recálculos automáticos, inclusive em segundo plano. Se os dados estiverem indisponíveis, confira o Firebase e use **Menu → Atualizar catálogos**. No teste, valide a voz em **Alertas e sons** e a permissão de notificações.
@@ -18,21 +18,21 @@ O indicador de velocidade usa o GPS. A placa com a legenda Radar mostra o limite
 
 O rodapé estima tempo, distância restante e hora de chegada no fuso do aparelho. Toque no centro para consultar opções ou no X para encerrar. O botão de som silencia as manobras desta viagem e preserva os alertas rodoviários. O microfone abre o [assistente de pontos](ASSISTENTE_E_PONTOS.md).
 
-## Pesagem por eixo
+## Peso total
 
-Em **Maior peso em um só eixo (t)**, use o maior valor individual indicado na balança, considerando todos os eixos do conjunto carregado. Se a maior leitura individual for 9.200 kg, o valor a digitar é 9,2. Esse exemplo não determina a carga real nem o limite legal do veículo. O PBTC e a soma de um grupo de eixos não permitem conhecer o maior peso individual. Se necessário, solicite a pesagem por eixo. O cadastro pode ser salvo como rascunho.
+Informe o peso total do conjunto com a carga, em toneladas. O número de eixos continua sendo usado para tarifas e restrições. O app ignora o antigo peso individual por eixo, apaga esse valor ao salvar o perfil e omite `axle_load` nas consultas. O motor pode usar um valor padrão. O PBTC não permite determinar a distribuição real da carga. Se o catálogo local indicar um limite por eixo que não puder ser confirmado, a navegação nesse trecho permanece bloqueada.
 
 ## Alternativas e postos
 
-- Na prévia sem paradas, quando o cálculo padrão devolve um único traçado válido, uma segunda consulta prioriza distância com `shortest=true` no mesmo perfil de caminhão. A opção mais curta pode demorar mais. O app descarta traçados repetidos e mantém o primeiro se a segunda consulta falhar. No desvio ou com paradas, não há consulta extra.
-- Após autorização em **Postos**, o app envia a origem, as posições de postos e os parâmetros de caminhão ao serviço `sources_to_targets` do mesmo servidor. A seleção geográfica de até 50 candidatos e o raio de 149 km para o lote limitam as consultas. A quilometragem exibida vem da rede viária. Destinos fora do lote ou sem estimativa válida podem ser consultados individualmente com `route`.
+- O planejamento compara o cálculo padrão com uma consulta de menor distância (`shortest=true`), usando o mesmo perfil de caminhão e a mesma sequência de paradas. Entre dois pontos, cada pedido também solicita duas alternativas ao servidor. A prévia reúne todos os traçados válidos distintos recebidos, ordenados por quilometragem. A opção mais curta vem marcada e pode demorar mais. Se uma consulta falhar, a outra continua disponível quando válida. O servidor pode retornar um único caminho. No desvio, o recálculo mantém uma consulta com o rumo atual e escolhe o menor percurso que passar pelas verificações.
+- Após autorização em **Postos**, o app envia a origem, as posições de até 50 postos em um raio de 100 km e os parâmetros do caminhão ao serviço `sources_to_targets` do mesmo servidor. A lista mostra só distâncias confirmadas pela malha viária até 100 km, inclusive. Postos sem distância podem ser consultados separadamente com `route`, com o mesmo limite de 100 km. **Só listar** usa apenas o raio geográfico sem consulta de rotas.
 - O app descarta distâncias inválidas, ligações com restrição de acesso relaxada pelo servidor e pontos de chegada ou partida a mais de 300 m do local solicitado. A estimativa não garante acesso ao pátio ou passagem liberada para o veículo. Confirme as condições locais.
 
 ## Servidor e privacidade
 
 - A variante debug usa por padrão o [Valhalla da FOSSGIS](https://valhalla1.openstreetmap.de/route) para testes pontuais. Respeite os [termos de uso](https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/), a atribuição [© OpenStreetMap, ODbL](https://www.openstreetmap.org/copyright) e o [canal de correções](https://www.openstreetmap.org/fixthemap). Não distribua o app com esse servidor sem validar a autorização de uso. O limite local de uma solicitação por segundo não coordena aparelhos diferentes.
 - Configure um serviço próprio compatível com Valhalla por `TRUCK_ROUTE_URL` ou pela propriedade Gradle `truckRouteUrl`. Informe uma URL HTTPS terminada em `/route`, sem credenciais, consulta ou fragmento. O endereço é incorporado ao aplicativo. A variante release desabilita o cálculo sem configuração e exclui o domínio da demonstração.
-- O cálculo envia coordenadas ordenadas e parâmetros do veículo. No desvio, também envia o rumo e as paradas pendentes. Não envia nome do perfil, nomes dos municípios ou UID no pedido ao roteador. Os novos campos de carga por eixo e carga perigosa são locais por conta. Os campos compartilhados permanecem no Firebase da web. O traçado salvo localmente inclui coordenadas e serve somente para consulta visual. Arquivos de automóvel do piloto antigo são recusados.
+- O cálculo envia coordenadas ordenadas e parâmetros do veículo. No desvio, também envia o rumo e as paradas pendentes. Não envia nome do perfil, nomes dos municípios ou UID no pedido ao roteador. O tipo de carga fica salvo no aparelho por conta. Os campos compartilhados permanecem no Firebase da web. O traçado salvo localmente inclui coordenadas e serve somente para consulta visual. Arquivos de automóvel do piloto antigo são recusados.
 
 ## Critérios e limites
 

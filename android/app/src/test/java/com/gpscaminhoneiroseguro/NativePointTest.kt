@@ -75,7 +75,7 @@ class NativePointTest {
         }
     }
     @Test fun routeSummaryUsesProfileWithoutDisplayingVehicleData() {
-        val truck=NativeTruckProfile("Bitrem",4.4,2.6,57.0,7,80,true,"",25.0,0.15,10.0,false)
+        val truck=NativeTruckProfile("Bitrem",4.4,2.6,57.0,7,80,true,"",25.0,0.15,false)
         val end=RoadPoint(-23.51,-46.6)
         val route=NativeRoute(listOf(TripStop("A",pos),TripStop("B",end)),listOf(pos,end),1100.0,120.0,"Teste")
         val toll=RoadRecord("ws-tolls",pos,"SP","Pedágio","",JSONObject()

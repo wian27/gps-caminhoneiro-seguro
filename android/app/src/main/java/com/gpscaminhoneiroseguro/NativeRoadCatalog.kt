@@ -27,7 +27,7 @@ internal data class RoadRecord(val layer:String,val point:RoadPoint,val uf:Strin
         }
         limit("max_weight_t","max_pbtc_t")?.let { if(p.weight>it)return "Limite de peso $it t" }
         limit("max_axles")?.let { if(p.axles>it)return "Limite de $it eixos" }
-        limit("max_axle_load_t")?.let { if(p.axleLoad==null || p.axleLoad>it)return "Limite por eixo $it t" }
+        limit("max_axle_load_t")?.let { if(!p.coversAxleLimit(it))return "Não foi possível confirmar o limite de $it t por eixo" }
         return null
     }
     private fun limit(vararg keys:String)=keys.firstNotNullOfOrNull { k-> row.optDouble(k).takeIf { it.isFinite() && it>0 } }

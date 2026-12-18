@@ -159,7 +159,8 @@ class NativeOfflineActivity:Activity(){
             val x=raw.getJSONObject(i);val ax=x.getInt("maxAxles");require(ax in 1..15)
             NativeGuidance.Link(x.getString("id"),e,ax,x.getBoolean("unrestrictedHours"),
                 x.optDouble("maxLengthM").takeIf { it.isFinite() },x.optDouble("maxAxleLoadT").takeIf { it.isFinite() },
-                x.opt("hazmatAllowed") as? Boolean,x.optString("vehicleType")).also{require(it.id.isNotBlank())}
+                x.opt("hazmatAllowed") as? Boolean,x.optString("vehicleType"),
+                !x.has("maxAxleLoadT") && x.opt("unrestrictedAxleLoad")==true).also{require(it.id.isNotBlank())}
         }
         require(ls.map{it.id}.distinct().size==ls.size)
         return ns to ls

@@ -7,14 +7,14 @@ import org.json.JSONObject
 
 /** The straight-line radius only limits candidates for the server. Displayed distances always come from routing. */
 internal object FuelRoads {
-    private const val RADIUS_KM=149.0
+    const val LIMIT_KM=100.0
     private fun location(p:RoadPoint)=JSONObject().put("lat",p.lat).put("lon",p.lon)
 
-    fun targets(origin:RoadPoint,places:List<MapPlace>)=
-        places.filter { it.km(origin)<=RADIUS_KM }.take(50)
+    fun targets(origin:RoadPoint,places:List<MapPlace>,region:String="Todas as UFs")=
+        MapPlace.nearest(places.asSequence(),origin,region,maxKm=LIMIT_KM).map { it.first }
 
     fun body(origin:RoadPoint,places:List<MapPlace>,truck:NativeTruckProfile):JSONObject {
-        require(places.size in 1..50 && places.all { it.km(origin)<=RADIUS_KM })
+        require(places.size in 1..50 && places.all { it.km(origin)<=LIMIT_KM })
         return TruckRouting.truckOptions(truck)
             .put("sources",JSONArray().put(location(origin)))
             .put("targets",JSONArray(places.map { location(it.point) }))
@@ -67,9 +67,12 @@ internal object FuelRoads {
     }
 
     fun ordered(places:List<MapPlace>,distances:Map<MapPlace,Double>)=
-        places.sortedBy { distances[it]?:Double.POSITIVE_INFINITY }
+        places.filter { withinLimit(distances[it]) }.sortedBy { distances.getValue(it) }
+
+    fun withinLimit(km:Double?)=km!=null && km in 0.0..LIMIT_KM
 
     fun label(place:MapPlace,km:Double?):String {
+        require(km==null || withinLimit(km))
         val source=if(place.verified)"Verificado" else "Ref. ANP"
         val locale=Locale.forLanguageTag("pt-BR")
         val distance=when {

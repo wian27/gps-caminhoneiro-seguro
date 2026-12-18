@@ -6,9 +6,11 @@ internal data class MapPlace(val layer:String,val point:RoadPoint,val name:Strin
     fun km(center:RoadPoint)=NativeCommunityGeo.distanceKm(center.lat,center.lon,point.lat,point.lon)
 
     companion object {
-        fun nearest(places:Sequence<MapPlace>,center:RoadPoint,region:String,limit:Int=50)=places
+        fun nearest(places:Sequence<MapPlace>,center:RoadPoint,region:String,limit:Int=50,
+                    maxKm:Double=Double.POSITIVE_INFINITY)=places
             .filter { region=="Todas as UFs" || it.uf.equals(region,true) }
             .map { it to it.km(center) }
+            .filter { it.second<=maxKm }
             .sortedWith(compareBy<Pair<MapPlace,Double>> { it.second }.thenBy { it.first.name })
             .take(limit).toList()
     }

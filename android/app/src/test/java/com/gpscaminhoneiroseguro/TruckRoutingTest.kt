@@ -5,7 +5,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class TruckRoutingTest {
-    private val truck=NativeTruckProfile("Bitrem",4.4,2.6,57.0,7,80,true,"Nome privado",25.0,0.15,10.0,false)
+    private val truck=NativeTruckProfile("Bitrem",4.4,2.6,57.0,7,80,true,"Nome privado",25.0,0.15,false)
     private fun point(n:Int)=RoadPoint(-25+n*0.001,-49.0)
     private val stops=listOf(TripStop("Origem",point(0)),TripStop("Destino",point(2)))
     private val response="""{"trip":{"status":0,"language":"pt-BR","units":"kilometers",
@@ -24,7 +24,7 @@ class TruckRoutingTest {
         assertEquals(25.0,opts.getDouble("length"),0.0)
         assertEquals(2.6,opts.getDouble("width"),0.0)
         assertEquals(57.0,opts.getDouble("weight"),0.0)
-        assertEquals(10.0,opts.getDouble("axle_load"),0.0)
+        assertFalse(opts.has("axle_load"))
         assertEquals(7,opts.getInt("axle_count"))
         assertEquals(80,opts.getInt("top_speed"))
         assertTrue(opts.getBoolean("hazmat") && opts.getBoolean("exclude_unpaved"))
@@ -35,33 +35,59 @@ class TruckRoutingTest {
         val shorter=TruckRouting.body(stops,truck,shortest=true)
         assertEquals("truck",shorter.getString("costing"))
         assertEquals(2,normal.getInt("alternates"))
-        assertEquals(0,shorter.getInt("alternates"))
+        assertEquals(2,shorter.getInt("alternates"))
         val options=shorter.getJSONObject("costing_options").getJSONObject("truck")
         assertEquals(true,options.remove("shortest"))
         assertEquals(normal.getJSONObject("costing_options").toString(),shorter.getJSONObject("costing_options").toString())
         assertEquals(normal.getJSONArray("locations").toString(),shorter.getJSONArray("locations").toString())
         assertEquals(normal.getJSONObject("date_time").toString(),shorter.getJSONObject("date_time").toString())
     }
-    @Test fun compareDistinctRoutesWithoutDuplicatingTheFirst() {
+    @Test fun compareAllRoutesByDistanceEvenIfStandardAlreadyHasAlternates() {
         val main=route()
-        val other=main.copy(path=listOf(point(0),RoadPoint(-24.999,-49.002),point(2)))
+        fun variant(n:Int,meters:Double,seconds:Double)=main.copy(
+            path=listOf(point(0),RoadPoint(-24.999,-49.0+0.0001*n),point(2)),
+            meters=meters,seconds=seconds)
+        val faster=variant(1,260.0,20.0)
+        val third=variant(2,280.0,18.0)
+        val fourth=variant(3,300.0,25.0)
         val calls=mutableListOf<Boolean>()
-        val routes=TruckRouting.compare(2) { shortest ->
+        val routes=TruckRouting.compare { shortest ->
             calls.add(shortest)
-            if(shortest)listOf(other) else listOf(main,main)
+            if(shortest)listOf(main,faster) else listOf(fourth,third,faster)
         }
         assertEquals(listOf(false,true),calls)
-        assertEquals(listOf(main,other),routes)
-        assertEquals(listOf(main),TruckRouting.compare(2){listOf(main)})
-        assertEquals(listOf(main),TruckRouting.compare(2){if(it)throw java.io.IOException() else listOf(main)})
-        assertEquals(listOf(main,other),TruckRouting.compare(2){assertFalse(it);listOf(main,other)})
-        assertEquals(listOf(main),TruckRouting.compare(3){assertFalse(it);listOf(main)})
-        assertTrue(TruckRouting.compare(2){assertFalse(it);emptyList()}.isEmpty())
+        assertEquals(listOf(main,faster,third,fourth),routes)
+    }
+    @Test fun keepValidRoutesWhenAnotherQueryFailsOrHasNoMatch() {
+        val main=route()
+        assertEquals(listOf(main),TruckRouting.compare { listOf(main) })
+        for(failed in listOf(false,true)) {
+            assertEquals(listOf(main),TruckRouting.compare { if(it==failed)throw java.io.IOException() else listOf(main) })
+            assertEquals(listOf(main),TruckRouting.compare { if(it==failed)emptyList() else listOf(main) })
+        }
+        assertTrue(TruckRouting.compare { emptyList() }.isEmpty())
+    }
+    @Test fun shortestAndStandardKeepStopsAndTruckLimits() {
+        val via=TripStop("Via",point(1))
+        val legs=listOf(stops.first(),via,stops.last())
+        val requests=mutableListOf<JSONObject>()
+        TruckRouting.compare { shortest ->
+            requests.add(TruckRouting.body(legs,truck,shortest=shortest))
+            emptyList()
+        }
+        assertEquals(2,requests.size)
+        for((i,req) in requests.withIndex()) {
+            assertEquals(3,req.getJSONArray("locations").length())
+            assertEquals(via.point.lat,req.getJSONArray("locations").getJSONObject(1).getDouble("lat"),0.0)
+            val settings=req.getJSONObject("costing_options").getJSONObject("truck")
+            assertEquals(i==1,settings.optBoolean("shortest"))
+            assertFalse(settings.has("axle_load"))
+        }
     }
     @Test fun rejectsMissingOrUnsupportedDataBeforeNetwork() {
-        for(p in listOf(truck.copy(length=null),truck.copy(axleLoad=null),truck.copy(axleLoad=8.0),
+        for(p in listOf(truck.copy(length=null),truck.copy(weight=0.0),
             truck.copy(hazardous=null),truck.copy(kind="Outro"),truck.copy(speed=141),
-            truck.copy(weight=110.0,axleLoad=20.0),truck.copy(kind="Carro"))) {
+            truck.copy(weight=110.0),truck.copy(kind="Carro"))) {
             assertTrue(runCatching { TruckRouting.body(stops,p) }.isFailure)
         }
     }
@@ -85,6 +111,8 @@ class TruckRoutingTest {
         }
         assertTrue(blocked(""""restricted_vehicle_type":"articulated","restricted_axles":7,"restricted_pbtc_above_t":56"""))
         assertFalse(blocked(""""restricted_pbtc_above_t":57"""))
+        assertTrue(blocked(""""max_axle_load_t":10"""))
+        assertTrue(blocked(""""max_weight_t":56"""))
         assertFalse(blocked(""""restricted_vehicle_type":"rigid""""))
         assertFalse(blocked(""""restricted_axles":8"""))
         assertFalse(blocked(""""restricted_axles":7,"valid_until":900"""))
@@ -95,10 +123,10 @@ class TruckRoutingTest {
     }
     @Test fun offlineRequiresExplicitTruckLimits() {
         val e=NativeOfflineRouter.Edge("a","b",100.0,4.6,2.7,60.0,true,true)
-        val link=NativeGuidance.Link("e",e,7,true,25.0,10.0,false,"articulated")
+        val link=NativeGuidance.Link("e",e,7,true,25.0,null,false,"articulated",unrestrictedAxleLoad=true)
         assertNotNull(NativeGuidance.plan("a","b",listOf(link),truck))
         for(invalid in listOf(link.copy(maxLengthM=null),link.copy(maxLengthM=24.9),
-            link.copy(maxAxleLoadT=9.9),link.copy(maxAxles=6),link.copy(vehicleType="rigid")))
+            link.copy(unrestrictedAxleLoad=false),link.copy(maxAxleLoadT=9.9),link.copy(maxAxles=6),link.copy(vehicleType="rigid")))
             assertNull(NativeGuidance.plan("a","b",listOf(invalid),truck))
         assertNull(NativeGuidance.plan("a","b",listOf(link),truck.copy(hazardous=true)))
     }

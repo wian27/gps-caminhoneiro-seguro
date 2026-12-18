@@ -7,7 +7,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class NativeParityTest {
-    private val truck=NativeTruckProfile("Bitrem",4.4,2.6,57.0,7,80,true,"Azul",25.0,0.25,10.0,false)
+    private val truck=NativeTruckProfile("Bitrem",4.4,2.6,57.0,7,80,true,"Azul",25.0,0.25,false)
     private val a=RoadPoint(-25.4195,-49.2719)
     private val b=RoadPoint(-25.5161,-48.5225)
     private val stops=listOf(TripStop("Curitiba",a),TripStop("Paranaguá",b))
@@ -25,7 +25,7 @@ class NativeParityTest {
     }
     @Test fun safetyMarginIsUsedByRouterAndMap() {
         val e=NativeOfflineRouter.Edge("a","b",100.0,4.6,3.0,60.0,true,true)
-        val links=listOf(NativeGuidance.Link("id",e,9,true,30.0,12.0,false,"all"))
+        val links=listOf(NativeGuidance.Link("id",e,9,true,30.0,null,false,"all",unrestrictedAxleLoad=true))
         assertNull(NativeGuidance.plan("a","b",links,truck))
         assertNotNull(NativeGuidance.plan("a","b",links,truck.copy(margin=0.15)))
         val r=RoadCatalog.record("clearance",JSONObject().put("latitude",a.lat).put("longitude",a.lon).put("clearance_height_m",4.6))!!
@@ -46,7 +46,7 @@ class NativeParityTest {
     }
     @Test fun orderedRequestAndRoundTrip() {
         val via=TripStop("Parada",RoadPoint(-25.48,-49.0))
-        val p=truck.copy(axleLoad=10.0,hazardous=false)
+        val p=truck.copy(hazardous=false)
         val request=TruckRouting.body(listOf(stops.first(),via,stops.last()),p)
         val points=request.getJSONArray("locations")
         for((i,stop) in listOf(stops.first(),via,stops.last()).withIndex()) {
