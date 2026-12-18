@@ -10,14 +10,16 @@ internal data class TruckTurn(val index:Int,val instruction:String,val type:Int=
 internal data class TruckLeg(val from:Int,val to:Int,val turns:List<TruckTurn>)
 internal data class TruckPlan(
     val profile:NativeTruckProfile, val legs:List<TruckLeg>, val distances:DoubleArray,
-    val created:Long, val timed:Boolean, val roads:List<String> = emptyList()
+    val created:Long, val timed:Boolean, val roads:List<String> = emptyList(),
+    val language:RouteLanguage=RouteLanguage.PT
 )
 
 internal fun RoadPoint.metersTo(p:RoadPoint)=NativeCommunityGeo.distanceKm(lat,lon,p.lat,p.lon)*1000
 
 /** The only online routing contract accepted by the native app. All sizes in m and masses in t. */
 internal object TruckRouting {
-    fun body(stops:List<TripStop>,truck:NativeTruckProfile,heading:Double?=null,shortest:Boolean=false):JSONObject {
+    fun body(stops:List<TripStop>,truck:NativeTruckProfile,heading:Double?=null,shortest:Boolean=false,
+             language:RouteLanguage=RouteLanguage.PT):JSONObject {
         require(truck.routingProblem()==null)
         require(stops.size in 2..12 && stops.zipWithNext().none { (a,b)->a.point==b.point })
         val points=JSONArray()
@@ -29,7 +31,7 @@ internal object TruckRouting {
             }
             points.put(item)
         }
-        val request=truckOptions(truck)
+        val request=truckOptions(truck).put("language",language.tag)
         if(shortest)request.getJSONObject("costing_options").getJSONObject("truck").put("shortest",true)
         return request.put("locations",points).put("shape_format","polyline6")
             .put("alternates",if(stops.size==2)2 else 0)
@@ -75,7 +77,8 @@ internal object TruckRouting {
         return path
     }
 
-    fun parse(raw:String,stops:List<TripStop>,profile:NativeTruckProfile,now:Long):List<NativeRoute> {
+    fun parse(raw:String,stops:List<TripStop>,profile:NativeTruckProfile,now:Long,
+              language:RouteLanguage=RouteLanguage.PT):List<NativeRoute> {
         require(profile.routingProblem()==null && stops.size in 2..12)
         val root=JSONObject(raw)
         if(root.has("error") || (root.optJSONArray("warnings")?.length()?:0) != 0)return emptyList()
@@ -88,7 +91,7 @@ internal object TruckRouting {
                 require((option.optJSONArray("warnings")?.length()?:0)==0)
                 val trip=option.getJSONObject("trip")
                 require(trip.getInt("status")==0 && trip.getString("units")=="kilometers")
-                require(trip.getString("language").startsWith("pt"))
+                require(trip.getString("language").substringBefore("-")==language.locale.language)
                 // Warnings can indicate clamped vehicle parameters or relaxed restrictions.
                 require((trip.optJSONArray("warnings")?.length()?:0)==0)
                 val summary=trip.getJSONObject("summary")
@@ -114,8 +117,7 @@ internal object TruckRouting {
                         val end=move.getInt("end_shape_index")
                         require(from==last && end in from..shape.lastIndex)
                         last=end
-                        val label=move.getString("instruction").trim()
-                        require(label.isNotEmpty() && label.length<=1500)
+                        val label=ManeuverText.read(move,language)
                         move.optJSONArray("street_names")?.let { names ->
                             val road=(0 until names.length()).firstNotNullOfOrNull { k ->
                                 highway.find(names.optString(k))?.value
@@ -139,7 +141,7 @@ internal object TruckRouting {
                 require(meters in 1.0..10000000.0 && summary.getDouble("time") in 0.1..2592000.0)
                 val major=roads.keys.sortedByDescending { roads[it] }.take(4)
                 val plan=TruckPlan(profile,steps,along,now,summary.optBoolean("has_time_restrictions"),
-                    roads.keys.filter { it in major })
+                    roads.keys.filter { it in major },language)
                 NativeRoute(stops,path,meters,summary.getDouble("time"),"Valhalla • ${profile.kind}",plan)
             }.getOrNull()
         }
@@ -148,10 +150,10 @@ internal object TruckRouting {
     private val highway=Regex("""\b[A-Z]{2}[- ]\d{2,4}\b""")
 
     // Only the explicit trip preview compares routes. Rerouting keeps the original heading and one request.
-    fun preview(endpoint:String,stops:List<TripStop>,truck:NativeTruckProfile):List<NativeRoute> =
+    fun preview(endpoint:String,stops:List<TripStop>,truck:NativeTruckProfile,language:RouteLanguage):List<NativeRoute> =
         compare { shortest ->
-            val raw=post(URL(endpoint),body(stops,truck,shortest=shortest))?:return@compare emptyList()
-            parse(raw,stops,truck,System.currentTimeMillis())
+            val raw=post(URL(endpoint),body(stops,truck,shortest=shortest,language=language))?:return@compare emptyList()
+            parse(raw,stops,truck,System.currentTimeMillis(),language)
         }
 
     // Always ask for both costs, including trips with intermediate stops. Preserve every
@@ -182,9 +184,10 @@ internal object TruckRouting {
 
     private class RateLimited:java.io.IOException("Limite de consultas atingido")
 
-    fun request(endpoint:String,stops:List<TripStop>,truck:NativeTruckProfile,heading:Double?=null):List<NativeRoute> {
-        val raw=post(URL(endpoint),body(stops,truck,heading))?:return emptyList()
-        return rank(parse(raw,stops,truck,System.currentTimeMillis()))
+    fun request(endpoint:String,stops:List<TripStop>,truck:NativeTruckProfile,heading:Double?=null,
+                language:RouteLanguage=RouteLanguage.PT):List<NativeRoute> {
+        val raw=post(URL(endpoint),body(stops,truck,heading,language=language))?:return emptyList()
+        return rank(parse(raw,stops,truck,System.currentTimeMillis(),language))
     }
 
     private var lastRequest:Long?=null
@@ -205,7 +208,7 @@ internal object TruckRouting {
             conn.connectTimeout=10000
             conn.readTimeout=20000
             conn.setRequestProperty("Content-Type","application/json")
-            conn.setRequestProperty("User-Agent","GPS-Caminhoneiro-Seguro/1.9.2 (https://github.com/wian27/gps-caminhoneiro-seguro)")
+            conn.setRequestProperty("User-Agent","GPS-Caminhoneiro-Seguro/1.9.3 (https://github.com/wian27/gps-caminhoneiro-seguro)")
             conn.setRequestProperty("X-Client-Id","gps-caminhoneiro-seguro-nativepreview")
             conn.setRequestProperty("Referer","https://github.com/wian27/gps-caminhoneiro-seguro")
             conn.setFixedLengthStreamingMode(bytes.size)

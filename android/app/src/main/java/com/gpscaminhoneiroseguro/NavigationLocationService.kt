@@ -425,8 +425,14 @@ class NavigationLocationService : Service(), LocationListener {
                 else if (!safetyOnly) sendPoliceAlerts(location)
             }
         }
-        if(turn!=null && upcoming==null && ttsReady && voiceEnabled && voiceAllowed() && tts?.isSpeaking==false)
-            tts?.speak(turn,TextToSpeech.QUEUE_ADD,null,"truck-turn")
+        if(turn!=null && upcoming==null && ttsReady && voiceEnabled && voiceAllowed() && tts?.isSpeaking==false) {
+            val engine=tts?:return
+            val locale=TruckNavigation.route?.guidance?.language?.locale?:RouteLanguage.PT.locale
+            // Speech requests snapshot the voice. Restore Portuguese for local hazard alerts.
+            val other=locale!=RouteLanguage.PT.locale
+            if(!other || engine.setLanguage(locale)>=0)engine.speak(turn,TextToSpeech.QUEUE_ADD,null,"truck-turn")
+            if(other)engine.setLanguage(RouteLanguage.PT.locale)
+        }
     }
 
     private fun updateSafetyBearing(location: Location): Float? {

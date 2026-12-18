@@ -52,6 +52,7 @@ internal class NativeTripPreview(private val screen:Activity) {
                     .setNegativeButton("Cancelar"){_,_->screen.finish()}
                     .setOnCancelListener { screen.finish() }.show()
                 progress=pending
+                val language=RouteLanguage.from(screen.resources.configuration.locales[0])
                 worker.execute {
                     val result=runCatching {
                         val byCode=screen.assets.open("municipios-coordenadas.csv").bufferedReader().useLines { lines ->
@@ -61,8 +62,8 @@ internal class NativeTripPreview(private val screen:Activity) {
                             }
                         }
                         val points=trip.municipalities.map { TripStop(it.toString(),byCode.getValue(it.code)) }
-                        val start=origin?.let { TripStop("Minha localização",RoadPoint(it.latitude,it.longitude)) }
-                        TruckRouting.preview(endpoint,listOfNotNull(start)+points,profile)
+                        val start=origin?.let { TripStop(language.myLocation,RoadPoint(it.latitude,it.longitude)) }
+                        TruckRouting.preview(endpoint,listOfNotNull(start)+points,profile,language)
                     }
                     screen.runOnUiThread {
                         if(!active())return@runOnUiThread

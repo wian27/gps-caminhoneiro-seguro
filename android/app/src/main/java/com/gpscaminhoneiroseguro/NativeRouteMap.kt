@@ -24,13 +24,15 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
     private val map:()->MapLibreMap?,private val releaseFollow:()->Unit,private val followTruck:()->Unit,
     private val review:()->Triple<List<RoadRecord>,NativeTruckProfile?,String>) {
     data class State(val routes:List<NativeRoute>,val selected:Int,val uid:String?)
+    private val choices=RouteChoices(screen)
+    private val language get()=current?.guidance?.language?:RouteLanguage.from(screen.resources.configuration.locales[0])
     private val worker=Executors.newSingleThreadExecutor()
     var state:State?=null
         private set
     private var fit=false
     val current get()=state?.run { routes[selected] }
     private val begin=Button(screen).apply {
-        text="Iniciar viagem"
+        text=language.text("Iniciar viagem","Start trip","Iniciar viaje")
         isAllCaps=false
         setTextColor(Color.WHITE)
         backgroundTintList=android.content.res.ColorStateList.valueOf(Color.rgb(16,78,57))
@@ -43,7 +45,7 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         visibility=View.GONE
         addView(begin,LinearLayout.LayoutParams(0,-2,1.4f))
         addView(Button(screen).apply {
-            text="Cancelar"
+            text=language.text("Cancelar","Cancel","Cancelar")
             isAllCaps=false
             setOnClickListener { if(!TruckNavigation.active)clear() }
         },LinearLayout.LayoutParams(0,-2,1f))
@@ -54,13 +56,27 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         button.ellipsize=android.text.TextUtils.TruncateAt.END
         button.setOnClickListener { options() }
     }
-    fun close(){worker.shutdownNow()}
+    private var detail:AlertDialog?=null
+    private fun AlertDialog.Builder.showDetail():AlertDialog {
+        detail?.dismiss()
+        return show().also { dialog ->
+            detail=dialog
+            dialog.setOnDismissListener { if(detail===dialog)detail=null }
+        }
+    }
+    fun close(){dismissOptions();worker.shutdownNow()}
+    fun dismissOptions(){
+        choices.close()
+        detail?.dismiss()
+        detail=null
+    }
+    var onTrackingChanged:(Boolean)->Unit={}
     private var tracking=false
     fun sync() {
         TruckNavigation.checkOwner(screen)
         val r=TruckNavigation.route
         if(r==null) {
-            if(tracking)clear()
+            if(tracking){clear();onTrackingChanged(false)}
             tracking=false
             return
         }
@@ -70,7 +86,7 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
             button.visibility=View.GONE
             previewActions.visibility=View.GONE
             draw()
-            if(!tracking)followTruck()
+            if(!tracking){onTrackingChanged(true);followTruck()}
             tracking=true
         }
     }
@@ -99,24 +115,17 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
             circleStrokeColor(Color.WHITE),circleColor(Color.rgb(180,69,0))))
         draw()
     }
-    private fun choice(index:Int,route:NativeRoute):String {
-        val via=route.guidance?.roads.orEmpty().joinToString(" • ")
-        val label=if(index==0 && (state?.routes?.size?:0)>1)"Rota 1 • Mais curta" else "Rota ${index+1}"
-        return "$label • ${route.summary()}"+if(via.isBlank())"" else "\n$via"
+    private fun showChoices(actions:Map<String,()->Unit> = emptyMap()) {
+        val snapshot=state?:return
+        choices.open(snapshot.routes,snapshot.selected,language,actions) { index ->
+            checkOwner()
+            if(state===snapshot && !TruckNavigation.active)show(snapshot.routes,index)
+        }
     }
 
     fun preview(routes:List<NativeRoute>) {
         show(routes)
-        if(routes.size<2)return
-        val snapshot=state
-        val choices=routes.mapIndexed(::choice).toTypedArray()
-        AlertDialog.Builder(screen).setTitle("Escolha a rota de caminhão")
-            .setSingleChoiceItems(choices,0){dialog,index->
-                dialog.dismiss()
-                checkOwner()
-                if(state===snapshot && !TruckNavigation.active)show(routes,index)
-            }
-            .setNegativeButton("Ver no mapa",null).show()
+        if(routes.size>1)showChoices()
     }
 
     fun show(routes:List<NativeRoute>,selected:Int=0) {
@@ -126,13 +135,14 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         button.visibility=View.VISIBLE
         previewActions.visibility=View.VISIBLE
         begin.visibility=if(routes[selected].guidance!=null)View.VISIBLE else View.GONE
+        val name=language.text("Rota","Route","Ruta")
         val label=when {
-            routes[selected].guidance==null -> "Referência visual"
-            routes.size>1 && selected==0 -> "Mais curta • Rota"
-            routes.size>1 -> "Rota"
-            else -> "Caminhão • prévia"
+            routes[selected].guidance==null -> language.text("Referência visual","Preview only","Solo referencia")
+            routes.size>1 -> "$name ${selected+1}"
+            else -> language.text("Prévia","Preview","Vista previa")
         }
-        button.text=screen.getString(R.string.truck_summary,label,selected+1,routes.size,routes[selected].summary())
+        val more=language.text("Ver opções","View options","Ver opciones")
+        button.text="$label • ${routes[selected].summary()}\n$more"
         draw()
     }
     private fun draw() {
@@ -167,38 +177,40 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         if(r.guidance==null)return
         if(!NavigationLocationService.nativeMonitoringActive || NativeGnss.currentFix()==null) {
             followTruck()
-            return toast("Com sinal GPS, toque novamente em Iniciar viagem.")
+            return toast(language.text("Com sinal GPS, toque novamente em Iniciar viagem.","Once GPS is ready, tap Start trip again.","Con señal GPS, toque Iniciar viaje de nuevo."))
         }
         val host=java.net.URL(screen.getString(R.string.truck_route_url)).host
-        AlertDialog.Builder(screen).setTitle("Iniciar teste de navegação?")
-            .setMessage("Em desvios, o recálculo automático envia posição, direção, paradas pendentes e parâmetros do caminhão a $host, inclusive em segundo plano. Para interromper, toque na orientação e escolha Encerrar.\n\nO destino é aproximado. Os mapas e as restrições têm cobertura parcial. Teste controlado. Não use para dirigir.")
-            .setNegativeButton("Cancelar",null).setPositiveButton("Iniciar"){_,_->
+        AlertDialog.Builder(screen).setTitle(language.text("Iniciar teste de navegação?","Start navigation test?","¿Iniciar prueba de navegación?"))
+            .setMessage(language.text("Em desvios, o recálculo automático envia posição, direção, paradas pendentes e parâmetros do caminhão a $host, inclusive em segundo plano. Para interromper, toque na orientação e escolha Encerrar.\n\nO destino é aproximado. Os mapas e as restrições têm cobertura parcial. Teste controlado. Não use para dirigir.",
+                "When you leave the route, automatic rerouting sends location, direction, pending stops and truck parameters to $host, including in the background. Tap the directions and choose End navigation to stop.\n\nDestination is approximate. Map and restriction coverage is partial. For testing only. Do not use while driving.",
+                "Al desviarse, el recálculo automático envía ubicación, rumbo, paradas pendientes y datos del camión a $host, incluso en segundo plano. Toque las indicaciones y elija Finalizar navegación para detenerlo.\n\nEl destino es aproximado. Los mapas y las restricciones tienen cobertura parcial. Solo para pruebas. No utilizar al conducir."))
+            .setNegativeButton(language.text("Cancelar","Cancel","Cancelar"),null).setPositiveButton(language.text("Iniciar","Start","Iniciar")){_,_->
                 checkOwner()
                 if(current===r)TruckNavigation.start(screen,r)?.let { toast(it) }?:sync()
-            }.show()
+            }.showDetail()
     }
     fun options() {
         val r=current?:return
         val actions=linkedMapOf<String,()->Unit>()
         if(TruckNavigation.active) {
-            actions["Encerrar navegação"]={ TruckNavigation.stop();sync() }
-            actions["Ver orientação completa"]={
-                AlertDialog.Builder(screen).setMessage(TruckNavigation.message).setPositiveButton("Voltar",null).show()
+            actions[language.text("Encerrar navegação","End navigation","Finalizar navegación")]={ TruckNavigation.stop();sync() }
+            actions[language.text("Ver orientação completa","View full instructions","Ver indicaciones completas")]={
+                AlertDialog.Builder(screen).setMessage(TruckNavigation.message).setPositiveButton(language.text("Voltar","Back","Volver"),null).showDetail()
             }
-        } else if(r.guidance!=null)actions["Iniciar viagem • teste"]={ start(r) }
+        } else if(r.guidance!=null)actions[language.text("Iniciar viagem • teste","Start trip • test","Iniciar viaje • prueba")]={ start(r) }
         r.guidance?.let { plan ->
-            actions["Manobras por trecho"]={
+            actions[language.text("Manobras por trecho","Turn-by-turn directions","Indicaciones por tramo")]={
                 val items=plan.legs.flatMapIndexed { i,leg ->
-                    listOf("Até ${r.stops[i+1].label}")+leg.turns.map { it.instruction }
+                    listOf(language.text("Até ","To ","Hasta ")+r.stops[i+1].label)+leg.turns.map { it.instruction }
                 }
                 AlertDialog.Builder(screen).setTitle(r.title).setItems(items.toTypedArray(),null)
-                    .setPositiveButton("Voltar",null).show()
+                    .setPositiveButton(language.text("Voltar","Back","Volver"),null).showDetail()
             }
         }
-        actions["Resumo, pedágios e restrições"]={
+        actions[language.text("Resumo, pedágios e restrições","Summary, tolls and restrictions","Resumen, peajes y restricciones")]={
             val (records,profile,status)=review()
             val dialog=AlertDialog.Builder(screen).setTitle(r.title).setMessage("Conferindo o traçado…")
-                .setPositiveButton("Fechar",null).show()
+                .setPositiveButton("Fechar",null).showDetail()
             worker.execute {
                 val sp=if(r.seconds==null)"Horários municipais não avaliados nesta simulação." else runCatching {
                     val raw=screen.assets.open("restricoes-caminhoes-sp.json").bufferedReader().use { it.readText() }
@@ -220,15 +232,10 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
                 screen.runOnUiThread { if(dialog.isShowing && !screen.isDestroyed)dialog.setMessage(text) }
             }
         }
-        if(!TruckNavigation.active)state?.routes?.forEachIndexed { i,route ->
-            actions[choice(i,route)]={ state?.let { show(it.routes,i) } }
-        }
-        actions["Salvar traçado offline"]={ save(r) }
-        if(r.seconds!=null)actions["Adicionar ao histórico da conta"]={ TripHistory.store(screen,r) }
-        if(!TruckNavigation.active)actions["Fechar prévia"]={ clear() }
-        AlertDialog.Builder(screen).setTitle(r.title).setItems(actions.keys.toTypedArray()){_,i->
-            actions.values.elementAt(i).invoke()
-        }.setNegativeButton("Voltar",null).show()
+        actions[language.text("Salvar trajeto no aparelho","Save route on device","Guardar ruta en el dispositivo")]={ save(r) }
+        if(r.seconds!=null)actions[language.text("Adicionar ao histórico da conta","Add to trip history","Añadir al historial de viajes")]={ TripHistory.store(screen,r) }
+        if(!TruckNavigation.active)actions[language.text("Fechar prévia","Close preview","Cerrar vista previa")]={ clear() }
+        showChoices(actions)
     }
     private fun save(r:NativeRoute) {
         val file=TripHistory.file(screen)
@@ -246,12 +253,12 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
                     }.isSuccess
                     screen.runOnUiThread { if(!screen.isDestroyed)toast(if(ok)"Traçado salvo." else "Falha ao salvar traçado.") }
                 }
-            }.show()
+            }.showDetail()
     }
     fun load() {
         val file=TripHistory.file(screen)
         if(!file.exists())return toast("Nenhum traçado salvo para este perfil.")
-        AlertDialog.Builder(screen).setTitle("Traçado offline")
+        AlertDialog.Builder(screen).setTitle(language.text("Traçado salvo","Saved route","Ruta guardada"))
             .setMessage("A prévia pode estar desatualizada. Não use como orientação de direção.")
             .setNeutralButton("Apagar"){_,_->AtomicFile(file).delete()}
             .setPositiveButton("Abrir"){_,_->
@@ -267,6 +274,6 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
                         }
                     }
                 }
-            }.setNegativeButton("Cancelar",null).show()
+            }.setNegativeButton("Cancelar",null).showDetail()
     }
 }

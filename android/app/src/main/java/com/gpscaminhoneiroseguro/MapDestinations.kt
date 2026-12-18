@@ -197,7 +197,7 @@ internal class MapDestinations(private val screen:Activity, private val plan:()-
         }
         val from=route?.stops?.firstOrNull()?.label?:draft.getString("origin_label",null)
         val url=Uri.parse("https://wian27.github.io/gps-caminhoneiro-seguro/").buildUpon()
-        if(!from.isNullOrBlank() && from!="Minha localização")url.appendQueryParameter("origem",from)
+        if(!from.isNullOrBlank() && RouteLanguage.entries.none { from==it.myLocation })url.appendQueryParameter("origem",from)
         url.appendQueryParameter("destino",to)
         val text=listOfNotNull(from,to).joinToString(" → ")+"\n"+url.build()
         AlertDialog.Builder(screen).setTitle("Compartilhar rota")

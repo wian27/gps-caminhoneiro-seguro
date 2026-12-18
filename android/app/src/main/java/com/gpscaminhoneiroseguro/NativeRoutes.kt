@@ -2,7 +2,6 @@ package com.gpscaminhoneiroseguro
 
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.Locale
 import kotlin.math.*
 
 internal data class RoadPoint(val lat:Double,val lon:Double) {
@@ -23,9 +22,19 @@ internal data class NativeRoute(val stops:List<TripStop>,val path:List<RoadPoint
     val title get()=stops.first().label+" → "+stops.last().label
     fun summary():String {
         val minutes=seconds?.let { ceil(it/60).toInt() }
-        return "%.1f km".format(Locale.forLanguageTag("pt-BR"),meters/1000)+
-            (if(minutes==null) "" else " • ${minutes/60}h ${minutes%60}min")+
-            " • ${stops.size-2} parada(s)"
+        val lang=guidance?.language?:RouteLanguage.PT
+        val count=stops.size-2
+        val stopText=when(count) {
+            0 -> ""
+            1 -> lang.text(" • 1 parada"," • 1 stop"," • 1 parada")
+            else -> lang.text(" • $count paradas"," • $count stops"," • $count paradas")
+        }
+        val duration=when {
+            minutes==null -> ""
+            minutes<60 -> " • $minutes min"
+            else -> " • ${minutes/60} h ${minutes%60} min"
+        }
+        return "%.1f km".format(lang.locale,meters/1000)+duration+stopText
     }
     fun encode():String=JSONObject().put("stops",JSONArray(stops.map {
         JSONObject().put("name",it.label).put("point",it.point.pair())

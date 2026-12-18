@@ -4,7 +4,7 @@ O piloto usa telas em Kotlin e MapLibre Native. O pacote `com.gpscaminhoneiroseg
 
 **Uso em teste controlado.** O cálculo online usa exclusivamente o modo de caminhão do Valhalla. A cobertura de limites físicos, horários, acessos e proibições é parcial. Não use o piloto para dirigir nem como autorização de circulação. Consulte o [guia de navegação de caminhão](ROTAS_CAMINHAO.md).
 
-## Mapa inicial do piloto 1.9.2
+## Mapa inicial do piloto 1.9.3
 
 A barra inferior tem **Explorar**, **Salvos**, **Postos** e **Polícia**. A tela **Explorar** usa o mapa nativo MapLibre. A barra de pesquisa, a engrenagem, o menu e os controles flutuam sobre o mapa. O botão de camadas filtra os pontos. A bússola alterna a perspectiva. O alvo azul ativa ou recentraliza o GPS. Um ponto azul indica posição sem rumo confiável. A seta azul acompanha o rumo do GPS em movimento. Na orientação de uma viagem, o painel de manobras volta a ocupar o topo e a base.
 
@@ -24,7 +24,7 @@ Os ícones dos controles são do Google Material Design Icons, convertidos em ve
 | Conta e perfil | Menu → Meu perfil | E-mail, cadastro, recuperação, Google e preferência privada de WhatsApp. O cliente Firebase e a assinatura do piloto precisam estar configurados. O envio automático por WhatsApp continua indisponível. |
 | Caminhão | Menu → Configuração do caminhão → Carregar perfil da web | Importação com revisão. Salve no aparelho para aplicar. Para publicar, use Salvar no aparelho e na web. Tipo, nome, altura, largura, comprimento, PBTC, eixos, margem e velocidade usam o mesmo documento. O envio verifica mudanças entre a leitura e a confirmação. |
 | Viagem | Pesquisar destino → Traçar rota → Origem → Adicionar paradas (opcional) → Traçar rotas | Município ou GPS recente na origem, destino municipal, até dez paradas, inversão e reordenação. A prévia combina o cálculo padrão e o de menor distância, com ou sem paradas. Mostra as opções válidas por distância e pré-seleciona a mais curta. O Valhalla recebe as coordenadas e os parâmetros após confirmação. Pontos municipais são aproximados. |
-| Orientação | Prévia → Iniciar viagem ou Cancelar | Teste com GPS, manobras em português, voz, serviço em segundo plano e recálculo com paradas pendentes. Exige perfil completo, proximidade da origem, catálogos recentes e validação de restrições. |
+| Orientação | Prévia → Iniciar viagem ou Cancelar | Teste com GPS, cartões para comparar as rotas, manobras em português, inglês ou espanhol conforme o aparelho, voz, janela flutuante em aparelhos compatíveis, serviço em segundo plano e recálculo com paradas pendentes. Exige perfil completo, proximidade da origem, catálogos recentes e validação de restrições. |
 | Prévia | Botão azul → Resumo, pedágios e restrições | Distância, duração do serviço, estimativa pela média cadastrada, tarifas por eixo e possíveis conflitos de dimensões. Considera o horário estimado na ZMRC e nas vias municipais do catálogo de SP. |
 | Traçado e histórico | Prévia → Salvar traçado offline ou Adicionar ao histórico da conta | Um traçado local por perfil. O histórico da conta guarda origem, destino, distância, duração e data. O menu consulta até 50 viagens. A tela de histórico da web atual ainda exibe o armazenamento do navegador. |
 | Mapas por UF | Menu → Mapas offline por estado | Importa, abre, substitui ou remove PMTiles v3 vetorial com camadas roads e places. A UF é escolhida manualmente. O estilo local desenha vias sem rótulos. O GPS, o arquivo de mapa e a malha de rotas são independentes. |

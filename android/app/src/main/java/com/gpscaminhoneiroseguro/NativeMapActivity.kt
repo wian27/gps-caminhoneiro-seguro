@@ -7,6 +7,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.location.LocationManager
 import android.os.Build
 import android.widget.PopupMenu
@@ -61,6 +62,14 @@ import org.maplibre.geojson.Point
 /** Native map experiment. Offline POI layers are independent from the online basemap. */
 class NativeMapActivity : Activity() {
     private lateinit var mapView: MapView
+    private lateinit var mapFrame:FrameLayout
+    private lateinit var root:LinearLayout
+    private lateinit var quick:LinearLayout
+    private lateinit var pip:NavigationPip
+    private var smallWindow=false
+    private var visibleWindow=false
+    private var resumed=false
+    private var rendering=false
     private lateinit var explorer:MapExplorer
     private lateinit var destinations:MapDestinations
     private lateinit var alertView: TextView
@@ -151,10 +160,13 @@ class NativeMapActivity : Activity() {
             if(driving!=navigating) {
                 driving=navigating
                 perspective=mapPreferences.getBoolean("perspective",driving)
-                dashboard.visible(driving)
+                applyWindowMode()
+                pip.sync(driving)
+                if(!driving && smallWindow) {
+                    finish()
+                    return
+                }
                 WindowCompat.getInsetsController(window,mapView).isAppearanceLightStatusBars=!driving
-                map?.uiSettings?.isCompassEnabled=driving
-                voiceShortcut.visibility=if(driving)View.VISIBLE else View.GONE
                 if(!driving)map?.let { m->
                     m.cameraPosition=CameraPosition.Builder(m.cameraPosition).padding(0.0,0.0,0.0,0.0).build()
                 }
@@ -168,7 +180,9 @@ class NativeMapActivity : Activity() {
             if(driving) {
                 val radar=NavigationLocationService.nativeRadarLimit?.takeIf { it.fixTimeNanos==fix?.elapsedRealtimeNanos }
                 val speed=fix?.takeIf { it.hasSpeed() && it.speed.isFinite() && it.speed>=0 }?.let { round(it.speed*3.6).toInt() }
-                val prompt=if(fix==null)"GPS impreciso • orientação suspensa" else TruckNavigation.message.orEmpty()
+                val lang=TruckNavigation.route?.guidance?.language?:RouteLanguage.PT
+                val prompt=if(fix==null)lang.text("GPS impreciso • orientação suspensa",
+                    "Weak GPS • guidance paused","GPS impreciso • guía en pausa") else TruckNavigation.message.orEmpty()
                 dashboard.render(if(fix==null)null else TruckNavigation.panel(elapsed),
                     prompt,speed,radar?.kmh,TruckNavigation.muted || !NavigationLocationService.nativeVoiceEnabled,perspective,System.currentTimeMillis())
             }
@@ -176,12 +190,13 @@ class NativeMapActivity : Activity() {
                 iconImage(if(course==null)"truck-still" else "truck-arrow"),iconRotate(course?:0f))
             if(styleReady) map?.style?.getSourceAs<GeoJsonSource>("ws-position")?.setGeoJson(
                 FeatureCollection.fromFeatures(if(fix!=null) listOf(Feature.fromGeometry(Point.fromLngLat(fix.longitude,fix.latitude))) else emptyList()))
-            if(fix!=null && follow && styleReady) map?.let {
+            if(fix!=null && (follow || smallWindow) && styleReady) map?.let {
                 val camera = CameraPosition.Builder(it.cameraPosition)
                     .target(LatLng(fix.latitude,fix.longitude))
-                val ahead=when { driving->0.21;mapView.height>mapView.width->0.50;else->0.13 }
+                val ahead=when { smallWindow->0.12;driving->0.21;mapView.height>mapView.width->0.50;else->0.13 }
                 camera.padding(0.0,mapView.height*ahead,0.0,0.0)
-                if(centerOnNextFix) { camera.zoom(if(driving)16.8 else 16.0); centerOnNextFix=false }
+                if(smallWindow)camera.zoom(15.8)
+                else if(centerOnNextFix) { camera.zoom(if(driving)16.8 else 16.0); centerOnNextFix=false }
                 camera.tilt(if(perspective) 45.0 else 0.0)
                 if(!perspective) camera.bearing(0.0)
                 else if(fix.hasBearing() && fix.hasSpeed() && fix.speed >= 2.0f) camera.bearing(fix.bearing.toDouble())
@@ -192,7 +207,7 @@ class NativeMapActivity : Activity() {
             val notice=NavigationLocationService.nativeRoadNotice?.takeIf {
                 android.os.SystemClock.elapsedRealtime()-it.createdAt in 0L..15000L
             }
-            val showAlert=active && fix!=null && (notice!=null || status.contains(Regex(" a [0-9]+ m")))
+            val showAlert=!smallWindow && active && fix!=null && (notice!=null || status.contains(Regex(" a [0-9]+ m")))
             alertView.visibility=if(showAlert) View.VISIBLE else View.GONE
             if(showAlert) {
                 alertView.maxLines=if(driving || resources.configuration.screenHeightDp<500)2 else 4
@@ -241,7 +256,7 @@ class NativeMapActivity : Activity() {
         region=mapPreferences.getString("region","Todas as UFs") ?: "Todas as UFs"
         visibleLayers.keys.toList().forEach { visibleLayers[it]=mapPreferences.getBoolean(it,true) }
         MapLibre.getInstance(this)
-        val root=LinearLayout(this).apply {
+        root=LinearLayout(this).apply {
             orientation=LinearLayout.VERTICAL
             setBackgroundColor(Color.rgb(243,240,234))
         }
@@ -249,7 +264,7 @@ class NativeMapActivity : Activity() {
         // including cutouts and three-button navigation, in portrait and landscape.
         ViewCompat.setOnApplyWindowInsetsListener(root) { view,insets ->
             val safe=insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            view.setPadding(safe.left,safe.top,safe.right,safe.bottom)
+            if(smallWindow)view.setPadding(0,0,0,0) else view.setPadding(safe.left,safe.top,safe.right,safe.bottom)
             insets
         }
         destinations=MapDestinations(this,::planTrip)
@@ -278,7 +293,10 @@ class NativeMapActivity : Activity() {
         online=archives.active==null && (savedInstanceState?.getBoolean("online")?:true)
         reports=NativeRoadReports(this) { events=it;applyCatalog("ws-reports") }
         mapView=MapView(this)
-        val mapFrame=FrameLayout(this)
+        pip=NavigationPip(this,mapView)
+        trip.onTrackingChanged={pip.sync(it)}
+        mapView.addOnLayoutChangeListener { _,_,_,_,_,_,_,_,_->pip.sync(TruckNavigation.active) }
+        mapFrame=FrameLayout(this)
         mapFrame.addView(mapView,FrameLayout.LayoutParams(-1,-1))
         mapFrame.addView(explorer,FrameLayout.LayoutParams(-1,-1))
         alertView=TextView(this).apply {
@@ -289,7 +307,7 @@ class NativeMapActivity : Activity() {
         val addPoint=mapButton("+ Ponto",Color.rgb(15,78,149)).apply {
             contentDescription="Cadastrar ponto permanente"
         }
-        val quick=LinearLayout(this).apply {
+        quick=LinearLayout(this).apply {
             orientation=if(resources.configuration.screenWidthDp>=500 && resources.configuration.screenHeightDp<500)LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
             addView(addPoint,LinearLayout.LayoutParams(-2,dp(48)).apply { bottomMargin=dp(6);marginEnd=dp(6) })
             addView(explorer.community,dp(114),dp(48))
@@ -319,20 +337,8 @@ class NativeMapActivity : Activity() {
         root.addView(alertView,LinearLayout.LayoutParams(-1,-2))
         root.addView(mapFrame,LinearLayout.LayoutParams(-1,0,1f))
         root.addView(explorer.tabs,LinearLayout.LayoutParams(-1,-2))
-        dashboard=TruckDashboard(this,trip::options,{
-            AlertDialog.Builder(this).setTitle("Encerrar navegação?")
-                .setMessage("O monitoramento de estrada continuará ativo.")
-                .setNegativeButton("Voltar",null).setPositiveButton("Encerrar"){_,_->TruckNavigation.stop()}.show()
-        },::showMenu,::locateMe,::togglePerspective,{
-            if(!NavigationLocationService.nativeVoiceEnabled) {
-                Toast.makeText(this,"Ative os avisos de voz e reinicie o monitoramento.",Toast.LENGTH_LONG).show()
-                openScreen(NativeAlertSettingsActivity::class.java)
-            } else {
-                TruckNavigation.toggleMute()
-                Toast.makeText(this,if(TruckNavigation.muted)"Manobras sem voz • alertas mantidos" else "Voz das manobras ativada",Toast.LENGTH_SHORT).show()
-            }
-        })
-        dashboard.attach(root,mapFrame,alertView,listOf(explorer,explorer.tabs,explorer.community))
+        createDashboard()
+        smallWindow=isInPictureInPictureMode
         WindowCompat.setDecorFitsSystemWindows(window,false)
         if(Build.VERSION.SDK_INT<35)window.statusBarColor=Color.TRANSPARENT
         setContentView(root)
@@ -356,7 +362,7 @@ class NativeMapActivity : Activity() {
         mapView.getMapAsync { m ->
             map=m
             m.uiSettings.apply {
-                isCompassEnabled=driving
+                isCompassEnabled=driving && !smallWindow
                 setAttributionGravity(Gravity.BOTTOM or Gravity.END)
                 setAttributionMargins(0,0,dp(5),dp(4))
                 setLogoGravity(Gravity.BOTTOM or Gravity.END)
@@ -572,7 +578,7 @@ class NativeMapActivity : Activity() {
     }
     private fun openScreen(screen:Class<out Activity>) {
         if((screen==NativeOfflineActivity::class.java || screen==NativeTripSettingsActivity::class.java) && !canPlan())return
-        val intent=Intent(this,screen)
+        val intent=Intent(this,screen).addFlags(Intent.FLAG_ACTIVITY_NO_USER_ACTION)
         if(screen==NativeOfflineActivity::class.java || screen==NativeTripSettingsActivity::class.java)
             startActivityForResult(intent,RouteResult.REQUEST)
         else startActivity(intent)
@@ -869,11 +875,87 @@ class NativeMapActivity : Activity() {
         layer.setMinZoom(if(id=="ws-escape" || id=="ws-fuel" || id=="ws-anp") 11f else 10f)
         style.addLayer(layer)
     }
-    override fun onStart(){super.onStart();mapView.onStart();reports.start();pointAdmin.start()}
+    private fun createDashboard() {
+        dashboard=TruckDashboard(this,trip::options,{
+            AlertDialog.Builder(this).setTitle("Encerrar navegação?")
+                .setMessage("O monitoramento de estrada continuará ativo.")
+                .setNegativeButton("Voltar",null).setPositiveButton("Encerrar"){_,_->TruckNavigation.stop()}.show()
+        },::showMenu,::locateMe,::togglePerspective,{
+            if(!NavigationLocationService.nativeVoiceEnabled) {
+                Toast.makeText(this,"Ative os avisos de voz e reinicie o monitoramento.",Toast.LENGTH_LONG).show()
+                openScreen(NativeAlertSettingsActivity::class.java)
+            } else {
+                TruckNavigation.toggleMute()
+                Toast.makeText(this,if(TruckNavigation.muted)"Manobras sem voz • alertas mantidos" else "Voz das manobras ativada",Toast.LENGTH_SHORT).show()
+            }
+        })
+        dashboard.attach(root,mapFrame,alertView,listOf(explorer,explorer.tabs,explorer.community))
+    }
+
+    private fun applyWindowMode() {
+        val config=resources.configuration
+        if(!smallWindow && dashboard.compact!=(config.screenHeightDp<510 && config.screenWidthDp>=480)) {
+            dashboard.detach()
+            createDashboard()
+        }
+        dashboard.visible(driving,smallWindow)
+        quick.orientation=if(config.screenWidthDp>=500 && config.screenHeightDp<500)LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        quick.visibility=if(smallWindow)View.GONE else View.VISIBLE
+        voiceShortcut.visibility=if(driving && !smallWindow)View.VISIBLE else View.GONE
+        if(smallWindow)alertView.visibility=View.GONE
+        map?.uiSettings?.isCompassEnabled=driving && !smallWindow
+        ViewCompat.requestApplyInsets(root)
+    }
+
+    // PiP pauses the Activity while its map is still visible. Run exactly one refresh loop.
+    private fun updateRendering() {
+        val render=visibleWindow && (resumed || smallWindow)
+        if(render!=rendering) {
+            rendering=render
+            if(render)mapView.onResume() else mapView.onPause()
+        }
+        handler.removeCallbacks(refresh)
+        if(render)handler.post(refresh)
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        pip.leave(TruckNavigation.active)
+    }
+
+    override fun onPictureInPictureModeChanged(inPip:Boolean,newConfig:Configuration) {
+        super.onPictureInPictureModeChanged(inPip,newConfig)
+        smallWindow=inPip
+        if(inPip) {
+            trip.dismissOptions()
+            assistant.stop()
+        } else if(driving) {
+            follow=true
+            centerOnNextFix=true
+        }
+        applyWindowMode()
+        updateRendering()
+    }
+
+    override fun onConfigurationChanged(newConfig:Configuration) {
+        super.onConfigurationChanged(newConfig)
+        applyWindowMode()
+        updateRendering()
+    }
+
+    override fun onStart(){
+        super.onStart()
+        mapView.onStart()
+        visibleWindow=true
+        reports.start()
+        pointAdmin.start()
+        updateRendering()
+    }
     override fun onResume(){
         super.onResume()
-        mapView.onResume()
+        resumed=true
         trip.checkOwner()
+        pip.sync(TruckNavigation.active)
         val current=NativeTruckProfile.load(this)
         if(profile!=current){profile=current;applyCatalog()}
         if(setupPrompt?.isShowing!=true && !TruckNavigation.active && trip.state==null &&
@@ -883,11 +965,24 @@ class NativeMapActivity : Activity() {
             }
         }
         catalog.refresh()
-        handler.removeCallbacks(refresh)
-        handler.post(refresh)
+        updateRendering()
     }
-    override fun onPause(){assistant.stop();handler.removeCallbacks(refresh);mapView.onPause();super.onPause()}
-    override fun onStop(){setupPrompt?.dismiss();setupPrompt=null;pointAdmin.stop();reports.stop();mapView.onStop();super.onStop()}
+    override fun onPause(){
+        assistant.stop()
+        resumed=false
+        updateRendering()
+        super.onPause()
+    }
+    override fun onStop(){
+        visibleWindow=false
+        updateRendering()
+        setupPrompt?.dismiss()
+        setupPrompt=null
+        pointAdmin.stop()
+        reports.stop()
+        mapView.onStop()
+        super.onStop()
+    }
     override fun onLowMemory(){super.onLowMemory();mapView.onLowMemory()}
     override fun onSaveInstanceState(outState:Bundle){outState.putString("pending_pmtiles",archives.pending);outState.putBoolean("online",online);super.onSaveInstanceState(outState);mapView.onSaveInstanceState(outState)}
     override fun onDestroy(){fuelSearch.close();destinations.close();archives.close();catalog.close();trip.close();handler.removeCallbacks(refresh);mapView.onDestroy();super.onDestroy()}

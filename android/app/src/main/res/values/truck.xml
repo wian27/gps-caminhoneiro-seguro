@@ -3,17 +3,13 @@
     <string name="truck_setup_intro">Com o veículo parado, informe os dados do conjunto para calcular rotas e verificar restrições. Depois, você pode editar em Menu → Configuração do caminhão.</string>
     <string name="truck_setup_later">Agora não</string>
     <string name="truck_setup_now">Configurar</string>
-    <string name="truck_summary">%1$s %2$d/%3$d • %4$s\nVer opções</string>
     <string name="truck_speed_unit">km/h</string>
     <string name="truck_radar">Radar</string>
     <string name="truck_gps">GPS</string>
     <string name="truck_turn_action">%1$s. %2$s. Abrir opções da rota</string>
-    <string name="truck_route_options">Opções da rota</string>
     <string name="truck_unmute">Ativar voz das manobras</string>
     <string name="truck_mute">Silenciar voz das manobras</string>
     <string name="truck_2d">2D</string>
     <string name="truck_3d">3D</string>
     <string name="truck_left">%1$s  |  %2$s</string>
-    <string name="truck_eta">Chegada %1$s  •  Piloto</string>
-    <string name="truck_pilot">Navegação em teste</string>
 </resources>
