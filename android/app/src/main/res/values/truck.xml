@@ -1,4 +1,8 @@
 <resources>
+    <string name="truck_settings">Configuração do caminhão</string>
+    <string name="truck_setup_intro">Com o veículo parado, informe os dados do conjunto para calcular rotas e verificar restrições. Depois, você pode editar em Menu → Configuração do caminhão.</string>
+    <string name="truck_setup_later">Agora não</string>
+    <string name="truck_setup_now">Configurar</string>
     <string name="truck_summary">%1$s %2$d/%3$d • %4$s\nVer opções</string>
     <string name="truck_speed_unit">km/h</string>
     <string name="truck_radar">Radar</string>

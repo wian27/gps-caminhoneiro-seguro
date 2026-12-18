@@ -1,10 +1,10 @@
-# Navegação de caminhão no Android 1.8.1
+# Navegação de caminhão no Android 1.8.2
 
 Piloto em Kotlin e MapLibre para teste controlado. A passagem de caminhão ou carreta depende da sinalização, das autorizações aplicáveis e das condições reais da via. Uma rota calculada não comprova que o veículo pode circular. Não use o piloto para dirigir.
 
 ## Teste com veículo parado ou posição simulada
 
-1. Em **Caminhão**, escolha caminhão rígido, carreta, bitrem ou rodotrem. Confira altura total carregada, margem, largura, comprimento total, PBTC, número de eixos, carga do eixo mais pesado, carga perigosa, velocidade e preferência de pavimento. Use os valores reais do conjunto. O app aplica pelo menos 10 cm à altura. O limite do piloto é 100 t de PBTC, 40 t por eixo, 15 eixos, comprimento de 40 m e velocidade entre 10 e 140 km/h. Não reduza os valores para contornar uma recusa.
+1. Em **Menu → Configuração do caminhão**, escolha caminhão rígido, carreta, bitrem ou rodotrem. Confira altura total carregada, margem, largura, comprimento total, PBTC, número de eixos, carga do eixo mais pesado, carga perigosa, velocidade e preferência de pavimento. Use os valores reais do conjunto. O app aplica pelo menos 10 cm à altura. O limite do piloto é 100 t de PBTC, 40 t por eixo, 15 eixos, comprimento de 40 m e velocidade entre 10 e 140 km/h. Não reduza os valores para contornar uma recusa.
 2. Ative **Minha localização** no mapa e aguarde precisão de até 20 m. Para acompanhar o teste a partir do aparelho, use a localização atual na origem. Destino e paradas são pontos centrais municipais aproximados. Os locais acessíveis podem ficar até 300 m do ponto solicitado.
 3. Toque em **Calcular rota de caminhão**. Confira o perfil e o servidor antes de autorizar o envio. No mapa, abra a prévia e revise **Resumo, pedágios e restrições** e **Manobras por trecho**. Verifique também as alternativas quando existirem.
 4. Use **Iniciar navegação de caminhão** em até dez minutos e a até 60 m do início do traçado. A confirmação autoriza recálculos automáticos, inclusive em segundo plano. Se os dados estiverem indisponíveis, confira o Firebase e use **Menu → Atualizar catálogos**. No teste, valide a voz em **Alertas e sons** e a permissão de notificações.
@@ -14,7 +14,7 @@ Piloto em Kotlin e MapLibre para teste controlado. A passagem de caminhão ou ca
 
 Ao iniciar, o piloto troca para o mapa escuro. O cabeçalho mostra a manobra e a distância. A seta segue o tipo de manobra do Valhalla. Sem direção conhecida, a posição aparece como um ponto laranja. O mapa volta ao estilo de planejamento ao encerrar.
 
-O indicador de velocidade usa o GPS. A placa com a legenda Radar mostra o limite cadastrado para o radar detectado à frente. O limite pessoal do perfil pode reduzir a referência dos alertas. A placa some quando os dados são insuficientes. O painel e o resumo da rota ocultam o tipo, as medidas, o peso e o número de eixos do veículo. Para conferir esses dados antes da viagem, abra **Caminhão**. O perfil continua orientando o cálculo, o recálculo, os alertas e as estimativas de pedágio.
+O indicador de velocidade usa o GPS. A placa com a legenda Radar mostra o limite cadastrado para o radar detectado à frente. O limite pessoal do perfil pode reduzir a referência dos alertas. A placa some quando os dados são insuficientes. O painel e o resumo da rota ocultam o tipo, as medidas, o peso e o número de eixos do veículo. Para conferir esses dados antes da viagem, abra **Menu → Configuração do caminhão**. O perfil continua orientando o cálculo, o recálculo, os alertas e as estimativas de pedágio.
 
 O rodapé estima tempo, distância restante e hora de chegada no fuso do aparelho. Toque no centro para consultar opções ou no X para encerrar. O botão de som silencia as manobras desta viagem e preserva os alertas rodoviários. O microfone abre o [assistente de pontos](ASSISTENTE_E_PONTOS.md).
 

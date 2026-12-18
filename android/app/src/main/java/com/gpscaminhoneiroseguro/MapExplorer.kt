@@ -15,7 +15,7 @@ import kotlin.math.roundToInt
 /** Non-clickable overlay. Only the controls consume touches, leaving map gestures available. */
 internal class MapExplorer(context:Context, private val action:(Action,View)->Unit):FrameLayout(context) {
     enum class Action { SEARCH, VOICE, SETTINGS, MENU, IN, OUT, TILT, LAYERS, REPORT, SHARE, LOCATE,
-        COMMUNITY, EXPLORE, SAVED, FUEL, POLICE, TRUCK }
+        COMMUNITY, EXPLORE, SAVED, FUEL, POLICE }
     private val green=Color.rgb(16,78,57)
     private val ink=Color.rgb(26,65,54)
     private val grey=Color.rgb(89,104,99)
@@ -126,8 +126,7 @@ internal class MapExplorer(context:Context, private val action:(Action,View)->Un
         val items=listOf(Triple("Explorar",R.drawable.map_explore,Action.EXPLORE),
             Triple("Salvos",R.drawable.map_bookmark,Action.SAVED),
             Triple("Postos",R.drawable.map_local_gas_station,Action.FUEL),
-            Triple("Polícia",R.drawable.map_local_police,Action.POLICE),
-            Triple("Caminhão",R.drawable.map_local_shipping,Action.TRUCK))
+            Triple("Polícia",R.drawable.map_local_police,Action.POLICE))
         for((title,id,task) in items) {
             val color=when(task){Action.EXPLORE->green;Action.POLICE->blue;else->grey}
             val item=LinearLayout(context).apply {

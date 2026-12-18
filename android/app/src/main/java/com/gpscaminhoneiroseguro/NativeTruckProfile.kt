@@ -27,10 +27,6 @@ data class NativeTruckProfile(
         weight>100.0 || speed !in 10..140 -> "Este motor aceita até 100 t e velocidade de 10 a 140 km/h. Não diminua o peso para calcular."
         else -> null
     }
-    fun description()="$kind • $axles eixos • $weight t • ${axleLoad} t no eixo mais carregado\n"+
-        "Altura $height m + ${maxOf(0.10,margin)} m de margem • largura $width m • comprimento $length m\n"+
-        (if(hazardous==true)"Carga perigosa" else "Sem carga perigosa")+" • $speed km/h"
-
     val webType get()=when(kind) {
         "Caminhão rígido" -> "rigid"
         "Carreta","Bitrem","Rodotrem" -> "articulated"

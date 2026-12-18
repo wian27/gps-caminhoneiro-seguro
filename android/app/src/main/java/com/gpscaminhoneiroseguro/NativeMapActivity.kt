@@ -139,6 +139,7 @@ class NativeMapActivity : Activity() {
     private lateinit var voiceShortcut:ImageButton
     private lateinit var catalog:NativeRoadCatalog
     private var profile:NativeTruckProfile?=null
+    private var setupPrompt:AlertDialog?=null
     private val dirtFiles=mapOf("MT" to "estradas-terra-mt-intermat.json","PR" to "estradas-terra-pr-iat.json","RS" to "estradas-terra-rs-daer.json","SC" to "estradas-terra-sc-sie.json")
 
     private val handler = Handler(Looper.getMainLooper())
@@ -452,7 +453,7 @@ class NativeMapActivity : Activity() {
             Action.VOICE -> assistant.open()
             Action.SETTINGS -> {
                 val popup=PopupMenu(this,anchor)
-                listOf("Camadas e filtros","Alertas e sons","Caminhão e viagem","Meu perfil","Planejar viagem")
+                listOf("Camadas e filtros","Alertas e sons",getString(R.string.truck_settings),"Meu perfil","Planejar viagem")
                     .forEachIndexed { i,label -> popup.menu.add(0,i,i,label) }
                 popup.setOnMenuItemClickListener {
                     when(it.itemId) {
@@ -488,7 +489,6 @@ class NativeMapActivity : Activity() {
             Action.SAVED -> if(canPlan())destinations.open(true)
             Action.FUEL -> nearby(true)
             Action.POLICE -> nearby(false)
-            Action.TRUCK -> openScreen(NativeTripSettingsActivity::class.java)
         }
     }
     private fun nearby(fuel:Boolean) {
@@ -580,7 +580,7 @@ class NativeMapActivity : Activity() {
             "Camadas e filtros",
             "Legenda do mapa",
             "Meu perfil",
-            "Perfil do caminhão e viagem",
+            getString(R.string.truck_settings),
             "Alertas e sons",
             "Comunidade da estrada",
             "Planejamento offline (teste)",
@@ -859,12 +859,18 @@ class NativeMapActivity : Activity() {
         trip.checkOwner()
         val current=NativeTruckProfile.load(this)
         if(profile!=current){profile=current;applyCatalog()}
+        if(setupPrompt?.isShowing!=true && !TruckNavigation.active && trip.state==null &&
+            NativeGnss.currentFix()?.let { it.hasSpeed() && it.speed>=1.5f }!=true) {
+            setupPrompt=TruckSetup.offer(this,current) {
+                openScreen(NativeTripSettingsActivity::class.java)
+            }
+        }
         catalog.refresh()
         handler.removeCallbacks(refresh)
         handler.post(refresh)
     }
     override fun onPause(){assistant.stop();handler.removeCallbacks(refresh);mapView.onPause();super.onPause()}
-    override fun onStop(){pointAdmin.stop();reports.stop();mapView.onStop();super.onStop()}
+    override fun onStop(){setupPrompt?.dismiss();setupPrompt=null;pointAdmin.stop();reports.stop();mapView.onStop();super.onStop()}
     override fun onLowMemory(){super.onLowMemory();mapView.onLowMemory()}
     override fun onSaveInstanceState(outState:Bundle){outState.putString("pending_pmtiles",archives.pending);outState.putBoolean("online",online);super.onSaveInstanceState(outState);mapView.onSaveInstanceState(outState)}
     override fun onDestroy(){destinations.close();archives.close();catalog.close();trip.close();handler.removeCallbacks(refresh);mapView.onDestroy();super.onDestroy()}

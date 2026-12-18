@@ -39,8 +39,8 @@ internal class NativeTripPreview(private val screen:Activity) {
         if(itinerary.zipWithNext().any { it.first==it.second })return toast("Remova os municípios repetidos em sequência.")
         val names=(if(gps)listOf("Minha localização") else emptyList())+itinerary.map { it.toString() }
         val dialog=AlertDialog.Builder(screen).setTitle("Rota de caminhão • piloto")
-            .setMessage(names.joinToString(" → ")+"\n\n"+profile.description()+
-                "\n\n${java.net.URL(endpoint).host} receberá as coordenadas, inclusive o GPS se selecionado, e os parâmetros do veículo. Os pontos municipais são aproximados. Dados de restrições podem estar incompletos. Uso em teste controlado.\n\n© OpenStreetMap • ODbL\nhttps://www.openstreetmap.org/fixthemap")
+            .setMessage(names.joinToString(" → ")+
+                "\n\n${java.net.URL(endpoint).host} receberá as coordenadas, inclusive o GPS se selecionado, e os dados do perfil salvo, incluindo medidas, peso, eixos e tipo de carga. Os pontos municipais são aproximados. Dados de restrições podem estar incompletos. Uso em teste controlado.\n\n© OpenStreetMap • ODbL\nhttps://www.openstreetmap.org/fixthemap")
             .setNegativeButton("Cancelar",null).setPositiveButton("Calcular"){_,_->
                 if(!active())return@setPositiveButton
                 val origin=if(gps)NativeGnss.currentFix() else null

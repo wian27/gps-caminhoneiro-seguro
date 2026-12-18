@@ -15,17 +15,40 @@ class NativeTripSettingsActivity:Activity() {
     override fun onDestroy(){preview.close();super.onDestroy()}
     override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState)
-        val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;setPadding(24,24,24,24) }
-        fun title(s:String) { root.addView(TextView(this).apply { text=s;textSize=18f;setPadding(0,16,0,8) }) }
-        fun edit(hintText:String,type:Int,value:String=""):EditText=EditText(this).apply {
-            if(hintText!="Digite município ou UF")root.addView(TextView(this@NativeTripSettingsActivity).apply {
-                text=hintText
-                setPadding(0,14,0,0)
-            })
-            hint=hintText;inputType=type;setText(value);root.addView(this)
-        }
-        title("Perfil do caminhão")
+        root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;setPadding(24,24,24,24) }
         val saved=NativeTruckProfile.load(this)
+        val planning=intent.getBooleanExtra("plan",false)
+        if(planning && saved!=null && saved.routingProblem()==null) {
+            showPlanner()
+        } else {
+            showTruckSettings(saved,planning)
+        }
+        val scroll=ScrollView(this).apply { addView(root) }
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(scroll) { view,insets ->
+            val safe=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() or androidx.core.view.WindowInsetsCompat.Type.displayCutout())
+            view.setPadding(safe.left,safe.top,safe.right,safe.bottom)
+            insets
+        }
+        setContentView(scroll)
+    }
+
+    private lateinit var root:LinearLayout
+    private fun title(s:String) {
+        root.addView(TextView(this).apply { text=s;textSize=18f;setPadding(0,16,0,8) })
+    }
+    private fun edit(hintText:String,type:Int,value:String=""):EditText=EditText(this).apply {
+        if(hintText!="Digite município ou UF")root.addView(TextView(this@NativeTripSettingsActivity).apply {
+            text=hintText
+            setPadding(0,14,0,0)
+        })
+        hint=hintText;inputType=type;setText(value);root.addView(this)
+    }
+
+    private fun showTruckSettings(saved:NativeTruckProfile?,planning:Boolean) {
+        title(getString(R.string.truck_settings))
+        if(planning)root.addView(TextView(this).apply {
+            text="Complete o perfil para continuar o planejamento da viagem."
+        })
         val name=edit("Nome do veículo",InputType.TYPE_CLASS_TEXT,saved?.name.orEmpty())
         val kinds=Spinner(this)
         val choices=listOf("Selecione o tipo de caminhão")+NativeTruckProfile.TYPES.filterNot { it=="Outro" }
@@ -83,9 +106,21 @@ class NativeTripSettingsActivity:Activity() {
             etaPrefs.edit().putString("average",avg).apply()
             return p
         }
-        root.addView(Button(this).apply { text="Salvar no aparelho";setOnClickListener {
-            if(saveProfile()!=null) Toast.makeText(this@NativeTripSettingsActivity,"Perfil salvo. Reinicie o monitoramento para aplicar.",Toast.LENGTH_LONG).show()
-        } })
+        root.addView(Button(this).apply {
+            text=if(planning)"Salvar e continuar" else "Salvar no aparelho"
+            setOnClickListener {
+                val profile=saveProfile()?:return@setOnClickListener
+                val problem=profile.routingProblem()
+                if(problem!=null) {
+                    Toast.makeText(this@NativeTripSettingsActivity,"Rascunho salvo. $problem",Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                val message=if(NavigationLocationService.nativeMonitoringActive)
+                    "Perfil salvo. Reinicie o monitoramento para aplicar." else "Perfil salvo."
+                Toast.makeText(this@NativeTripSettingsActivity,message,Toast.LENGTH_LONG).show()
+                if(planning)recreate() else finish()
+            }
+        })
         NativeProfileSync(this,root,{ fields ->
             axleLoad.text.clear();cargo.setSelection(0)
             name.setText(fields["name"] as? String ?: "")
@@ -100,8 +135,11 @@ class NativeTripSettingsActivity:Activity() {
                 field.setText((fields[key] as? Number)?.toString() ?: if(key=="safety_margin_m") "0.15" else "")
             }
         },::saveProfile)
-        val planner=TextView(this).apply { text="Planejamento de viagem";textSize=20f }
-        root.addView(planner)
+    }
+
+    private fun showPlanner() {
+        val owner=NativeTruckProfile.uid(this)
+        title("Planejamento de viagem")
         val cities=runCatching {
             val a=assets.open("municipios.json").bufferedReader().use { JSONArray(it.readText()) }
             (0 until a.length()).mapNotNull { i -> a.optJSONObject(i)?.let { NativeCityIndex.City(it.optString("codigo_ibge"),it.optString("nome"),it.optString("uf")) } }
@@ -262,26 +300,24 @@ class NativeTripSettingsActivity:Activity() {
                 recreate()
             }
         })
-        root.addView(TextView(this).apply { text="Cálculo exclusivo para veículos pesados. Revise o perfil acima. O resultado é experimental e depende da cobertura das restrições." })
+        root.addView(TextView(this).apply {
+            text="A rota usa a configuração salva. Se o veículo ou a carga mudou, atualize o perfil pelo menu antes de calcular. A cobertura de restrições é parcial."
+        })
         root.addView(Button(this).apply {
             text="Calcular rota de caminhão"
             setOnClickListener {
-                val profile=saveProfile()?:return@setOnClickListener
-                val problem=profile.routingProblem()
-                if(problem!=null) {
-                    (root.parent as? ScrollView)?.smoothScrollTo(0,0)
-                    Toast.makeText(this@NativeTripSettingsActivity,problem,Toast.LENGTH_LONG).show()
+                val screen=this@NativeTripSettingsActivity
+                if(owner!=NativeTruckProfile.uid(screen)) {
+                    finish()
+                    return@setOnClickListener
                 }
-                else preview.calculate(this,cities,stopList.toList(),profile)
+                val profile=NativeTruckProfile.load(screen)
+                if(profile==null || profile.routingProblem()!=null) {
+                    recreate()
+                    return@setOnClickListener
+                }
+                preview.calculate(this,cities,stopList.toList(),profile)
             }
         })
-        val scroll=ScrollView(this).apply { addView(root) }
-        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(scroll) { view,insets ->
-            val safe=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() or androidx.core.view.WindowInsetsCompat.Type.displayCutout())
-            view.setPadding(safe.left,safe.top,safe.right,safe.bottom)
-            insets
-        }
-        setContentView(scroll)
-        if(intent.getBooleanExtra("plan",false) && saved!=null && saved.routingProblem()==null)scroll.post { scroll.scrollTo(0,planner.top) }
     }
 }
