@@ -22,7 +22,7 @@ O piloto usa telas em Kotlin e MapLibre Native. O pacote `com.gpscaminhoneiroseg
 | Comunidade | Comunidade → Gravar áudio ou Enviar mensagem | Texto, gravação AAC/MP4 de até 20 segundos, prévia, descarte, reprodução, denúncia, raio e rodovia. Posição aproximada e validade de 24 horas. A reprodução depende dos codecs do aparelho. |
 | Avaliações | Toque em posto verificado ou serviço → Avaliações | Consulta, criação e edição da própria nota e comentário. Os pontos ANP sem cadastro de posto verificado são referências. |
 | Administração | + Ponto, Menu → Administração web, Meu perfil → Gerenciamento e auditoria | Administradores e masters podem criar pontos, consultar e abrir a administração web. Edições, exclusões, aprovações, postos de combustível e gestão de usuários permanecem na web. |
-| Assistente | Microfone ou Menu → Assistente de pontos | Comando por texto ou voz, nome por conta e revisão do ponto. O perfil determina se é um cadastro rodoviário ou um relato comunitário. Consulte o [guia de uso e privacidade](ASSISTENTE_E_PONTOS.md). |
+| Assistente | Microfone ou Menu → Assistente de pontos | Texto ou voz, nome por conta e revisão do ponto. Interpretação local por padrão e Gemini opcional por pedido, após ativação no Firebase AI Logic. O perfil determina se é um cadastro rodoviário ou um relato comunitário. Consulte o [guia de uso e privacidade](ASSISTENTE_E_PONTOS.md). |
 
 ## Como os dados são compartilhados
 

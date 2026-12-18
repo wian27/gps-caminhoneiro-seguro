@@ -4,7 +4,8 @@ import java.text.Normalizer
 import java.util.Locale
 
 /** A recognized sentence proposes a draft. It never grants access or publishes anything. */
-internal data class PointCommand(val type:String,val speed:Int?=null,val height:Double?=null) {
+internal data class PointCommand(val type:String,val speed:Int?=null,val height:Double?=null,
+                                val details:Map<String,String> = emptyMap(),val reportOnly:Boolean=false) {
     val communityKind get()=when(type) {
         "weigh_station" -> "balanca_fixa"
         in RoadReport.types -> type
@@ -23,6 +24,15 @@ internal data class PointCommand(val type:String,val speed:Int?=null,val height:
             .replace(Regex("""[^a-z0-9.]+""")," ").trim(' ','.')
         fun validName(name:String)=name.trim().matches(Regex("""[\p{L}]{2,18}( [\p{L}]{2,18})?""")) &&
             normalized(name) !in setOf("ok","okay","cancelar","parar","salvar","publicar")
+        // Keep the original spelling and punctuation of the request for privacy checks and quoted fields.
+        fun rawAfterWake(phrase:String,name:String):String? {
+            val recognized=afterWake(phrase,name)?:return null
+            if(recognized.isEmpty())return ""
+            val words=Regex("""[\p{L}\p{M}\d]+""").findAll(phrase).take(4).toList()
+            val wakeWords=if(words.firstOrNull()?.value.equals("o",true))2 else 1
+            val lastName=words.getOrNull(wakeWords+name.trim().split(" ").size-1)?:return null
+            return phrase.substring(lastName.range.last+1).trimStart(' ',',',':','!','?','.')
+        }
         fun afterWake(phrase:String,name:String):String? {
             if(!validName(name))return null
             val words=normalized(phrase).replace(Regex("""^o k """),"ok ").replace(Regex("""^okay """),"ok ")
@@ -38,16 +48,26 @@ internal data class PointCommand(val type:String,val speed:Int?=null,val height:
             "serra" to "mountain_pass","estrada de terra" to "dirt","radar" to "radar",
             "auto eletrico" to "auto_electrician","obra" to "obra","animal" to "animal")
         private val speeds=listOf("dez","vinte","trinta","quarenta","cinquenta","sessenta","setenta","oitenta","noventa","cem")
-        fun parse(input:String):PointCommand? {
-            val s=normalized(input)
-            if(Regex("""\b(nao|cancelar|cancele|apagar|remover|excluir|desfazer|pare)\b""").containsMatchIn(s))return null
+        private val stopWords=Regex("""\b(nao|nunca|negativo|cancela|cancelar|cancele|apague|apagar|remover|excluir|desfazer|pare)\b""")
+        fun cancelled(input:String)=stopWords.containsMatchIn(normalized(input))
+        fun reportRequested(input:String)=Regex("""\b(relato|relate|relatar|avisar|avisem|avise|alertar|alerta|comunidade)\b""")
+            .containsMatchIn(normalized(input))
+        private fun matches(s:String):List<Pair<String,String>> {
             val names=AdminPoint.types.map { normalized(it.value) to it.key }+
                 RoadReport.types.map { normalized(it.value) to it.key }+aliases.toList()
-            val hits=names.sortedByDescending { it.first.length }.filter { (alias,_)->
-                " $s ".contains(" $alias ")
-            }
+            return names.sortedByDescending { it.first.length }.filter { (alias,_)->" $s ".contains(" $alias ") }
+        }
+        fun ambiguous(input:String)=ambiguous(matches(normalized(input)))
+        private fun ambiguous(hits:List<Pair<String,String>>):Boolean {
+            val first=hits.firstOrNull()?:return false
+            return hits.any { it.second!=first.second && !first.first.contains(it.first) }
+        }
+        fun parse(input:String):PointCommand? {
+            val s=normalized(input)
+            if(cancelled(input))return null
+            val hits=matches(s)
             val type=hits.firstOrNull()?.second?:return null
-            if(hits.any { it.second!=type && !hits.first().first.contains(it.first) })return null
+            if(ambiguous(hits))return null
             val text=s.substringAfter(hits.first().first).trim()
             val speed=if(type in listOf("radar","speed_bump")){
                 val token=Regex("""^(?:(?:de|a|limite|velocidade|fixo|para caminhoes) )*(\d{1,3}|[a-z]+)(?: |$)""")
@@ -57,7 +77,7 @@ internal data class PointCommand(val type:String,val speed:Int?=null,val height:
             } else null
             val height=if(type=="viaduto")Regex("""^(?:(?:de|com|altura|livre) )*(\d{1,2}\.\d{1,2})(?: |m|$)""")
                 .find(text)?.groupValues?.get(1)?.toDoubleOrNull()?.takeIf { it>0 } else null
-            return PointCommand(type,speed,height)
+            return PointCommand(type,speed,height,reportOnly=reportRequested(input) && type in AdminPoint.types)
         }
     }
 }

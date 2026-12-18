@@ -12,6 +12,12 @@ import android.speech.SpeechRecognizer
 import android.text.InputFilter
 import android.view.View
 import android.widget.*
+import androidx.core.content.edit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /** Short opt-in wake sessions use the on-device recognizer exclusively. No audio is stored. */
 internal class PointAssistant(private val screen:Activity,private val indicator:Button,
@@ -20,6 +26,9 @@ internal class PointAssistant(private val screen:Activity,private val indicator:
         const val AUDIO=728
         const val DICTATION=729
     }
+    private val interpreter=PointInterpreter(GeminiPointGenerator)
+    private var interpreting:Job?=null
+    private var cloudEnabled=false
     private var owner:String?=null
     private var wakeName="Estrada"
     private val handler=Handler(Looper.getMainLooper())
@@ -42,7 +51,7 @@ internal class PointAssistant(private val screen:Activity,private val indicator:
     }
     fun open() {
         if(pending!=null)return reviewPending()
-        if(armed){stop();return}
+        if(armed || interpreting!=null){stop();return}
         owner=NativeTruckProfile.uid(screen)?:return toast("Entre em Meu perfil para cadastrar ou relatar pontos.")
         val prefs=NativeTruckProfile.local(screen,"point_assistant")
         val content=LinearLayout(screen).apply {
@@ -65,10 +74,16 @@ internal class PointAssistant(private val screen:Activity,private val indicator:
             filters=arrayOf(InputFilter.LengthFilter(180))
             content.addView(this)
         }
+        val ai=CheckBox(screen).apply {
+            setText(R.string.assistant_use_ai)
+            isChecked=false
+            content.addView(this)
+        }
+        note(screen.getString(R.string.assistant_ai_consent))
         val local=localAvailable()
         note(if(local)"A escuta local dura até 2 minutos com o mapa aberto. Diga OK e o nome escolhido antes do pedido. Toque em Parar para desligar. Use o formulário com o veículo parado."
             else "Este aparelho não oferece escuta local. Falar abre o ditado do Android, que pode enviar áudio ao provedor. Também é possível digitar.")
-        val dialog=AlertDialog.Builder(screen).setTitle("Assistente de pontos").setView(content)
+        val dialog=AlertDialog.Builder(screen).setTitle("Assistente de pontos").setView(ScrollView(screen).apply { addView(content) })
             .setNeutralButton("Salvar nome",null).setNegativeButton("Enviar",null)
             .setPositiveButton(if(local)"Ouvir" else "Falar",null).show()
         fun save():Boolean {
@@ -78,7 +93,8 @@ internal class PointAssistant(private val screen:Activity,private val indicator:
                 name.error="Use um ou dois nomes com 2 a 18 letras cada."
                 return false
             }
-            prefs.edit().putString("wake_name",wakeName).apply()
+            cloudEnabled=ai.isChecked
+            prefs.edit { putString("wake_name",wakeName) }
             return true
         }
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
@@ -87,11 +103,11 @@ internal class PointAssistant(private val screen:Activity,private val indicator:
         dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener {
             if(!save())return@setOnClickListener
             val phrase=input.text.toString()
-            val cmd=PointCommand.parse(PointCommand.afterWake(phrase,wakeName)?:phrase)
-            if(cmd==null){input.error="Informe um único tipo de ponto.";return@setOnClickListener}
+            if(phrase.isBlank()){input.error="Descreva um ponto.";return@setOnClickListener}
             capture()
+            if(point==null)return@setOnClickListener noGps()
             dialog.dismiss()
-            propose(cmd)
+            interpret(PointCommand.rawAfterWake(phrase,wakeName)?:phrase)
         }
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             if(!save())return@setOnClickListener
@@ -120,8 +136,37 @@ internal class PointAssistant(private val screen:Activity,private val indicator:
     }
     fun dictation(text:String?) {
         if(text.isNullOrBlank() || !userValid())return
-        val cmd=PointCommand.parse(PointCommand.afterWake(text,wakeName)?:text)
-        if(cmd==null)toast("Comando não reconhecido.") else propose(cmd)
+        interpret(PointCommand.rawAfterWake(text,wakeName)?:text)
+    }
+    private fun interpret(request:String) {
+        if(!userValid() || interpreting!=null)return
+        if(point==null || SystemClock.elapsedRealtime()-heardAt !in 0..30000)return noGps()
+        val token=++generation
+        val uid=owner
+        val permitAdmin=admin.allowed
+        val useAI=cloudEnabled
+        if(useAI) {
+            indicator.setText(R.string.assistant_ai_cancel)
+            indicator.visibility=View.VISIBLE
+        }
+        val job=CoroutineScope(Dispatchers.Main.immediate).launch(start=CoroutineStart.LAZY) {
+            try {
+                val answer=interpreter.interpret(request,useAI)
+                if(generation!=token || screen.isFinishing || screen.isDestroyed || owner!=uid || !userValid())return@launch
+                indicator.visibility=View.GONE
+                answer.message?.let { toast(it) }
+                answer.command?.let { cmd ->
+                    propose(if(permitAdmin)cmd else cmd.copy(reportOnly=true))
+                }
+            } finally {
+                if(generation==token) {
+                    interpreting=null
+                    if(pending==null)indicator.visibility=View.GONE
+                }
+            }
+        }
+        interpreting=job
+        job.start()
     }
     private fun capture() {
         point=PointCommand.currentPoint()
@@ -144,7 +189,7 @@ internal class PointAssistant(private val screen:Activity,private val indicator:
         val p=point?.takeIf { SystemClock.elapsedRealtime()-heardAt in 0..30000 }?:return noGps()
         if(moving()) {
             pending=cmd
-            indicator.text="Ponto marcado • revisar ao parar"
+            indicator.setText(R.string.assistant_review_stopped)
             indicator.visibility=View.VISIBLE
             handler.postDelayed({ if(pending!=null){ stop();toast("Rascunho de ponto expirado.") } },
                 (heardAt+120000-SystemClock.elapsedRealtime()).coerceAtLeast(0))
@@ -153,8 +198,9 @@ internal class PointAssistant(private val screen:Activity,private val indicator:
         showDraft(cmd,p)
     }
     private fun showDraft(cmd:PointCommand,p:RoadPoint) {
-        if(admin.allowed && cmd.type in AdminPoint.types)admin.choose(p,cmd)
+        if(!cmd.reportOnly && admin.allowed && cmd.type in AdminPoint.types)admin.choose(p,cmd)
         else if(cmd.communityKind!=null)reports.choose(p,cmd.communityKind,cmd.speed)
+        else if(cmd.reportOnly && admin.allowed)toast("Esse tipo só aceita cadastro permanente. Use + Ponto para revisar.")
         else toast("Este ponto exige acesso administrativo confirmado online.")
     }
     private fun arm() {
@@ -194,14 +240,13 @@ internal class PointAssistant(private val screen:Activity,private val indicator:
                     if(token!=generation || !userValid())return stopIfCurrent(token)
                     val text=results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
                     val now=SystemClock.elapsedRealtime()
-                    val request=PointCommand.afterWake(text,wakeName)?:text.takeIf { awaitingCommand && now-wakeTime in 0..12000 }
+                    val request=PointCommand.rawAfterWake(text,wakeName)?:text.takeIf { awaitingCommand && now-wakeTime in 0..12000 }
                     when {
                         request==null -> retry()
                         request.isBlank() -> { awaitingCommand=true;wakeTime=now;retry() }
                         else -> {
                             stop()
-                            val command=PointCommand.parse(request)
-                            if(command==null)toast("Nenhum cadastro preparado. Informe um tipo de ponto.") else propose(command)
+                            interpret(request)
                         }
                     }
                 }
@@ -223,6 +268,8 @@ internal class PointAssistant(private val screen:Activity,private val indicator:
     }
     fun stop() {
         armed=false
+        interpreting?.cancel()
+        interpreting=null
         pending=null
         awaitingCommand=false
         handler.removeCallbacksAndMessages(null)

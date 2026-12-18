@@ -114,7 +114,10 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
             if(k=="restricted_vehicle_type" || k=="state_code") {
                 val items=if(k=="state_code")listOf("")+AdminPoint.states else AdminPoint.vehicles.keys.toList()
                 val display=if(k=="state_code")listOf("Selecione a UF")+AdminPoint.states else AdminPoint.vehicles.values.toList()
-                val spinner=Spinner(screen).apply { adapter=ArrayAdapter(screen,android.R.layout.simple_spinner_dropdown_item,display) }
+                val spinner=Spinner(screen).apply {
+                    adapter=ArrayAdapter(screen,android.R.layout.simple_spinner_dropdown_item,display)
+                    if(k=="state_code")setSelection(items.indexOf(seed?.details?.get(k)).coerceAtLeast(0))
+                }
                 body.addView(spinner)
                 readers[k]={ items[spinner.selectedItemPosition.coerceAtLeast(0)] }
             } else {
@@ -127,10 +130,10 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
                     }
                     filters=arrayOf(InputFilter.LengthFilter(AdminPoint.sizes[k]?:if(k=="name")120 else 22))
                     setText(when(k) {
-                        "name" -> AdminPoint.types.getValue(type)
+                        "name" -> seed?.details?.get(k)?:AdminPoint.types.getValue(type)
                         "speed_limit_kmh" -> seed?.speed?.toString().orEmpty()
                         "clearance_height_m" -> seed?.height?.toString().orEmpty()
-                        else -> ""
+                        else -> seed?.details?.get(k).orEmpty()
                     })
                 }
                 body.addView(input)

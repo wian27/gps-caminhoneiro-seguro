@@ -1,0 +1,6 @@
+<resources>
+    <string name="assistant_use_ai">Interpretar este pedido com Gemini</string>
+    <string name="assistant_ai_consent">Se marcar, o texto digitado ou transcrito será enviado ao Google, sem anexar GPS ou perfil. Na modalidade gratuita, o Google pode usar o texto para melhorar seus serviços. Evite dados pessoais. Confira as sugestões. Se o serviço falhar, o app tentará o modo local.</string>
+    <string name="assistant_ai_cancel">Consultando Gemini • Cancelar</string>
+    <string name="assistant_review_stopped">Ponto marcado • revisar ao parar</string>
+</resources>

@@ -8,6 +8,11 @@ plugins {
 // No production connection until the matching Android Firebase config is supplied.
 if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
 
+// Only developer debug builds can use a locally registered App Check debug provider.
+// The signed pilot APK uses Play Integrity even though the CI assembles the debug variant.
+val localAiCheck = providers.gradleProperty("localAiDebug").orNull == "true" &&
+    System.getenv("NATIVE_PREVIEW_KEYSTORE_PATH").isNullOrBlank()
+
 android {
     namespace = "com.gpscaminhoneiroseguro"
     compileSdk = 36
@@ -30,8 +35,8 @@ android {
         applicationId = "com.gpscaminhoneiroseguro.nativepreview"
         minSdk = 26
         targetSdk = 36
-        versionCode = 15
-        versionName = "1.6.0-native-preview"
+        versionCode = 16
+        versionName = "1.7.0-native-preview"
     }
 
     // For repeatable test APK updates, supply a dedicated test keystore through CI secrets.
@@ -53,6 +58,9 @@ android {
         buildTypes.getByName("debug").signingConfig = signingConfigs.getByName("pilot")
     }
 
+    sourceSets.getByName("debug").java.srcDir(if(localAiCheck)"src/aiLocal/java" else "src/aiIntegrity/java")
+    sourceSets.getByName("release").java.srcDir("src/aiIntegrity/java")
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -67,8 +75,12 @@ android {
 
 dependencies {
     implementation("androidx.core:core-ktx:1.16.0")
-    implementation(platform("com.google.firebase:firebase-bom:34.12.0"))
+    implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
     implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-ai")
+    implementation("com.google.firebase:firebase-appcheck-playintegrity")
+    if(localAiCheck)debugImplementation("com.google.firebase:firebase-appcheck-debug")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("androidx.credentials:credentials:1.3.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")

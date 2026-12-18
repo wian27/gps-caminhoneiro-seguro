@@ -1,4 +1,4 @@
-# Assistente de pontos e administração no Android 1.6.0
+# Assistente de pontos e administração no Android 1.7.0
 
 O piloto usa o mesmo projeto Firebase da web. Configure o cliente do Android e entre com a mesma conta. Faça os testes em ambiente autorizado com dados de teste e veículo parado.
 
@@ -16,8 +16,38 @@ Os pontos são públicos em `road_restrictions`, `road_clearances` ou `road_segm
 - Abra o microfone ou **Menu → Assistente de pontos**. Escolha um nome por conta no aparelho. **Salvar nome** guarda a preferência. Para usar o teclado, digite um pedido e toque em **Enviar**.
 - Com reconhecimento local disponível no Android 12 ou superior, toque em **Ouvir** e permita o microfone. Diga “OK Estrada, cadastrar um radar de sessenta” ou “OK Estrada, cadastrar viaduto de 4,30 metros”. Substitua Estrada pelo nome escolhido. Também dá para dizer apenas “OK Estrada” e fazer o pedido em seguida. Uma conta comum pode pedir “OK Estrada, relatar buraco”.
 - A escuta é opcional, dura até dois minutos e termina ao sair do mapa, ao reconhecer o pedido ou ao tocar em **Parar**. Disponibilidade e idioma dependem do aparelho e do pacote de reconhecimento local. Se o aparelho não oferecer escuta local, o botão **Falar** abre o ditado do sistema para um pedido. Esse serviço pode processar áudio pela internet.
-- O piloto interpreta comandos em português com regras locais e o reconhecedor do Android. Não usa IA generativa, não grava arquivos de áudio do assistente e não publica por voz. Uma frase desconhecida, negativa ou ambígua pode exigir nova tentativa. Confira sempre tipo, coordenadas e números.
+- Por padrão, o app interpreta comandos em português com regras locais. O assistente não grava arquivos de áudio nem publica por voz. Uma frase desconhecida, negativa ou ambígua pode exigir nova tentativa. Confira sempre tipo, coordenadas e números.
 - Se o GPS detectar movimento durante o pedido, o rascunho fica na memória por até dois minutos, com o ponto original. Revise com o veículo parado. Sair do mapa descarta o rascunho pendente.
+
+## Interpretar um pedido com o Gemini
+
+A opção **Interpretar este pedido com Gemini** vem desmarcada a cada abertura. Marque antes de tocar em **Enviar**, **Ouvir** ou **Falar**. É preciso entrar na conta, ter uma posição GPS válida e acesso à internet. Ao tocar em **Cancelar** durante a consulta, o app descarta o resultado. Isso não desfaz uma transmissão que já ocorreu.
+
+- Com uma conta comum, experimente “OK Estrada, tem uma carreta quebrada no acostamento”. Confira se o app sugere o relato de veículo parado.
+- Com acesso administrativo, experimente “OK Estrada, tem um lugar que conserta pneus, Pneus Sul, na BR-277 km 40 em São José PR”. Confira se o formulário sugere uma borracharia com os dados da frase. Feche sem publicar esse exemplo.
+- O Gemini sugere uma categoria. O formulário administrativo pode aproveitar nome, rodovia, km, município e UF quando citados literalmente no pedido. O app usa o GPS do aparelho para o ponto. Os campos de velocidade e altura só são preenchidos pelas regras locais. Confirme tudo no local, especialmente números, sentido da via e posição.
+- O modelo não tem ferramentas para gravar, gerenciar contas ou calcular rotas. O app verifica a categoria e as permissões. Uma sugestão pode estar errada. Se a resposta for recusada, inconsistente ou indefinida, refaça o pedido. Em caso de falha do serviço ou espera acima de 12 segundos, o app avisa e tenta interpretar o pedido localmente. A publicação continua exigindo conexão.
+
+### Privacidade
+
+Com a opção marcada, o app envia ao Google o texto digitado ou transcrito, inclusive os locais descritos na frase. O app remove a chamada “OK” com o nome quando reconhecida. Ele não inclui no pedido ao modelo o áudio, as coordenadas do GPS, a conta, o perfil do caminhão ou o histórico de viagem. O SDK do Firebase usa credenciais técnicas de autenticação e verificação do aplicativo.
+
+Evite informações pessoais, placas, telefones e coordenadas. O filtro local reconhece alguns formatos, mas pode deixar outros passarem. Conforme a modalidade contratada, o Google pode usar conteúdo de serviços gratuitos para melhorar produtos. Consulte os [termos da API Gemini](https://ai.google.dev/gemini-api/terms). Para dispensar o envio ao Gemini, deixe a opção desmarcada. Se o aparelho só oferecer ditado online, use o teclado para evitar esse serviço de voz.
+
+### Ativar no projeto Firebase
+
+Um responsável com acesso ao projeto pode configurar o [Firebase AI Logic](https://console.firebase.google.com/project/gps-caminhoneiro-seguro/ailogic) ou executar os comandos na raiz do repositório.
+
+```sh
+npx -y firebase-tools@latest login
+npx -y firebase-tools@latest init ailogic --project gps-caminhoneiro-seguro
+```
+
+1. Confirme o projeto existente, a **Gemini Developer API** e a disponibilidade de `gemini-3.5-flash-lite`. Confira cotas, faturamento e condições de uso antes de distribuir o piloto. Mantenha a chave da API Gemini no serviço gerenciado.
+2. Confira o cliente `com.gpscaminhoneiroseguro.nativepreview` com ID `1:425939961210:android:03209951151787640e82c3`. A compilação conectada usa o `android/app/google-services.json` desse cliente fornecido separadamente. Preserve o segredo já usado no fluxo do piloto. Não inclua chaves ou tokens no repositório.
+3. Registre o certificado SHA-256 do piloto no [App Check com Play Integrity](https://firebase.google.com/docs/app-check/android/play-integrity-provider). Confira os critérios para distribuição fora da Play Store. Valide as métricas com o piloto assinado antes de exigir App Check para o Firebase AI Logic. Verifique o impacto nos demais clientes do projeto antes de mudar a aplicação das regras.
+4. Somente para desenvolvimento local, sem a chave de assinatura do piloto, a opção Gradle `-PlocalAiDebug=true` em debug permite o [provedor de depuração](https://firebase.google.com/docs/app-check/android/debug-provider). Registre o token de teste em ambiente controlado e mantenha-o privado. O piloto assinado e a versão release usam Play Integrity.
+5. Verifique em um aparelho autorizado se aparece **Sugestão do Gemini** ao fazer o primeiro pedido de exemplo. Cancele sem publicar. Desligue a rede e repita com “Relatar buraco” para verificar o aviso do modo local. Os testes unitários usam respostas simuladas e não verificam a ativação do serviço.
 
 ## Abrir a administração web
 
