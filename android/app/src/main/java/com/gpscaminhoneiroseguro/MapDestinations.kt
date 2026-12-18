@@ -10,6 +10,7 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.view.Gravity
+import android.view.inputmethod.InputMethodManager
 import android.view.View
 import android.view.WindowManager
 import android.widget.*
@@ -30,12 +31,14 @@ internal class MapDestinations(private val screen:Activity, private val plan:()-
             }
         }
     }
+    suspend fun municipalities()=cities.await()
     private var dialog:Dialog?=null
     fun close(){dialog?.dismiss();scope.cancel()}
     private fun dp(n:Int)=(n*screen.resources.displayMetrics.density).roundToInt()
     private fun toast(s:String)=Toast.makeText(screen,s,Toast.LENGTH_SHORT).show()
     private val green=Color.rgb(16,78,57)
-    fun open(savedOnly:Boolean=false) {
+    fun open(savedOnly:Boolean=false, hintText:String="Pesquisar destino",
+             choose:((NativeCityIndex.City)->Unit)?=null) {
         dialog?.dismiss()
         val owner=NativeTruckProfile.uid(screen)
         val bookmarks=NativeTruckProfile.local(screen,"saved_cities")
@@ -49,7 +52,7 @@ internal class MapDestinations(private val screen:Activity, private val plan:()-
             setPadding(dp(16),dp(12),dp(16),dp(8))
         }
         val field=EditText(screen).apply {
-            hint=if(savedOnly)"Filtrar salvos" else "Pesquisar destino"
+            hint=if(savedOnly)"Filtrar salvos" else hintText
             setSingleLine()
             importantForAutofill=View.IMPORTANT_FOR_AUTOFILL_NO
             setTextColor(green)
@@ -61,6 +64,16 @@ internal class MapDestinations(private val screen:Activity, private val plan:()-
             setTextColor(Color.DKGRAY);textSize=14f;setPadding(dp(4),dp(8),0,dp(8))
         }
         content.addView(status)
+        var selected:NativeCityIndex.City?=null
+        val proceed=Button(screen).apply {
+            text="Traçar rota"
+            isAllCaps=false
+            textSize=17f
+            setTextColor(Color.WHITE)
+            background=GradientDrawable().apply { setColor(green);cornerRadius=dp(16).toFloat() }
+            visibility=View.GONE
+        }
+        content.addView(proceed,-1,dp(52))
         val results=LinearLayout(screen).apply { orientation=LinearLayout.VERTICAL }
         content.addView(ScrollView(screen).apply { addView(results) },LinearLayout.LayoutParams(-1,0,1f))
         val footer=LinearLayout(screen)
@@ -70,7 +83,7 @@ internal class MapDestinations(private val screen:Activity, private val plan:()-
             },LinearLayout.LayoutParams(0,dp(52),1f))
         }
         option("Voltar"){}
-        option(if(savedOnly)"Pesquisar" else "Planejar viagem"){ if(savedOnly)open() else plan() }
+        if(savedOnly)option("Pesquisar"){open()}
         content.addView(footer)
         sheet.setContentView(content)
         sheet.window?.apply {
@@ -83,7 +96,18 @@ internal class MapDestinations(private val screen:Activity, private val plan:()-
         }
         var queryJob:Job?=null
         fun valid()=sheet.isShowing && !screen.isFinishing && !screen.isDestroyed && NativeTruckProfile.uid(screen)==owner
+        proceed.setOnClickListener {
+            val city=selected?:return@setOnClickListener
+            if(!valid())return@setOnClickListener
+            // A new search starts a fresh itinerary. Resume drafts via the planning menu.
+            draft.edit().clear().putString("destination",city.code)
+                .putString("destination_label",city.toString()).apply()
+            sheet.dismiss()
+            plan()
+        }
         fun update() {
+            selected=null
+            proceed.visibility=View.GONE
             queryJob?.cancel()
             results.removeAllViews()
             val query=field.text.toString()
@@ -109,7 +133,7 @@ internal class MapDestinations(private val screen:Activity, private val plan:()-
                 status.text=when {
                     list.isEmpty()->"Nenhum município encontrado."
                     !typing || savedOnly->"Destinos salvos neste aparelho"
-                    else->"Selecione o município para planejar a viagem."
+                    else->"Selecione o município na lista."
                 }
                 for(city in list) {
                     val row=LinearLayout(screen).apply { gravity=Gravity.CENTER_VERTICAL }
@@ -120,10 +144,21 @@ internal class MapDestinations(private val screen:Activity, private val plan:()-
                         gravity=Gravity.CENTER_VERTICAL;minHeight=dp(52);setPadding(dp(4),dp(4),dp(4),dp(4))
                         setOnClickListener {
                             if(!valid())return@setOnClickListener
-                            draft.edit().putString("destination",city.code)
-                                .putString("destination_label",city.toString()).apply()
-                            sheet.dismiss()
-                            plan()
+                            queryJob?.cancel()
+                            if(choose!=null) {
+                                sheet.dismiss()
+                                choose(city)
+                                return@setOnClickListener
+                            }
+                            selected=city
+                            field.setText(city.toString())
+                            field.setSelection(field.length())
+                            results.removeAllViews()
+                            status.text="Destino selecionado"
+                            proceed.visibility=View.VISIBLE
+                            screen.getSystemService(InputMethodManager::class.java)
+                                ?.hideSoftInputFromWindow(field.windowToken,0)
+                            sheet.window?.let { w -> w.setLayout(w.attributes.width,WindowManager.LayoutParams.WRAP_CONTENT) }
                         }
                     },LinearLayout.LayoutParams(0,-2,1f))
                     row.addView(ImageButton(screen,null,android.R.attr.borderlessButtonStyle).apply {
@@ -140,7 +175,12 @@ internal class MapDestinations(private val screen:Activity, private val plan:()-
                 }
             }
         }
-        field.doAfterTextChanged { update() }
+        field.doAfterTextChanged {
+            if(selected?.toString()!=it.toString()) {
+                sheet.window?.let { w -> w.setLayout(w.attributes.width,screen.resources.displayMetrics.heightPixels.coerceAtMost(dp(580))) }
+                update()
+            }
+        }
         sheet.setOnDismissListener { queryJob?.cancel();if(dialog===sheet)dialog=null }
         sheet.show()
         if(!savedOnly)field.requestFocus()

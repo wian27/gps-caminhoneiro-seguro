@@ -258,6 +258,7 @@ class NativeMapActivity : Activity() {
         trip=NativeRouteMap(this,routeButton,{ map },{ follow=false;centerOnNextFix=false },{ locateMe() }) {
             Triple(records,profile,catalogStatus)
         }
+        root.addView(trip.previewActions,LinearLayout.LayoutParams(-1,-2))
         catalog=NativeRoadCatalog(this) { rows,status ->
             records=rows
             catalogStatus=status
@@ -430,7 +431,12 @@ class NativeMapActivity : Activity() {
     }
 
     private fun planTrip() {
-        if(canPlan())startActivityForResult(Intent(this,NativeTripSettingsActivity::class.java)
+        if(!canPlan())return
+        if(!NativeTruckProfile.local(this,"native_trip_draft").contains("destination")) {
+            destinations.open()
+            return
+        }
+        startActivityForResult(Intent(this,NativeTripSettingsActivity::class.java)
             .putExtra("plan",true),RouteResult.REQUEST)
     }
     private fun togglePerspective() {

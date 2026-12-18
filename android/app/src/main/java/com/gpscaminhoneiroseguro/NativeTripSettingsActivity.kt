@@ -5,27 +5,57 @@ import android.os.Bundle
 import android.text.InputType
 import android.widget.*
 import android.view.View
-import android.text.TextWatcher
-import android.text.Editable
+import android.app.AlertDialog
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
+import android.view.inputmethod.InputMethodManager
+import androidx.core.widget.doAfterTextChanged
+import kotlinx.coroutines.*
 import org.json.JSONArray
 
 /** Local planning with explicit online preview and account synchronization. */
 class NativeTripSettingsActivity:Activity() {
     private val preview by lazy { NativeTripPreview(this) }
-    override fun onDestroy(){preview.close();super.onDestroy()}
+    private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
+    private val chooser by lazy { MapDestinations(this) {} }
+    private var gps:TripLocation?=null
+    private var useGps=false
+    private var foreground=false
+    override fun onStart() {
+        super.onStart()
+        foreground=true
+        if(useGps)gps?.start(false)
+    }
+    override fun onStop() {
+        foreground=false
+        gps?.stop()
+        super.onStop()
+    }
+    override fun onRequestPermissionsResult(requestCode:Int,permissions:Array<out String>,grantResults:IntArray) {
+        super.onRequestPermissionsResult(requestCode,permissions,grantResults)
+        if(requestCode==TripLocation.REQUEST && useGps && foreground && !isFinishing)gps?.start(false)
+    }
+    override fun onDestroy(){
+        scope.cancel()
+        chooser.close()
+        preview.close()
+        super.onDestroy()
+    }
     override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState)
         root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;setPadding(24,24,24,24) }
-        val saved=NativeTruckProfile.load(this)
         val planning=intent.getBooleanExtra("plan",false)
-        if(planning && saved!=null && saved.routingProblem()==null) {
+        if(planning) {
             showPlanner()
         } else {
-            showTruckSettings(saved,planning)
+            showTruckSettings(NativeTruckProfile.load(this))
         }
         val scroll=ScrollView(this).apply { addView(root) }
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(scroll) { view,insets ->
-            val safe=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() or androidx.core.view.WindowInsetsCompat.Type.displayCutout())
+            val safe=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() or
+                androidx.core.view.WindowInsetsCompat.Type.displayCutout() or androidx.core.view.WindowInsetsCompat.Type.ime())
             view.setPadding(safe.left,safe.top,safe.right,safe.bottom)
             insets
         }
@@ -37,18 +67,15 @@ class NativeTripSettingsActivity:Activity() {
         root.addView(TextView(this).apply { text=s;textSize=18f;setPadding(0,16,0,8) })
     }
     private fun edit(hintText:String,type:Int,value:String=""):EditText=EditText(this).apply {
-        if(hintText!="Digite município ou UF")root.addView(TextView(this@NativeTripSettingsActivity).apply {
+        root.addView(TextView(this@NativeTripSettingsActivity).apply {
             text=hintText
             setPadding(0,14,0,0)
         })
         hint=hintText;inputType=type;setText(value);root.addView(this)
     }
 
-    private fun showTruckSettings(saved:NativeTruckProfile?,planning:Boolean) {
+    private fun showTruckSettings(saved:NativeTruckProfile?) {
         title(getString(R.string.truck_settings))
-        if(planning)root.addView(TextView(this).apply {
-            text="Complete o perfil para continuar o planejamento da viagem."
-        })
         val name=edit("Nome do veículo",InputType.TYPE_CLASS_TEXT,saved?.name.orEmpty())
         val kinds=Spinner(this)
         val choices=listOf("Selecione o tipo de caminhão")+NativeTruckProfile.TYPES.filterNot { it=="Outro" }
@@ -107,7 +134,7 @@ class NativeTripSettingsActivity:Activity() {
             return p
         }
         root.addView(Button(this).apply {
-            text=if(planning)"Salvar e continuar" else "Salvar no aparelho"
+            text="Salvar no aparelho"
             setOnClickListener {
                 val profile=saveProfile()?:return@setOnClickListener
                 val problem=profile.routingProblem()
@@ -118,7 +145,7 @@ class NativeTripSettingsActivity:Activity() {
                 val message=if(NavigationLocationService.nativeMonitoringActive)
                     "Perfil salvo. Reinicie o monitoramento para aplicar." else "Perfil salvo."
                 Toast.makeText(this@NativeTripSettingsActivity,message,Toast.LENGTH_LONG).show()
-                if(planning)recreate() else finish()
+                finish()
             }
         })
         NativeProfileSync(this,root,{ fields ->
@@ -137,187 +164,271 @@ class NativeTripSettingsActivity:Activity() {
         },::saveProfile)
     }
 
+    private fun editOrder(cities:List<NativeCityIndex.City>,stopList:List<NativeCityIndex.City>) {
+        val prefs=NativeTruckProfile.local(this,"native_trip_draft")
+        val gpsPoint=if(prefs.getString("origin_mode","")=="gps")
+            NativeCityIndex.City("GPS","Minha localização","GPS") else null
+        val from=gpsPoint?:cities.firstOrNull { it.code==prefs.getString("origin",null) }
+        val to=cities.firstOrNull { it.code==prefs.getString("destination",null) }
+        if(from==null || to==null) {
+            Toast.makeText(this@NativeTripSettingsActivity,"Selecione origem e destino por município para editar a ordem.",Toast.LENGTH_LONG).show()
+            return
+        }
+        val ordered=(listOf(from)+stopList+listOf(to)).toMutableList()
+        val editor=LinearLayout(this@NativeTripSettingsActivity).apply { orientation=LinearLayout.VERTICAL }
+        fun redraw() {
+            editor.removeAllViews()
+            ordered.forEachIndexed { i,city ->
+                val row=LinearLayout(this@NativeTripSettingsActivity).apply { orientation=LinearLayout.HORIZONTAL }
+                row.addView(TextView(this@NativeTripSettingsActivity).apply {
+                    text=(if(i==0)"Origem" else if(i==ordered.lastIndex)"Destino" else "Parada $i")+" • $city"
+                },LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1f))
+                for(delta in listOf(-1,1)) row.addView(Button(this@NativeTripSettingsActivity).apply {
+                    text=if(delta<0)"↑" else "↓";isEnabled=i+delta in ordered.indices && (gpsPoint==null || (i!=0 && i+delta!=0))
+                    setOnClickListener { java.util.Collections.swap(ordered,i,i+delta);redraw() }
+                })
+                editor.addView(row)
+            }
+            editor.addView(Button(this@NativeTripSettingsActivity).apply {
+                text="Inverter viagem completa";isEnabled=gpsPoint==null;setOnClickListener { ordered.reverse();redraw() }
+            })
+        }
+        redraw()
+        android.app.AlertDialog.Builder(this@NativeTripSettingsActivity).setTitle("Editar viagem")
+            .setView(ScrollView(this@NativeTripSettingsActivity).apply { addView(editor) })
+            .setNegativeButton("Cancelar",null)
+            .setNeutralButton("Limpar planejamento"){_,_->
+                prefs.edit().clear().apply()
+                finish()
+            }
+            .setPositiveButton("Salvar"){_,_->
+                if(gpsPoint!=null && ordered.first()!=gpsPoint) {
+                    Toast.makeText(this@NativeTripSettingsActivity,"Por enquanto, a localização atual deve permanecer como origem. Selecione um município para mover todos os pontos.",Toast.LENGTH_LONG).show()
+                } else {
+                    val edit=prefs.edit().putString("origin",ordered.first().code).putString("origin_label",ordered.first().toString())
+                        .putString("destination",ordered.last().code).putString("destination_label",ordered.last().toString())
+                        .putString("waypoints",JSONArray(ordered.drop(1).dropLast(1).map { it.code }).toString())
+                    if(gpsPoint!=null) edit.remove("origin").putString("origin_mode","gps").putString("origin_label","Minha localização")
+                    else edit.putString("origin_mode","city").remove("origin_lat").remove("origin_lon")
+                    edit.apply()
+                    recreate()
+                }
+            }.show()
+    }
+
+    private fun dp(n:Int)=(n*resources.displayMetrics.density).toInt()
+    private val green=Color.rgb(16,78,57)
+    private fun panel(color:Int)=GradientDrawable().apply { setColor(color);cornerRadius=dp(14).toFloat() }
+    private fun Button.withIcon(id:Int)=apply {
+        val icon=getDrawable(id)?.mutate()?.apply { setTint(green) }
+        setCompoundDrawablesRelativeWithIntrinsicBounds(icon,null,null,null)
+        compoundDrawablePadding=dp(10)
+        gravity=Gravity.START or Gravity.CENTER_VERTICAL
+    }
+    private fun caption(text:String) {
+        root.addView(TextView(this).apply {
+            this.text=text
+            textSize=14f
+            setTextColor(Color.rgb(75,96,88))
+            setTypeface(typeface,android.graphics.Typeface.BOLD)
+            setPadding(dp(2),dp(12),0,dp(6))
+        })
+    }
+    private fun action(label:String,primary:Boolean=false,click:()->Unit)=
+        Button(this,null,android.R.attr.borderlessButtonStyle).apply {
+            text=label
+            isAllCaps=false
+            textSize=16f
+            minHeight=dp(50)
+            setTextColor(if(primary)Color.WHITE else green)
+            if(primary)background=panel(green)
+            setOnClickListener { click() }
+        }
+
     private fun showPlanner() {
         val owner=NativeTruckProfile.uid(this)
-        title("Planejamento de viagem")
-        val cities=runCatching {
-            val a=assets.open("municipios.json").bufferedReader().use { JSONArray(it.readText()) }
-            (0 until a.length()).mapNotNull { i -> a.optJSONObject(i)?.let { NativeCityIndex.City(it.optString("codigo_ibge"),it.optString("nome"),it.optString("uf")) } }
-        }.getOrDefault(emptyList())
         val prefs=NativeTruckProfile.local(this,"native_trip_draft")
         prefs.edit().remove("origin_lat").remove("origin_lon").apply()
-        fun cityField(label:String,key:String) {
-            title(label)
-            val field=edit("Digite município ou UF",InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
-            field.importantForAutofill=View.IMPORTANT_FOR_AUTOFILL_NO
-            val selected=TextView(this).apply { text=prefs.getString(key+"_label","Nenhum município selecionado") };root.addView(selected)
-            if(key=="origin") root.addView(Button(this).apply {
-                text="Usar minha localização"
-                setOnClickListener {
-                    val fix=NativeGnss.currentFix()
-                    if(fix==null) {
-                        Toast.makeText(this@NativeTripSettingsActivity,"Localização indisponível. Ative o GPS e aguarde um sinal preciso.",Toast.LENGTH_LONG).show()
-                    } else {
-                        prefs.edit().remove("origin").putString("origin_mode","gps")
-                            .remove("origin_lat").remove("origin_lon")
-                            .putString("origin_label","Minha localização").apply()
-                        selected.text="Minha localização";field.setText("")
-                    }
-                }
-            })
-            val suggestions=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL };root.addView(suggestions)
-            field.addTextChangedListener(object:TextWatcher {
-                override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int)=Unit
-                override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int) {
-                    suggestions.removeAllViews()
-                    for(city in NativeCityIndex.search(cities,s?.toString()?:"",8)) suggestions.addView(Button(this@NativeTripSettingsActivity).apply {
-                        text=city.toString();setOnClickListener {
-                            prefs.edit().putString(key,city.code).putString(key+"_label",city.toString()).apply {
-                                if(key=="origin") putString("origin_mode","city").remove("origin_lat").remove("origin_lon")
-                            }.apply()
-                            selected.text=city.toString();field.setText("");suggestions.removeAllViews()
-                        }
-                    })
-                }
-                override fun afterTextChanged(s:Editable?)=Unit
-            })
+        root.setPadding(dp(20),dp(16),dp(20),dp(16))
+        root.addView(TextView(this).apply {
+            text="Traçar rota"
+            textSize=25f
+            setTextColor(green)
+            setTypeface(typeface,android.graphics.Typeface.BOLD)
+            setPadding(0,0,0,dp(12))
+        })
+        val loading=TextView(this).apply { text="Carregando municípios…" }
+        root.addView(loading)
+        val cancel=action("Cancelar"){ finish() }
+        root.addView(cancel)
+        scope.launch {
+            val cities=try { chooser.municipalities() }
+                catch(e:CancellationException){ throw e }
+                catch(_:Exception){ emptyList() }
+            if(isFinishing || owner!=NativeTruckProfile.uid(this@NativeTripSettingsActivity))return@launch
+            if(cities.isEmpty()) {
+                loading.text="Catálogo de municípios indisponível."
+                return@launch
+            }
+            root.removeView(cancel)
+            root.removeView(loading)
+            routeFields(cities)
         }
-        cityField("Origem","origin");cityField("Destino","destination")
-        val stops=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;visibility=View.GONE }
-        val stopList=mutableListOf<NativeCityIndex.City>()
-        runCatching {
-            val arr=JSONArray(prefs.getString("waypoints","[]"))
-            for(i in 0 until arr.length()) cities.firstOrNull { it.code==arr.getString(i) }?.let { stopList.add(it) }
+    }
+
+    private fun routeFields(cities:List<NativeCityIndex.City>) {
+        val owner=NativeTruckProfile.uid(this)
+        val prefs=NativeTruckProfile.local(this,"native_trip_draft")
+        val byCode=cities.associateBy { it.code }
+        val destination=byCode[prefs.getString("destination",null)]
+        var origin=byCode[prefs.getString("origin",null)]
+        useGps=prefs.getString("origin_mode","")=="gps"
+        val stops=mutableListOf<NativeCityIndex.City>()
+        val codes=runCatching { JSONArray(prefs.getString("waypoints","[]")) }.getOrDefault(JSONArray())
+        for(i in 0 until codes.length())byCode[codes.optString(i)]?.let { stops.add(it) }
+
+        caption("Destino")
+        val target=action(destination?.toString()?:"Escolher destino") {
+            chooser.open(hintText="Pesquisar destino") { city ->
+                prefs.edit().putString("destination",city.code).putString("destination_label",city.toString()).apply()
+                recreate()
+            }
+        }.withIcon(R.drawable.map_navigation).apply {
+            background=panel(Color.rgb(229,244,237))
+            setPadding(dp(14),dp(10),dp(14),dp(10))
+            contentDescription="Alterar destino, $text"
         }
-        val toggle=Button(this)
+        root.addView(target)
+        caption("Origem")
+        val field=EditText(this).apply {
+            hint="Digite a cidade de origem"
+            background=panel(Color.WHITE).apply { setStroke(dp(1),Color.rgb(148,172,163)) }
+            setPadding(dp(14),dp(12),dp(14),dp(12))
+            minHeight=dp(52)
+            textSize=16f
+            setHintTextColor(Color.rgb(85,99,95))
+            inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            setSingleLine()
+            setSelectAllOnFocus(true)
+            importantForAutofill=View.IMPORTANT_FOR_AUTOFILL_NO
+            setText(if(useGps)"Meu local" else origin?.toString().orEmpty())
+        }
+        root.addView(field)
+        val matches=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
+        root.addView(matches)
+        val status=TextView(this).apply { setTextColor(Color.DKGRAY);visibility=View.GONE }
+        status.doAfterTextChanged { status.visibility=if(it.isNullOrEmpty())View.GONE else View.VISIBLE }
+        gps=TripLocation(this){if(status.text.toString()!=it)status.text=it}
+        val next=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
+        fun refresh() {
+            next.visibility=if((origin!=null || useGps) && destination!=null)View.VISIBLE else View.GONE
+        }
+        var lookup:Job?=null
+        var filling=false
+        fun select(city:NativeCityIndex.City?) {
+            lookup?.cancel()
+            matches.removeAllViews()
+            origin=city
+            useGps=city==null
+            val change=prefs.edit()
+            if(city==null) {
+                change.remove("origin").putString("origin_mode","gps").putString("origin_label","Minha localização")
+                gps?.start(true)
+            } else {
+                change.putString("origin",city.code).putString("origin_mode","city").putString("origin_label",city.toString())
+                status.text=""
+            }
+            change.apply()
+            filling=true
+            field.setText(city?.toString()?:"Meu local")
+            filling=false
+            field.clearFocus()
+            getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(field.windowToken,0)
+            refresh()
+        }
+        root.addView(action("Meu local"){select(null)}.withIcon(R.drawable.map_my_location))
+        root.addView(status)
+        field.doAfterTextChanged { value ->
+            if(filling)return@doAfterTextChanged
+            lookup?.cancel()
+            matches.removeAllViews()
+            if(useGps || origin!=null) {
+                gps?.stop()
+                useGps=false
+                origin=null
+                prefs.edit().remove("origin").remove("origin_mode").remove("origin_label").apply()
+                refresh()
+            }
+            val query=value.toString()
+            status.text="Digite pelo menos duas letras e escolha uma cidade da lista."
+            if(NativeCityIndex.normalize(query).length>=2)lookup=scope.launch {
+                delay(120)
+                val list=withContext(Dispatchers.Default) { NativeCityIndex.search(cities,query,8) }
+                status.text=if(list.isEmpty())"Nenhum município encontrado." else ""
+                list.forEach { city ->
+                    matches.addView(action(city.toString()){select(city)}.apply { gravity=Gravity.START or Gravity.CENTER_VERTICAL })
+                }
+            }
+        }
+        if(useGps && foreground)gps?.start(false)
+
+        next.addView(View(this).apply { setBackgroundColor(Color.rgb(216,228,221)) },-1,dp(1))
         val rows=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
-        fun refreshStops() {
-            toggle.text="Paradas intermediárias ("+stopList.size+")"
+        next.addView(rows)
+        val add=action("Adicionar paradas") {}.withIcon(R.drawable.map_add)
+        next.addView(add)
+        fun renderStops() {
             rows.removeAllViews()
-            stopList.forEachIndexed { i,city ->
-                rows.addView(Button(this).apply {
-                    text="${i+1}. $city  • Remover"
-                    setOnClickListener { stopList.removeAt(i);prefs.edit().putString("waypoints",JSONArray(stopList.map { it.code }).toString()).apply();refreshStops() }
+            add.isEnabled=stops.size<TripItinerary.MAX_STOPS
+            add.text=if(add.isEnabled)"Adicionar paradas" else "Limite de 10 paradas"
+            stops.forEachIndexed { i,city ->
+                rows.addView(action("${i+1}. $city   ·   Remover") {
+                    stops.removeAt(i)
+                    prefs.edit().putString("waypoints",JSONArray(stops.map { it.code }).toString()).apply()
+                    renderStops()
                 })
             }
         }
-        toggle.setOnClickListener { stops.visibility=if(stops.visibility==View.VISIBLE) View.GONE else View.VISIBLE }
-        root.addView(toggle);root.addView(stops);stops.addView(rows)
-        val stopSearch=EditText(this).apply { hint="Adicionar município de parada";inputType=InputType.TYPE_CLASS_TEXT }
-        stops.addView(stopSearch)
-        val matches=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL };stops.addView(matches)
-        stopSearch.addTextChangedListener(object:TextWatcher {
-            override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int)=Unit
-            override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int) {
-                matches.removeAllViews()
-                NativeCityIndex.search(cities,s?.toString().orEmpty(),8).forEach { city ->
-                    matches.addView(Button(this@NativeTripSettingsActivity).apply {
-                        text=city.toString()
-                        setOnClickListener {
-                            if(stopList.size>=10) { Toast.makeText(this@NativeTripSettingsActivity,"Limite inicial de 10 paradas.",Toast.LENGTH_SHORT).show();return@setOnClickListener }
-                            stopList.add(city);prefs.edit().putString("waypoints",JSONArray(stopList.map { it.code }).toString()).apply()
-                            stopSearch.setText("");refreshStops()
-                        }
-                    })
+        add.setOnClickListener {
+            chooser.open(hintText="Pesquisar parada") { city ->
+                if(stops.size<TripItinerary.MAX_STOPS) {
+                    stops.add(city)
+                    prefs.edit().putString("waypoints",JSONArray(stops.map { it.code }).toString()).apply()
+                    renderStops()
                 }
             }
-            override fun afterTextChanged(s:Editable?)=Unit
+        }
+        renderStops()
+        next.addView(action("Editar ordem da viagem"){editOrder(cities,stops)}.withIcon(R.drawable.map_menu))
+        next.addView(TextView(this).apply {
+            text="A rota usa o perfil salvo do caminhão. A cobertura de restrições é parcial."
+            setPadding(0,dp(8),0,dp(16))
         })
-        refreshStops()
-        root.addView(Button(this).apply {
-            text="Editar ordem da viagem"
-            setOnClickListener {
-                val gpsPoint=if(prefs.getString("origin_mode","")=="gps")
-                    NativeCityIndex.City("GPS","Minha localização","GPS") else null
-                val from=gpsPoint?:cities.firstOrNull { it.code==prefs.getString("origin",null) }
-                val to=cities.firstOrNull { it.code==prefs.getString("destination",null) }
-                if(from==null || to==null) {
-                    Toast.makeText(this@NativeTripSettingsActivity,"Selecione origem e destino por município para editar a ordem.",Toast.LENGTH_LONG).show()
-                    return@setOnClickListener
+        next.addView(action("Traçar rotas",primary=true) {
+            if(owner!=NativeTruckProfile.uid(this)) {
+                finish()
+            } else {
+                val trip=TripItinerary(useGps,origin,stops.toList(),destination)
+                trip.problem()?.let {
+                    Toast.makeText(this,it,Toast.LENGTH_LONG).show()
+                    return@action
                 }
-                val ordered=(listOf(from)+stopList+listOf(to)).toMutableList()
-                val editor=LinearLayout(this@NativeTripSettingsActivity).apply { orientation=LinearLayout.VERTICAL }
-                fun redraw() {
-                    editor.removeAllViews()
-                    ordered.forEachIndexed { i,city ->
-                        val row=LinearLayout(this@NativeTripSettingsActivity).apply { orientation=LinearLayout.HORIZONTAL }
-                        row.addView(TextView(this@NativeTripSettingsActivity).apply {
-                            text=(if(i==0)"Origem" else if(i==ordered.lastIndex)"Destino" else "Parada $i")+" • $city"
-                        },LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1f))
-                        for(delta in listOf(-1,1)) row.addView(Button(this@NativeTripSettingsActivity).apply {
-                            text=if(delta<0)"↑" else "↓";isEnabled=i+delta in ordered.indices && (gpsPoint==null || (i!=0 && i+delta!=0))
-                            setOnClickListener { java.util.Collections.swap(ordered,i,i+delta);redraw() }
-                        })
-                        editor.addView(row)
-                    }
-                    editor.addView(Button(this@NativeTripSettingsActivity).apply {
-                        text="Inverter viagem completa";isEnabled=gpsPoint==null;setOnClickListener { ordered.reverse();redraw() }
-                    })
-                }
-                redraw()
-                android.app.AlertDialog.Builder(this@NativeTripSettingsActivity).setTitle("Editar viagem")
-                    .setView(ScrollView(this@NativeTripSettingsActivity).apply { addView(editor) })
-                    .setNegativeButton("Cancelar",null)
-                    .setPositiveButton("Salvar"){_,_->
-                        if(gpsPoint!=null && ordered.first()!=gpsPoint) {
-                            Toast.makeText(this@NativeTripSettingsActivity,"Por enquanto, a localização atual deve permanecer como origem. Selecione um município para mover todos os pontos.",Toast.LENGTH_LONG).show()
-                        } else {
-                        val edit=prefs.edit().putString("origin",ordered.first().code).putString("origin_label",ordered.first().toString())
-                            .putString("destination",ordered.last().code).putString("destination_label",ordered.last().toString())
-                            .putString("waypoints",JSONArray(ordered.drop(1).dropLast(1).map { it.code }).toString())
-                        if(gpsPoint!=null) edit.remove("origin").putString("origin_mode","gps").putString("origin_label","Minha localização")
-                        else edit.putString("origin_mode","city").remove("origin_lat").remove("origin_lon")
-                        edit.apply()
-                        recreate()
-                        }
-                    }.show()
-            }
-        })
-        stops.addView(TextView(this).apply { text="Até 10 paradas, na ordem selecionada." })
-
-        root.addView(Button(this).apply {
-            text="Inverter origem e destino"
-            setOnClickListener {
-                val from=prefs.getString("origin",null)
-                val to=prefs.getString("destination",null)
-                if(from.isNullOrBlank() || to.isNullOrBlank()) {
-                    Toast.makeText(this@NativeTripSettingsActivity,"Selecione dois municípios para inverter.",Toast.LENGTH_SHORT).show()
-                } else {
-                    val fromLabel=prefs.getString("origin_label","")
-                    val toLabel=prefs.getString("destination_label","")
-                    prefs.edit().putString("origin",to).putString("origin_label",toLabel)
-                        .putString("destination",from).putString("destination_label",fromLabel)
-                        .putString("origin_mode","city").remove("origin_lat").remove("origin_lon")
-                        .putString("waypoints",JSONArray(stopList.asReversed().map { it.code }).toString()).apply()
-                    recreate()
-                }
-            }
-        })
-        root.addView(Button(this).apply {
-            text="Limpar planejamento"
-            setOnClickListener {
-                prefs.edit().clear().apply()
-                recreate()
-            }
-        })
-        root.addView(TextView(this).apply {
-            text="A rota usa a configuração salva. Se o veículo ou a carga mudou, atualize o perfil pelo menu antes de calcular. A cobertura de restrições é parcial."
-        })
-        root.addView(Button(this).apply {
-            text="Calcular rota de caminhão"
-            setOnClickListener {
-                val screen=this@NativeTripSettingsActivity
-                if(owner!=NativeTruckProfile.uid(screen)) {
-                    finish()
-                    return@setOnClickListener
-                }
-                val profile=NativeTruckProfile.load(screen)
+                val profile=NativeTruckProfile.load(this)
                 if(profile==null || profile.routingProblem()!=null) {
-                    recreate()
-                    return@setOnClickListener
+                    AlertDialog.Builder(this).setTitle("Complete o perfil do caminhão")
+                        .setMessage("As medidas e a carga são necessárias para calcular rotas de caminhão. Sua origem, destino e paradas ficarão salvos.")
+                        .setNegativeButton("Voltar",null)
+                        .setPositiveButton("Configurar caminhão"){_,_->
+                            startActivity(Intent(this,NativeTripSettingsActivity::class.java))
+                        }.show()
+                } else {
+                    if(useGps)gps?.start(true)
+                    preview.calculate(trip,profile){gps?.current()}
                 }
-                preview.calculate(this,cities,stopList.toList(),profile)
             }
         })
+        root.addView(next)
+        root.addView(action("Cancelar"){finish()})
+        refresh()
     }
 }

@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.util.AtomicFile
 import android.view.View
 import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.Toast
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -28,6 +29,25 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         private set
     private var fit=false
     val current get()=state?.run { routes[selected] }
+    private val begin=Button(screen).apply {
+        text="Iniciar viagem"
+        isAllCaps=false
+        setTextColor(Color.WHITE)
+        backgroundTintList=android.content.res.ColorStateList.valueOf(Color.rgb(16,78,57))
+        setOnClickListener {
+            checkOwner()
+            if(!TruckNavigation.active)current?.let { start(it) }
+        }
+    }
+    val previewActions=LinearLayout(screen).apply {
+        visibility=View.GONE
+        addView(begin,LinearLayout.LayoutParams(0,-2,1.4f))
+        addView(Button(screen).apply {
+            text="Cancelar"
+            isAllCaps=false
+            setOnClickListener { if(!TruckNavigation.active)clear() }
+        },LinearLayout.LayoutParams(0,-2,1f))
+    }
     init {
         button.visibility=View.GONE
         button.maxLines=4
@@ -48,6 +68,7 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
             state=State(listOf(r),0,NativeTruckProfile.uid(screen))
             fit=false
             button.visibility=View.GONE
+            previewActions.visibility=View.GONE
             draw()
             if(!tracking)followTruck()
             tracking=true
@@ -58,6 +79,8 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
     }
     private fun clear(){
         state=null
+        fit=false
+        previewActions.visibility=View.GONE
         button.visibility=View.GONE
         draw()
     }
@@ -78,6 +101,8 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         state=State(routes,selected,NativeTruckProfile.uid(screen))
         fit=true
         button.visibility=View.VISIBLE
+        previewActions.visibility=View.VISIBLE
+        begin.visibility=if(routes[selected].guidance!=null)View.VISIBLE else View.GONE
         val label=if(routes[selected].guidance!=null)"Caminhão • prévia" else "Referência visual"
         button.text=screen.getString(R.string.truck_summary,label,selected+1,routes.size,routes[selected].summary())
         draw()
@@ -109,7 +134,7 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         if(r.guidance==null)return
         if(!NavigationLocationService.nativeMonitoringActive || NativeGnss.currentFix()==null) {
             followTruck()
-            return toast("Com sinal GPS, toque novamente em Iniciar.")
+            return toast("Com sinal GPS, toque novamente em Iniciar viagem.")
         }
         val host=java.net.URL(screen.getString(R.string.truck_route_url)).host
         AlertDialog.Builder(screen).setTitle("Iniciar teste de navegação?")
@@ -127,7 +152,7 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
             actions["Ver orientação completa"]={
                 AlertDialog.Builder(screen).setMessage(TruckNavigation.message).setPositiveButton("Voltar",null).show()
             }
-        } else if(r.guidance!=null)actions["Iniciar navegação de caminhão • teste"]={ start(r) }
+        } else if(r.guidance!=null)actions["Iniciar viagem • teste"]={ start(r) }
         r.guidance?.let { plan ->
             actions["Manobras por trecho"]={
                 val items=plan.legs.flatMapIndexed { i,leg ->
