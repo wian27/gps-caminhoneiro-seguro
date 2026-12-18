@@ -85,6 +85,9 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         draw()
     }
     fun install(style:Style) {
+        style.addSource(GeoJsonSource("trip-others",FeatureCollection.fromFeatures(emptyList<Feature>())))
+        style.addLayer(LineLayer("trip-alternatives","trip-others").withProperties(
+            lineWidth(5f),lineJoin("round"),lineCap("round"),lineColor(Color.rgb(108,122,151))))
         style.addSource(GeoJsonSource("trip-line",FeatureCollection.fromFeatures(emptyList<Feature>())))
         val active=TruckNavigation.active
         style.addLayer(LineLayer("trip-outline","trip-line").withProperties(
@@ -96,6 +99,24 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
             circleStrokeColor(Color.WHITE),circleColor(Color.rgb(180,69,0))))
         draw()
     }
+    private fun choice(index:Int,route:NativeRoute):String {
+        val via=route.guidance?.roads.orEmpty().joinToString(" • ")
+        return "Rota ${index+1} • ${route.summary()}"+if(via.isBlank())"" else "\n$via"
+    }
+
+    fun preview(routes:List<NativeRoute>) {
+        show(routes)
+        if(routes.size<2)return
+        val snapshot=state
+        val choices=routes.mapIndexed(::choice).toTypedArray()
+        AlertDialog.Builder(screen).setTitle("Escolha a rota de caminhão")
+            .setItems(choices){_,index->
+                checkOwner()
+                if(state===snapshot && !TruckNavigation.active)show(routes,index)
+            }
+            .setNegativeButton("Ver no mapa",null).show()
+    }
+
     fun show(routes:List<NativeRoute>,selected:Int=0) {
         releaseFollow()
         state=State(routes,selected,NativeTruckProfile.uid(screen))
@@ -103,7 +124,11 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         button.visibility=View.VISIBLE
         previewActions.visibility=View.VISIBLE
         begin.visibility=if(routes[selected].guidance!=null)View.VISIBLE else View.GONE
-        val label=if(routes[selected].guidance!=null)"Caminhão • prévia" else "Referência visual"
+        val label=when {
+            routes[selected].guidance==null -> "Referência visual"
+            routes.size>1 -> "Rota"
+            else -> "Caminhão • prévia"
+        }
         button.text=screen.getString(R.string.truck_summary,label,selected+1,routes.size,routes[selected].summary())
         draw()
     }
@@ -112,6 +137,11 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         val s=m.style?:return
         val line=s.getSourceAs<GeoJsonSource>("trip-line")?:return
         val route=current
+        val others=state?.routes.orEmpty().filter { it!==route }
+        val alternatives=others.map { other ->
+            Feature.fromGeometry(LineString.fromLngLats(other.path.map { Point.fromLngLat(it.lon,it.lat) }))
+        }
+        s.getSourceAs<GeoJsonSource>("trip-others")?.setGeoJson(FeatureCollection.fromFeatures(alternatives))
         val coords=route?.path.orEmpty().map { Point.fromLngLat(it.lon,it.lat) }
         val lines=if(coords.isEmpty()) emptyList() else listOf(Feature.fromGeometry(LineString.fromLngLats(coords)))
         line.setGeoJson(FeatureCollection.fromFeatures(lines))
@@ -122,7 +152,7 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
             fit=false
             val bounds=LatLngBounds.Builder()
             for(stop in route.stops)bounds.include(LatLng(stop.point.lat,stop.point.lon))
-            for(p in route.path)bounds.include(LatLng(p.lat,p.lon))
+            for(candidate in others+route)for(p in candidate.path)bounds.include(LatLng(p.lat,p.lon))
             val margin=(24*screen.resources.displayMetrics.density).toInt()
             val viewport=bounds.build()
             if(viewport.latitudeSpan>0 || viewport.longitudeSpan>0)
@@ -188,7 +218,7 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
             }
         }
         if(!TruckNavigation.active)state?.routes?.forEachIndexed { i,route ->
-            actions["Traçado ${i+1} • ${route.summary()}"]={ state?.let { show(it.routes,i) } }
+            actions[choice(i,route)]={ state?.let { show(it.routes,i) } }
         }
         actions["Salvar traçado offline"]={ save(r) }
         if(r.seconds!=null)actions["Adicionar ao histórico da conta"]={ TripHistory.store(screen,r) }

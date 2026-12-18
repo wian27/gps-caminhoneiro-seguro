@@ -1,6 +1,6 @@
 package com.gpscaminhoneiroseguro
 
-/** Distances are straight-line estimates from the viewport, not heavy vehicle routes. */
+/** Geodesic proximity selects candidates. FuelRoads computes road distances separately. */
 internal data class MapPlace(val layer:String,val point:RoadPoint,val name:String,val uf:String,
                              val details:String,val verified:Boolean=false) {
     fun km(center:RoadPoint)=NativeCommunityGeo.distanceKm(center.lat,center.lon,point.lat,point.lon)

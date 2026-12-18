@@ -77,6 +77,7 @@ class NativeMapActivity : Activity() {
     private var styleReady = false
     private var region = "Todas as UFs"
     private var fuelFeatures = emptyList<Feature>()
+    private val fuelSearch by lazy { FuelSearch(this) }
     private var fuelKey:Double?=null
     private var fuelLoadedAt=0L
     private var fuelLoading=false
@@ -515,7 +516,7 @@ class NativeMapActivity : Activity() {
                 MapPlace("ws-fuel",RoadPoint(p.latitude(),p.longitude()),f.getStringProperty("name"),
                     f.getStringProperty("uf"),f.getStringProperty("details"),true)
             }
-        val items=MapPlace.nearest(local+verified,center,region)
+        val places=(local+verified).filter { region=="Todas as UFs" || it.uf.equals(region,true) }.toList()
         val title=if(fuel)"Postos" else "Bases policiais"
         val message=when {
             fuel && fuelLoading -> "Buscando postos verificados. Atualize a lista em instantes."
@@ -523,6 +524,28 @@ class NativeMapActivity : Activity() {
             fuel && !fuelVisible -> "Ative os postos verificados em Camadas."
             else -> region
         }
+        fun focus(place:MapPlace) {
+            follow=false;centerOnNextFix=false
+            if(place.verified) {
+                fuelVisible=true
+                mapPreferences.edit().putBoolean("fuel",true).apply()
+                applyFuelFilter()
+            } else if(visibleLayers[place.layer]!=true) {
+                visibleLayers[place.layer]=true
+                mapPreferences.edit().putBoolean(place.layer,true).apply()
+                applyCatalog(place.layer)
+            }
+            map?.easeCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder()
+                .target(LatLng(place.point.lat,place.point.lon)).zoom(16.0).padding(0.0,0.0,0.0,0.0).build()),450)
+            Toast.makeText(this,place.name+" • "+place.details,Toast.LENGTH_LONG).show()
+        }
+        if(fuel && places.isNotEmpty()) {
+            if(message!=region)Toast.makeText(this,message,Toast.LENGTH_LONG).show()
+            val start=trip.current?.takeIf { !TruckNavigation.active }?.stops?.firstOrNull()?.point
+            fuelSearch.open(places,center,start,region,{nearby(true)},::showFilters,::focus)
+            return
+        }
+        val items=MapPlace.nearest(places.asSequence(),center,region)
         val dialog=AlertDialog.Builder(this).setTitle("$title • centro do mapa")
             .setNegativeButton("Fechar",null)
             .setNeutralButton("Atualizar"){_,_->nearby(fuel)}
@@ -530,25 +553,13 @@ class NativeMapActivity : Activity() {
         if(items.isEmpty())dialog.setMessage("Nenhum resultado disponível. $message\n$catalogStatus")
         else {
             val labels=items.map { (place,km)->
-                val origin=when {place.verified->"Verificado";fuel->"Ref. ANP";else->place.uf}
+                val origin=place.uf
                 val distance=if(km<1)"${round(km*1000).toInt()} m" else "%.1f km".format(java.util.Locale.forLanguageTag("pt-BR"),km)
                 "${place.name}\n$origin • $distance em linha reta"
             }
             dialog.setItems(labels.toTypedArray()){_,i->
                 val place=items[i].first
-                follow=false;centerOnNextFix=false
-                if(place.verified) {
-                    fuelVisible=true
-                    mapPreferences.edit().putBoolean("fuel",true).apply()
-                    applyFuelFilter()
-                } else if(visibleLayers[place.layer]!=true) {
-                    visibleLayers[place.layer]=true
-                    mapPreferences.edit().putBoolean(place.layer,true).apply()
-                    applyCatalog(place.layer)
-                }
-                map?.easeCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder()
-                    .target(LatLng(place.point.lat,place.point.lon)).zoom(16.0).padding(0.0,0.0,0.0,0.0).build()),450)
-                Toast.makeText(this,place.name+" • "+place.details,Toast.LENGTH_LONG).show()
+                focus(place)
             }
             if(message!=region)Toast.makeText(this,message,Toast.LENGTH_LONG).show()
         }
@@ -574,7 +585,7 @@ class NativeMapActivity : Activity() {
             assistant.dictation(data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull())
         if(requestCode==NativePmTiles.REQUEST)archives.receive(if(resultCode==RESULT_OK)data?.data else null)
         if(requestCode==RouteResult.REQUEST && resultCode==RESULT_OK) {
-            RouteResult.take(this)?.let { trip.show(it) }
+            RouteResult.take(this)?.let { trip.preview(it) }
         }
     }
     private fun showMenu(anchor:View) {
@@ -879,5 +890,5 @@ class NativeMapActivity : Activity() {
     override fun onStop(){setupPrompt?.dismiss();setupPrompt=null;pointAdmin.stop();reports.stop();mapView.onStop();super.onStop()}
     override fun onLowMemory(){super.onLowMemory();mapView.onLowMemory()}
     override fun onSaveInstanceState(outState:Bundle){outState.putString("pending_pmtiles",archives.pending);outState.putBoolean("online",online);super.onSaveInstanceState(outState);mapView.onSaveInstanceState(outState)}
-    override fun onDestroy(){destinations.close();archives.close();catalog.close();trip.close();handler.removeCallbacks(refresh);mapView.onDestroy();super.onDestroy()}
+    override fun onDestroy(){fuelSearch.close();destinations.close();archives.close();catalog.close();trip.close();handler.removeCallbacks(refresh);mapView.onDestroy();super.onDestroy()}
 }

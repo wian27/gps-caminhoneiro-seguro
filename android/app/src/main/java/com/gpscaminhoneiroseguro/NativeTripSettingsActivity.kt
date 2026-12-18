@@ -88,8 +88,25 @@ class NativeTripSettingsActivity:Activity() {
         val margin=edit("Margem de segurança (m)",decimal,(saved?.margin?:0.15).toString())
         val weight=edit("Peso bruto total combinado (t)",decimal,saved?.weight?.toString()?:"")
         val axles=edit("Número de eixos",InputType.TYPE_CLASS_NUMBER,saved?.axles?.toString()?:"")
-        val axleLoad=edit("Peso no eixo mais carregado (t)",decimal,saved?.axleLoad?.toString().orEmpty())
-        root.addView(TextView(this).apply { text="Use o maior peso por eixo do conjunto carregado. Não divida o PBTC pelo número de eixos." })
+        val axleLoad=edit("Maior peso em um só eixo (t)",decimal,saved?.axleLoad?.toString().orEmpty()).apply {
+            hint="Valor individual em toneladas"
+            keyListener=android.text.method.DigitsKeyListener.getInstance("0123456789,.")
+            setRawInputType(decimal)
+        }
+        root.addView(TextView(this).apply {
+            text="No comprovante da balança, procure o eixo com maior peso, contando cavalo e carreta carregados. Se o maior valor individual for 9.200 kg, digite 9,2."
+        })
+        root.addView(Button(this,null,android.R.attr.borderlessButtonStyle).apply {
+            text="E se a balança mostrar só o total?"
+            isAllCaps=false
+            setTextColor(green)
+            setOnClickListener {
+                AlertDialog.Builder(this@NativeTripSettingsActivity)
+                    .setTitle("Como conferir a pesagem")
+                    .setMessage("O peso total dividido pelo número de eixos dá uma média. A carga pode estar distribuída de forma desigual.\n\nSe o comprovante só mostrar o total do conjunto ou de um grupo de eixos (tandem ou tridem), peça uma pesagem por eixo. Não use o limite legal como se fosse o peso medido.\n\nVocê pode salvar o cadastro incompleto e preencher depois. O cálculo de rotas precisa desse dado para verificar limites por eixo.")
+                    .setPositiveButton("Entendi",null).show()
+            }
+        })
         val cargo=Spinner(this).apply {
             adapter=ArrayAdapter(this@NativeTripSettingsActivity,android.R.layout.simple_spinner_dropdown_item,
                 listOf("Tipo de carga • selecione","Sem carga perigosa","Carga perigosa"))
@@ -117,7 +134,7 @@ class NativeTripSettingsActivity:Activity() {
                 if(axleLoad.text.isBlank())null else number(axleLoad),when(cargo.selectedItemPosition){1->false;2->true;else->null})
             if(p.axleLoad!=null && (p.axleLoad !in 0.001..minOf(p.weight,40.0) || p.axleLoad*p.axles+0.000001<p.weight)){
                 axleLoad.requestFocus()
-                axleLoad.error="O valor não é compatível com o PBTC e o número de eixos."
+                axleLoad.error="Confira a pesagem individual em toneladas, o peso total e a quantidade de eixos."
                 return null
             }
             val avg=average.text.toString().trim()

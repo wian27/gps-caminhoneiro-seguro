@@ -10,14 +10,14 @@ internal data class TruckTurn(val index:Int,val instruction:String,val type:Int=
 internal data class TruckLeg(val from:Int,val to:Int,val turns:List<TruckTurn>)
 internal data class TruckPlan(
     val profile:NativeTruckProfile, val legs:List<TruckLeg>, val distances:DoubleArray,
-    val created:Long, val timed:Boolean
+    val created:Long, val timed:Boolean, val roads:List<String> = emptyList()
 )
 
 internal fun RoadPoint.metersTo(p:RoadPoint)=NativeCommunityGeo.distanceKm(lat,lon,p.lat,p.lon)*1000
 
 /** The only online routing contract accepted by the native app. All sizes in m and masses in t. */
 internal object TruckRouting {
-    fun body(stops:List<TripStop>,truck:NativeTruckProfile,heading:Double?=null):JSONObject {
+    fun body(stops:List<TripStop>,truck:NativeTruckProfile,heading:Double?=null,shortest:Boolean=false):JSONObject {
         require(truck.routingProblem()==null)
         require(stops.size in 2..12 && stops.zipWithNext().none { (a,b)->a.point==b.point })
         val points=JSONArray()
@@ -29,15 +29,22 @@ internal object TruckRouting {
             }
             points.put(item)
         }
+        val request=truckOptions(truck)
+        if(shortest)request.getJSONObject("costing_options").getJSONObject("truck").put("shortest",true)
+        return request.put("locations",points).put("shape_format","polyline6")
+            .put("alternates",if(stops.size==2 && !shortest)2 else 0)
+    }
+
+    fun truckOptions(truck:NativeTruckProfile):JSONObject {
+        require(truck.routingProblem()==null)
         val options=JSONObject().put("height",truck.routingHeight).put("width",truck.width)
             .put("weight",truck.weight).put("length",truck.length).put("axle_load",truck.axleLoad)
             .put("axle_count",truck.axles).put("hazmat",truck.hazardous).put("top_speed",truck.speed)
             .put("exclude_unpaved",truck.avoidDirt).put("use_truck_route",0.8)
-        return JSONObject().put("locations",points).put("costing","truck")
+        return JSONObject().put("costing","truck")
             .put("costing_options",JSONObject().put("truck",options))
             .put("date_time",JSONObject().put("type",0)).put("language","pt-BR")
-            .put("shape_format","polyline6").put("units","kilometers")
-            .put("alternates",if(stops.size==2)2 else 0)
+            .put("units","kilometers")
     }
 
     private fun decode(encoded:String):List<RoadPoint> {
@@ -88,6 +95,7 @@ internal object TruckRouting {
                 val legs=trip.getJSONArray("legs")
                 require(legs.length()==stops.size-1)
                 val path=ArrayList<RoadPoint>()
+                val roads=linkedMapOf<String,Double>()
                 val steps=List(legs.length()) { i ->
                     val leg=legs.getJSONObject(i)
                     val shape=decode(leg.getString("shape"))
@@ -108,6 +116,12 @@ internal object TruckRouting {
                         last=end
                         val label=move.getString("instruction").trim()
                         require(label.isNotEmpty() && label.length<=1500)
+                        move.optJSONArray("street_names")?.let { names ->
+                            val road=(0 until names.length()).firstNotNullOfOrNull { k ->
+                                highway.find(names.optString(k))?.value
+                            }
+                            if(road!=null)roads[road]=(roads[road]?:0.0)+move.optDouble("length",0.0)
+                        }
                         TruckTurn(base+from,label,move.optInt("type",0))
                     }
                     require(turns.last().index==path.lastIndex && turns.zipWithNext().all { (a,b)->a.index<b.index })
@@ -123,18 +137,77 @@ internal object TruckRouting {
                 val meters=summary.getDouble("length")*1000
                 require(along.last()>0 && abs(along.last()-meters)<max(10.0,meters*0.1))
                 require(meters in 1.0..10000000.0 && summary.getDouble("time") in 0.1..2592000.0)
-                val plan=TruckPlan(profile,steps,along,now,summary.optBoolean("has_time_restrictions"))
+                val major=roads.keys.sortedByDescending { roads[it] }.take(4)
+                val plan=TruckPlan(profile,steps,along,now,summary.optBoolean("has_time_restrictions"),
+                    roads.keys.filter { it in major })
                 NativeRoute(stops,path,meters,summary.getDouble("time"),"Valhalla • ${profile.kind}",plan)
             }.getOrNull()
         }
     }
 
+    private val highway=Regex("""\b[A-Z]{2}[- ]\d{2,4}\b""")
+
+    // Only the explicit trip preview compares routes. Rerouting keeps the original heading and one request.
+    fun preview(endpoint:String,stops:List<TripStop>,truck:NativeTruckProfile):List<NativeRoute> =
+        compare(stops.size) { shortest ->
+            val raw=post(URL(endpoint),body(stops,truck,shortest=shortest))?:return@compare emptyList()
+            parse(raw,stops,truck,System.currentTimeMillis())
+        }
+
+    fun compare(stopCount:Int,fetch:(Boolean)->List<NativeRoute>):List<NativeRoute> {
+        val routes=mutableListOf<NativeRoute>()
+        fun add(candidates:List<NativeRoute>) {
+            for(route in candidates) {
+                if(routes.size>=3)break
+                if(routes.none { samePath(it,route) })routes.add(route)
+            }
+        }
+        add(fetch(false))
+        if(stopCount==2 && routes.size==1 && !Thread.currentThread().isInterrupted) {
+            try { add(fetch(true)) }
+            catch(e:InterruptedException) { throw e }
+            catch(_:Exception) { /* The validated first route remains available. */ }
+        }
+        return routes
+    }
+
+    private fun samePath(a:NativeRoute,b:NativeRoute):Boolean {
+        if(a.path==b.path)return true
+        val ad=a.guidance?.distances?:return false
+        val bd=b.guidance?.distances?:return false
+        if(abs(ad.last()-bd.last())>max(50.0,ad.last()*0.01))return false
+        // Compare positions along both shapes, independent of the number of encoded vertices.
+        fun at(path:List<RoadPoint>,d:DoubleArray,fraction:Double):RoadPoint {
+            val offset=d.last()*fraction
+            val index=d.binarySearch(offset)
+            if(index>=0)return path[index]
+            val i=-index-1
+            val t=(offset-d[i-1])/(d[i]-d[i-1])
+            val p=path[i-1]
+            val q=path[i]
+            return RoadPoint(p.lat+t*(q.lat-p.lat),p.lon+t*(q.lon-p.lon))
+        }
+        val samples=(ad.last()/100).toInt().coerceIn(32,3000)
+        return (1 until samples).all { i ->
+            val f=i.toDouble()/samples
+            at(a.path,ad,f).metersTo(at(b.path,bd,f))<60
+        }
+    }
+
+    fun request(endpoint:String,stops:List<TripStop>,truck:NativeTruckProfile,heading:Double?=null):List<NativeRoute> {
+        val raw=post(URL(endpoint),body(stops,truck,heading))?:return emptyList()
+        return parse(raw,stops,truck,System.currentTimeMillis())
+    }
+
     private var lastRequest:Long?=null
-    @Synchronized fun request(endpoint:String,stops:List<TripStop>,truck:NativeTruckProfile,heading:Double?=null):List<NativeRoute> {
-        val bytes=body(stops,truck,heading).toString().toByteArray()
-        val url=URL(endpoint)
+    @Synchronized fun post(url:URL,body:JSONObject):String? {
+        val bytes=body.toString().toByteArray()
         require(url.protocol=="https" && url.userInfo==null)
-        lastRequest?.let { if(System.nanoTime()-it<1_000_000_000L)throw java.io.IOException("Aguarde um segundo") }
+        if(Thread.currentThread().isInterrupted)throw InterruptedException()
+        lastRequest?.let {
+            val remaining=1_000_000_000L-(System.nanoTime()-it)
+            if(remaining>0)java.util.concurrent.TimeUnit.NANOSECONDS.sleep(remaining)
+        }
         lastRequest=System.nanoTime()
         val conn=url.openConnection() as HttpsURLConnection
         return try {
@@ -144,17 +217,17 @@ internal object TruckRouting {
             conn.connectTimeout=10000
             conn.readTimeout=20000
             conn.setRequestProperty("Content-Type","application/json")
-            conn.setRequestProperty("User-Agent","GPS-Caminhoneiro-Seguro/1.9.0 (https://github.com/wian27/gps-caminhoneiro-seguro)")
+            conn.setRequestProperty("User-Agent","GPS-Caminhoneiro-Seguro/1.9.1 (https://github.com/wian27/gps-caminhoneiro-seguro)")
             conn.setRequestProperty("X-Client-Id","gps-caminhoneiro-seguro-nativepreview")
             conn.setRequestProperty("Referer","https://github.com/wian27/gps-caminhoneiro-seguro")
             conn.setFixedLengthStreamingMode(bytes.size)
             conn.outputStream.use { it.write(bytes) }
             when(conn.responseCode) {
-                400,404,422 -> return emptyList()
+                400,404,422 -> return null
                 200 -> Unit
                 else -> throw java.io.IOException("Roteador indisponível")
             }
-            val raw=conn.inputStream.bufferedReader().use { reader ->
+            conn.inputStream.bufferedReader().use { reader ->
                 val buffer=CharArray(8192)
                 val text=StringBuilder()
                 while(true) {
@@ -165,7 +238,6 @@ internal object TruckRouting {
                 }
                 text.toString()
             }
-            parse(raw,stops,truck,System.currentTimeMillis())
         } finally { conn.disconnect() }
     }
 }

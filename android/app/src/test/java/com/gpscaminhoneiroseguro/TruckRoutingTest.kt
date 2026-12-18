@@ -30,6 +30,34 @@ class TruckRoutingTest {
         assertTrue(opts.getBoolean("hazmat") && opts.getBoolean("exclude_unpaved"))
         assertEquals(4.5,truck.copy(margin=0.0).routingHeight,0.0)
     }
+    @Test fun shorterSearchPreservesAllTruckConstraints() {
+        val normal=TruckRouting.body(stops,truck)
+        val shorter=TruckRouting.body(stops,truck,shortest=true)
+        assertEquals("truck",shorter.getString("costing"))
+        assertEquals(2,normal.getInt("alternates"))
+        assertEquals(0,shorter.getInt("alternates"))
+        val options=shorter.getJSONObject("costing_options").getJSONObject("truck")
+        assertEquals(true,options.remove("shortest"))
+        assertEquals(normal.getJSONObject("costing_options").toString(),shorter.getJSONObject("costing_options").toString())
+        assertEquals(normal.getJSONArray("locations").toString(),shorter.getJSONArray("locations").toString())
+        assertEquals(normal.getJSONObject("date_time").toString(),shorter.getJSONObject("date_time").toString())
+    }
+    @Test fun compareDistinctRoutesWithoutDuplicatingTheFirst() {
+        val main=route()
+        val other=main.copy(path=listOf(point(0),RoadPoint(-24.999,-49.002),point(2)))
+        val calls=mutableListOf<Boolean>()
+        val routes=TruckRouting.compare(2) { shortest ->
+            calls.add(shortest)
+            if(shortest)listOf(other) else listOf(main,main)
+        }
+        assertEquals(listOf(false,true),calls)
+        assertEquals(listOf(main,other),routes)
+        assertEquals(listOf(main),TruckRouting.compare(2){listOf(main)})
+        assertEquals(listOf(main),TruckRouting.compare(2){if(it)throw java.io.IOException() else listOf(main)})
+        assertEquals(listOf(main,other),TruckRouting.compare(2){assertFalse(it);listOf(main,other)})
+        assertEquals(listOf(main),TruckRouting.compare(3){assertFalse(it);listOf(main)})
+        assertTrue(TruckRouting.compare(2){assertFalse(it);emptyList()}.isEmpty())
+    }
     @Test fun rejectsMissingOrUnsupportedDataBeforeNetwork() {
         for(p in listOf(truck.copy(length=null),truck.copy(axleLoad=null),truck.copy(axleLoad=8.0),
             truck.copy(hazardous=null),truck.copy(kind="Outro"),truck.copy(speed=141),

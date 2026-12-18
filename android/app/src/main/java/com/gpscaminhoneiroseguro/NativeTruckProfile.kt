@@ -22,7 +22,7 @@ data class NativeTruckProfile(
         webType.isEmpty() -> "Escolha caminhão rígido, carreta, bitrem ou rodotrem."
         !valid() -> "Confira os dados do caminhão e o peso no eixo mais carregado."
         length==null || length<width -> "Informe o comprimento total do conjunto."
-        axleLoad==null -> "Informe o peso no eixo mais carregado. Não use a média dos eixos."
+        axleLoad==null -> "Informe o maior peso individual da pesagem por eixo, em toneladas."
         hazardous==null -> "Informe se transporta carga perigosa."
         weight>100.0 || speed !in 10..140 -> "Este motor aceita até 100 t e velocidade de 10 a 140 km/h. Não diminua o peso para calcular."
         else -> null
