@@ -45,6 +45,11 @@ internal class NativeCommunityAudio(private val screen:Activity,root:LinearLayou
     private fun controls() {
         val ready=draft!=null && !recording
         record.text=if(recording)"Parar gravação" else "Gravar áudio • até 20 s"
+        record.communityColor(when {
+            recording -> "#AF2922"
+            ready -> "#596573"
+            else -> "#59459A"
+        })
         record.isEnabled=!ready
         preview.visibility=if(ready)android.view.View.VISIBLE else android.view.View.GONE
         discard.visibility=preview.visibility

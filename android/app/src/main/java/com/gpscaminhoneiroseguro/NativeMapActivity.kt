@@ -271,7 +271,7 @@ class NativeMapActivity : Activity() {
         explorer=MapExplorer(this,::onMapAction)
         val routeButton=mapButton("Prévia",Color.rgb(21,76,142))
         root.addView(routeButton,LinearLayout.LayoutParams(-1,-2))
-        trip=NativeRouteMap(this,routeButton,{ map },{ follow=false;centerOnNextFix=false },{ locateMe() }) {
+        trip=NativeRouteMap(this,routeButton,{ map },{ follow=false;centerOnNextFix=false },{ locateMe() },{ done -> catalog.refresh(true,done) }) {
             Triple(records,profile,catalogStatus)
         }
         root.addView(trip.previewActions,LinearLayout.LayoutParams(-1,-2))
@@ -975,6 +975,7 @@ class NativeMapActivity : Activity() {
     }
     override fun onStop(){
         visibleWindow=false
+        trip.cancelPendingStart()
         updateRendering()
         setupPrompt?.dismiss()
         setupPrompt=null

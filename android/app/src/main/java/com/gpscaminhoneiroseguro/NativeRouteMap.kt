@@ -22,6 +22,7 @@ import java.util.concurrent.Executors
 
 internal class NativeRouteMap(private val screen:Activity,private val button:Button,
     private val map:()->MapLibreMap?,private val releaseFollow:()->Unit,private val followTruck:()->Unit,
+    private val refreshForTrip:(()->Unit)->Unit,
     private val review:()->Triple<List<RoadRecord>,NativeTruckProfile?,String>) {
     data class State(val routes:List<NativeRoute>,val selected:Int,val uid:String?)
     private val choices=RouteChoices(screen)
@@ -94,6 +95,7 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         if(state!=null && state?.uid!=NativeTruckProfile.uid(screen))clear()
     }
     private fun clear(){
+        cancelPendingStart()
         state=null
         fit=false
         previewActions.visibility=View.GONE
@@ -131,6 +133,7 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
     fun show(routes:List<NativeRoute>,selected:Int=0) {
         releaseFollow()
         state=State(routes,selected,NativeTruckProfile.uid(screen))
+        cancelPendingStart()
         fit=true
         button.visibility=View.VISIBLE
         previewActions.visibility=View.VISIBLE
@@ -174,7 +177,7 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
     }
     private fun toast(text:String)=Toast.makeText(screen,text,Toast.LENGTH_LONG).show()
     private fun start(r:NativeRoute) {
-        if(r.guidance==null)return
+        if(r.guidance==null || !begin.isEnabled)return
         if(!NavigationLocationService.nativeMonitoringActive || NativeGnss.currentFix()==null) {
             followTruck()
             return toast(language.text("Com sinal GPS, toque novamente em Iniciar viagem.","Once GPS is ready, tap Start trip again.","Con señal GPS, toque Iniciar viaje de nuevo."))
@@ -186,9 +189,32 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
                 "Al desviarse, el recálculo automático envía ubicación, rumbo, paradas pendientes y datos del camión a $host, incluso en segundo plano. Toque las indicaciones y elija Finalizar navegación para detenerlo.\n\nEl destino es aproximado. Los mapas y las restricciones tienen cobertura parcial. Solo para pruebas. No utilizar al conducir."))
             .setNegativeButton(language.text("Cancelar","Cancel","Cancelar"),null).setPositiveButton(language.text("Iniciar","Start","Iniciar")){_,_->
                 checkOwner()
-                if(current===r)TruckNavigation.start(screen,r)?.let { toast(it) }?:sync()
+                if(current===r && begin.isEnabled)startWhenReady(r)
             }.showDetail()
     }
+    private var startGeneration=0
+    fun cancelPendingStart() {
+        startGeneration++
+        begin.isEnabled=true
+        begin.text=language.text("Iniciar viagem","Start trip","Iniciar viaje")
+    }
+
+    private fun startWhenReady(r:NativeRoute) {
+        val generation=++startGeneration
+        val preview=state
+        fun proceed() {
+            if(screen.isDestroyed || screen.isFinishing || generation!=startGeneration)return
+            cancelPendingStart()
+            checkOwner()
+            if(state!==preview || current!==r || TruckNavigation.active)return
+            TruckNavigation.start(screen,r)?.let { toast(it) }?:sync()
+        }
+        if(TruckNavigation.freshCatalog(System.currentTimeMillis()))return proceed()
+        begin.isEnabled=false
+        begin.text=language.text("Atualizando restrições…","Updating restrictions…","Actualizando restricciones…")
+        refreshForTrip(::proceed)
+    }
+
     fun options() {
         val r=current?:return
         val actions=linkedMapOf<String,()->Unit>()
@@ -217,18 +243,41 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
                     val warnings=NativeSaoPaulo(org.json.JSONObject(raw)).warnings(r,System.currentTimeMillis())
                     if(warnings.isEmpty())"" else "Possível restrição no horário estimado em SP • "+warnings.joinToString(", ")
                 }.getOrDefault("Análise municipal de São Paulo indisponível.")
-                val summary=RoadCatalog.summary(r,records,profile,status)
+                val summary=RoadCatalog.sections(r,records,profile,status)
                 val avg=NativeTruckProfile.local(screen,"native_trip_eta").getString("average",null)?.toIntOrNull()
                 val eta=if(avg!=null && avg in 1..120) {
                     val arrival=java.util.Date(System.currentTimeMillis()+(r.meters*3600/avg).toLong())
                     "Chegada estimada a $avg km/h sem paradas • "+java.text.SimpleDateFormat("dd/MM HH:mm",java.util.Locale.getDefault()).format(arrival)
                 }else ""
                 val conflict=r.guidance?.let { TruckSafety.conflict(r,records,System.currentTimeMillis()) }
-                val text=listOf(r.source,r.summary(),
-                    if(r.guidance?.timed==true)"Há restrições de horário. Confira o horário de passagem." else "",
-                    conflict.orEmpty(),eta,r.stops.joinToString(" → ") { it.label },
-                    "Prévia experimental. Confira a sinalização e as condições reais. © OpenStreetMap.",sp,summary)
-                    .filter { it.isNotEmpty() }.joinToString("\n\n")
+                val text=android.text.SpannableStringBuilder()
+                fun appendPart(part:String,color:String?=null) {
+                    if(part.isBlank())return
+                    if(text.isNotEmpty())text.append("\n\n")
+                    val from=text.length
+                    text.append(part)
+                    if(color!=null) {
+                        text.setSpan(android.text.style.ForegroundColorSpan(Color.parseColor(color)),from,text.length,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        text.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD),from,text.length,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
+                }
+                appendPart(r.source)
+                appendPart(r.summary(),"#15569A")
+                appendPart(eta,"#126447")
+                if(r.guidance?.timed==true)appendPart("Há restrições de horário. Confira o horário de passagem.","#914000")
+                appendPart(conflict.orEmpty(),"#AC2821")
+                appendPart(r.stops.joinToString(" → ") { it.label })
+                appendPart("Prévia experimental. Confira a sinalização e as condições reais. © OpenStreetMap.")
+                appendPart(sp,"#AC2821")
+                for(section in summary) {
+                    appendPart(section.text,when(section.kind) {
+                        RoadCatalog.Kind.STATUS -> "#805000"
+                        RoadCatalog.Kind.TOLLS -> "#63409A"
+                        RoadCatalog.Kind.RISKS -> "#914000"
+                        RoadCatalog.Kind.WARNING -> "#AC2821"
+                        RoadCatalog.Kind.INFO -> null
+                    })
+                }
                 screen.runOnUiThread { if(dialog.isShowing && !screen.isDestroyed)dialog.setMessage(text) }
             }
         }

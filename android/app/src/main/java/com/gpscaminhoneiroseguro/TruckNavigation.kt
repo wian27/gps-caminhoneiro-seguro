@@ -64,7 +64,7 @@ internal object TruckNavigation {
             return "Perfil alterado ou previsão vencida. Calcule novamente."
         if(com.google.firebase.FirebaseApp.getApps(context).isEmpty())
             return "Este piloto precisa do Firebase configurado para consultar as restrições. Apenas prévia disponível."
-        if(!freshCatalog(now))return "Para iniciar, atualize os catálogos de restrições pela internet no menu do mapa."
+        if(!freshCatalog(now))return "Não foi possível confirmar as restrições. Verifique a conexão e toque em Iniciar viagem novamente."
         val fix=NativeGnss.currentFix()
         if(!NavigationLocationService.nativeMonitoringActive || fix==null || fix.accuracy !in 0.1f..20f)
             return "Aguarde o GPS com precisão de até 20 m."

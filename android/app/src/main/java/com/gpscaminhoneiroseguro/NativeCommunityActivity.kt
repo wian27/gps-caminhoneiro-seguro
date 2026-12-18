@@ -12,6 +12,12 @@ import java.util.Date
 import kotlin.math.round
 
 /** Native community; uses the existing web schema and authenticated queries. */
+internal fun Button.communityColor(hex:String) {
+    setTextColor(android.graphics.Color.WHITE)
+    backgroundTintList=android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor(hex))
+    isAllCaps=false
+}
+
 class NativeCommunityActivity:Activity() {
     private val subscriptions=mutableListOf<ListenerRegistration>()
     private val rows=mutableMapOf<String,Map<String,DocumentSnapshot>>()
@@ -37,10 +43,10 @@ class NativeCommunityActivity:Activity() {
         status=label("Inicie o monitoramento e entre na conta.")
         radius=Spinner(this).apply {adapter=ArrayAdapter(this@NativeCommunityActivity,android.R.layout.simple_spinner_dropdown_item,radii.map{"Raio de $it km"});setSelection(1);root.addView(this)}
         road=EditText(this).apply{hint="Rodovia (opcional, ex.: BR-163)";filters=arrayOf(InputFilter.LengthFilter(60));root.addView(this)}
-        root.addView(Button(this).apply{text="Atualizar mensagens próximas";setOnClickListener{subscribe()}})
+        root.addView(Button(this).apply{text="Atualizar mensagens próximas";communityColor("#15569A");setOnClickListener{subscribe()}})
         message=EditText(this).apply{hint="Mensagem (até 280 caracteres)";filters=arrayOf(InputFilter.LengthFilter(280));root.addView(this)}
         audio=NativeCommunityAudio(this,root,status)
-        root.addView(Button(this).apply{text="Enviar mensagem";setOnClickListener{send()}})
+        root.addView(Button(this).apply{text="Enviar mensagem";communityColor("#126447");setOnClickListener{send()}})
         feed=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
         root.addView(feed)
         setContentView(ScrollView(this).apply{addView(root)})
