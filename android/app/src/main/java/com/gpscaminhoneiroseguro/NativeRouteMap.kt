@@ -76,6 +76,8 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
     var onMinimize:()->Unit={}
     var onTrackingChanged:(Boolean)->Unit={}
     private var tracking=false
+    private var painted:RouteCursor?=null
+    private var tailStart=-1
     fun sync() {
         TruckNavigation.checkOwner(screen)
         val r=TruckNavigation.route
@@ -92,6 +94,8 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
             draw()
             if(!tracking){onTrackingChanged(true);followTruck()}
             tracking=true
+        } else if(painted!=TruckNavigation.cursor) {
+            map()?.style?.let { drawRemaining(it,r,TruckNavigation.cursor) }
         }
     }
     fun checkOwner() {
@@ -108,12 +112,17 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         style.addSource(GeoJsonSource("trip-others",FeatureCollection.fromFeatures(emptyList<Feature>())))
         style.addLayer(LineLayer("trip-alternatives","trip-others").withProperties(
             lineWidth(5f),lineJoin("round"),lineCap("round"),lineColor(Color.rgb(108,122,151))))
-        style.addSource(GeoJsonSource("trip-line",FeatureCollection.fromFeatures(emptyList<Feature>())))
         val active=TruckNavigation.active
-        style.addLayer(LineLayer("trip-outline","trip-line").withProperties(
-            lineWidth(if(active)12f else 8f),lineJoin("round"),lineCap("round"),lineColor(Color.WHITE)))
-        style.addLayer(LineLayer("trip-route","trip-line").withProperties(lineWidth(if(active)9f else 5f),
-            lineJoin("round"),lineCap("round"),lineColor(if(active)Color.rgb(14,128,255) else Color.rgb(16,88,196))))
+        // Both the blue stroke and white outline must end at the same projection.
+        val parts=listOf("trip-line","trip-front")
+        for(id in parts) {
+            style.addSource(GeoJsonSource(id,FeatureCollection.fromFeatures(emptyList<Feature>())))
+            style.addLayer(LineLayer("$id-outline",id).withProperties(
+                lineWidth(if(active)12f else 8f),lineJoin("round"),lineCap("round"),lineColor(Color.WHITE)))
+        }
+        for(id in parts)style.addLayer(LineLayer("$id-route",id).withProperties(
+            lineWidth(if(active)9f else 5f),lineJoin("round"),lineCap("round"),
+            lineColor(if(active)Color.rgb(14,128,255) else Color.rgb(16,88,196))))
         style.addSource(GeoJsonSource("trip-points",FeatureCollection.fromFeatures(emptyList<Feature>())))
         style.addLayer(CircleLayer("trip-stops","trip-points").withProperties(circleRadius(7f),circleStrokeWidth(3f),
             circleStrokeColor(Color.WHITE),circleColor(Color.rgb(180,69,0))))
@@ -163,27 +172,48 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         button.text="$label • ${routes[selected].summary()}\n$more"
         draw()
     }
+    private fun RoadPoint.geo()=Point.fromLngLat(lon,lat)
+    private fun GeoJsonSource.replaceLine(points:List<RoadPoint>) {
+        val lines=if(points.size<2)emptyList() else listOf(
+            Feature.fromGeometry(LineString.fromLngLats(points.map { it.geo() })))
+        setGeoJson(FeatureCollection.fromFeatures(lines))
+    }
+
+    private fun drawRemaining(style:Style,route:NativeRoute?,cursor:RouteCursor?) {
+        val front=style.getSourceAs<GeoJsonSource>("trip-front")?:return
+        val tail=style.getSourceAs<GeoJsonSource>("trip-line")?:return
+        val path=route?.path.orEmpty()
+        val boundary=cursor?.boundary(path)?:0
+        // Keep the long, unchanged remainder in MapLibre. Only reserialize the
+        // short section under the truck for the usual one-second GPS refresh.
+        if(boundary!=tailStart) {
+            tail.replaceLine(path.subList(boundary,path.size))
+            tailStart=boundary
+        }
+        front.replaceLine(cursor?.pathUntil(path,boundary).orEmpty())
+        painted=cursor
+    }
+
     private fun draw() {
         val m=map()?:return
         val s=m.style?:return
-        val line=s.getSourceAs<GeoJsonSource>("trip-line")?:return
+        if(s.getSource("trip-line")==null)return
         val route=current
         val others=state?.routes.orEmpty().filter { it!==route }
         val alternatives=others.map { other ->
             Feature.fromGeometry(LineString.fromLngLats(other.path.map { Point.fromLngLat(it.lon,it.lat) }))
         }
         s.getSourceAs<GeoJsonSource>("trip-others")?.setGeoJson(FeatureCollection.fromFeatures(alternatives))
-        val coords=route?.path.orEmpty().map { Point.fromLngLat(it.lon,it.lat) }
-        val lines=if(coords.isEmpty()) emptyList() else listOf(Feature.fromGeometry(LineString.fromLngLats(coords)))
-        line.setGeoJson(FeatureCollection.fromFeatures(lines))
+        tailStart=-1
+        drawRemaining(s,route,TruckNavigation.cursor?.takeIf { route!=null && route===TruckNavigation.route })
         s.getSourceAs<GeoJsonSource>("trip-points")?.setGeoJson(FeatureCollection.fromFeatures(
             route?.stops.orEmpty().drop(1).dropLast(1).map { Feature.fromGeometry(Point.fromLngLat(it.point.lon,it.point.lat)) }))
         fun marker(id:String,point:Point?) {
             val features=listOfNotNull(point?.let { Feature.fromGeometry(it) })
             s.getSourceAs<GeoJsonSource>(id)?.setGeoJson(FeatureCollection.fromFeatures(features))
         }
-        marker("trip-destination",coords.lastOrNull())
-        marker("trip-origin",coords.firstOrNull()?.takeUnless { TruckNavigation.active })
+        marker("trip-destination",route?.path?.last()?.geo())
+        marker("trip-origin",route?.path?.first()?.geo()?.takeUnless { TruckNavigation.active })
         s.getLayer("trip-origin")?.setProperties(iconRotate(route?.courseFrom(0)?:0f))
         if(route!=null && fit)button.post {
             if(current!==route || screen.isDestroyed || !fit || m.style==null)return@post

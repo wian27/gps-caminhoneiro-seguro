@@ -42,6 +42,14 @@ internal object TruckNavigation {
     private var session:Session?=null
     var onGuidanceReady:(()->Unit)?=null
     val course get()=session?.nav?.course
+    val cursor get()=session?.nav?.cursor
+    // Use the projected position only for a confirmed fix and within its GPS uncertainty.
+    fun mapPoint(fix:Location):RoadPoint? {
+        val s=session?:return null
+        if(fix.elapsedRealtimeNanos/1000000!=s.fixTime || s.panel==null ||
+            fix.latitude !in -85.0..85.0 || fix.longitude !in -180.0..180.0)return null
+        return cursor?.point?.takeIf { it.metersTo(RoadPoint(fix.latitude,fix.longitude))<=fix.accuracy }
+    }
     val active get()=session!=null
     val muted get()=session?.guidanceMuted==true
     fun toggleMute(){session?.let { it.guidanceMuted=!it.guidanceMuted }}
@@ -113,16 +121,22 @@ internal object TruckNavigation {
     private fun prepare(context:Context,s:Session,fix:Location?) {
         val route=s.route
         val plan=route.guidance
+        val now=SystemClock.elapsedRealtime()
         val usable=NavigationLocationService.nativeMonitoringActive && fix!=null &&
+            now-fix.elapsedRealtimeNanos/1000000 in 0..5000 &&
             fix.accuracy in 0.1f..20f && fix.latitude in -85.0..85.0 && fix.longitude in -180.0..180.0
-        val distance=if(usable)RoadPoint(fix.latitude,fix.longitude).metersTo(route.path.first()) else null
         val reason=guidancePause(plan?.let { System.currentTimeMillis()-it.created },
-            plan!=null && plan.profile==NativeTruckProfile.load(context),distance)
+            plan!=null && plan.profile==NativeTruckProfile.load(context),usable)
         if(reason!=null) {
             s.text=reason
             return
         }
-        s.nav=TruckNavigator(route)
+        val nav=TruckNavigator(route)
+        s.nav=nav
+        // Match first, then check the remaining road. The panel and pending speech
+        // stay unavailable until validation succeeds and the fix is still recent.
+        val initial=requireNotNull(fix).truckFix()
+        remember(s,nav,initial,nav.update(initial,now))
         validate(context.applicationContext,s)
     }
 
@@ -133,6 +147,7 @@ internal object TruckNavigation {
         s.busy=true
         s.text=if(deviation==null)s.lang.text("Conferindo restrições…","Checking restrictions…","Comprobando restricciones…") else s.lang.text("Desvio • recalculando para caminhão…","Off route • recalculating truck route…","Desvío • recalculando para camión…")
         val current=nav.route
+        val cursor=nav.cursor
         val truck=requireNotNull(current.guidance).profile
         val stops=deviation?.let { nav.remaining(it.point) }
         val endpoint=app.getString(R.string.truck_route_url)
@@ -153,9 +168,10 @@ internal object TruckNavigation {
                 var fallback:NativeRoute?=null
                 val paved=options.firstOrNull { candidate ->
                     val now=System.currentTimeMillis()
-                    val review=TruckSafety.review(candidate,records,now)
+                    val road=if(candidate===current)cursor?.remainingForReview(current)?:current else candidate
+                    val review=TruckSafety.review(road,records,now)
                     val conflict=review.conflict
-                        ?:sp?.warnings(candidate,now)?.firstOrNull()?.let { "Restrição municipal de SP • $it" }
+                        ?:sp?.warnings(road,now)?.firstOrNull()?.let { "Restrição municipal de SP • $it" }
                     if(conflict!=null)reason=conflict
                     else if(review.unpaved && fallback==null)fallback=candidate
                     conflict==null && !review.unpaved
@@ -199,6 +215,20 @@ internal object TruckNavigation {
         return s.pending
     }
 
+    private fun Location.truckFix()=TruckFix(RoadPoint(latitude,longitude),
+        if(hasBearing())bearing.toDouble() else null,
+        if(hasSpeed())speed.toDouble() else 0.0,
+        accuracy.toDouble(),elapsedRealtimeNanos/1000000)
+
+    private fun remember(s:Session,nav:TruckNavigator,f:TruckFix,update:TruckUpdate) {
+        s.lastUpdate=update
+        s.fixTime=f.time
+        s.pending=update.voice?.let { text -> TruckSpeech(text){
+            nav.confirmVoice(update)
+            if(s.lastUpdate===update)s.pending=null
+        } }
+    }
+
     fun fix(context:Context,location:Location):TruckSpeech? {
         checkOwner(context)
         val s=session?:return null
@@ -215,10 +245,7 @@ internal object TruckNavigation {
             return null
         }
         val now=SystemClock.elapsedRealtime()
-        val f=TruckFix(RoadPoint(location.latitude,location.longitude),
-            if(location.hasBearing())location.bearing.toDouble() else null,
-            if(location.hasSpeed())location.speed.toDouble() else 0.0,
-            location.accuracy.toDouble(),location.elapsedRealtimeNanos/1000000)
+        val f=location.truckFix()
         // Rechecking the catalog may finish before a new GNSS sample arrives.
         val previous=s.lastUpdate
         if(previous!=null && f.time==s.fixTime && now-f.time in 0..5000 && !s.guidanceBlocked) {
@@ -232,16 +259,11 @@ internal object TruckNavigation {
         // Never emit a turn, clear the warning or trigger a reroute in this state.
         if(s.guidanceBlocked)return null
         if(update.reroute && now<s.retryAt)return null
-        s.lastUpdate=update
+        remember(s,nav,f,update)
         s.text=update.text
         s.panel=update.panel
-        s.fixTime=f.time
         s.done=update.arrived
         if(update.reroute)validate(context.applicationContext,s,f)
-        s.pending=update.voice?.let { text -> TruckSpeech(text){
-            nav.confirmVoice(update)
-            if(s.lastUpdate===update)s.pending=null
-        } }
         return pendingVoice()
     }
 }

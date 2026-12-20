@@ -184,6 +184,7 @@ class NativeMapActivity : Activity() {
             val fix=if(NavigationLocationService.nativeMonitoringActive)NativeGnss.currentFix()?.takeIf {
                 !driving || (it.accuracy in 0.1f..20f && elapsed-it.elapsedRealtimeNanos/1000000 in 0..5000)
             } else null
+            val projected=if(driving && fix!=null)TruckNavigation.mapPoint(fix) else null
             val preview=trip.current?.takeUnless { driving }
             val atOrigin=preview!=null && fix!=null && fix.latitude in -85.0..85.0 &&
                 preview.path.first().metersTo(RoadPoint(fix.latitude,fix.longitude))<=60
@@ -202,10 +203,11 @@ class NativeMapActivity : Activity() {
                 iconImage(if(course==null)"truck-still" else "truck-arrow"),iconRotate(course?:0f),
                 iconSize(if(smallWindow)0.65f else 1f))
             if(styleReady) map?.style?.getSourceAs<GeoJsonSource>("ws-position")?.setGeoJson(
-                FeatureCollection.fromFeatures(if(fix!=null && !atOrigin) listOf(Feature.fromGeometry(Point.fromLngLat(fix.longitude,fix.latitude))) else emptyList()))
+                FeatureCollection.fromFeatures(if(fix!=null && !atOrigin) listOf(Feature.fromGeometry(
+                    Point.fromLngLat(projected?.lon?:fix.longitude,projected?.lat?:fix.latitude))) else emptyList()))
             if(fix!=null && (follow || smallWindow) && styleReady) map?.let {
                 val camera = CameraPosition.Builder(it.cameraPosition)
-                    .target(LatLng(fix.latitude,fix.longitude))
+                    .target(LatLng(projected?.lat?:fix.latitude,projected?.lon?:fix.longitude))
                 val ahead=when { smallWindow->0.0;driving->0.21;mapView.height>mapView.width->0.50;else->0.13 }
                 camera.padding(0.0,mapView.height*ahead,0.0,0.0)
                 if(smallWindow)camera.zoom(15.8)

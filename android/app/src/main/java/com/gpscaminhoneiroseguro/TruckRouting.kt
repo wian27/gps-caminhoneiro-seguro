@@ -209,7 +209,7 @@ internal object TruckRouting {
             conn.connectTimeout=10000
             conn.readTimeout=20000
             conn.setRequestProperty("Content-Type","application/json")
-            conn.setRequestProperty("User-Agent","GPS-Caminhoneiro-Seguro/1.9.9 (https://github.com/wian27/gps-caminhoneiro-seguro)")
+            conn.setRequestProperty("User-Agent","GPS-Caminhoneiro-Seguro/1.10.0 (https://github.com/wian27/gps-caminhoneiro-seguro)")
             conn.setRequestProperty("X-Client-Id","gps-caminhoneiro-seguro-nativepreview")
             conn.setRequestProperty("Referer","https://github.com/wian27/gps-caminhoneiro-seguro")
             conn.setFixedLengthStreamingMode(bytes.size)

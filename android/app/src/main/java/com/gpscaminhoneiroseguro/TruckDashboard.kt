@@ -196,14 +196,14 @@ internal class TruckDashboard(
         warning.text=if(small)notice?.substringBefore(" •") else notice
         val lang=TruckNavigation.route?.guidance?.language?:RouteLanguage.PT
         miniTurn.visibility=if(small && data!=null)View.VISIBLE else View.GONE
+        val estimate=data?.let { TripEstimate(it.leftMeters,it.seconds,TripEstimate.State.LIVE) }
+            ?:TruckNavigation.estimate(android.os.SystemClock.elapsedRealtime())
         if(small) {
             if(data!=null) {
                 miniTurnDistance.text=data.turnDistance
                 miniAction.text=data.compactTurn(lang)
                 miniTurn.contentDescription="${data.turnDistance}. ${data.instruction}"
             }
-            val estimate=data?.let { TripEstimate(it.leftMeters,it.seconds,TripEstimate.State.LIVE) }
-                ?:TruckNavigation.estimate(android.os.SystemClock.elapsedRealtime())
             val blocked=TruckNavigation.guidanceBlocked
             val caption=estimate?.caption(lang)
             miniDistance.text=estimate?.distance?:"—"
@@ -231,8 +231,8 @@ internal class TruckDashboard(
             sound.contentDescription=screen.getString(if(muted)R.string.truck_unmute else R.string.truck_mute)
         }
         viewMode.text=screen.getString(if(perspective)R.string.truck_2d else R.string.truck_3d)
-        remaining.text=if(data!=null)screen.getString(R.string.truck_left,data.duration,data.remaining) else TruckNavigation.route?.summary().orEmpty()
+        remaining.text=if(estimate!=null)screen.getString(R.string.truck_left,estimate.duration,estimate.distance) else ""
         arrival.text=if(data!=null)lang.text("Chegada","Arrival","Llegada")+" "+data.arrival(now)+
-            lang.text("  •  Piloto","  •  Test","  •  Prueba") else lang.text("Navegação em teste","Navigation test","Navegación de prueba")
+            lang.text("  •  Piloto","  •  Test","  •  Prueba") else estimate?.caption(lang)?:lang.text("Navegação em teste","Navigation test","Navegación de prueba")
     }
 }
