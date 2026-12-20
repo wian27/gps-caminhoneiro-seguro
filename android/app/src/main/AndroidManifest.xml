@@ -49,6 +49,7 @@
 
         <service
             android:name=".NavigationLocationService"
+            android:stopWithTask="false"
             android:exported="false"
             android:foregroundServiceType="location" />
     </application>

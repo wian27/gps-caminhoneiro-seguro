@@ -4,6 +4,16 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CatalogPagesTest {
+    @Test fun partialRefreshKeepsRadarsUntilServerConfirmsRemoval() {
+        val memory=CatalogMemory<Int>()
+        memory.merge("road",mapOf("r" to 80),true,1)
+        assertEquals(80,memory.merge("road",emptyMap(),false,2)["r"])
+        assertEquals(60,memory.merge("road",mapOf("r" to 60),true,4)["r"])
+        assertEquals(60,memory.merge("road",mapOf("r" to 80),true,3)["r"])
+        assertTrue(memory.merge("road",emptyMap(),true,5).isEmpty())
+        assertTrue(memory.merge("edits",emptyMap(),false,6).isEmpty())
+    }
+
     @Test fun failuresDistinguishAccessTimeoutAndService() {
         assertTrue(catalogFailure("PERMISSION_DENIED",false).contains("negou acesso"))
         assertEquals(catalogFailure(null,true),catalogFailure("DEADLINE_EXCEEDED",false))

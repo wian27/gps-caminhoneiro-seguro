@@ -2,7 +2,7 @@ package com.gpscaminhoneiroseguro
 
 internal const val CATALOG_PAGE_SIZE=500
 
-/** Keep partial results for map display, but only a confirmed final page permits guidance. */
+/** Partial results keep the incomplete-restrictions warning visible until the final confirmed page. */
 internal class CatalogPages<T> {
     val documents=mutableListOf<T>()
     var complete=false
@@ -23,4 +23,16 @@ internal fun catalogFailure(code:String?,timeout:Boolean):String = when {
     code=="RESOURCE_EXHAUSTED" -> "Limite de consultas atingido. Tente mais tarde."
     code!=null -> "Falha na consulta ($code)."
     else -> "A consulta não foi concluída."
+}
+
+/** Never let an interrupted page drop known points or an older request undo a newer edit. */
+internal class CatalogMemory<T> {
+    private val entries=mutableMapOf<String,Pair<Long,Map<String,T>>>()
+    @Synchronized fun merge(source:String,rows:Map<String,T>,complete:Boolean,started:Long):Map<String,T> {
+        val previous=entries[source]
+        if(previous!=null && previous.first>started)return previous.second
+        val result=if(complete)rows.toMap() else previous?.second.orEmpty()+rows
+        entries[source]=started to result
+        return result
+    }
 }

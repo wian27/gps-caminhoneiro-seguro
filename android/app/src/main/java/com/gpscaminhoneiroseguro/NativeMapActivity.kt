@@ -85,6 +85,7 @@ class NativeMapActivity : Activity() {
     private var dirtVisible = false
     private var styleReady = false
     private var region = "Todas as UFs"
+    private var fuelRecords=emptyList<RoadRecord>()
     private var fuelFeatures = emptyList<Feature>()
     private val fuelSearch by lazy { FuelSearch(this) }
     private var fuelKey:Double?=null
@@ -108,9 +109,15 @@ class NativeMapActivity : Activity() {
                 if(isDestroyed || isFinishing)return@addOnCompleteListener
                 if(!task.isSuccessful){fuelRetryAt=System.currentTimeMillis()+60_000L;return@addOnCompleteListener}
                 fuelKey=key;fuelLoadedAt=System.currentTimeMillis()
+                val stations=mutableListOf<RoadRecord>()
                 fuelFeatures=task.result?.documents?.take(300)?.mapNotNull { doc ->
                     val p=doc.getGeoPoint("location")?:return@mapNotNull null
+                    val target=MasterTarget.forRecord("fuel",null,doc.id,doc.get("updated_at") as? com.google.firebase.Timestamp)?:return@mapNotNull null
+                    stations.add(RoadRecord("ws-fuel",RoadPoint(p.latitude,p.longitude),doc.getString("state_code").orEmpty(),
+                        doc.getString("name")?:"Posto de combustível",doc.getString("city").orEmpty(),
+                        JSONObject().put("city",doc.getString("city")),target))
                     Feature.fromGeometry(Point.fromLngLat(p.longitude,p.latitude)).apply {
+                        addStringProperty("master_key",target.key)
                         addStringProperty("name",doc.getString("name")?:"Posto de combustível")
                         addStringProperty("uf",doc.getString("state_code").orEmpty())
                         addStringProperty("station_id",doc.id)
@@ -118,6 +125,7 @@ class NativeMapActivity : Activity() {
                             doc.getString("osm_opening_hours"),doc.getString("osm_fuel_types"),doc.getString("osm_services")).joinToString(" • "))
                     }
                 }.orEmpty()
+                fuelRecords=stations
                 applyFuelFilter()
                 val newTarget=map?.cameraPosition?.target
                 if(newTarget!=null&&round(newTarget.latitude*2)/2!=key)refreshFuel()
@@ -295,6 +303,7 @@ class NativeMapActivity : Activity() {
         mapView=MapView(this)
         pip=NavigationPip(this,mapView)
         trip.onTrackingChanged={pip.sync(it)}
+        trip.onMinimize={pip.open(TruckNavigation.active)}
         mapView.addOnLayoutChangeListener { _,_,_,_,_,_,_,_,_->pip.sync(TruckNavigation.active) }
         mapFrame=FrameLayout(this)
         mapFrame.addView(mapView,FrameLayout.LayoutParams(-1,-1))
@@ -315,7 +324,12 @@ class NativeMapActivity : Activity() {
         mapFrame.addView(quick,FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM or Gravity.START).apply {
             setMargins(dp(14),0,0,dp(14))
         })
-        pointAdmin=NativePointAdmin(this,addPoint){ catalog.refresh(true) }
+        pointAdmin=NativePointAdmin(this,addPoint){
+            catalog.refresh(true)
+            fuelKey=null
+            fuelRetryAt=0L
+            refreshFuel()
+        }
         val listening=mapButton("Ouvindo • Parar",Color.rgb(144,39,24))
         assistant=PointAssistant(this,listening,pointAdmin,reports)
         fun mic()=ImageButton(this).apply {
@@ -381,11 +395,17 @@ class NativeMapActivity : Activity() {
             m.addOnMapLongClickListener { point ->
                 val selected=RoadPoint(point.latitude,point.longitude)
                 assistant.stop()
-                if(pointAdmin.allowed)AlertDialog.Builder(this).setTitle("Local selecionado")
-                    .setItems(arrayOf("Cadastrar ponto","Relatar condição na via")){_,which->
-                        if(which==0)pointAdmin.choose(selected) else reports.choose(selected)
-                    }.setNegativeButton("Voltar",null).show()
-                else reports.choose(selected)
+                val targets=if(styleReady && pointAdmin.canManage) {
+                    val xy=m.projection.toScreenLocation(point)
+                    val pad=dp(12).toFloat()
+                    val area=android.graphics.RectF(xy.x-pad,xy.y-pad,xy.x+pad,xy.y+pad)
+                    val keys=m.queryRenderedFeatures(area,*(layers.keys+"ws-fuel").map { "$it-marker" }.toTypedArray())
+                        .mapNotNull { it.getStringProperty("master_key") }.distinct()
+                    val byKey=(records.asSequence()+fuelRecords.asSequence()).filter { it.target!=null }
+                        .associateBy { it.target!!.key }
+                    keys.mapNotNull(byKey::get)
+                } else emptyList()
+                pointAdmin.longPress(selected,targets){reports.choose(selected)}
                 true
             }
             m.addOnMapClickListener { point ->
@@ -824,6 +844,7 @@ class NativeMapActivity : Activity() {
             val points=if(!visible)emptyList() else rows.mapNotNull { r ->
                 if(id!="ws-reports" && region!="Todas as UFs" && !region.equals(r.uf,true))return@mapNotNull null
                 Feature.fromGeometry(Point.fromLngLat(r.point.lon,r.point.lat)).apply {
+                    r.target?.let { addStringProperty("master_key",it.key) }
                     addStringProperty("name",r.name)
                     addStringProperty("details",r.details(profile))
                     if(id in listOf("ws-weigh","ws-rest","ws-services"))addStringProperty("place_id",r.row.optString("id"))
@@ -909,7 +930,7 @@ class NativeMapActivity : Activity() {
 
     // PiP pauses the Activity while its map is still visible. Run exactly one refresh loop.
     private fun updateRendering() {
-        val render=visibleWindow && (resumed || smallWindow)
+        val render=visibleWindow && (resumed || smallWindow || TruckNavigation.active)
         if(render!=rendering) {
             rendering=render
             if(render)mapView.onResume() else mapView.onPause()
@@ -922,6 +943,8 @@ class NativeMapActivity : Activity() {
         super.onUserLeaveHint()
         pip.leave(TruckNavigation.active)
     }
+
+    override fun onPictureInPictureRequested():Boolean = pip.enter(TruckNavigation.active)
 
     override fun onPictureInPictureModeChanged(inPip:Boolean,newConfig:Configuration) {
         super.onPictureInPictureModeChanged(inPip,newConfig)
@@ -947,6 +970,8 @@ class NativeMapActivity : Activity() {
         super.onStart()
         mapView.onStart()
         visibleWindow=true
+        smallWindow=isInPictureInPictureMode
+        applyWindowMode()
         reports.start()
         pointAdmin.start()
         updateRendering()

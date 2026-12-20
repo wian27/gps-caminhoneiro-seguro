@@ -71,6 +71,7 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         detail?.dismiss()
         detail=null
     }
+    var onMinimize:()->Unit={}
     var onTrackingChanged:(Boolean)->Unit={}
     private var tracking=false
     fun sync() {
@@ -197,6 +198,7 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         val r=current?:return
         val actions=linkedMapOf<String,()->Unit>()
         if(TruckNavigation.active) {
+            actions[language.text("Abrir janela flutuante","Open floating window","Abrir ventana flotante")]=onMinimize
             actions[language.text("Encerrar navegação","End navigation","Finalizar navegación")]={ TruckNavigation.stop();sync() }
             actions[language.text("Ver orientação completa","View full instructions","Ver indicaciones completas")]={
                 AlertDialog.Builder(screen).setMessage(TruckNavigation.details).setPositiveButton(language.text("Voltar","Back","Volver"),null).showDetail()

@@ -10,7 +10,7 @@ import java.util.concurrent.Executors
 
 /** Main-thread session. No route, consent or ongoing trip is restored from disk. */
 internal object TruckNavigation {
-    private data class Catalog(val records:List<RoadRecord>,val time:Long)
+    private data class Catalog(val records:List<RoadRecord>,val time:Long,val complete:Boolean)
     private var latest:Catalog?=null
     private val worker=Executors.newSingleThreadExecutor()
     private val main=Handler(Looper.getMainLooper())
@@ -30,7 +30,7 @@ internal object TruckNavigation {
                 field=value
                 panel=null
             }
-        var awaitingCatalog=false
+        var localCheckFailed=false
         @Volatile var generation=0
     }
     private var session:Session?=null
@@ -42,8 +42,13 @@ internal object TruckNavigation {
     val message get()=session?.let {
         if(it.panel!=null && panel(SystemClock.elapsedRealtime())==null)it.lang.text("Aguardando GPS recente","Waiting for GPS","Esperando GPS") else it.text
     }
+    val warning get()=session?.let { s ->
+        if(s.route.guidance!=null && (s.localCheckFailed || !freshCatalog(System.currentTimeMillis())))
+            s.lang.text("Restrições incompletas • confira a sinalização","Partial restrictions • check signs","Restricciones incompletas • revise las señales")
+        else null
+    }
     val details get()=session?.let { s ->
-        listOfNotNull(message,s.catalogIssue?.takeIf { s.awaitingCatalog }).joinToString("\n\n")
+        listOfNotNull(message,warning,s.catalogIssue?.takeIf { warning!=null }).joinToString("\n\n")
     }
     fun stop(){
         session?.let { it.generation++ }
@@ -62,12 +67,12 @@ internal object TruckNavigation {
             }
         }
     }
-    fun freshCatalog(now:Long)=latest?.let { now-it.time in 0..599999 }==true
-    fun catalog(app:Context,records:List<RoadRecord>?,now:Long) {
+    fun freshCatalog(now:Long)=latest?.let { it.complete && now-it.time in 0..599999 }==true
+    fun catalog(app:Context,records:List<RoadRecord>,now:Long,issue:String?) {
         if(now<(latest?.time?:0L))return
-        latest=records?.let { Catalog(it,now) }
+        latest=Catalog(records,now,issue==null)
         val s=session?:return
-        if(records!=null)s.catalogIssue=null
+        s.catalogIssue=issue
         if(!s.done && s.nav!=null)validate(app,s)
     }
 
@@ -107,14 +112,7 @@ internal object TruckNavigation {
     private fun validate(app:Context,s:Session,deviation:TruckFix?=null) {
         val nav=s.nav?:return
         val id=++s.generation
-        val data=latest
-        if(data==null || !freshCatalog(System.currentTimeMillis())) {
-            s.text=s.lang.text("Só mapa • restrições não confirmadas","Map only • restrictions unconfirmed","Solo mapa • restricciones sin confirmar")
-            s.busy=false
-            s.awaitingCatalog=true
-            return
-        }
-        s.awaitingCatalog=false
+        val records=latest?.records.orEmpty()
         s.busy=true
         s.text=if(deviation==null)s.lang.text("Conferindo restrições…","Checking restrictions…","Comprobando restricciones…") else s.lang.text("Desvio • recalculando para caminhão…","Off route • recalculating truck route…","Desvío • recalculando para camión…")
         val current=nav.route
@@ -124,16 +122,20 @@ internal object TruckNavigation {
         worker.execute {
             if(s.generation!=id)return@execute
             var reason=s.lang.text("Nenhuma rota de caminhão confirmada.","No truck route confirmed.","No se confirmó una ruta para camión.")
+            var localMissing=false
             val selected=runCatching {
                 val options=if(stops==null)listOf(current)
                     else TruckRouting.request(endpoint,stops,truck,deviation.heading,requireNotNull(current.guidance).language)
-                val sp=app.assets.open("restricoes-caminhoes-sp.json").bufferedReader().use {
-                    NativeSaoPaulo(JSONObject(it.readText()))
-                }
+                val sp=runCatching {
+                    app.assets.open("restricoes-caminhoes-sp.json").bufferedReader().use {
+                        NativeSaoPaulo(JSONObject(it.readText()))
+                    }
+                }.getOrNull()
+                localMissing=sp==null
                 options.firstOrNull { candidate ->
                     val now=System.currentTimeMillis()
-                    val conflict=TruckSafety.conflict(candidate,data.records,now)
-                        ?:sp.warnings(candidate,now).firstOrNull()?.let { "Restrição municipal de SP • $it" }
+                    val conflict=TruckSafety.conflict(candidate,records,now)
+                        ?:sp?.warnings(candidate,now)?.firstOrNull()?.let { "Restrição municipal de SP • $it" }
                     if(conflict!=null)reason=conflict
                     conflict==null
                 }
@@ -144,10 +146,8 @@ internal object TruckNavigation {
                 if(session!==s || id!=s.generation)return@post
                 s.busy=false
                 val elapsed=deviation?.let { SystemClock.elapsedRealtime()-it.time }
-                if(!freshCatalog(System.currentTimeMillis())) {
-                    s.awaitingCatalog=true
-                    s.text=s.lang.text("Só mapa • restrições não confirmadas","Map only • restrictions unconfirmed","Solo mapa • restricciones sin confirmar")
-                } else if(elapsed!=null && elapsed !in 0..15000) {
+                s.localCheckFailed=localMissing
+                if(elapsed!=null && elapsed !in 0..15000) {
                     s.text=s.lang.text("Recálculo atrasado • aguardando nova posição","Recalculation delayed • waiting for location","Recálculo demorado • esperando ubicación")
                     s.retryAt=SystemClock.elapsedRealtime()+10000
                 } else if(selected==null) {
@@ -166,15 +166,10 @@ internal object TruckNavigation {
     fun fix(context:Context,location:Location):String? {
         checkOwner(context)
         val s=session?:return null
-        if(s.busy || s.done || s.awaitingCatalog)return null
+        if(s.busy || s.done)return null
         val nav=s.nav
         if(nav==null) {
             prepare(context,s,location)
-            return null
-        }
-        if(!freshCatalog(System.currentTimeMillis())) {
-            s.awaitingCatalog=true
-            s.text=s.lang.text("Orientação suspensa • aguardando atualização dos catálogos","Guidance paused • waiting for catalog update","Guía en pausa • esperando actualización de los catálogos")
             return null
         }
         if(location.latitude !in -85.0..85.0 || location.longitude !in -180.0..180.0) {

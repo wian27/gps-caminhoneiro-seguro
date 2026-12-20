@@ -26,6 +26,7 @@ object NativeRadarCatalog {
                         .put("latitude",p.lat).put("longitude",p.lon)
                     val limit=r.optInt("speed_limit_kmh",r.optInt("limite_pesado_kmh",0))
                     if(limit in 1..200)alert.put("speedLimitKmh",limit)
+                    r.optLong("valid_until").takeIf { it>0L }?.let { alert.put("validUntil",it) }
                     alerts.put(alert)
                 }
                 "ws-restrictions","ws-clearances" -> {

@@ -56,3 +56,10 @@ Use **Menu → Administração web** ou o atalho em **Gerenciamento e auditoria*
 ## Validação antes de distribuir
 
 Teste a revogação de acesso, a troca de conta, a falha de rede, o cancelamento da publicação, o microfone negado, a saída para segundo plano, a expiração da escuta e o comando com ruído de cabine. Compare o cadastro e a auditoria na web e no Android. Não use pontos fictícios em produção.
+
+
+## Gerenciar marcadores no Android 1.9.7
+
+Com o veículo parado e a conta Master confirmada pela internet, toque e segure um marcador permanente. Se houver vários no mesmo local, escolha pelo nome, descrição e posição. Use **Editar ponto → Revisar → Salvar** ou **Excluir ponto → Excluir**. A edição de pontos importados preserva a fonte e registra uma correção no catálogo compartilhado. A exclusão de um registro próprio do sistema é permanente. A operação e a auditoria são gravadas juntas após conferir a função e a versão do documento.
+
+No mapa vazio permanecem as ações de cadastro e relato. A edição não abrange relatos temporários de outros motoristas, a posição GPS nem os marcadores do itinerário.

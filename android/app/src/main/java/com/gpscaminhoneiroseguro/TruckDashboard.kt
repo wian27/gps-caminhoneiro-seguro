@@ -59,6 +59,11 @@ internal class TruckDashboard(
     private val miniArrow=ImageView(screen)
     private val miniDistance=label(15,minimum=10)
     private val miniTurn=label(14,minimum=10,lines=2).apply { gravity=Gravity.CENTER_VERTICAL or Gravity.START }
+    private val warning=label(14,Color.rgb(58,35,2),10).apply {
+        setBackgroundColor(Color.rgb(255,212,118))
+        visibility=View.GONE
+        setOnClickListener { options() }
+    }
     private val head=row()
     private val bottom=row()
     private val metrics=row(!compact)
@@ -139,16 +144,18 @@ internal class TruckDashboard(
         mini.addView(miniDistance,dp(54),-1)
         mini.addView(miniTurn,LinearLayout.LayoutParams(0,-1,1f))
         root.addView(mini,root.indexOfChild(alert),LinearLayout.LayoutParams(-1,dp(40)))
+        root.addView(warning,root.indexOfChild(alert),LinearLayout.LayoutParams(-1,dp(26)))
         mini.visibility=View.GONE
         widgets.forEach { it.visibility=View.GONE }
     }
 
     fun detach() {
-        (widgets+mini).forEach { (it.parent as? android.view.ViewGroup)?.removeView(it) }
+        (widgets+mini+warning).forEach { (it.parent as? android.view.ViewGroup)?.removeView(it) }
         root.background=originalBackground
     }
 
     fun visible(show:Boolean,small:Boolean=false) {
+        if(!show)warning.visibility=View.GONE
         mini.visibility=if(show && small)View.VISIBLE else View.GONE
         widgets.forEach { it.visibility=if(show && !small)View.VISIBLE else View.GONE }
         regular.forEach { it.visibility=if(show)View.GONE else View.VISIBLE }
@@ -157,6 +164,9 @@ internal class TruckDashboard(
 
     fun render(data:TruckPanelData?,status:String,speedKmh:Int?,radarKmh:Int?,
                muted:Boolean,perspective:Boolean,now:Long) {
+        val notice=TruckNavigation.warning
+        warning.visibility=if(notice==null)View.GONE else View.VISIBLE
+        warning.text=if(mini.visibility==View.VISIBLE)notice?.substringBefore(" •") else notice
         val direction=data?.symbol?:TruckSymbol.INFO
         if(symbol!=direction) {
             symbol=direction

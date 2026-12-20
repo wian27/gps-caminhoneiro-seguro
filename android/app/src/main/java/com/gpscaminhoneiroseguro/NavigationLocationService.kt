@@ -63,17 +63,19 @@ class NavigationLocationService : Service(), LocationListener {
     private var levels = intArrayOf(25, 55, 85)
     private var routePoints = emptyList<RoutePoint>()
     private var policeAlerts = emptyList<PoliceAlert>()
-    private val radarStages = mutableMapOf<String, Int>()
+    private val bumpStages = mutableMapOf<String, Int>()
     private var weighEnabled = true
     private var weighAlerts = emptyList<WeighAlert>()
     private val weighStages = mutableMapOf<String, Int>()
-    private val persistentRadarChimeAt = mutableMapOf<String, Long>()
+    private val radarPasses = mutableMapOf<String, RadarPass>()
     private val policeNotified = mutableSetOf<String>()
     private var audioTrack: AudioTrack? = null
     private val motion by lazy { NativeMotion(this) }
     private var motionStarted = false
     private val watchdogHandler = Handler(Looper.getMainLooper())
     private var staleReported = false
+    private var lastGpsActivity=0L
+    private var stopping=false
     private val watchdog = object : Runnable {
         override fun run() {
             if (!nativeMonitoringActive) return
@@ -95,7 +97,13 @@ class NavigationLocationService : Service(), LocationListener {
                     notifications.notify(ONGOING_NOTIFICATION_ID, buildOngoingNotification(nativeStatus))
                 }
             } else staleReported = false
-            if (enabled && !updatesRequested) requestLocationUpdates()
+            // Some providers lose the subscription after a long sleep or a GPS toggle.
+            // Re-register the same listener without restarting the service or replaying old fixes.
+            if(!enabled)updatesRequested=false
+            else if(!updatesRequested || SystemClock.elapsedRealtime()-lastGpsActivity>=30000L) {
+                updatesRequested=false
+                requestLocationUpdates()
+            }
             watchdogHandler.postDelayed(this, 2000L)
         }
     }
@@ -114,7 +122,7 @@ class NavigationLocationService : Service(), LocationListener {
     private var estimatedBearing: Float? = null
     private var bearingTime = 0L
     private var tts: TextToSpeech? = null
-    private var ttsReady = false
+    @Volatile private var ttsReady = false
 
     override fun onCreate() {
         super.onCreate()
@@ -127,7 +135,8 @@ class NavigationLocationService : Service(), LocationListener {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) {
+        stopping=intent?.action==ACTION_STOP
+        if (stopping) {
             getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().remove(KEY_PAYLOAD).remove(KEY_NATIVE).apply()
             TruckNavigation.stop()
             nativeMonitoringActive = false
@@ -181,6 +190,11 @@ class NavigationLocationService : Service(), LocationListener {
                 return START_NOT_STICKY
             }
             nativeMonitoringActive = true
+            if(intent==null && routingCatalog==null) {
+                // A sticky restart has no map Activity to reload verified additions and corrections.
+                routingCatalog=NativeRoadCatalog(this){_,_->}
+                routingCatalog?.refresh()
+            }
             if (!motionStarted) { motion.start(); motionStarted = true; nativeMotion = motion }
             if (!gnssRegistered && hasFineLocationPermission()) {
                 NativeGnss.reset()
@@ -325,6 +339,7 @@ class NavigationLocationService : Service(), LocationListener {
         try {
             val hasFineLocation = hasFineLocationPermission()
             if (hasFineLocation && manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                lastGpsActivity=SystemClock.elapsedRealtime()
                 manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, this, Looper.getMainLooper())
             }
             if (!nativeMonitoringActive && manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
@@ -350,13 +365,29 @@ class NavigationLocationService : Service(), LocationListener {
 
     private var routingCatalog:NativeRoadCatalog?=null
     private var lastRefresh=0L
+    override fun onProviderDisabled(provider:String) {
+        if(provider==LocationManager.GPS_PROVIDER && nativeMonitoringActive) {
+            updatesRequested=false
+            NativeGnss.reset("Localização desligada")
+        }
+    }
+    override fun onProviderEnabled(provider:String) {
+        if(provider==LocationManager.GPS_PROVIDER && nativeMonitoringActive && !stopping)requestLocationUpdates()
+    }
+    @Deprecated("Required by LocationListener on Android 8 and 9")
+    override fun onStatusChanged(provider:String?,status:Int,extras:android.os.Bundle?)=Unit
+
     override fun onLocationChanged(location: Location) {
+        if(stopping)return
         var turn:String?=null
         val hasPreciseLocation = hasFineLocationPermission()
         if (nativeMonitoringActive) {
             val age = SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos
             if (!hasPreciseLocation || location.provider != LocationManager.GPS_PROVIDER ||
-                age !in 0L..10_000_000_000L || !location.hasAccuracy()) return
+                age !in 0L..10_000_000_000L || !location.hasAccuracy() ||
+                location.accuracy !in 0.1f..Float.MAX_VALUE || location.latitude !in -90.0..90.0 ||
+                location.longitude !in -180.0..180.0) return
+            lastGpsActivity=SystemClock.elapsedRealtime()
             NativeRadarCatalog.latest?.takeIf { it!==fixedSnapshot }?.let { data ->
                 parsePayload(NativeRadarCatalog.payload(this,data))
                 fixedSnapshot=data
@@ -388,11 +419,12 @@ class NavigationLocationService : Service(), LocationListener {
         // large to make a dependable radar/lombada distance estimate.
         val movementHeading = updateSafetyBearing(location)
         val heading = if (safetyOnly) movementHeading else null
-        val upcoming = if (location.accuracy <= 200f && (!safetyOnly || heading != null))
-            findNearestHazard(location, heading) else null
+        val approaches = if (location.accuracy <= 200f && (!safetyOnly || heading != null))
+            findApproaches(location, heading) else Approaches(null,null)
+        val upcoming = approaches.nearest
         activeHazard = upcoming
-        nativeRadarLimit=if(nativeMonitoringActive && upcoming?.type=="radar")
-            upcoming.pointLimitKmh?.let { RadarLimit(it,location.elapsedRealtimeNanos) } else null
+        nativeRadarLimit=if(nativeMonitoringActive)
+            approaches.radar?.pointLimitKmh?.let { RadarLimit(it,location.elapsedRealtimeNanos) } else null
         val speedKmh = (location.speed * 3.6f).toInt().takeIf { location.hasSpeed() }
 
         val summary = if (upcoming == null) {
@@ -407,17 +439,16 @@ class NavigationLocationService : Service(), LocationListener {
         }
         nativeStatus = summary
         val guidance=if(nativeMonitoringActive && upcoming==null)TruckNavigation.message else null
-        notifications.notify(ONGOING_NOTIFICATION_ID, buildOngoingNotification(guidance?:summary))
+        val ongoing=listOfNotNull(guidance?:summary,TruckNavigation.warning).joinToString("\n")
+        notifications.notify(ONGOING_NOTIFICATION_ID, buildOngoingNotification(ongoing))
         if (alertsEnabled && backgroundEnabled && location.accuracy <= 200f) {
-            val activeIds = hazards.filter { hazard ->
-                if(abs(hazard.latitude-location.latitude)>0.02)return@filter false
-                val target = Location("hazard").apply { latitude = hazard.latitude; longitude = hazard.longitude }
-                val radius = if (hazard.type == "radar") RadarAlertPolicy.FIRST_WARNING_METERS + 250 else warningDistanceM + 250
-                location.distanceTo(target) <= radius
-            }.map { it.id }.toSet()
-            radarStages.keys.retainAll(activeIds)
-            persistentRadarChimeAt.keys.retainAll(activeIds)
-            upcoming?.let { sendApproachAlertIfNeeded(it, location, speedKmh) }
+            // Keep the closest point on the dashboard. A nearer bump must not hide the radar.
+            val radar=approaches.radar
+            if(upcoming!=null && upcoming!==radar) {
+                sendApproachAlertIfNeeded(upcoming,location,speedKmh,
+                    quietBump=radar!=null && approaches.radarMeters<=RadarAlertPolicy.PERSISTENT_SOUND_METERS)
+            }
+            if(radar!=null)sendApproachAlertIfNeeded(radar,location,speedKmh)
             if (weighEnabled) sendWeighAlerts(location, movementHeading)
             if (restrictionsEnabled && movementHeading != null) sendRestrictionAlerts(location, movementHeading)
             if (policeEnabled) {
@@ -523,27 +554,40 @@ class NavigationLocationService : Service(), LocationListener {
         if (ttsReady && voiceEnabled) tts?.speak("$title. $message", TextToSpeech.QUEUE_ADD, null, point.id)
     }
 
-    private fun findNearestHazard(location: Location, safetyHeading: Float? = null): Hazard? {
-        val now = System.currentTimeMillis()
-        return hazards.asSequence()
-            .filter { abs(it.latitude-location.latitude)<=0.02 }
-            .filter { alertsEnabled && (if (it.type == "radar") radarEnabled else bumpEnabled) && (it.validUntilMillis == null || it.validUntilMillis > now) }
-            .map { hazard ->
-                val target = Location("hazard").apply {
-                    latitude = hazard.latitude
-                    longitude = hazard.longitude
-                }
-                hazard to (location.distanceTo(target) to location.bearingTo(target))
-            }
-            .filter { (hazard, measurements) ->
-                val (distance, bearingToHazard) = measurements
-                val headingDifference = abs(((bearingToHazard - (safetyHeading ?: location.bearing) + 540f) % 360f) - 180f)
-                distance <= (if (hazard.type == "radar" && !nativeMonitoringActive) RadarAlertPolicy.FIRST_WARNING_METERS else warningDistanceM) && distance >= 15 &&
-                    (if (safetyOnly) safetyHeading != null && headingDifference <= 65f
-                     else !location.hasBearing() || location.speed <= 2.2f || headingDifference <= 100f)
-            }
-            .minByOrNull { it.second.first }
-            ?.first
+    private data class Approaches(val nearest:Hazard?,val radar:Hazard?,val radarMeters:Float=Float.MAX_VALUE)
+
+    private fun findApproaches(location: Location, safetyHeading: Float?): Approaches {
+        val now=System.currentTimeMillis()
+        val nearby=mutableSetOf<String>()
+        var nearest:Hazard?=null
+        var radar:Hazard?=null
+        var nearestMeters=Float.MAX_VALUE
+        var radarMeters=Float.MAX_VALUE
+        val target=Location("hazard")
+        for(hazard in hazards) {
+            if(!alertsEnabled || abs(hazard.latitude-location.latitude)>0.02 ||
+                (hazard.validUntilMillis!=null && hazard.validUntilMillis<=now))continue
+            val isRadar=hazard.type=="radar"
+            if(if(isRadar)!radarEnabled else !bumpEnabled)continue
+            target.latitude=hazard.latitude
+            target.longitude=hazard.longitude
+            val distance=location.distanceTo(target)
+            val radius=if(isRadar && !nativeMonitoringActive)RadarAlertPolicy.FIRST_WARNING_METERS else warningDistanceM
+            if(distance>radius+250)continue
+            val angle=abs(((location.bearingTo(target)-(safetyHeading?:location.bearing)+540f)%360f)-180f)
+            if(isRadar && safetyHeading!=null && radarPasses[hazard.id]?.passed(distance,angle)==true)
+                radarPasses.remove(hazard.id)
+            nearby.add(hazard.id)
+            if(distance>radius || distance<RadarAlertPolicy.MIN_APPROACH_DISTANCE_METERS)continue
+            val ahead=if(safetyOnly)safetyHeading!=null && angle<=65f
+                else !location.hasBearing() || location.speed<=2.2f || angle<=100f
+            if(!ahead)continue
+            if(distance<nearestMeters){nearest=hazard;nearestMeters=distance}
+            if(isRadar && distance<radarMeters){radar=hazard;radarMeters=distance}
+        }
+        bumpStages.keys.retainAll(nearby)
+        radarPasses.keys.retainAll(nearby)
+        return Approaches(nearest,radar,radarMeters)
     }
 
     private fun effectiveLimit(hazard: Hazard): Int? {
@@ -557,7 +601,7 @@ class NavigationLocationService : Service(), LocationListener {
         }
     }
 
-    private fun sendApproachAlertIfNeeded(hazard: Hazard, location: Location, speedKmh: Int?) {
+    private fun sendApproachAlertIfNeeded(hazard: Hazard, location: Location, speedKmh: Int?, quietBump:Boolean=false) {
         val target = Location("hazard").apply { latitude = hazard.latitude; longitude = hazard.longitude }
         val distance = location.distanceTo(target).toInt()
         val limit = effectiveLimit(hazard)
@@ -567,39 +611,23 @@ class NavigationLocationService : Service(), LocationListener {
             (if (speeding) " · velocidade atual $speedKmh km/h" else "")
 
         if (hazard.type == "radar") {
-            val previous = radarStages[hazard.id] ?: -1
-            val firstWarning = RadarAlertPolicy.shouldAnnounceFirstWarning(distance, previous)
-            val persistentSoundActive = RadarAlertPolicy.isPersistentSoundActive(distance)
-            val enteredPersistentSound = persistentSoundActive && previous < 1
-
-            if (firstWarning) radarStages[hazard.id] = 0
-            if (persistentSoundActive) radarStages[hazard.id] = 1
-
-            if (NotificationManagerCompat.from(this).areNotificationsEnabled() &&
-                (firstWarning || enteredPersistentSound)) {
-                val alertTitle = if (enteredPersistentSound) "Alerta sonoro de radar" else title
+            val pass=radarPasses.getOrPut(hazard.id){ RadarPass() }
+            val notify=pass.notifyAt(distance)
+            val near=RadarAlertPolicy.isPersistentSoundActive(distance)
+            if (notify && NotificationManagerCompat.from(this).areNotificationsEnabled()) {
                 notifications.notify(
                     ALERT_NOTIFICATION_BASE + hazard.id.hashCode().ushr(1) % 100000,
-                    buildAlertNotification(alertTitle, text, hazard.id, true)
+                    buildAlertNotification(if(near)"Alerta sonoro de radar" else title,text,hazard.id,true)
                 )
             }
-
-            if (firstWarning && ttsReady && voiceEnabled && (!nativeMonitoringActive || voiceAllowed())) {
-                tts?.speak(
-                    RadarAlertPolicy.radarVoiceMessage(limit, speedKmh, distance),
-                    TextToSpeech.QUEUE_ADD, null, hazard.id
-                )
+            val now=SystemClock.elapsedRealtime()
+            if (pass.voiceDue(now) && ttsReady && voiceEnabled && (!nativeMonitoringActive || voiceAllowed())) {
+                val accepted=tts?.speak(RadarAlertPolicy.radarVoiceMessage(limit,speedKmh,distance),
+                    TextToSpeech.QUEUE_ADD,null,hazard.id)==TextToSpeech.SUCCESS
+                pass.voiceResult(now,accepted)
             }
-
-            val now = System.currentTimeMillis()
-            if (persistentSoundActive) {
-                val previousChime = persistentRadarChimeAt[hazard.id]
-                if (audioEnabled && RadarAlertPolicy.shouldPlayPersistentSound(distance, now, previousChime)) {
-                    playChime(2)
-                    persistentRadarChimeAt[hazard.id] = now
-                }
-            } else {
-                persistentRadarChimeAt.remove(hazard.id)
+            if (audioEnabled && RadarAlertPolicy.shouldPlayPersistentSound(distance,now,pass.lastChime)) {
+                if(playChime(2))pass.lastChime=now
             }
             return
         }
@@ -609,15 +637,16 @@ class NavigationLocationService : Service(), LocationListener {
             distance <= warningDistanceM * .5 -> 1
             else -> 0
         }
-        val previous = radarStages[hazard.id] ?: -1
+        val previous = bumpStages[hazard.id] ?: -1
         if (level <= previous) return
-        radarStages[hazard.id] = level
+        bumpStages[hazard.id] = level
         if (NotificationManagerCompat.from(this).areNotificationsEnabled()) {
             notifications.notify(
                 ALERT_NOTIFICATION_BASE + hazard.id.hashCode().ushr(1) % 100000,
                 buildAlertNotification(title, text, hazard.id, true)
             )
         }
+        if(quietBump)return
         if (audioEnabled) playChime(level)
         if (previous < 0 && ttsReady && voiceEnabled && (!nativeMonitoringActive || voiceAllowed())) {
             val voiceText = "${hazard.label} a $distance metros." +
@@ -634,17 +663,17 @@ class NavigationLocationService : Service(), LocationListener {
             notifications.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL
     }
 
-    private fun playChime(level: Int) {
+    private fun playChime(level: Int):Boolean {
         val volume = levels[level]
-        if (volume <= 0) return
+        if (volume <= 0) return false
         val manager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         if (manager.ringerMode != AudioManager.RINGER_MODE_NORMAL ||
-            manager.getStreamVolume(AudioManager.STREAM_NOTIFICATION) == 0) return
+            manager.getStreamVolume(AudioManager.STREAM_NOTIFICATION) == 0) return false
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
-            notifications.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL) return
+            notifications.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL) return false
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-            notifications.getNotificationChannel(CHANNEL_ALERTS)?.importance == NotificationManager.IMPORTANCE_NONE) return
-        runCatching {
+            notifications.getNotificationChannel(CHANNEL_ALERTS)?.importance == NotificationManager.IMPORTANCE_NONE) return false
+        return runCatching {
             audioTrack?.let { runCatching { it.stop() }; it.release() }
             val notes = arrayOf(intArrayOf(523,659,784), intArrayOf(659,784,988), intArrayOf(784,988,1175,988))[level]
             val rate = 22050
@@ -670,9 +699,9 @@ class NavigationLocationService : Service(), LocationListener {
                 .setBufferSizeInBytes(pcm.size*2)
                 .build()
             audioTrack = track
-            track.write(pcm, 0, pcm.size)
+            check(track.write(pcm, 0, pcm.size)==pcm.size)
             track.play()
-        }.onFailure { Log.w(TAG, "Não foi possível reproduzir o toque", it) }
+        }.onFailure { Log.w(TAG, "Não foi possível reproduzir o toque", it) }.isSuccess
     }
 
     private fun projectWeighPoint(lat: Double, lng: Double): Pair<Double, Double>? {
@@ -838,6 +867,7 @@ class NavigationLocationService : Service(), LocationListener {
     override fun onDestroy() {
         TruckNavigation.stop()
         nativeRadarLimit=null
+        nativeRoadNotice=null
         routingCatalog?.close()
         watchdogHandler.removeCallbacks(watchdog)
         nativeMonitoringActive = false

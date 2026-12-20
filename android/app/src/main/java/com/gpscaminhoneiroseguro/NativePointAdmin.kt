@@ -24,6 +24,8 @@ internal object AdminWebsite {
 /** Only expose privileged actions after an online role snapshot. Writes recheck inside the transaction. */
 internal class NativePointAdmin(private val screen:Activity,private val button:Button,private val refresh:()->Unit) {
     private var owner:String?=null
+    private var master=false
+    private val changes=MasterEditor(screen,{ if(allowed && master)owner else null },refresh)
     private var listener:ListenerRegistration?=null
     private var authListener:FirebaseAuth.AuthStateListener?=null
     private var editor:AlertDialog?=null
@@ -37,6 +39,8 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
         button.setOnClickListener { choose() }
     }
     private fun hide() {
+        master=false
+        changes.close()
         owner=null
         button.visibility=View.GONE
         confirmation?.dismiss()
@@ -57,6 +61,8 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
                 if(generation==ticket && auth.currentUser?.uid==uid) {
                     if(snap!=null && !snap.metadata.isFromCache && !snap.metadata.hasPendingWrites() &&
                         NativeAdminAccess.isAllowed(snap.get("role") as? String)) {
+                        master=NativeAdminAccess.isMaster(snap.getString("role"))
+                        if(!master)changes.close()
                         owner=uid
                         button.visibility=View.VISIBLE
                     } else hide()
@@ -72,6 +78,31 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
         hide()
     }
     fun web(){if(allowed)AdminWebsite.open(screen)}
+    val canManage get()=allowed && master
+    fun longPress(point:RoadPoint,points:List<RoadRecord>,report:()->Unit) {
+        if(!allowed)return report()
+        val uid=owner?:return
+        val targets=if(canManage)points.filter { it.target!=null }.distinctBy { it.target } else emptyList()
+        fun menu(target:RoadRecord?) {
+            if(!allowed || owner!=uid)return
+            val options=linkedMapOf<String,()->Unit>()
+            if(target!=null && canManage) {
+                options["Editar ponto"]={ changes.open(target,false) }
+                options["Excluir ponto"]={ changes.open(target,true) }
+            }
+            options["Cadastrar ponto"]={ choose(point) }
+            options["Relatar condição na via"]=report
+            AlertDialog.Builder(screen).setTitle(target?.name?:"Local selecionado")
+                .setItems(options.keys.toTypedArray()){_,i->
+                    if(allowed && owner==uid)options.values.elementAt(i)()
+                }.setNegativeButton("Voltar",null).show()
+        }
+        if(targets.size<2)return menu(targets.firstOrNull())
+        val labels=targets.map { it.name+"\n"+it.description.take(100)+"\n"+it.point.pretty() }
+        AlertDialog.Builder(screen).setTitle("Escolha o ponto")
+            .setItems((labels+"Usar local do toque").toTypedArray()){_,i->menu(targets.getOrNull(i))}
+            .setNegativeButton("Voltar",null).show()
+    }
     fun choose(point:RoadPoint?=null,seed:PointCommand?=null) {
         if(!allowed || saving)return
         val uid=owner?:return

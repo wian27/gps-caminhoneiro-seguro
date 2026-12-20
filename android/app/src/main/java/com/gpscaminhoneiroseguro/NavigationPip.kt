@@ -44,16 +44,41 @@ internal class NavigationPip(private val screen:Activity,private val map:View) {
             // Some devices report support but disable the feature for this user.
             enabled=false
         } catch(_:IllegalArgumentException) { enabled=false }
+          catch(_:SecurityException) { enabled=false }
     }
 
     fun leave(active:Boolean) {
-        if(!supported || !active || screen.isFinishing || screen.isDestroyed ||
-            screen.isInPictureInPictureMode || screen.isChangingConfigurations)return
         if(Build.VERSION.SDK_INT>=31 && enabled)return
-        try {
-            screen.enterPictureInPictureMode(params(false,source()))
-        } catch(_:IllegalStateException) {
-            // Keep the normal background location service when PiP is unavailable.
-        } catch(_:IllegalArgumentException) { }
+        enter(active)
+    }
+
+    fun enter(active:Boolean):Boolean {
+        if(!supported || !active || screen.isFinishing || screen.isDestroyed ||
+            screen.isChangingConfigurations)return false
+        if(screen.isInPictureInPictureMode)return true
+        return try {
+            screen.enterPictureInPictureMode(params(true,source()))
+        } catch(_:IllegalStateException) { false }
+          catch(_:IllegalArgumentException) { false }
+          catch(_:SecurityException) { false }
+    }
+
+    fun open(active:Boolean) {
+        if(!active || enter(active))return
+        val dialog=android.app.AlertDialog.Builder(screen).setTitle("Janela flutuante")
+            .setNegativeButton("Voltar",null)
+        if(!supported)dialog.setMessage("Este aparelho não oferece o modo Imagem em imagem.")
+        else {
+            val uri=android.net.Uri.parse("package:"+screen.packageName)
+            val settings=android.content.Intent("android.settings.PICTURE_IN_PICTURE_SETTINGS",uri)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NO_USER_ACTION)
+            dialog.setMessage("O Android não abriu a janela. Confira se Imagem em imagem está permitida para GPS Seguro Nativo (Teste).")
+                .setPositiveButton("Configurações"){_,_->
+                    runCatching { screen.startActivity(settings) }.onFailure {
+                        android.widget.Toast.makeText(screen,"Procure Imagem em imagem nas configurações do Android.",android.widget.Toast.LENGTH_LONG).show()
+                    }
+                }
+        }
+        dialog.show()
     }
 }
