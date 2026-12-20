@@ -19,6 +19,17 @@ internal data class NativeRoute(val stops:List<TripStop>,val path:List<RoadPoint
         require(stops.size in 2..12 && path.size in 2..150000 && meters.isFinite() && meters>0)
         require(seconds==null || (seconds.isFinite() && seconds>0))
     }
+    // Planned course for a stopped vehicle. It is never used as a GPS heading for matching.
+    fun courseFrom(index:Int):Float? {
+        val a=path[index]
+        for(i in index+1..path.lastIndex) {
+            val b=path[i]
+            val dx=(b.lon-a.lon)*cos(Math.toRadians(a.lat))
+            val dy=b.lat-a.lat
+            if(hypot(dx,dy)>0.000001)return ((Math.toDegrees(atan2(dx,dy))+360)%360).toFloat()
+        }
+        return null
+    }
     val title get()=stops.first().label+" → "+stops.last().label
     fun summary():String {
         val minutes=seconds?.let { ceil(it/60).toInt() }

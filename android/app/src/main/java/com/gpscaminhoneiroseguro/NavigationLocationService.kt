@@ -16,7 +16,6 @@ import android.os.SystemClock
 import android.location.LocationListener
 import android.location.LocationManager
 import android.media.AudioManager
-import android.media.AudioAttributes
 import androidx.core.app.NotificationManagerCompat
 import kotlin.math.cos
 import kotlin.math.sin
@@ -93,7 +92,10 @@ class NavigationLocationService : Service(), LocationListener {
                     nativeStatus = if (enabled) "GNSS sem posição recente · alertas suspensos" else "Localização desligada · alertas suspensos"
                     notifications.notify(ONGOING_NOTIFICATION_ID, buildOngoingNotification(nativeStatus))
                 }
-            } else staleReported = false
+            } else {
+                staleReported = false
+                TruckNavigation.pendingVoice()?.let(::speakTurn)
+            }
             // Some providers lose the subscription after a long sleep or a GPS toggle.
             // Re-register the same listener without restarting the service or replaying old fixes.
             if(!enabled)updatesRequested=false
@@ -124,12 +126,17 @@ class NavigationLocationService : Service(), LocationListener {
     override fun onCreate() {
         super.onCreate()
         createNotificationChannels()
+        TruckNavigation.onGuidanceReady={
+            if(nativeMonitoringActive && !stopping && hasFineLocationPermission()) {
+                NativeGnss.currentFix()?.let { TruckNavigation.fix(this,it) }?.let(::speakTurn)
+            }
+        }
         tts = TextToSpeech(this) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                tts?.setAudioAttributes(AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-                ttsReady = (tts?.setLanguage(RouteLanguage.PT.locale) ?: TextToSpeech.ERROR) >= 0
+            watchdogHandler.post {
+                val engine=tts?:return@post
+                if(status!=TextToSpeech.SUCCESS || stopping)return@post
+                ttsReady=NavigationVoice.configure(engine)
+                TruckNavigation.pendingVoice()?.let(::speakTurn)
             }
         }
     }
@@ -458,7 +465,13 @@ class NavigationLocationService : Service(), LocationListener {
         }
         // A nearby radar may stay in range for a minute. Let road speech go first, then
         // announce the current turn at its updated distance once the engine is free.
-        if(turn!=null && ttsReady && voiceEnabled && voiceAllowed() && tts?.isSpeaking==false) {
+        turn?.let(::speakTurn)
+    }
+
+    private fun speakTurn(turn:TruckSpeech) {
+        if(!nativeMonitoringActive || stopping || !ttsReady || !voiceEnabled || !hasFineLocationPermission())return
+        if(NavigationVoice.audioIssue(this)!=null)return
+        if(tts?.isSpeaking==false) {
             val engine=tts?:return
             val locale=TruckNavigation.route?.guidance?.language?.locale?:RouteLanguage.PT.locale
             // Speech requests snapshot the voice. Restore Portuguese for local hazard alerts.
@@ -850,6 +863,7 @@ class NavigationLocationService : Service(), LocationListener {
         PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
 
     override fun onDestroy() {
+        TruckNavigation.onGuidanceReady=null
         TruckNavigation.stop()
         nativeRadarLimit=null
         nativeRoadNotice=null

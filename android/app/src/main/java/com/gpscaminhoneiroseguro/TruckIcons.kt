@@ -3,6 +3,7 @@ package com.gpscaminhoneiroseguro
 import android.graphics.*
 import android.graphics.drawable.Drawable
 import androidx.core.graphics.PathParser
+import androidx.core.graphics.createBitmap
 
 /** All paths share a 24-unit view box. No dependency on emoji or online sprites. */
 internal object TruckIcons {
@@ -50,10 +51,27 @@ internal object TruckIcons {
     }
 
     fun position(size:Int,hasBearing:Boolean):Bitmap {
-        val bitmap=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888)
+        val bitmap=createBitmap(size,size)
         val canvas=Canvas(bitmap)
         canvas.scale(size/48f,size/48f)
         val p=Paint(Paint.ANTI_ALIAS_FLAG)
+        if(hasBearing) {
+            val arrow=PathParser.createPathFromPathData("M24 4L41 42L24 34L7 42Z")
+            p.strokeJoin=Paint.Join.ROUND
+            p.style=Paint.Style.FILL_AND_STROKE
+            p.strokeWidth=7f
+            p.color=Color.argb(115,8,24,46)
+            canvas.drawPath(arrow,p)
+            p.color=Color.WHITE
+            p.strokeWidth=5f
+            canvas.drawPath(arrow,p)
+            p.style=Paint.Style.FILL
+            p.color=Color.rgb(244,93,5)
+            canvas.drawPath(arrow,p)
+            p.color=Color.rgb(255,144,31)
+            canvas.drawPath(PathParser.createPathFromPathData("M24 4L24 34L7 42Z"),p)
+            return bitmap
+        }
         p.color=Color.argb(90,0,0,0)
         canvas.drawCircle(24f,25f,23f,p)
         p.color=Color.WHITE
@@ -61,8 +79,29 @@ internal object TruckIcons {
         p.color=Color.rgb(245,104,13)
         canvas.drawCircle(24f,24f,18.5f,p)
         p.color=Color.WHITE
-        if(hasBearing)canvas.drawPath(PathParser.createPathFromPathData("M24 10L35 34L24 29L13 34Z"),p)
-        else canvas.drawCircle(24f,24f,7f,p)
+        canvas.drawCircle(24f,24f,7f,p)
+        return bitmap
+    }
+
+    fun arrival(size:Int):Bitmap {
+        val bitmap=createBitmap(size,size)
+        val canvas=Canvas(bitmap)
+        canvas.scale(size/48f,size/48f)
+        val p=Paint(Paint.ANTI_ALIAS_FLAG)
+        p.color=Color.argb(110,16,27,44)
+        canvas.drawOval(14f,42f,34f,48f,p)
+        p.color=Color.WHITE
+        canvas.drawCircle(24f,45f,3f,p)
+        val pin=PathParser.createPathFromPathData("M24 40C20 34 9 26 9 17C9 -2 39 -2 39 17C39 26 28 34 24 40Z")
+        p.style=Paint.Style.FILL_AND_STROKE
+        p.strokeWidth=4f
+        p.strokeJoin=Paint.Join.ROUND
+        canvas.drawPath(pin,p)
+        p.style=Paint.Style.FILL
+        p.color=Color.rgb(213,39,48)
+        canvas.drawPath(pin,p)
+        p.color=Color.WHITE
+        canvas.drawCircle(24f,17f,6f,p)
         return bitmap
     }
 }

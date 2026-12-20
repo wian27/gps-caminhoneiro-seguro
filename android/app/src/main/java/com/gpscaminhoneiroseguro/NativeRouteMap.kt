@@ -15,6 +15,8 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.SymbolLayer
+import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory.*
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.*
@@ -115,6 +117,20 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         style.addSource(GeoJsonSource("trip-points",FeatureCollection.fromFeatures(emptyList<Feature>())))
         style.addLayer(CircleLayer("trip-stops","trip-points").withProperties(circleRadius(7f),circleStrokeWidth(3f),
             circleStrokeColor(Color.WHITE),circleColor(Color.rgb(180,69,0))))
+    }
+
+    fun installMarkers(style:Style) {
+        val size=(48*screen.resources.displayMetrics.density).toInt()
+        for(id in listOf("trip-origin","trip-destination")) {
+            val arrival=id=="trip-destination"
+            style.addImage(id,if(arrival)TruckIcons.arrival(size) else TruckIcons.position(size,true))
+            style.addSource(GeoJsonSource(id,FeatureCollection.fromFeatures(emptyList<Feature>())))
+            style.addLayer(SymbolLayer(id,id).withProperties(
+                iconImage(id),iconAllowOverlap(true),iconIgnorePlacement(true),
+                iconAnchor(if(arrival)Property.ICON_ANCHOR_BOTTOM else Property.ICON_ANCHOR_CENTER),
+                iconRotationAlignment(if(arrival)Property.ICON_ROTATION_ALIGNMENT_VIEWPORT else Property.ICON_ROTATION_ALIGNMENT_MAP),
+                iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_VIEWPORT)))
+        }
         draw()
     }
     private fun showChoices(actions:Map<String,()->Unit> = emptyMap()) {
@@ -161,7 +177,14 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         val lines=if(coords.isEmpty()) emptyList() else listOf(Feature.fromGeometry(LineString.fromLngLats(coords)))
         line.setGeoJson(FeatureCollection.fromFeatures(lines))
         s.getSourceAs<GeoJsonSource>("trip-points")?.setGeoJson(FeatureCollection.fromFeatures(
-            route?.stops.orEmpty().map { Feature.fromGeometry(Point.fromLngLat(it.point.lon,it.point.lat)) }))
+            route?.stops.orEmpty().drop(1).dropLast(1).map { Feature.fromGeometry(Point.fromLngLat(it.point.lon,it.point.lat)) }))
+        fun marker(id:String,point:Point?) {
+            val features=listOfNotNull(point?.let { Feature.fromGeometry(it) })
+            s.getSourceAs<GeoJsonSource>(id)?.setGeoJson(FeatureCollection.fromFeatures(features))
+        }
+        marker("trip-destination",coords.lastOrNull())
+        marker("trip-origin",coords.firstOrNull()?.takeUnless { TruckNavigation.active })
+        s.getLayer("trip-origin")?.setProperties(iconRotate(route?.courseFrom(0)?:0f))
         if(route!=null && fit)button.post {
             if(current!==route || screen.isDestroyed || !fit || m.style==null)return@post
             fit=false
@@ -171,7 +194,7 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
             val margin=(24*screen.resources.displayMetrics.density).toInt()
             val viewport=bounds.build()
             if(viewport.latitudeSpan>0 || viewport.longitudeSpan>0)
-                m.moveCamera(CameraUpdateFactory.newLatLngBounds(viewport,margin,margin*3,margin,margin))
+                m.moveCamera(CameraUpdateFactory.newLatLngBounds(viewport,margin*2,margin*5,margin*2,margin*2))
         }
     }
     private fun toast(text:String)=Toast.makeText(screen,text,Toast.LENGTH_LONG).show()
@@ -229,7 +252,7 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
                     val arrival=java.util.Date(System.currentTimeMillis()+(r.meters*3600/avg).toLong())
                     "Chegada estimada a $avg km/h sem paradas • "+java.text.SimpleDateFormat("dd/MM HH:mm",java.util.Locale.getDefault()).format(arrival)
                 }else ""
-                val conflict=r.guidance?.let { TruckSafety.conflict(r,records,System.currentTimeMillis()) }
+                val review=r.guidance?.let { TruckSafety.review(r,records,System.currentTimeMillis()) }
                 val text=android.text.SpannableStringBuilder()
                 fun appendPart(part:String,color:String?=null) {
                     if(part.isBlank())return
@@ -245,7 +268,8 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
                 appendPart(r.summary(),"#15569A")
                 appendPart(eta,"#126447")
                 if(r.guidance?.timed==true)appendPart("Há restrições de horário. Confira o horário de passagem.","#914000")
-                appendPart(conflict.orEmpty(),"#AC2821")
+                if(review?.unpaved==true)appendPart("Possível trecho sem pavimento próximo da rota. Confira a via.","#914000")
+                appendPart(review?.conflict.orEmpty(),"#AC2821")
                 appendPart(r.stops.joinToString(" → ") { it.label })
                 appendPart("Prévia experimental. Confira a sinalização e as condições reais. © OpenStreetMap.")
                 appendPart(sp,"#AC2821")

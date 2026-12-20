@@ -26,17 +26,22 @@ internal object TruckNavigation {
         var guidanceBlocked=false
         var guidanceMuted=false
         var panel:TruckPanelData?=null
-        var fixTime=0L
+        var fixTime=-1L
+        var lastUpdate:TruckUpdate?=null
+        var pending:TruckSpeech?=null
         val lang=initial.guidance?.language?:RouteLanguage.PT
         var text=lang.text("Aguardando movimento","Waiting for movement","Esperando movimiento")
             set(value) {
                 field=value
                 panel=null
             }
+        var unpaved=false
         var localCheckFailed=false
         @Volatile var generation=0
     }
     private var session:Session?=null
+    var onGuidanceReady:(()->Unit)?=null
+    val course get()=session?.nav?.course
     val active get()=session!=null
     val muted get()=session?.guidanceMuted==true
     fun toggleMute(){session?.let { it.guidanceMuted=!it.guidanceMuted }}
@@ -50,7 +55,11 @@ internal object TruckNavigation {
         if(it.panel!=null && panel(SystemClock.elapsedRealtime())==null)it.lang.text("Aguardando GPS recente","Waiting for GPS","Esperando GPS") else it.text
     }
     val warning get()=session?.let { s ->
-        if(s.route.guidance!=null && (s.localCheckFailed || !freshCatalog(System.currentTimeMillis())))
+        val partial=s.route.guidance!=null && (s.localCheckFailed || !freshCatalog(System.currentTimeMillis()))
+        val dirt=s.lang.text("Possível trecho sem pavimento","Possible unpaved road","Posible tramo sin pavimentar")
+        if(s.unpaved && partial)s.lang.text("Restrições incompletas • possível via de terra","Partial restrictions • possible dirt road","Restricciones incompletas • posible vía de tierra")
+        else if(s.unpaved)dirt
+        else if(partial)
             s.lang.text("Restrições incompletas • confira a sinalização","Partial restrictions • check signs","Restricciones incompletas • revise las señales")
         else null
     }
@@ -68,6 +77,7 @@ internal object TruckNavigation {
                 it.generation++
                 it.initial=it.route
                 it.nav=null
+                it.pending=null
                 it.busy=false
                 it.done=true
                 it.text="Só mapa • perfil alterado. Recalcule a rota."
@@ -105,7 +115,7 @@ internal object TruckNavigation {
         val plan=route.guidance
         val usable=NavigationLocationService.nativeMonitoringActive && fix!=null &&
             fix.accuracy in 0.1f..20f && fix.latitude in -85.0..85.0 && fix.longitude in -180.0..180.0
-        val distance=if(usable && fix!=null)RoadPoint(fix.latitude,fix.longitude).metersTo(route.path.first()) else null
+        val distance=if(usable)RoadPoint(fix.latitude,fix.longitude).metersTo(route.path.first()) else null
         val reason=guidancePause(plan?.let { System.currentTimeMillis()-it.created },
             plan!=null && plan.profile==NativeTruckProfile.load(context),distance)
         if(reason!=null) {
@@ -130,6 +140,7 @@ internal object TruckNavigation {
             if(s.generation!=id)return@execute
             var reason=s.lang.text("Nenhuma rota de caminhão confirmada.","No truck route confirmed.","No se confirmó una ruta para camión.")
             var localMissing=false
+            var unpaved=false
             val selected=runCatching {
                 val options=if(stops==null)listOf(current)
                     else TruckRouting.request(endpoint,stops,truck,deviation.heading,requireNotNull(current.guidance).language)
@@ -139,13 +150,18 @@ internal object TruckNavigation {
                     }
                 }.getOrNull()
                 localMissing=sp==null
-                options.firstOrNull { candidate ->
+                var fallback:NativeRoute?=null
+                val paved=options.firstOrNull { candidate ->
                     val now=System.currentTimeMillis()
-                    val conflict=TruckSafety.conflict(candidate,records,now)
+                    val review=TruckSafety.review(candidate,records,now)
+                    val conflict=review.conflict
                         ?:sp?.warnings(candidate,now)?.firstOrNull()?.let { "Restrição municipal de SP • $it" }
                     if(conflict!=null)reason=conflict
-                    conflict==null
+                    else if(review.unpaved && fallback==null)fallback=candidate
+                    conflict==null && !review.unpaved
                 }
+                unpaved=paved==null && fallback!=null
+                paved?:fallback
             }.onFailure { reason=s.lang.text("Falha na consulta de rota ou restrições.","Unable to check route or restrictions.","No se pudo verificar la ruta o las restricciones.") }.getOrNull()
             main.post {
                 if(session!==s || id!=s.generation)return@post
@@ -154,6 +170,7 @@ internal object TruckNavigation {
                 s.busy=false
                 val elapsed=deviation?.let { SystemClock.elapsedRealtime()-it.time }
                 s.localCheckFailed=localMissing
+                s.unpaved=unpaved
                 if(elapsed!=null && elapsed !in 0..15000) {
                     s.text=s.lang.text("Recálculo atrasado • aguardando nova posição","Recalculation delayed • waiting for location","Recálculo demorado • esperando ubicación")
                     s.retryAt=SystemClock.elapsedRealtime()+10000
@@ -163,12 +180,23 @@ internal object TruckNavigation {
                     s.guidanceBlocked=s.done
                     s.retryAt=SystemClock.elapsedRealtime()+30000
                 } else {
-                    if(selected!==current)s.nav=TruckNavigator(selected,deviation?.time)
+                    if(selected!==current) {
+                        s.nav=TruckNavigator(selected,deviation?.time)
+                        s.lastUpdate=null
+                        s.pending=null
+                    }
                     s.text=s.lang.text("Aguardando posição na rota","Waiting for location on route","Esperando ubicación en la ruta")
                     s.retryAt=0L
+                    onGuidanceReady?.invoke()
                 }
             }
         }
+    }
+
+    fun pendingVoice():TruckSpeech? {
+        val s=session?:return null
+        if(s.busy || s.guidanceMuted || s.guidanceBlocked || SystemClock.elapsedRealtime()-s.fixTime !in 0..5000)return null
+        return s.pending
     }
 
     fun fix(context:Context,location:Location):TruckSpeech? {
@@ -182,6 +210,7 @@ internal object TruckNavigation {
             return null
         }
         if(location.latitude !in -85.0..85.0 || location.longitude !in -180.0..180.0) {
+            s.pending=null
             s.text=s.lang.text("Posição GPS inválida","Invalid GPS location","Ubicación GPS no válida")
             return null
         }
@@ -190,17 +219,29 @@ internal object TruckNavigation {
             if(location.hasBearing())location.bearing.toDouble() else null,
             if(location.hasSpeed())location.speed.toDouble() else 0.0,
             location.accuracy.toDouble(),location.elapsedRealtimeNanos/1000000)
+        // Rechecking the catalog may finish before a new GNSS sample arrives.
+        val previous=s.lastUpdate
+        if(previous!=null && f.time==s.fixTime && now-f.time in 0..5000 && !s.guidanceBlocked) {
+            s.text=previous.text
+            s.panel=previous.panel
+            return pendingVoice()
+        }
+        s.pending=null
         val update=nav.update(f,now)
         // While a known restriction blocks instructions, only measure progress along the route.
         // Never emit a turn, clear the warning or trigger a reroute in this state.
         if(s.guidanceBlocked)return null
         if(update.reroute && now<s.retryAt)return null
+        s.lastUpdate=update
         s.text=update.text
         s.panel=update.panel
         s.fixTime=f.time
         s.done=update.arrived
         if(update.reroute)validate(context.applicationContext,s,f)
-        if(s.guidanceMuted)return null
-        return update.voice?.let { text -> TruckSpeech(text){ nav.confirmVoice(update) } }
+        s.pending=update.voice?.let { text -> TruckSpeech(text){
+            nav.confirmVoice(update)
+            if(s.lastUpdate===update)s.pending=null
+        } }
+        return pendingVoice()
     }
 }

@@ -1,6 +1,10 @@
 package com.gpscaminhoneiroseguro
 
 import android.app.Activity
+import android.app.NotificationManager
+import android.media.AudioAttributes
+import android.media.AudioManager
+import android.speech.tts.TextToSpeech
 import android.content.Context
 import android.os.Bundle
 import android.widget.*
@@ -31,7 +35,30 @@ data class NativeAlertSettings(val radar:Boolean=true,val voice:Boolean=true,val
     }
 }
 
+internal object NavigationVoice {
+    fun configure(engine:TextToSpeech):Boolean {
+        engine.setAudioAttributes(AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+        return engine.setLanguage(RouteLanguage.PT.locale)>=0
+    }
+
+    // Navigation uses media volume, independently of the volume of notification sounds.
+    fun audioIssue(context:Context):String? {
+        val audio=context.getSystemService(AudioManager::class.java)
+        return when {
+            audio.getStreamVolume(AudioManager.STREAM_MUSIC)<=0 -> "Aumente o volume de mídia para ouvir as manobras."
+            context.getSystemService(NotificationManager::class.java).currentInterruptionFilter!=NotificationManager.INTERRUPTION_FILTER_ALL ->
+                "O modo Não perturbe está ativo."
+            audio.ringerMode!=AudioManager.RINGER_MODE_NORMAL -> "Desative o modo silencioso ou vibrar para ouvir as manobras."
+            else -> null
+        }
+    }
+}
+
 class NativeAlertSettingsActivity:Activity() {
+    private var sample:TextToSpeech?=null
+    private var previewId=0
     private val preview=RoadChime(this)
     private val handler=Handler(Looper.getMainLooper())
     override fun onCreate(savedInstanceState:Bundle?) {
@@ -52,6 +79,10 @@ class NativeAlertSettingsActivity:Activity() {
             root.addView(this)
         }
         val voice=check("Aviso por voz",current.voice)
+        root.addView(Button(this).apply {
+            text="Testar voz"
+            setOnClickListener { testVoice() }
+        })
         val sound=check("Bipes persistentes",current.sound)
         val volumeText=label("Intensidade do bip: ${current.volume}%")
         val volume=SeekBar(this).apply {
@@ -86,6 +117,32 @@ class NativeAlertSettingsActivity:Activity() {
         label("As preferências se aplicam na próxima sessão. Não configure enquanto dirige.")
         setContentView(ScrollView(this).apply { addView(root) })
     }
-    private fun stopPreview(){handler.removeCallbacksAndMessages(null);preview.stop()}
+    private fun testVoice() {
+        stopPreview()
+        fun explain(text:String)=Toast.makeText(this,text,Toast.LENGTH_LONG).show()
+        NavigationVoice.audioIssue(this)?.let { explain(it);return }
+        val id=previewId
+        sample=TextToSpeech(this) { status ->
+            handler.post {
+                if(id!=previewId)return@post
+                val engine=sample?:return@post
+                if(status!=TextToSpeech.SUCCESS || !NavigationVoice.configure(engine)) {
+                    explain("Confira a síntese de voz do Android e instale a voz em português do Brasil.")
+                    return@post
+                }
+                val prompt=RouteLanguage.PT.prompt(300,"Vire à direita.")
+                if(engine.speak("Teste de voz. $prompt",TextToSpeech.QUEUE_FLUSH,null,"truck-test")==TextToSpeech.ERROR)
+                    explain("Não foi possível reproduzir o teste. Confira a síntese de voz do Android.")
+            }
+        }
+    }
+    private fun stopPreview(){
+        previewId++
+        handler.removeCallbacksAndMessages(null)
+        preview.stop()
+        sample?.stop()
+        sample?.shutdown()
+        sample=null
+    }
     override fun onPause(){stopPreview();super.onPause()}
 }

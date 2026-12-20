@@ -145,7 +145,7 @@ class TruckRoutingTest {
         assertEquals(TripEstimate.State.LIVE,progress.state)
         assertEquals(TripEstimate.State.LAST,nav.estimate(9001).state)
         nav.update(fix(5000,1).copy(speed=0.0),5000)
-        assertEquals(progress.copy(state=TripEstimate.State.LAST),nav.estimate(5000))
+        assertEquals(progress,nav.estimate(5000))
         nav.update(fix(7000,2),7000)
         assertEquals(TripEstimate(0.0,0.0,TripEstimate.State.ARRIVED),nav.estimate(8000))
     }
@@ -160,11 +160,62 @@ class TruckRoutingTest {
         assertEquals("Total da rota",estimate.copy(state=TripEstimate.State.TOTAL).caption(RouteLanguage.PT))
     }
 
+    @Test fun parkedStartSpeaksTheDisplayedTurnOnceAndHoldsPosition() {
+        val nav=TruckNavigator(route())
+        val stopped=fix(1000).copy(heading=null,speed=0.0)
+        val first=nav.update(stopped,1000)
+        assertEquals("111 m",first.panel!!.turnDistance)
+        assertEquals("Em 111 metros. Vire à direita",first.voice)
+        nav.confirmVoice(first)
+        val jitter=nav.update(stopped.copy(time=2000,point=RoadPoint(-24.99994,-49.0)),2000)
+        assertEquals(first.panel,jitter.panel)
+        assertNull(jitter.voice)
+        assertNull(nav.update(fix(3000,heading=180.0),3000).panel)
+        assertNull(nav.update(stopped.copy(time=4000),4000).panel)
+        assertNull(nav.update(fix(5000).copy(heading=null),5000).voice)
+    }
+    @Test fun stoppingAtTheDestinationAfterMovingStillAnnouncesArrival() {
+        val nav=TruckNavigator(route())
+        nav.update(fix(1000),1000)
+        nav.update(fix(6000).copy(point=RoadPoint(-24.99830,-49.0)),6000)
+        val arrival=nav.update(fix(9000,2).copy(speed=0.0,heading=null),9000)
+        assertTrue(arrival.arrived)
+        assertTrue(arrival.voice!!.contains("Chegada"))
+    }
+    @Test fun announcesDistantFirstTurnAndRetriesInApproachBands() {
+        val base=route()
+        val nav=TruckNavigator(base.copy(path=listOf(point(0),point(20),point(21)),
+            guidance=base.guidance!!.copy(distances=doubleArrayOf(0.0,2224.0,2335.0))))
+        val start=nav.update(fix(1000).copy(speed=0.0,heading=null),1000)
+        assertEquals("Em 2,2 quilômetros. Vire à direita",start.voice)
+        assertEquals("2,2 km",start.panel!!.turnDistance)
+        nav.confirmVoice(start)
+        assertNull(nav.update(fix(2000),2000).voice)
+        assertNotNull(nav.update(fix(25000,8),25000).voice)
+    }
+    @Test fun dirtProximityWarnsAndDoesNotHideBridgeOrWeightLimits() {
+        val dirt=RoadRecord("ws-segments",point(1),"GO","Terra","",JSONObject().put("surface","unpaved"))
+        val result=TruckSafety.review(route(),listOf(dirt),1000)
+        assertTrue(result.unpaved)
+        assertNull(result.conflict)
+        for((key,limit) in listOf("max_height_m" to 3.0,"max_weight_t" to 25.0)) {
+            val bridge=dirt.copy(name="Ponte",row=JSONObject().put(key,limit))
+            assertTrue(TruckSafety.review(route(),listOf(dirt,bridge),1000).conflict!!.contains("Ponte"))
+        }
+    }
+    @Test fun plannedArrowSkipsDuplicateVertices() {
+        val base=route()
+        assertEquals(0f,base.courseFrom(0)!!,0.01f)
+        val east=base.copy(path=listOf(point(0),point(0),RoadPoint(-25.0,-48.999)))
+        assertEquals(90f,east.courseFrom(0)!!,0.01f)
+        assertNull(east.courseFrom(2))
+    }
+
     @Test fun noSpeechForUnreliableFixesAndNoDuplicates() {
         val nav=TruckNavigator(route())
         assertNull(nav.update(fix(0),6000).voice)
         assertNull(nav.update(fix(1000).copy(accuracy=21.0),1000).voice)
-        assertNull(nav.update(fix(2000).copy(speed=0.0),2000).voice)
+        assertNull(nav.update(fix(2000,1).copy(speed=0.0),2000).voice)
         assertNull(nav.update(fix(3000,heading=180.0),3000).voice)
         val accepted=nav.update(fix(4000),4000)
         assertTrue(accepted.voice!!.contains("direita"))
@@ -175,9 +226,9 @@ class TruckRoutingTest {
     @Test fun voiceUsesNewDistanceIfAndroidWasNotReady() {
         val nav=TruckNavigator(route())
         val initial=nav.update(fix(1000),1000)
-        assertEquals("Em 110 metros. Vire à direita",initial.voice)
+        assertEquals("Em 111 metros. Vire à direita",initial.voice)
         val retry=nav.update(fix(2000).copy(point=RoadPoint(-24.99994,-49.0)),2000)
-        assertEquals("Em 100 metros. Vire à direita",retry.voice)
+        assertEquals("Em 105 metros. Vire à direita",retry.voice)
         nav.confirmVoice(retry)
         assertNull(nav.update(fix(3000).copy(point=RoadPoint(-24.99993,-49.0)),3000).voice)
         assertNotNull(nav.update(fix(4000).copy(point=RoadPoint(-24.9995,-49.0)),4000).voice)

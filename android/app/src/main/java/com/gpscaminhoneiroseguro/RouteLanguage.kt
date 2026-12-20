@@ -10,7 +10,12 @@ internal enum class RouteLanguage(val tag:String) {
     val locale:Locale=Locale.forLanguageTag(tag)
     fun text(pt:String,en:String,es:String)=when(this) { PT->pt; EN->en; ES->es }
     val myLocation get()=text("Minha localização","My location","Mi ubicación")
-    fun prompt(meters:Int,turn:String)=text("Em $meters metros. $turn","In $meters meters. $turn","En $meters metros. $turn")
+    fun prompt(meters:Int,turn:String):String {
+        if(meters<1000)return text("Em $meters metros. $turn","In $meters meters. $turn","En $meters metros. $turn")
+        val km="%.1f".format(locale,meters/1000.0).removeSuffix(",0").removeSuffix(".0")
+        return if(km=="1")text("Em um quilômetro. $turn","In one kilometer. $turn","En un kilómetro. $turn")
+        else text("Em $km quilômetros. $turn","In $km kilometers. $turn","En $km kilómetros. $turn")
+    }
 
     companion object {
         fun from(locale:Locale)=when(locale.language) {"en"->EN;"es"->ES;else->PT}

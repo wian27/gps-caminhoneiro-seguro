@@ -184,7 +184,11 @@ class NativeMapActivity : Activity() {
             val fix=if(NavigationLocationService.nativeMonitoringActive)NativeGnss.currentFix()?.takeIf {
                 !driving || (it.accuracy in 0.1f..20f && elapsed-it.elapsedRealtimeNanos/1000000 in 0..5000)
             } else null
-            val course=fix?.takeIf { it.hasBearing() && it.hasSpeed() && it.speed>=2f }?.bearing
+            val preview=trip.current?.takeUnless { driving }
+            val atOrigin=preview!=null && fix!=null && fix.latitude in -85.0..85.0 &&
+                preview.path.first().metersTo(RoadPoint(fix.latitude,fix.longitude))<=60
+            val course=fix?.takeIf { it.hasBearing() && it.hasSpeed() && it.speed>=1.5f }?.bearing
+                ?:if(driving && fix!=null && (!fix.hasSpeed() || fix.speed<1.5f))TruckNavigation.course else null
             if(driving) {
                 val radar=NavigationLocationService.nativeRadarLimit?.takeIf { it.fixTimeNanos==fix?.elapsedRealtimeNanos }
                 val speed=fix?.takeIf { it.hasSpeed() && it.speed.isFinite() && it.speed>=0 }?.let { round(it.speed*3.6).toInt() }
@@ -195,19 +199,20 @@ class NativeMapActivity : Activity() {
                     prompt,speed,radar?.kmh,TruckNavigation.muted || !NavigationLocationService.nativeVoiceEnabled,perspective,System.currentTimeMillis())
             }
             if(styleReady)map?.style?.getLayer("ws-position-truck")?.setProperties(
-                iconImage(if(course==null)"truck-still" else "truck-arrow"),iconRotate(course?:0f))
+                iconImage(if(course==null)"truck-still" else "truck-arrow"),iconRotate(course?:0f),
+                iconSize(if(smallWindow)0.65f else 1f))
             if(styleReady) map?.style?.getSourceAs<GeoJsonSource>("ws-position")?.setGeoJson(
-                FeatureCollection.fromFeatures(if(fix!=null) listOf(Feature.fromGeometry(Point.fromLngLat(fix.longitude,fix.latitude))) else emptyList()))
+                FeatureCollection.fromFeatures(if(fix!=null && !atOrigin) listOf(Feature.fromGeometry(Point.fromLngLat(fix.longitude,fix.latitude))) else emptyList()))
             if(fix!=null && (follow || smallWindow) && styleReady) map?.let {
                 val camera = CameraPosition.Builder(it.cameraPosition)
                     .target(LatLng(fix.latitude,fix.longitude))
-                val ahead=when { smallWindow->0.12;driving->0.21;mapView.height>mapView.width->0.50;else->0.13 }
+                val ahead=when { smallWindow->0.0;driving->0.21;mapView.height>mapView.width->0.50;else->0.13 }
                 camera.padding(0.0,mapView.height*ahead,0.0,0.0)
                 if(smallWindow)camera.zoom(15.8)
                 else if(centerOnNextFix) { camera.zoom(if(driving)16.8 else 16.0); centerOnNextFix=false }
                 camera.tilt(if(perspective) 45.0 else 0.0)
                 if(!perspective) camera.bearing(0.0)
-                else if(fix.hasBearing() && fix.hasSpeed() && fix.speed >= 2.0f) camera.bearing(fix.bearing.toDouble())
+                else if(course!=null) camera.bearing(course.toDouble())
                 it.cameraPosition = camera.build()
             }
             val active = NavigationLocationService.nativeMonitoringActive
@@ -377,6 +382,7 @@ class NativeMapActivity : Activity() {
             map=m
             m.uiSettings.apply {
                 isCompassEnabled=driving && !smallWindow
+                isLogoEnabled=!smallWindow
                 setAttributionGravity(Gravity.BOTTOM or Gravity.END)
                 setAttributionMargins(0,0,dp(5),dp(4))
                 setLogoGravity(Gravity.BOTTOM or Gravity.END)
@@ -776,6 +782,7 @@ class NativeMapActivity : Activity() {
                 }
                 addPoints(s,id,FeatureCollection.fromFeatures(emptyList<Feature>()),color)
             }
+            trip.installMarkers(s)
             addPoints(s,"ws-position",FeatureCollection.fromFeatures(emptyList<Feature>()),Color.rgb(0,110,240))
             styleReady=true
             applyFilters()
@@ -924,7 +931,10 @@ class NativeMapActivity : Activity() {
         quick.visibility=if(smallWindow)View.GONE else View.VISIBLE
         voiceShortcut.visibility=if(driving && !smallWindow)View.VISIBLE else View.GONE
         if(smallWindow)alertView.visibility=View.GONE
-        map?.uiSettings?.isCompassEnabled=driving && !smallWindow
+        map?.uiSettings?.apply {
+            isCompassEnabled=driving && !smallWindow
+            isLogoEnabled=!smallWindow
+        }
         ViewCompat.requestApplyInsets(root)
     }
 
