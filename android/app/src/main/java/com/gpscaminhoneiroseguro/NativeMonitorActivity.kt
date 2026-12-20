@@ -29,7 +29,6 @@ class NativeMonitorActivity : Activity() {
     private lateinit var start: Button
     private lateinit var stop: Button
     private val handler = Handler(Looper.getMainLooper())
-    private var requestedStart = false
     private val refresh = object : Runnable {
         override fun run() {
             val active = NavigationLocationService.nativeMonitoringActive
@@ -85,7 +84,7 @@ class NativeMonitorActivity : Activity() {
         root.addView(stop)
         root.addView(Button(this).apply { text="Reportar problema / testes de campo"; setOnClickListener { startActivity(Intent(this@NativeMonitorActivity, NativeIssueReportActivity::class.java)) } })
         root.addView(Button(this).apply { text="Voltar ao mapa"; setOnClickListener { startActivity(Intent(this@NativeMonitorActivity, NativeMapActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)); finish() } })
-        root.addView(label("Radares fixos do catálogo PRF • dados incluídos no aplicativo. Voz e bipes nativos. Acompanhe a notificação durante o teste.", 16f))
+        root.addView(label("Radares fixos do catálogo PRF • dados incluídos no aplicativo. Escolha como receber os avisos em Alertas e sons.", 16f))
         root.addView(label("Protótipo: planejamento offline exige pacote validado; comunidade e login dependem de Firebase configurado. Não há navegação curva a curva. Alertas podem não identificar a via correta; respeite sempre a sinalização. Configure com o veículo parado.", 15f))
         val scroll=ScrollView(this).apply { addView(root);setBackgroundColor(Color.rgb(14,34,29)) }
         ViewCompat.setOnApplyWindowInsetsListener(scroll) { view,insets ->
@@ -115,11 +114,6 @@ class NativeMonitorActivity : Activity() {
             Toast.makeText(this, "Ative a localização do aparelho.", Toast.LENGTH_LONG).show()
             return
         }
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            requestedStart = true
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 102)
-            return
-        }
         begin()
     }
 
@@ -136,11 +130,6 @@ class NativeMonitorActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         when (requestCode) {
             101 -> if (fineGranted()) requestStart() else Toast.makeText(this, "Permita a localização precisa para testar radares.", Toast.LENGTH_LONG).show()
-            102 -> if (requestedStart) {
-                requestedStart = false
-                if (Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) begin()
-                else Toast.makeText(this, "Autorize notificações para acompanhar o monitoramento.", Toast.LENGTH_LONG).show()
-            }
         }
     }
 }

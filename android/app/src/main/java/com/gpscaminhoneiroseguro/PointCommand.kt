@@ -12,12 +12,13 @@ internal data class PointCommand(val type:String,val speed:Int?=null,val height:
         else -> null
     }
     companion object {
-        fun currentPoint():RoadPoint? {
+        fun currentPoint():RoadPoint?=currentFix()?.let { RoadPoint(it.latitude,it.longitude) }
+        fun currentFix():android.location.Location? {
             val fix=NativeGnss.currentFix()?:return null
             if(!NavigationLocationService.nativeMonitoringActive || fix.accuracy !in 0.1f..20f ||
                 android.os.SystemClock.elapsedRealtimeNanos()-fix.elapsedRealtimeNanos !in 0..5_000_000_000L ||
                 fix.latitude !in -85.0..85.0 || fix.longitude !in -180.0..180.0)return null
-            return RoadPoint(fix.latitude,fix.longitude)
+            return fix
         }
         private fun normalized(input:String)=Normalizer.normalize(input.lowercase(Locale.ROOT),Normalizer.Form.NFD)
             .replace(Regex("""\p{M}+"""),"").replace(Regex("""(?<=\d),(?=\d)"""),".")
@@ -48,6 +49,31 @@ internal data class PointCommand(val type:String,val speed:Int?=null,val height:
             "serra" to "mountain_pass","estrada de terra" to "dirt","radar" to "radar",
             "auto eletrico" to "auto_electrician","obra" to "obra","animal" to "animal")
         private val speeds=listOf("dez","vinte","trinta","quarenta","cinquenta","sessenta","setenta","oitenta","noventa","cem")
+        private val truck="""(?:carretas?|caminhao|caminhoes|(?:veiculos? )?pesados?|bitrem|rodotrem)"""
+        private val number="""(?:\d{1,3}|${speeds.joinToString("|")})"""
+        private val unit="""(?: (?:km h|kmh|km|quilometros?(?: por hora)?))?"""
+        private val forTruck=Regex("""\b($number)\b$unit (?:para |pra |por |p )?(?:os? |as? )?$truck\b""")
+        private val afterTruck=Regex("""\b$truck (?:com |a |de |limite |velocidade |e de |permitida |aqui |eh )*($number)\b""")
+        private val generic=Regex("""\b(?:radar(?: fixo)?|limite|velocidade) (?:com |a |de |limite |velocidade |permitida )*($number)\b""")
+        private fun truckSpeed(text:String):Int? {
+            val clean=text.replace(Regex("""\b(?:br|${AdminPoint.states.joinToString("|").lowercase(Locale.ROOT)}) \d{3}\b""")," ")
+                .replace(Regex("""\b(?:km|quilometro) \d+(?:\.\d+)?\b""")," ")
+                .replace(Regex("""\b\d+\.\d+\b""")," ")
+                .replace(Regex("""\s+""")," ")
+            // Do not truncate a compound number or guess between conflicting limits.
+            if(Regex("""\b(?:${speeds.joinToString("|")}) e (?:um|dois|tres|quatro|cinco|seis|sete|oito|nove)\b""").containsMatchIn(clean))return null
+            if(Regex("""\b$number e $number\b""").containsMatchIn(clean))return null
+            val explicit=(forTruck.findAll(clean)+afterTruck.findAll(clean)).toList()
+            val candidates=when {
+                explicit.isNotEmpty() -> explicit
+                Regex("""\b(?:leves?|carros?|automoveis|$truck)\b""").containsMatchIn(clean) -> return null
+                else -> generic.findAll(clean).toList()
+            }
+            return candidates.map { m ->
+                val token=m.groupValues[1]
+                token.toIntOrNull()?:((speeds.indexOf(token)+1)*10)
+            }.distinct().singleOrNull()?.takeIf { it in 1..200 }
+        }
         private val stopWords=Regex("""\b(nao|nunca|negativo|cancela|cancelar|cancele|apague|apagar|remover|excluir|desfazer|pare)\b""")
         fun cancelled(input:String)=stopWords.containsMatchIn(normalized(input))
         fun reportRequested(input:String)=Regex("""\b(relato|relate|relatar|avisar|avisem|avise|alertar|alerta|comunidade)\b""")
@@ -69,7 +95,7 @@ internal data class PointCommand(val type:String,val speed:Int?=null,val height:
             val type=hits.firstOrNull()?.second?:return null
             if(ambiguous(hits))return null
             val text=s.substringAfter(hits.first().first).trim()
-            val speed=if(type in listOf("radar","speed_bump")){
+            val speed=if(type=="radar")truckSpeed(s) else if(type=="speed_bump"){
                 val token=Regex("""^(?:(?:de|a|limite|velocidade|fixo|para caminhoes) )*(\d{1,3}|[a-z]+)(?: |$)""")
                     .find(text)?.groupValues?.get(1)
                 val candidate=token?.toIntOrNull()?:((speeds.indexOf(token)+1)*10)

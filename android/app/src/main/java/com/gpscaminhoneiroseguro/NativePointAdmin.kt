@@ -11,7 +11,7 @@ import android.widget.*
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.*
-import java.util.Locale
+import kotlinx.coroutines.*
 
 internal object AdminWebsite {
     fun open(screen:Activity) {
@@ -22,7 +22,7 @@ internal object AdminWebsite {
 }
 
 /** Only expose privileged actions after an online role snapshot. Writes recheck inside the transaction. */
-internal class NativePointAdmin(private val screen:Activity,private val button:Button,private val refresh:()->Unit) {
+internal class NativePointAdmin(private val screen:Activity,private val button:Button,private val catalog:()->List<RoadRecord> = {emptyList()},private val refresh:()->Unit) {
     private var owner:String?=null
     private var master=false
     private val changes=MasterEditor(screen,{ if(allowed && master)owner else null },refresh)
@@ -30,6 +30,7 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
     private var authListener:FirebaseAuth.AuthStateListener?=null
     private var editor:AlertDialog?=null
     private var confirmation:AlertDialog?=null
+    private var filling:Job?=null
     private var saving=false
     private var generation=0
     val allowed get()=owner!=null && owner==NativeTruckProfile.uid(screen)
@@ -39,6 +40,7 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
         button.setOnClickListener { choose() }
     }
     private fun hide() {
+        filling?.cancel()
         master=false
         changes.close()
         owner=null
@@ -135,20 +137,33 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
             val margin=(20*screen.resources.displayMetrics.density).toInt()
             setPadding(margin,12,margin,8)
         }
-        val coords="%.6f, %.6f".format(Locale.ROOT,point.lat,point.lon)
+        val coords="Latitude  ${point.lat}\nLongitude  ${point.lon}"
         fun label(text:String)=body.addView(TextView(screen).also { it.text=text })
         label("$coords\nComplete o cadastro com o veículo parado.")
+        val status=TextView(screen).apply { text="Consultando município e UF no aparelho…" }
+        body.addView(status)
+        var state:Spinner?=null
+        val inputs=mutableMapOf<String,EditText>()
         val readers=linkedMapOf<String,()->String>()
         val keys=listOf("name")+AdminPoint.specific(type)+listOf("road_name","km","city","state_code","description","source_url")
         for(k in keys) {
             label(AdminPoint.labels.getValue(k))
-            if(k=="restricted_vehicle_type" || k=="state_code") {
-                val items=if(k=="state_code")listOf("")+AdminPoint.states else AdminPoint.vehicles.keys.toList()
-                val display=if(k=="state_code")listOf("Selecione a UF")+AdminPoint.states else AdminPoint.vehicles.values.toList()
+            if(k=="restricted_vehicle_type" || k=="state_code" || k=="direction") {
+                val items=when(k) {
+                    "state_code" -> listOf("")+AdminPoint.states
+                    "direction" -> AdminPoint.directions
+                    else -> AdminPoint.vehicles.keys.toList()
+                }
+                val display=when(k) {
+                    "state_code" -> listOf("Selecione a UF")+AdminPoint.states
+                    "direction" -> listOf("Não informado")+items.drop(1)
+                    else -> AdminPoint.vehicles.values.toList()
+                }
                 val spinner=Spinner(screen).apply {
                     adapter=ArrayAdapter(screen,android.R.layout.simple_spinner_dropdown_item,display)
-                    if(k=="state_code")setSelection(items.indexOf(seed?.details?.get(k)).coerceAtLeast(0))
+                    if(k!="restricted_vehicle_type")setSelection(items.indexOf(seed?.details?.get(k)).coerceAtLeast(0))
                 }
+                if(k=="state_code")state=spinner
                 body.addView(spinner)
                 readers[k]={ items[spinner.selectedItemPosition.coerceAtLeast(0)] }
             } else {
@@ -167,6 +182,7 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
                         else -> seed?.details?.get(k).orEmpty()
                     })
                 }
+                inputs[k]=input
                 body.addView(input)
                 readers[k]={ input.text.toString().trim() }
             }
@@ -176,6 +192,40 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
             .setNegativeButton("Cancelar",null).setPositiveButton("Revisar",null).show()
         editor=dialog
         val review=dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+        val city=inputs.getValue("city")
+        val uf=requireNotNull(state)
+        val radars=if(type=="radar")catalog() else emptyList()
+        val speed=inputs["speed_limit_kmh"]
+        val official=if(seed?.speed==null)PointAutofill.truckLimit(radars,point) else null
+        if(official!=null)speed?.setText(official.toString())
+        val speedNote=when {
+            type!="radar" -> ""
+            official!=null -> "\nLimite para carretas sugerido pelo catálogo. Confira a placa."
+            seed?.speed!=null -> "\nLimite para carretas extraído do pedido. Confira a placa."
+            else -> "\nInforme a velocidade da placa para carretas."
+        }
+        filling?.cancel()
+        review.isEnabled=false
+        filling=CoroutineScope(Dispatchers.Main.immediate).launch {
+            val place=withContext(Dispatchers.IO) { runCatching { PointAutofill.municipality(screen.applicationContext,point) }.getOrNull() }
+            if(!allowed || owner!=uid || editor!==dialog || !dialog.isShowing)return@launch
+            val untouched=city.text.toString()==seed?.details?.get("city").orEmpty() &&
+                readers.getValue("state_code")()==seed?.details?.get("state_code").orEmpty()
+            if(place!=null && untouched) {
+                city.setText(place.city)
+                uf.setSelection(AdminPoint.states.indexOf(place.uf)+1)
+            }
+            status.text=when {
+                place==null -> "Município não confirmado. Confira os campos Município e UF."
+                !untouched -> "Local consultado • ${place.city} – ${place.uf}. Confira os campos editados."
+                place.boundary -> "Próximo à divisa • confirme ${place.city} – ${place.uf}."
+                else -> "${place.city} – ${place.uf} • IBGE"
+            }+speedNote
+            review.isEnabled=true
+        }
+        dialog.setOnDismissListener {
+            if(editor===dialog){filling?.cancel();editor=null}
+        }
         review.setOnClickListener {
             if(saving || !allowed || owner!=uid)return@setOnClickListener
             val fields=readers.mapValues { it.value() }

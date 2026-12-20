@@ -54,6 +54,10 @@ internal data class AdminPoint(val type:String,val point:RoadPoint,val fields:Ma
             }
             "radar","speed_bump" -> {
                 data["alert_type"]=type
+                if(type=="radar" && value("direction").isNotEmpty()) {
+                    require(value("direction") in directions){"Confira o sentido do radar."}
+                    data["direction"]=value("direction")
+                }
                 number("speed_limit_kmh",type=="radar",true,200.0)
             }
             "restriction" -> {
@@ -104,12 +108,15 @@ internal data class AdminPoint(val type:String,val point:RoadPoint,val fields:Ma
             "dealership" to "Concessionária","tire_shop" to "Borracharia","truck_workshop" to "Oficina para caminhões",
             "auto_electrician" to "Autoelétrico","truck_accessories" to "Acessórios","road_support_base" to "Base de apoio",
             "parking" to "Estacionamento")
+        val compass=listOf("Norte","Nordeste","Leste","Sudeste","Sul","Sudoeste","Oeste","Noroeste")
+        val directions=listOf("","Ambos os sentidos")+compass
         val states="AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(' ')
         val vehicles=linkedMapOf("" to "Sem filtro de tipo","all" to "Todos os caminhões","rigid" to "Rígido","articulated" to "Articulado")
         val sizes=mapOf("road_name" to 60,"km" to 24,"city" to 80,"description" to 500,"source_url" to 500)
         val labels=mapOf("name" to "Nome do ponto","road_name" to "Rodovia","km" to "Km","city" to "Município",
             "state_code" to "UF","description" to "Descrição","source_url" to "Fonte da informação",
-            "speed_limit_kmh" to "Limite para caminhões (km/h)","clearance_height_m" to "Altura livre (m)",
+            "direction" to "Sentido fiscalizado • confira antes de publicar",
+            "speed_limit_kmh" to "Limite para caminhões e carretas (km/h)","clearance_height_m" to "Altura livre (m)",
             "clearance_width_m" to "Largura livre (m)","max_height_m" to "Altura máxima (m)",
             "max_width_m" to "Largura máxima (m)","max_length_m" to "Comprimento máximo (m)",
             "restricted_vehicle_type" to "Tipo restrito","restricted_axles" to "Eixos restritos",
@@ -117,7 +124,8 @@ internal data class AdminPoint(val type:String,val point:RoadPoint,val fields:Ma
             "blocked_hours_end" to "Até (HH:mm)","end_lat" to "Latitude final","end_lon" to "Longitude final")+
             (2..9).associate { "price_$it" to "Tarifa para $it eixos (R$)" }
         fun specific(type:String)=when(type) {
-            "radar","speed_bump" -> listOf("speed_limit_kmh")
+            "radar" -> listOf("speed_limit_kmh","direction")
+            "speed_bump" -> listOf("speed_limit_kmh")
             "viaduto" -> listOf("clearance_height_m","clearance_width_m")
             "restriction" -> listOf("restricted_vehicle_type","restricted_axles","restricted_pbtc_above_t",
                 "max_height_m","max_width_m","max_length_m","blocked_hours_start","blocked_hours_end")

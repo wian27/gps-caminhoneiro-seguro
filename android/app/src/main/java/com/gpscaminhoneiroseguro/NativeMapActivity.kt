@@ -81,7 +81,6 @@ class NativeMapActivity : Activity() {
     private var centerOnNextFix = true
     private var online = true
     private lateinit var archives:NativePmTiles
-    private var requestedStart = false
     private var dirtVisible = false
     private var styleReady = false
     private var region = "Todas as UFs"
@@ -152,6 +151,7 @@ class NativeMapActivity : Activity() {
     private lateinit var trip:NativeRouteMap
     private lateinit var dashboard:TruckDashboard
     private var driving=false
+    private var displayedRadars=emptySet<String>()
     private lateinit var pointAdmin:NativePointAdmin
     private lateinit var assistant:PointAssistant
     private lateinit var voiceShortcut:ImageButton
@@ -191,6 +191,11 @@ class NativeMapActivity : Activity() {
             val course=fix?.takeIf { it.hasBearing() && it.hasSpeed() && it.speed>=1.5f }?.bearing
                 ?:if(driving && fix!=null && (!fix.hasSpeed() || fix.speed<1.5f))TruckNavigation.course else null
             if(driving) {
+                val ids=if(fix!=null)NavigationLocationService.nativeRadarIds else emptySet()
+                if(displayedRadars!=ids) {
+                    displayedRadars=ids
+                    applyCatalog("ws-radars")
+                }
                 val radar=NavigationLocationService.nativeRadarLimit?.takeIf { it.fixTimeNanos==fix?.elapsedRealtimeNanos }
                 val speed=fix?.takeIf { it.hasSpeed() && it.speed.isFinite() && it.speed>=0 }?.let { round(it.speed*3.6).toInt() }
                 val lang=TruckNavigation.route?.guidance?.language?:RouteLanguage.PT
@@ -331,7 +336,7 @@ class NativeMapActivity : Activity() {
         mapFrame.addView(quick,FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM or Gravity.START).apply {
             setMargins(dp(14),0,0,dp(14))
         })
-        pointAdmin=NativePointAdmin(this,addPoint){
+        pointAdmin=NativePointAdmin(this,addPoint,{records}){
             catalog.refresh(true)
             fuelKey=null
             fuelRetryAt=0L
@@ -645,6 +650,7 @@ class NativeMapActivity : Activity() {
         )
         options.forEachIndexed { index,label -> popup.menu.add(0,index,index,label) }
         popup.menu.add(0,16,16,"Assistente de pontos")
+        popup.menu.add(0,20,6,"🔔 Avisos da estrada")
         if(pointAdmin.allowed) {
             popup.menu.add(0,17,17,"Administração web")
             popup.menu.add(0,18,18,"Gerenciamento e auditoria")
@@ -666,6 +672,7 @@ class NativeMapActivity : Activity() {
                 11 -> TripHistory.show(this)
                 12 -> if(canPlan())trip.load()
                 16 -> assistant.open()
+                20 -> RoadAlerts.show(this)
                 17 -> pointAdmin.web()
                 18 -> if(pointAdmin.allowed)openScreen(NativeAdminActivity::class.java)
                 19 -> pointAdmin.choose()
@@ -734,11 +741,6 @@ class NativeMapActivity : Activity() {
             Toast.makeText(this,"Ative a localização do aparelho.",Toast.LENGTH_LONG).show()
             return
         }
-        if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED) {
-            requestedStart=true
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS),202)
-            return
-        }
         startMonitoring()
     }
     private fun startMonitoring() {
@@ -755,11 +757,6 @@ class NativeMapActivity : Activity() {
         when(requestCode) {
             PointAssistant.AUDIO -> assistant.permission(grantResults.firstOrNull()==PackageManager.PERMISSION_GRANTED)
             201 -> if(fineGranted())requestMonitoring() else Toast.makeText(this,"Permita a localização precisa para usar o GPS.",Toast.LENGTH_LONG).show()
-            202 -> if(requestedStart) {
-                requestedStart=false
-                if(Build.VERSION.SDK_INT<33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED)startMonitoring()
-                else Toast.makeText(this,"Autorize notificações para acompanhar o monitoramento.",Toast.LENGTH_LONG).show()
-            }
         }
     }
     private fun loadStyle() {
@@ -848,9 +845,14 @@ class NativeMapActivity : Activity() {
         val grouped=if(only==null)records.groupBy { it.layer } else emptyMap()
         for(id in layers.keys) {
             if(only!=null && id!=only)continue
-            val rows=if(id=="ws-reports")events else grouped[id].orEmpty()
+            val rows=when {
+                id=="ws-reports" -> events
+                only!=null -> records.filter { it.layer==id }
+                else -> grouped[id].orEmpty()
+            }
             val visible=visibleLayers[id]==true
             val points=if(!visible)emptyList() else rows.mapNotNull { r ->
+                if(driving && id=="ws-radars" && NativeRadarCatalog.id(r) !in displayedRadars)return@mapNotNull null
                 if(id!="ws-reports" && region!="Todas as UFs" && !region.equals(r.uf,true))return@mapNotNull null
                 Feature.fromGeometry(Point.fromLngLat(r.point.lon,r.point.lat)).apply {
                     r.target?.let { addStringProperty("master_key",it.key) }
@@ -912,7 +914,7 @@ class NativeMapActivity : Activity() {
                 .setNegativeButton("Voltar",null).setPositiveButton("Encerrar"){_,_->TruckNavigation.stop()}.show()
         },::showMenu,::locateMe,::togglePerspective,{
             if(!NavigationLocationService.nativeVoiceEnabled) {
-                Toast.makeText(this,"Ative os avisos de voz e reinicie o monitoramento.",Toast.LENGTH_LONG).show()
+                Toast.makeText(this,"Ative a voz das manobras em Alertas e sons.",Toast.LENGTH_LONG).show()
                 openScreen(NativeAlertSettingsActivity::class.java)
             } else {
                 TruckNavigation.toggleMute()

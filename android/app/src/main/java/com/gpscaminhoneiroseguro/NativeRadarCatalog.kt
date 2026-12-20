@@ -10,14 +10,20 @@ object NativeRadarCatalog {
     @Volatile internal var latest:Snapshot?=null
         private set
 
+    internal fun id(record:RoadRecord):String {
+        val r=record.row
+        val p=record.point
+        return record.layer+"-"+r.optString("id",r.optString("codigo","${p.lat},${p.lon}"))
+    }
     internal fun snapshot(records:List<RoadRecord>):Snapshot {
+        val directions=RadarDirections(records)
         val alerts=JSONArray()
         val restrictions=JSONArray()
         val seen=mutableSetOf<String>()
         for(record in records) {
             val r=record.row
             val p=record.point
-            val id=record.layer+"-"+r.optString("id",r.optString("codigo","${p.lat},${p.lon}"))
+            val id=id(record)
             if(!seen.add(id))continue
             when(record.layer) {
                 "ws-radars","ws-bumps" -> {
@@ -25,6 +31,7 @@ object NativeRadarCatalog {
                         .put("type",if(record.layer=="ws-radars")"radar" else "speed_bump")
                         .put("latitude",p.lat).put("longitude",p.lon)
                     val limit=r.optInt("speed_limit_kmh",r.optInt("limite_pesado_kmh",0))
+                    if(record.layer=="ws-radars")directions.heading(record)?.let { alert.put("travelHeading",it) }
                     if(limit in 1..200)alert.put("speedLimitKmh",limit)
                     r.optLong("valid_until").takeIf { it>0L }?.let { alert.put("validUntil",it) }
                     alerts.put(alert)
@@ -57,8 +64,7 @@ object NativeRadarCatalog {
             RoadCatalog.rows("radar",raw).mapNotNull { RoadCatalog.record("radar",it) }
         }
     )
-    internal fun payload(context:Context,data:Snapshot):String {
-        val settings=NativeAlertSettings.load(context)
+    internal fun payload(context:Context,data:Snapshot,settings:NativeAlertSettings=NativeAlertSettings.load(context)):String {
         val truck=NativeTruckProfile.load(context)
         val profile=JSONObject().put("vehicleType",truck?.webType).put("axles",truck?.axles).put("pbtc",truck?.weight)
         return JSONObject().put("safetyOnly",true).put("audioEnabled",settings.sound)

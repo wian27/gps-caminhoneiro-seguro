@@ -55,6 +55,15 @@ Informe o peso total do conjunto com a carga, em toneladas. O número de eixos c
 
 ## Alertas em segundo plano
 
-Inicie o monitoramento enquanto o app estiver aberto, com localização precisa e notificações permitidas. Confira a notificação persistente. Com a tela apagada ou o app minimizado, o serviço continua procurando radares fixos e lombadas cadastrados no sentido do deslocamento. Uma lombada mais próxima não impede o aviso do radar. O bip duplo respeita a distância configurada e começa a no máximo 500 m do radar. O intervalo entre pares diminui de 2,5 s para 1,6 s a 300 m e para 1 s a 150 m. Use **Alertas e sons → Testar bip** com o caminhão parado para ouvir os três ritmos. Voz e som dependem das preferências e dos volumes do aparelho. Confira também o modo silencioso e Não perturbe.
+Inicie o monitoramento com o app aberto e a localização precisa permitida. O serviço mantém um único aviso fixo e silencioso de GPS ativo, que o Android pode ocultar quando as notificações estão bloqueadas. A voz funciona sem a permissão para notificações. Confira o volume de mídia, a voz do Android, o modo silencioso e o modo Não perturbe.
 
-O serviço aguarda uma posição recente com precisão de até 50 m e direção de movimento. O Android pode interromper o processo por restrições de energia. **Parar monitoramento** ou **Forçar parada** interrompe os alertas. A janela flutuante depende da tela ligada e de uma viagem ativa. Se o Android reiniciar apenas o serviço, retome a viagem no app.
+Em **Menu → Alertas e sons**, escolha como receber avisos e toque em **Salvar alertas**. As mudanças entram em vigor na próxima leitura do GPS. A voz das manobras tem controle separado.
+
+- **Só voz** é o padrão. Quem já tinha desligado a voz na versão anterior começa no sininho.
+- **Voz e bipes** acrescenta o bip duplo até 500 m do radar, respeitando a distância configurada. O intervalo diminui de 2,5 s para 1,6 s a 300 m e para 1 s a 150 m. Use **Testar bip** com o veículo parado.
+- **Só no sininho do app** guarda os últimos 20 pontos em **Menu → 🔔 Avisos da estrada**. Um novo aviso do mesmo ponto substitui o anterior. O histórico fica na memória até limpar, encerrar o monitoramento ou terminar o processo.
+- **Voz e notificação do Android** mostra apenas o último aviso local, por até 30 segundos. Se o Android bloquear as notificações, a voz continua ativa.
+
+Com a tela apagada ou o app minimizado, o serviço continua procurando radares e lombadas. Uma lombada mais próxima não impede o aviso do radar. Para radares, o GPS precisa informar direção de movimento e posição de até cinco segundos com precisão de até 20 m. Em viagem, o ponto precisa estar à frente no traçado e ter sentido compatível quando conhecido. Sem rota, o filtro usa a direção do deslocamento. Pistas muito próximas, curvas, imprecisão do GPS e cadastros sem sentido podem provocar falhas. Confira a sinalização.
+
+O Android pode interromper o processo por restrições de energia. **Parar monitoramento** ou **Forçar parada** interrompe os alertas. A janela flutuante depende da tela ligada e de uma viagem ativa. Se o Android reiniciar apenas o serviço, retome a viagem no app.

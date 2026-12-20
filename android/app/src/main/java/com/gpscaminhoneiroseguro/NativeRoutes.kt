@@ -88,6 +88,11 @@ internal class RouteVicinity(path:List<RoadPoint>) {
             }
         }
     }
+    fun forNearbySegments(p:RoadPoint,visit:(Int)->Unit) {
+        for(x in cell(p.lon)-1..cell(p.lon)+1) for(y in cell(p.lat)-1..cell(p.lat)+1) {
+            for(i in cells[key(x,y)]?:continue)visit(i-1)
+        }
+    }
     fun near(p:RoadPoint,meters:Double=120.0):Boolean {
         val scale=111320*cos(p.lat*PI/180)
         for(x in cell(p.lon)-1..cell(p.lon)+1) for(y in cell(p.lat)-1..cell(p.lat)+1) {

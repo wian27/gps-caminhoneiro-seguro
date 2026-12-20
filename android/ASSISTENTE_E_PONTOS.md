@@ -1,4 +1,4 @@
-# Assistente de pontos e administração no Android 1.7.0
+# Assistente de pontos e administração no Android 1.10.0
 
 O piloto usa o mesmo projeto Firebase da web. Configure o cliente do Android e entre com a mesma conta. Faça os testes em ambiente autorizado com dados de teste e veículo parado.
 
@@ -6,12 +6,16 @@ O piloto usa o mesmo projeto Firebase da web. Configure o cliente do Android e e
 
 1. Aguarde a confirmação online da função em `admin_users/{uid}`. O botão **+ Ponto** aparece para master e administrador, inclusive no modo de navegação.
 2. Toque em **+ Ponto → Usar posição GPS atual** ou toque e segure no local desejado e selecione **Cadastrar ponto**. O GPS exige uma leitura de até cinco segundos com precisão de até 20 m.
-3. Selecione o tipo, confira coordenadas e complete os dados. Para trechos, informe também as coordenadas do fim. O formulário atende os 19 tipos rodoviários da web. Para horários de balanças, vigências específicas, trechos com geometria detalhada, postos de combustível ou alterações em registros existentes, use a administração web.
+3. Selecione o tipo e confira latitude, longitude, município e UF. O toque longo usa o local selecionado no mapa. O aparelho consulta a malha municipal simplificada do IBGE de 2024, disponível offline. Confira a cidade, especialmente perto de divisas. Se a consulta falhar, preencha os campos manualmente. Para trechos, informe também as coordenadas do fim. O formulário atende os 19 tipos rodoviários da web. Para horários de balanças, vigências específicas, trechos com geometria detalhada, postos de combustível ou alterações em registros existentes, use a administração web.
 4. Toque em **Revisar**. Só confirme **Publicar** se tiver verificado a informação. A transação online confere novamente a função e grava o cadastro e a auditoria juntos. Confira o resultado em **Gerenciamento e auditoria**. Filtros, zoom, cache e limites dos catálogos podem afetar quando o marcador aparece em outros aparelhos.
 
 Os pontos são públicos em `road_restrictions`, `road_clearances` ou `road_segments`. A auditoria usa `admin_audit_logs` com identificador, nome e e-mail da conta. Usuários sem permissão administrativa continuam com **Relatar condição na via** e publicação temporária em `gps_road_reports`.
 
+Em radares, confira o sentido e o limite para carretas. A sugestão automática usa o limite para pesados de um único radar oficial a até 8 m, sem outro radar oficial a até 50 m. Sem identificação segura, informe o limite da placa. A malha usada pelo app pode ser gerada com [municipios_ibge.py](tools/municipios_ibge.py).
+
 ## Falar ou digitar
+
+Ao tocar em **Ouvir** ou **Falar**, o assistente guarda a posição disponível naquele instante. A posição é mantida durante o reconhecimento da fala. Para alterar o ponto, inicie uma nova gravação. Se houver direção de movimento confiável, confira a sugestão de sentido do radar. Em “radar, 100 para carros e 80 para carreta”, o rascunho usa 80 km/h.
 
 - Abra o microfone ou **Menu → Assistente de pontos**. Escolha um nome por conta no aparelho. **Salvar nome** guarda a preferência. Para usar o teclado, digite um pedido e toque em **Enviar**.
 - Com reconhecimento local disponível no Android 12 ou superior, toque em **Ouvir** e permita o microfone. Diga “OK Estrada, cadastrar um radar de sessenta” ou “OK Estrada, cadastrar viaduto de 4,30 metros”. Substitua Estrada pelo nome escolhido. Também dá para dizer apenas “OK Estrada” e fazer o pedido em seguida. Uma conta comum pode pedir “OK Estrada, relatar buraco”.

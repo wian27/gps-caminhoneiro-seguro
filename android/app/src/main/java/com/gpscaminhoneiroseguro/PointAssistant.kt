@@ -37,6 +37,7 @@ internal class PointAssistant(private val screen:Activity,private val indicator:
     private var awaitingCommand=false
     private var armed=false
     private var point:RoadPoint?=null
+    private var travelDirection:String?=null
     private var pending:PointCommand?=null
     private var heardAt=0L
     private var wakeTime=0L
@@ -67,7 +68,7 @@ internal class PointAssistant(private val screen:Activity,private val indicator:
             setText(prefs.getString("wake_name","Estrada"))
             content.addView(this)
         }
-        note(if(admin.allowed)"Exemplo • OK Estrada, cadastre um radar de 60. Revise antes de publicar."
+        note(if(admin.allowed)"Exemplo • OK Estrada, radar de 80 para carreta. A posição fica marcada ao tocar em Ouvir ou Falar."
              else "Exemplo • OK Estrada, relatar buraco. Apenas relatos comunitários, com confirmação.")
         val input=EditText(screen).apply {
             hint="Ou digite uma mensagem"
@@ -111,10 +112,10 @@ internal class PointAssistant(private val screen:Activity,private val indicator:
         }
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             if(!save())return@setOnClickListener
+            capture()
+            if(point==null)return@setOnClickListener noGps()
             dialog.dismiss()
-            if(PointCommand.currentPoint()==null)return@setOnClickListener noGps()
             if(!local) {
-                capture()
                 runCatching { screen.startActivityForResult(intent(),DICTATION) }
                     .onFailure { toast("Ditado indisponível. Use uma mensagem de texto.") }
             } else if(screen.checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)arm()
@@ -140,7 +141,7 @@ internal class PointAssistant(private val screen:Activity,private val indicator:
     }
     private fun interpret(request:String) {
         if(!userValid() || interpreting!=null)return
-        if(point==null || SystemClock.elapsedRealtime()-heardAt !in 0..30000)return noGps()
+        if(point==null || SystemClock.elapsedRealtime()-heardAt !in 0..120000)return noGps()
         val token=++generation
         val uid=owner
         val permitAdmin=admin.allowed
@@ -168,8 +169,15 @@ internal class PointAssistant(private val screen:Activity,private val indicator:
         interpreting=job
         job.start()
     }
+    // Only user actions take a fix. Permission UI, recognizer retries, wake words
+    // and delayed transcription must all use the original recording position.
     private fun capture() {
-        point=PointCommand.currentPoint()
+        val fix=PointCommand.currentFix()
+        point=fix?.let { RoadPoint(it.latitude,it.longitude) }
+        travelDirection=fix?.takeIf {
+            it.hasBearing() && it.hasSpeed() && it.speed>=2.2f && it.bearing in 0f..360f &&
+                (!it.hasBearingAccuracy() || it.bearingAccuracyDegrees<=25f)
+        }?.let { AdminPoint.compass[((it.bearing+22.5f)/45f).toInt()%8] }
         heardAt=SystemClock.elapsedRealtime()
     }
     private fun noGps()=toast("Ative Minha localização e aguarde precisão de até 20 m.")
@@ -186,7 +194,7 @@ internal class PointAssistant(private val screen:Activity,private val indicator:
     }
     private fun propose(cmd:PointCommand) {
         if(!userValid())return
-        val p=point?.takeIf { SystemClock.elapsedRealtime()-heardAt in 0..30000 }?:return noGps()
+        val p=point?.takeIf { SystemClock.elapsedRealtime()-heardAt in 0..120000 }?:return noGps()
         if(moving()) {
             pending=cmd
             indicator.setText(R.string.assistant_review_stopped)
@@ -198,7 +206,12 @@ internal class PointAssistant(private val screen:Activity,private val indicator:
         showDraft(cmd,p)
     }
     private fun showDraft(cmd:PointCommand,p:RoadPoint) {
-        if(!cmd.reportOnly && admin.allowed && cmd.type in AdminPoint.types)admin.choose(p,cmd)
+        if(!cmd.reportOnly && admin.allowed && cmd.type in AdminPoint.types) {
+            val direction=travelDirection
+            val draft=if(cmd.type=="radar" && direction!=null)
+                cmd.copy(details=cmd.details+("direction" to direction)) else cmd
+            admin.choose(p,draft)
+        }
         else if(cmd.communityKind!=null)reports.choose(p,cmd.communityKind,cmd.speed)
         else if(cmd.reportOnly && admin.allowed)toast("Esse tipo só aceita cadastro permanente. Use + Ponto para revisar.")
         else toast("Este ponto exige acesso administrativo confirmado online.")
@@ -221,7 +234,7 @@ internal class PointAssistant(private val screen:Activity,private val indicator:
             recognizer=engine
             engine.setRecognitionListener(object:RecognitionListener {
                 override fun onReadyForSpeech(params:Bundle?) {}
-                override fun onBeginningOfSpeech(){if(token==generation && !awaitingCommand)capture()}
+                override fun onBeginningOfSpeech() {}
                 override fun onRmsChanged(rmsdB:Float) {}
                 override fun onBufferReceived(buffer:ByteArray?) {}
                 override fun onEndOfSpeech() {}
@@ -251,7 +264,6 @@ internal class PointAssistant(private val screen:Activity,private val indicator:
                     }
                 }
             })
-            if(!awaitingCommand)capture()
             engine.startListening(intent().putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true))
         }.onFailure { stop();toast("Não foi possível iniciar a escuta local.") }
     }
