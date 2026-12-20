@@ -4,7 +4,7 @@ O piloto usa telas em Kotlin e MapLibre Native. O pacote `com.gpscaminhoneiroseg
 
 **Uso em teste controlado.** O cálculo online usa exclusivamente o modo de caminhão do Valhalla. A cobertura de limites físicos, horários, acessos e proibições é parcial. Não use o piloto para dirigir nem como autorização de circulação. Consulte o [guia de navegação de caminhão](ROTAS_CAMINHAO.md).
 
-## Mapa inicial do piloto 1.9.7
+## Mapa inicial do piloto 1.9.8
 
 A barra inferior tem **Explorar**, **Salvos**, **Postos** e **Polícia**. A tela **Explorar** usa o mapa nativo MapLibre. A barra de pesquisa, a engrenagem, o menu e os controles flutuam sobre o mapa. O botão de camadas filtra os pontos. A bússola alterna a perspectiva. O alvo azul ativa ou recentraliza o GPS. Um ponto azul indica posição sem rumo confiável. A seta azul acompanha o rumo do GPS em movimento. Na orientação de uma viagem, o painel de manobras volta a ocupar o topo e a base.
 

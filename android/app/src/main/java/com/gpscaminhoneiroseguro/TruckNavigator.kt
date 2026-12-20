@@ -5,7 +5,8 @@ import kotlin.math.*
 internal data class TruckFix(val point:RoadPoint,val heading:Double?,val speed:Double,
                             val accuracy:Double,val time:Long)
 internal data class TruckUpdate(val text:String,val voice:String?=null,
-                                val reroute:Boolean=false,val arrived:Boolean=false,val panel:TruckPanelData?=null)
+                                val reroute:Boolean=false,val arrived:Boolean=false,val panel:TruckPanelData?=null,
+                                val voiceKey:String?=null)
 
 /** Distances refer to the continuous polyline, but matching never crosses a pending stop. */
 internal class TruckNavigator(val route:NativeRoute,originTime:Long?=null) {
@@ -17,9 +18,22 @@ internal class TruckNavigator(val route:NativeRoute,originTime:Long?=null) {
     private var lastTime=-1L
     private var matchedAt=originTime?:-1L
     private var misses=0
-    private var spoken=""
+    private var spoken:String?=null
+    fun confirmVoice(update:TruckUpdate) {
+        if(update.voice!=null && update.voiceKey!=null)spoken=update.voiceKey
+    }
     private var finished=false
     fun remaining(point:RoadPoint)=listOf(TripStop(lang.myLocation,point))+route.stops.drop(legIndex+1)
+
+    private val leftMeters get()=max(0.0,along.last()-progress)
+    private val leftSeconds get()=requireNotNull(route.seconds)*leftMeters/along.last()
+
+    fun estimate(now:Long):TripEstimate {
+        if(finished)return TripEstimate(0.0,0.0,TripEstimate.State.ARRIVED)
+        if(lastTime<0 || matchedAt<0)return TripEstimate(route.meters,route.seconds,TripEstimate.State.TOTAL)
+        val live=lastTime==matchedAt && now-matchedAt in 0..5000
+        return TripEstimate(leftMeters,leftSeconds,if(live)TripEstimate.State.LIVE else TripEstimate.State.LAST)
+    }
 
     private data class Match(val distance:Double,val position:Double)
     fun update(f:TruckFix,now:Long):TruckUpdate {
@@ -87,12 +101,12 @@ internal class TruckNavigator(val route:NativeRoute,originTime:Long?=null) {
             if(legIndex==plan.legs.lastIndex)lang.text("Ponto de destino","Destination","Destino") else lang.text("Próxima parada","Next stop","Próxima parada")
         } else turn.instruction
         val prompt=lang.prompt((distance/10).roundToInt()*10,target)
-        val voice=if(band>0 && key!=spoken && distance>=5) { spoken=key;prompt } else null
-        val left=along.last()-progress
-        val eta=ceil(requireNotNull(route.seconds)*left/along.last()/60).toInt()
+        val voice=prompt.takeIf { band>0 && key!=spoken && distance>=5 }
+        val left=leftMeters
+        val eta=ceil(leftSeconds/60).toInt()
         val label=if(distance<1000)"${distance.roundToInt()} m" else "%.1f km".format(distance/1000)
-        val panel=TruckPanelData(turn.type,distance,target,left,route.seconds*left/along.last())
+        val panel=TruckPanelData(turn.type,distance,target,left,leftSeconds,turn.exitNumber)
         val remaining=lang.text("Restam %.1f km","%.1f km remaining","Quedan %.1f km").format(lang.locale,left/1000)
-        return TruckUpdate("$label • $target\n$remaining • "+"~%dh %02dmin".format(lang.locale,eta/60,eta%60),voice,panel=panel)
+        return TruckUpdate("$label • $target\n$remaining • "+"~%dh %02dmin".format(lang.locale,eta/60,eta%60),voice,panel=panel,voiceKey=key)
     }
 }

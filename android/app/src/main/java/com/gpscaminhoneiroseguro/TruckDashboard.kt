@@ -55,10 +55,23 @@ internal class TruckDashboard(
         setImageDrawable(TruckIcons.Icon(path,color))
         action(title,navy,30,click)
     }
-    private val mini=row().apply { setBackgroundColor(blue);setPadding(dp(5),dp(2),dp(6),dp(2)) }
+    private val amber=Color.rgb(255,211,112)
+    private val miniTurn=row().apply {
+        setBackgroundColor(navy)
+        setPadding(dp(4),0,dp(4),0)
+        visibility=View.GONE
+    }
     private val miniArrow=ImageView(screen)
-    private val miniDistance=label(15,minimum=10)
-    private val miniTurn=label(14,minimum=10,lines=2).apply { gravity=Gravity.CENTER_VERTICAL or Gravity.START }
+    private val miniTurnDistance=label(16,minimum=9)
+    private val miniAction=label(15,minimum=9,lines=2)
+    private val mini=row(true).apply { setBackgroundColor(navy) }
+    private val miniDistance=label(18,minimum=9)
+    private val miniTime=label(18,sky,9)
+    private val miniCaption=label(12,amber,9).apply { visibility=View.GONE }
+    private val miniWarning=ImageView(screen).apply {
+        setImageDrawable(TruckIcons.Icon("M12 3L22 21H2Z M12 10V14 M12 17V17.2",amber))
+        visibility=View.GONE
+    }
     private val warning=label(14,Color.rgb(58,35,2),10).apply {
         setBackgroundColor(Color.rgb(255,212,118))
         visibility=View.GONE
@@ -140,22 +153,35 @@ internal class TruckDashboard(
         bottom.addView(details,LinearLayout.LayoutParams(0,-1,1f))
         bottom.addView(icon(TruckIcons.MENU,"Abrir menu",click=menu),dp(48),dp(48))
         root.addView(bottom,LinearLayout.LayoutParams(-1,dp(if(compact)56 else 76)))
-        mini.addView(miniArrow,dp(23),dp(23))
-        mini.addView(miniDistance,dp(54),-1)
-        mini.addView(miniTurn,LinearLayout.LayoutParams(0,-1,1f))
-        root.addView(mini,root.indexOfChild(alert),LinearLayout.LayoutParams(-1,dp(40)))
+        val summary=row().apply {
+            setPadding(dp(5),0,dp(5),0)
+            addView(miniWarning,dp(16),dp(16))
+            addView(miniDistance,LinearLayout.LayoutParams(0,-1,1.25f))
+            addView(View(screen).apply { setBackgroundColor(Color.rgb(73,92,117)) },dp(1),dp(17))
+            addView(miniTime,LinearLayout.LayoutParams(0,-1,1f))
+        }
+        mini.addView(summary,-1,dp(32))
+        mini.addView(miniCaption,-1,dp(16))
+        root.addView(mini,LinearLayout.LayoutParams(-1,-2))
+        miniTurn.addView(miniArrow,dp(20),dp(20))
+        miniTurn.addView(miniTurnDistance,LinearLayout.LayoutParams(0,-1,1f))
+        miniTurn.addView(View(screen).apply { setBackgroundColor(Color.rgb(73,92,117)) },dp(1),dp(15))
+        miniTurn.addView(miniAction,LinearLayout.LayoutParams(0,-1,1.85f))
+        root.addView(miniTurn,root.indexOfChild(alert),LinearLayout.LayoutParams(-1,dp(28)))
         root.addView(warning,root.indexOfChild(alert),LinearLayout.LayoutParams(-1,dp(26)))
         mini.visibility=View.GONE
         widgets.forEach { it.visibility=View.GONE }
     }
 
     fun detach() {
-        (widgets+mini+warning).forEach { (it.parent as? android.view.ViewGroup)?.removeView(it) }
+        (widgets+mini+miniTurn+warning).forEach { (it.parent as? android.view.ViewGroup)?.removeView(it) }
         root.background=originalBackground
     }
 
     fun visible(show:Boolean,small:Boolean=false) {
         if(!show)warning.visibility=View.GONE
+        if(!show || !small)miniTurn.visibility=View.GONE
+        warning.layoutParams=warning.layoutParams.apply { height=dp(if(small)20 else 26) }
         mini.visibility=if(show && small)View.VISIBLE else View.GONE
         widgets.forEach { it.visibility=if(show && !small)View.VISIBLE else View.GONE }
         regular.forEach { it.visibility=if(show)View.GONE else View.VISIBLE }
@@ -165,8 +191,28 @@ internal class TruckDashboard(
     fun render(data:TruckPanelData?,status:String,speedKmh:Int?,radarKmh:Int?,
                muted:Boolean,perspective:Boolean,now:Long) {
         val notice=TruckNavigation.warning
+        val small=mini.visibility==View.VISIBLE
         warning.visibility=if(notice==null)View.GONE else View.VISIBLE
-        warning.text=if(mini.visibility==View.VISIBLE)notice?.substringBefore(" •") else notice
+        warning.text=if(small)notice?.substringBefore(" •") else notice
+        val lang=TruckNavigation.route?.guidance?.language?:RouteLanguage.PT
+        miniTurn.visibility=if(small && data!=null)View.VISIBLE else View.GONE
+        if(small) {
+            if(data!=null) {
+                miniTurnDistance.text=data.turnDistance
+                miniAction.text=data.compactTurn(lang)
+                miniTurn.contentDescription="${data.turnDistance}. ${data.instruction}"
+            }
+            val estimate=data?.let { TripEstimate(it.leftMeters,it.seconds,TripEstimate.State.LIVE) }
+                ?:TruckNavigation.estimate(android.os.SystemClock.elapsedRealtime())
+            val blocked=TruckNavigation.guidanceBlocked
+            val caption=estimate?.caption(lang)
+            miniDistance.text=estimate?.distance?:"—"
+            miniTime.text=estimate?.duration?:"—"
+            miniCaption.text=caption
+            miniCaption.visibility=if(caption==null)View.GONE else View.VISIBLE
+            miniWarning.visibility=if(blocked)View.VISIBLE else View.GONE
+            miniWarning.contentDescription=if(blocked)TruckNavigation.message else null
+        }
         val direction=data?.symbol?:TruckSymbol.INFO
         if(symbol!=direction) {
             symbol=direction
@@ -175,8 +221,6 @@ internal class TruckDashboard(
         }
         distance.text=data?.turnDistance?:screen.getString(R.string.truck_gps)
         instruction.text=data?.instruction?:status
-        miniDistance.text=distance.text
-        miniTurn.text=instruction.text
         (instruction.parent as View).contentDescription=screen.getString(R.string.truck_turn_action,distance.text,instruction.text)
         speed.text=speedKmh?.toString()?:"—"
         radar.visibility=if(radarKmh==null)View.GONE else View.VISIBLE
@@ -187,7 +231,6 @@ internal class TruckDashboard(
             sound.contentDescription=screen.getString(if(muted)R.string.truck_unmute else R.string.truck_mute)
         }
         viewMode.text=screen.getString(if(perspective)R.string.truck_2d else R.string.truck_3d)
-        val lang=TruckNavigation.route?.guidance?.language?:RouteLanguage.PT
         remaining.text=if(data!=null)screen.getString(R.string.truck_left,data.duration,data.remaining) else TruckNavigation.route?.summary().orEmpty()
         arrival.text=if(data!=null)lang.text("Chegada","Arrival","Llegada")+" "+data.arrival(now)+
             lang.text("  •  Piloto","  •  Test","  •  Prueba") else lang.text("Navegação em teste","Navigation test","Navegación de prueba")

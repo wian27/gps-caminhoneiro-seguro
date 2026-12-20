@@ -5,6 +5,11 @@ internal object RadarAlertPolicy {
     const val PERSISTENT_SOUND_METERS = 500
     const val MIN_APPROACH_DISTANCE_METERS = 15
     const val SOUND_REPEAT_INTERVAL_MILLIS = 2500L
+    fun repeatInterval(distanceMeters:Int):Long=when {
+        distanceMeters<=150 -> 1000L
+        distanceMeters<=300 -> 1600L
+        else -> SOUND_REPEAT_INTERVAL_MILLIS
+    }
 
     fun shouldAnnounceFirstWarning(distanceMeters: Int, previousStage: Int): Boolean =
         distanceMeters <= FIRST_WARNING_METERS && distanceMeters >= MIN_APPROACH_DISTANCE_METERS &&
@@ -17,7 +22,7 @@ internal object RadarAlertPolicy {
         if (!isPersistentSoundActive(distanceMeters)) return false
         if (lastPlayedAtMillis == null) return true
         return nowMillis >= lastPlayedAtMillis &&
-            nowMillis - lastPlayedAtMillis >= SOUND_REPEAT_INTERVAL_MILLIS
+            nowMillis - lastPlayedAtMillis >= repeatInterval(distanceMeters)
     }
 
     fun radarVoiceMessage(referenceLimitKmh: Int?, currentSpeedKmh: Int?, distanceMeters: Int = FIRST_WARNING_METERS): String {

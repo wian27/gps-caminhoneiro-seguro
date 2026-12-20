@@ -17,8 +17,6 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.media.AudioManager
 import android.media.AudioAttributes
-import android.media.AudioFormat
-import android.media.AudioTrack
 import androidx.core.app.NotificationManagerCompat
 import kotlin.math.cos
 import kotlin.math.sin
@@ -69,7 +67,7 @@ class NavigationLocationService : Service(), LocationListener {
     private val weighStages = mutableMapOf<String, Int>()
     private val radarPasses = mutableMapOf<String, RadarPass>()
     private val policeNotified = mutableSetOf<String>()
-    private var audioTrack: AudioTrack? = null
+    private val chime=RoadChime(this)
     private val motion by lazy { NativeMotion(this) }
     private var motionStarted = false
     private val watchdogHandler = Handler(Looper.getMainLooper())
@@ -91,8 +89,7 @@ class NavigationLocationService : Service(), LocationListener {
                     directionAnchor = null
                     estimatedBearing = null
                     tts?.stop()
-                    audioTrack?.let { runCatching { it.stop() }; it.release() }
-                    audioTrack = null
+                    chime.stop()
                     nativeStatus = if (enabled) "GNSS sem posição recente · alertas suspensos" else "Localização desligada · alertas suspensos"
                     notifications.notify(ONGOING_NOTIFICATION_ID, buildOngoingNotification(nativeStatus))
                 }
@@ -129,7 +126,10 @@ class NavigationLocationService : Service(), LocationListener {
         createNotificationChannels()
         tts = TextToSpeech(this) { status ->
             if (status == TextToSpeech.SUCCESS) {
-                ttsReady = (tts?.setLanguage(Locale("pt", "BR")) ?: TextToSpeech.ERROR) >= 0
+                tts?.setAudioAttributes(AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                ttsReady = (tts?.setLanguage(RouteLanguage.PT.locale) ?: TextToSpeech.ERROR) >= 0
             }
         }
     }
@@ -379,7 +379,7 @@ class NavigationLocationService : Service(), LocationListener {
 
     override fun onLocationChanged(location: Location) {
         if(stopping)return
-        var turn:String?=null
+        var turn:TruckSpeech?=null
         val hasPreciseLocation = hasFineLocationPermission()
         if (nativeMonitoringActive) {
             val age = SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos
@@ -456,12 +456,16 @@ class NavigationLocationService : Service(), LocationListener {
                 else if (!safetyOnly) sendPoliceAlerts(location)
             }
         }
-        if(turn!=null && upcoming==null && ttsReady && voiceEnabled && voiceAllowed() && tts?.isSpeaking==false) {
+        // A nearby radar may stay in range for a minute. Let road speech go first, then
+        // announce the current turn at its updated distance once the engine is free.
+        if(turn!=null && ttsReady && voiceEnabled && voiceAllowed() && tts?.isSpeaking==false) {
             val engine=tts?:return
             val locale=TruckNavigation.route?.guidance?.language?.locale?:RouteLanguage.PT.locale
             // Speech requests snapshot the voice. Restore Portuguese for local hazard alerts.
             val other=locale!=RouteLanguage.PT.locale
-            if(!other || engine.setLanguage(locale)>=0)engine.speak(turn,TextToSpeech.QUEUE_ADD,null,"truck-turn")
+            if((!other || engine.setLanguage(locale)>=0) &&
+                engine.speak(turn.text,TextToSpeech.QUEUE_ADD,null,"truck-turn")==TextToSpeech.SUCCESS)
+                turn.accepted()
             if(other)engine.setLanguage(RouteLanguage.PT.locale)
         }
     }
@@ -627,7 +631,7 @@ class NavigationLocationService : Service(), LocationListener {
                 pass.voiceResult(now,accepted)
             }
             if (audioEnabled && RadarAlertPolicy.shouldPlayPersistentSound(distance,now,pass.lastChime)) {
-                if(playChime(2))pass.lastChime=now
+                if(chime.play(RadarTone.samples,levels[2]))pass.lastChime=now
             }
             return
         }
@@ -663,45 +667,26 @@ class NavigationLocationService : Service(), LocationListener {
             notifications.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL
     }
 
-    private fun playChime(level: Int):Boolean {
-        val volume = levels[level]
-        if (volume <= 0) return false
-        val manager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        if (manager.ringerMode != AudioManager.RINGER_MODE_NORMAL ||
-            manager.getStreamVolume(AudioManager.STREAM_NOTIFICATION) == 0) return false
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
-            notifications.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL) return false
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-            notifications.getNotificationChannel(CHANNEL_ALERTS)?.importance == NotificationManager.IMPORTANCE_NONE) return false
-        return runCatching {
-            audioTrack?.let { runCatching { it.stop() }; it.release() }
-            val notes = arrayOf(intArrayOf(523,659,784), intArrayOf(659,784,988), intArrayOf(784,988,1175,988))[level]
-            val rate = 22050
-            val duration = .26
-            val step = .19
-            val pcm = ShortArray((rate * ((notes.size-1)*step + duration)).toInt())
-            for (i in pcm.indices) {
-                var sample = 0.0
-                val time = i.toDouble()/rate
-                for (n in notes.indices) {
-                    val t = time - n*step
-                    if (t >= 0 && t < duration) {
-                        val envelope = min(t/.025,1.0) * exp(-12*t) * min((duration-t)/.03,1.0)
-                        sample += sin(2*PI*notes[n]*t)*envelope
-                    }
+    private fun playChime(level:Int) {
+        if(levels[level]<=0)return
+        val notes = arrayOf(intArrayOf(523,659,784), intArrayOf(659,784,988), intArrayOf(784,988,1175,988))[level]
+        val rate = RadarTone.RATE
+        val duration = .26
+        val step = .19
+        val pcm = ShortArray((rate * ((notes.size-1)*step + duration)).toInt())
+        for (i in pcm.indices) {
+            var sample = 0.0
+            val time = i.toDouble()/rate
+            for (n in notes.indices) {
+                val t = time - n*step
+                if (t >= 0 && t < duration) {
+                    val envelope = min(t/.025,1.0) * exp(-12*t) * min((duration-t)/.03,1.0)
+                    sample += sin(2*PI*notes[n]*t)*envelope
                 }
-                pcm[i] = (sample * 10000 * volume/100).toInt().coerceIn(-32767,32767).toShort()
             }
-            val track = AudioTrack.Builder()
-                .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
-                .setAudioFormat(AudioFormat.Builder().setSampleRate(rate).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
-                .setTransferMode(AudioTrack.MODE_STATIC)
-                .setBufferSizeInBytes(pcm.size*2)
-                .build()
-            audioTrack = track
-            check(track.write(pcm, 0, pcm.size)==pcm.size)
-            track.play()
-        }.onFailure { Log.w(TAG, "Não foi possível reproduzir o toque", it) }.isSuccess
+            pcm[i] = (sample * 10000).toInt().coerceIn(-32767,32767).toShort()
+        }
+        chime.play(pcm,levels[level])
     }
 
     private fun projectWeighPoint(lat: Double, lng: Double): Pair<Double, Double>? {
@@ -879,8 +864,7 @@ class NavigationLocationService : Service(), LocationListener {
         NativeGnss.reset("Monitoramento desligado")
         nativeStatus = "Monitoramento desligado."
         runCatching { manager.removeUpdates(this) }
-        audioTrack?.let { runCatching { it.stop() }; it.release() }
-        audioTrack = null
+        chime.stop()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             stopForeground(STOP_FOREGROUND_REMOVE)
         } else {
@@ -937,7 +921,7 @@ class NavigationLocationService : Service(), LocationListener {
         private const val PREFERENCES = "navigation_service"
         private const val KEY_PAYLOAD = "payload"
         private const val CHANNEL_NAVIGATION = "navigation-active"
-        private const val CHANNEL_ALERTS = "road-alerts"
+        internal const val CHANNEL_ALERTS = "road-alerts"
         private const val ONGOING_NOTIFICATION_ID = 5301
         private const val ALERT_NOTIFICATION_BASE = 5400
         private const val STOP_REQUEST_CODE = 5302

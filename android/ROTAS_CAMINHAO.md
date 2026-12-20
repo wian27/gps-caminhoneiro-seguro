@@ -1,4 +1,4 @@
-# Navegação de caminhão no Android 1.9.7
+# Navegação de caminhão no Android 1.9.8
 
 Piloto em Kotlin e MapLibre para teste controlado. A passagem de caminhão ou carreta depende da sinalização, das autorizações aplicáveis e das condições reais da via. Uma rota calculada não comprova que o veículo pode circular. Não use o piloto para dirigir.
 
@@ -12,7 +12,9 @@ Piloto em Kotlin e MapLibre para teste controlado. A passagem de caminhão ou ca
 
 ## Janela flutuante e idioma
 
-Durante uma viagem iniciada, pressione **Início** (botão central) ou faça o gesto de ir à tela inicial. Outra opção é tocar na faixa de orientação e escolher **Abrir janela flutuante**. Em aparelhos compatíveis com Android 8 ou superior, a janela pequena acompanha a posição e exibe a próxima manobra. Toque nela e escolha expandir para voltar à tela completa. No mapa livre e na prévia, Início apenas minimiza o app.
+Durante uma viagem iniciada, pressione **Início** (botão central) ou faça o gesto de ir à tela inicial. Outra opção é tocar na faixa de orientação e escolher **Abrir janela flutuante**. Em aparelhos compatíveis com Android 8 ou superior, a janela pequena acompanha a posição e exibe a distância e o tempo estimado até o destino no rodapé. No topo aparecem a seta, a distância até a próxima manobra e uma instrução curta. Se a orientação estiver suspensa, a instrução desaparece. A faixa amarela **Restrições incompletas** só aparece enquanto houver dados pendentes. Toque nela e escolha expandir para voltar à tela completa. No mapa livre e na prévia, Início apenas minimiza o app.
+
+Antes de localizar o caminhão na rota, o rodapé indica **Total da rota**. Se o GPS deixar de confirmar a posição, **Última estimativa** identifica os valores anteriores. Um triângulo amarelo indica que as manobras estão suspensas. Expanda a janela para conferir o motivo. A distância e o tempo continuam sendo atualizados enquanto o GPS confirmar o avanço no traçado.
 
 Se a janela não aparecer, procure **Picture-in-picture** ou **Imagem em imagem** nas configurações do Android e permita o recurso para **GPS Seguro Nativo (Teste)**. Os nomes variam conforme o fabricante. Para encerrar a viagem, use **Encerrar navegação** no app. Fechar a janela pode manter o serviço de localização ativo.
 
@@ -53,6 +55,6 @@ Informe o peso total do conjunto com a carga, em toneladas. O número de eixos c
 
 ## Alertas em segundo plano
 
-Inicie o monitoramento enquanto o app estiver aberto, com localização precisa e notificações permitidas. Confira a notificação persistente. Com a tela apagada ou o app minimizado, o serviço continua procurando radares fixos e lombadas cadastrados no sentido do deslocamento. Uma lombada mais próxima não impede o aviso do radar. Os bipes respeitam a distância configurada e começam a no máximo 500 m do radar. Voz e som dependem das preferências e dos volumes do aparelho. Confira também o modo silencioso e Não perturbe.
+Inicie o monitoramento enquanto o app estiver aberto, com localização precisa e notificações permitidas. Confira a notificação persistente. Com a tela apagada ou o app minimizado, o serviço continua procurando radares fixos e lombadas cadastrados no sentido do deslocamento. Uma lombada mais próxima não impede o aviso do radar. O bip duplo respeita a distância configurada e começa a no máximo 500 m do radar. O intervalo entre pares diminui de 2,5 s para 1,6 s a 300 m e para 1 s a 150 m. Use **Alertas e sons → Testar bip** com o caminhão parado para ouvir os três ritmos. Voz e som dependem das preferências e dos volumes do aparelho. Confira também o modo silencioso e Não perturbe.
 
 O serviço aguarda uma posição recente com precisão de até 50 m e direção de movimento. O Android pode interromper o processo por restrições de energia. **Parar monitoramento** ou **Forçar parada** interrompe os alertas. A janela flutuante depende da tela ligada e de uma viagem ativa. Se o Android reiniciar apenas o serviço, retome a viagem no app.

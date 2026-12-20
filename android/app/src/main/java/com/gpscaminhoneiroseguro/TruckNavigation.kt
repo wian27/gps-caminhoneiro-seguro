@@ -8,6 +8,8 @@ import android.os.SystemClock
 import org.json.JSONObject
 import java.util.concurrent.Executors
 
+internal class TruckSpeech(val text:String,val accepted:()->Unit)
+
 /** Main-thread session. No route, consent or ongoing trip is restored from disk. */
 internal object TruckNavigation {
     private data class Catalog(val records:List<RoadRecord>,val time:Long,val complete:Boolean)
@@ -21,6 +23,7 @@ internal object TruckNavigation {
         var busy=false
         var retryAt=0L
         var done=false
+        var guidanceBlocked=false
         var guidanceMuted=false
         var panel:TruckPanelData?=null
         var fixTime=0L
@@ -39,6 +42,10 @@ internal object TruckNavigation {
     fun toggleMute(){session?.let { it.guidanceMuted=!it.guidanceMuted }}
     fun panel(now:Long)=session?.let { s->s.panel?.takeIf { now-s.fixTime in 0..5000 } }
     val route get()=session?.route
+    val guidanceBlocked get()=session?.guidanceBlocked==true
+    fun estimate(now:Long)=session?.let { s ->
+        s.nav?.estimate(now)?:TripEstimate(s.route.meters,s.route.seconds,TripEstimate.State.TOTAL)
+    }
     val message get()=session?.let {
         if(it.panel!=null && panel(SystemClock.elapsedRealtime())==null)it.lang.text("Aguardando GPS recente","Waiting for GPS","Esperando GPS") else it.text
     }
@@ -153,6 +160,7 @@ internal object TruckNavigation {
                 } else if(selected==null) {
                     s.text=s.lang.text("Orientação suspensa • $reason","Guidance paused • $reason","Guía en pausa • $reason")
                     s.done=deviation==null
+                    s.guidanceBlocked=s.done
                     s.retryAt=SystemClock.elapsedRealtime()+30000
                 } else {
                     if(selected!==current)s.nav=TruckNavigator(selected,deviation?.time)
@@ -163,12 +171,13 @@ internal object TruckNavigation {
         }
     }
 
-    fun fix(context:Context,location:Location):String? {
+    fun fix(context:Context,location:Location):TruckSpeech? {
         checkOwner(context)
         val s=session?:return null
-        if(s.busy || s.done)return null
+        if(s.busy || (s.done && !s.guidanceBlocked))return null
         val nav=s.nav
         if(nav==null) {
+            if(s.done)return null
             prepare(context,s,location)
             return null
         }
@@ -182,12 +191,16 @@ internal object TruckNavigation {
             if(location.hasSpeed())location.speed.toDouble() else 0.0,
             location.accuracy.toDouble(),location.elapsedRealtimeNanos/1000000)
         val update=nav.update(f,now)
+        // While a known restriction blocks instructions, only measure progress along the route.
+        // Never emit a turn, clear the warning or trigger a reroute in this state.
+        if(s.guidanceBlocked)return null
         if(update.reroute && now<s.retryAt)return null
         s.text=update.text
         s.panel=update.panel
         s.fixTime=f.time
         s.done=update.arrived
         if(update.reroute)validate(context.applicationContext,s,f)
-        return update.voice?.takeUnless { s.guidanceMuted }
+        if(s.guidanceMuted)return null
+        return update.voice?.let { text -> TruckSpeech(text){ nav.confirmVoice(update) } }
     }
 }

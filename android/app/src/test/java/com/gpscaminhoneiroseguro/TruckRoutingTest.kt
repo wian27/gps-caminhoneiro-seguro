@@ -132,15 +132,68 @@ class TruckRoutingTest {
     }
 
     private fun fix(time:Long,n:Int=0,heading:Double=0.0)=TruckFix(point(n),heading,15.0,5.0,time)
+    @Test fun remainingTripSurvivesGpsLossWithoutResettingToTheOrigin() {
+        val nav=TruckNavigator(route())
+        assertEquals(TripEstimate.State.TOTAL,nav.estimate(0).state)
+        val start=nav.update(fix(1000),1000).panel!!
+        val next=nav.update(fix(4000,1),4000).panel!!
+        val progress=nav.estimate(4000)
+        assertTrue(progress.meters<start.leftMeters)
+        assertTrue(progress.seconds!!<start.seconds)
+        assertEquals(next.remaining,progress.distance)
+        assertEquals(next.duration,progress.duration)
+        assertEquals(TripEstimate.State.LIVE,progress.state)
+        assertEquals(TripEstimate.State.LAST,nav.estimate(9001).state)
+        nav.update(fix(5000,1).copy(speed=0.0),5000)
+        assertEquals(progress.copy(state=TripEstimate.State.LAST),nav.estimate(5000))
+        nav.update(fix(7000,2),7000)
+        assertEquals(TripEstimate(0.0,0.0,TripEstimate.State.ARRIVED),nav.estimate(8000))
+    }
+
+    @Test fun compactTripFormatsDistanceAndTimeToDestination() {
+        val estimate=TripEstimate(374500.0,26700.0,TripEstimate.State.LIVE)
+        assertEquals("374,5 km",estimate.distance)
+        assertEquals("7h25",estimate.duration)
+        assertNull(estimate.caption(RouteLanguage.PT))
+        assertEquals("—",estimate.copy(seconds=null).duration)
+        assertEquals("Última estimativa",estimate.copy(state=TripEstimate.State.LAST).caption(RouteLanguage.PT))
+        assertEquals("Total da rota",estimate.copy(state=TripEstimate.State.TOTAL).caption(RouteLanguage.PT))
+    }
+
     @Test fun noSpeechForUnreliableFixesAndNoDuplicates() {
         val nav=TruckNavigator(route())
         assertNull(nav.update(fix(0),6000).voice)
         assertNull(nav.update(fix(1000).copy(accuracy=21.0),1000).voice)
         assertNull(nav.update(fix(2000).copy(speed=0.0),2000).voice)
         assertNull(nav.update(fix(3000,heading=180.0),3000).voice)
-        assertTrue(nav.update(fix(4000),4000).voice!!.contains("direita"))
+        val accepted=nav.update(fix(4000),4000)
+        assertTrue(accepted.voice!!.contains("direita"))
+        nav.confirmVoice(accepted)
         assertNull(nav.update(fix(5000),5000).voice)
         assertFalse(nav.update(fix(6000,2),6000).arrived)
+    }
+    @Test fun voiceUsesNewDistanceIfAndroidWasNotReady() {
+        val nav=TruckNavigator(route())
+        val initial=nav.update(fix(1000),1000)
+        assertEquals("Em 110 metros. Vire à direita",initial.voice)
+        val retry=nav.update(fix(2000).copy(point=RoadPoint(-24.99994,-49.0)),2000)
+        assertEquals("Em 100 metros. Vire à direita",retry.voice)
+        nav.confirmVoice(retry)
+        assertNull(nav.update(fix(3000).copy(point=RoadPoint(-24.99993,-49.0)),3000).voice)
+        assertNotNull(nav.update(fix(4000).copy(point=RoadPoint(-24.9995,-49.0)),4000).voice)
+    }
+    @Test fun miniDirectionsUseTurnDistanceAndKeepTheSide() {
+        val data=TruckPanelData(10,320.0,"Vire à direita para BR-364",45000.0,3200.0)
+        assertEquals("320 m",data.turnDistance)
+        assertEquals("Vire à direita",data.compactTurn(RouteLanguage.PT))
+        assertEquals("Vire à esquerda",data.copy(type=15).compactTurn(RouteLanguage.PT))
+        assertEquals("1,2 km",data.copy(turnMeters=1200.0).turnDistance)
+        assertEquals(TruckSymbol.RETURN_LEFT,data.copy(type=13).symbol)
+        assertEquals(TruckSymbol.RETURN_RIGHT,data.copy(type=12).symbol)
+        assertEquals("Faça o retorno",data.copy(type=13).compactTurn(RouteLanguage.PT))
+        assertEquals("Rotatória • 3ª saída",data.copy(type=26,exitNumber=3).compactTurn(RouteLanguage.PT))
+        assertEquals("Turn right",data.compactTurn(RouteLanguage.EN))
+        assertEquals("Gire a la derecha",data.compactTurn(RouteLanguage.ES))
     }
     @Test fun confirmedDeviationRequiresConsecutiveAccurateFixes() {
         val nav=TruckNavigator(route())
@@ -167,6 +220,8 @@ class TruckRoutingTest {
         nav.update(fix(4000,1),4000)
         assertTrue(nav.update(fix(7000,2),7000).voice!!.contains("Parada"))
         assertEquals(listOf(end),nav.remaining(point(2)).drop(1))
+        assertEquals(TripEstimate.State.LIVE,nav.estimate(7000).state)
+        assertEquals(111.0,nav.estimate(7000).meters,2.0)
         assertTrue(nav.update(fix(10000,3),10000).arrived)
         assertNull(nav.update(fix(11000,3),11000).voice)
     }

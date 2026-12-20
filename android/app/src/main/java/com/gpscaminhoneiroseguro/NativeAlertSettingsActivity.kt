@@ -4,11 +4,8 @@ import android.app.Activity
 import android.content.Context
 import android.os.Bundle
 import android.widget.*
-import android.media.AudioManager
-import android.media.ToneGenerator
 import android.os.Handler
 import android.os.Looper
-import android.app.NotificationManager
 import android.content.Intent
 import android.provider.Settings
 import org.json.JSONArray
@@ -35,7 +32,7 @@ data class NativeAlertSettings(val radar:Boolean=true,val voice:Boolean=true,val
 }
 
 class NativeAlertSettingsActivity:Activity() {
-    private var preview:ToneGenerator?=null
+    private val preview=RoadChime(this)
     private val handler=Handler(Looper.getMainLooper())
     override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState)
@@ -65,20 +62,19 @@ class NativeAlertSettingsActivity:Activity() {
                 override fun onProgressChanged(bar:SeekBar?,progress:Int,fromUser:Boolean){volumeText.text="Intensidade do bip: $progress%"}
             });root.addView(this)
         }
-        label("Bipes de radar nos últimos 500 m, dentro da distância selecionada. A distância depende da posição e do sentido estimado.")
+        label("O bip duplo começa a até 500 m do radar e acelera a 300 m e a 150 m, respeitando a distância selecionada.")
         root.addView(Button(this).apply { text="Testar bip";setOnClickListener {
-            val am=getSystemService(Context.AUDIO_SERVICE) as AudioManager
-            val nm=getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            if(am.ringerMode!=AudioManager.RINGER_MODE_NORMAL || nm.currentInterruptionFilter!=NotificationManager.INTERRUPTION_FILTER_ALL || am.getStreamVolume(AudioManager.STREAM_NOTIFICATION)==0) {
-                Toast.makeText(this@NativeAlertSettingsActivity,"Verifique o modo silencioso e Não perturbe.",Toast.LENGTH_SHORT).show()
-            } else {
-                stopPreview()
-                runCatching {
-                    preview=ToneGenerator(AudioManager.STREAM_NOTIFICATION,volume.progress)
-                    preview?.startTone(ToneGenerator.TONE_PROP_BEEP,300)
-                    handler.postDelayed({stopPreview()},500)
+            stopPreview()
+            fun pair(index:Int) {
+                if(!preview.play(RadarTone.samples,volume.progress)) {
+                    Toast.makeText(this@NativeAlertSettingsActivity,"Confira o volume, o modo silencioso e Não perturbe.",Toast.LENGTH_SHORT).show()
+                    return
                 }
+                val meters=listOf(500,300,150)
+                if(index<meters.size)handler.postDelayed({pair(index+1)},RadarAlertPolicy.repeatInterval(meters[index]))
+                else handler.postDelayed({stopPreview()},500)
             }
+            pair(0)
         } })
         root.addView(Button(this).apply { text="Configurações de notificações do Android";setOnClickListener {
             startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,packageName))
@@ -87,9 +83,9 @@ class NativeAlertSettingsActivity:Activity() {
             NativeAlertSettings.save(this@NativeAlertSettingsActivity,NativeAlertSettings(radar.isChecked,voice.isChecked,sound.isChecked,volume.progress,bumps.isChecked,restrictions.isChecked,distances[distance.selectedItemPosition]))
             Toast.makeText(this@NativeAlertSettingsActivity,"Salvo. Reinicie o monitoramento para aplicar.",Toast.LENGTH_LONG).show()
         } })
-        label("A prévia é um bip simples. As preferências se aplicam na próxima sessão. Não configure enquanto dirige.")
+        label("As preferências se aplicam na próxima sessão. Não configure enquanto dirige.")
         setContentView(ScrollView(this).apply { addView(root) })
     }
-    private fun stopPreview(){handler.removeCallbacksAndMessages(null);preview?.release();preview=null}
+    private fun stopPreview(){handler.removeCallbacksAndMessages(null);preview.stop()}
     override fun onPause(){stopPreview();super.onPause()}
 }

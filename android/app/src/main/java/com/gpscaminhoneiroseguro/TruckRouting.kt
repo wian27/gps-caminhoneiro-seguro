@@ -6,7 +6,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.*
 
-internal data class TruckTurn(val index:Int,val instruction:String,val type:Int=0)
+internal data class TruckTurn(val index:Int,val instruction:String,val type:Int=0,val exitNumber:Int?=null)
 internal data class TruckLeg(val from:Int,val to:Int,val turns:List<TruckTurn>)
 internal data class TruckPlan(
     val profile:NativeTruckProfile, val legs:List<TruckLeg>, val distances:DoubleArray,
@@ -124,7 +124,8 @@ internal object TruckRouting {
                             }
                             if(road!=null)roads[road]=(roads[road]?:0.0)+move.optDouble("length",0.0)
                         }
-                        TruckTurn(base+from,label,move.optInt("type",0))
+                        TruckTurn(base+from,label,move.optInt("type",0),
+                            move.optInt("roundabout_exit_count").takeIf { it>0 })
                     }
                     require(turns.last().index==path.lastIndex && turns.zipWithNext().all { (a,b)->a.index<b.index })
                     TruckLeg(base,path.lastIndex,turns)
@@ -208,7 +209,7 @@ internal object TruckRouting {
             conn.connectTimeout=10000
             conn.readTimeout=20000
             conn.setRequestProperty("Content-Type","application/json")
-            conn.setRequestProperty("User-Agent","GPS-Caminhoneiro-Seguro/1.9.7 (https://github.com/wian27/gps-caminhoneiro-seguro)")
+            conn.setRequestProperty("User-Agent","GPS-Caminhoneiro-Seguro/1.9.8 (https://github.com/wian27/gps-caminhoneiro-seguro)")
             conn.setRequestProperty("X-Client-Id","gps-caminhoneiro-seguro-nativepreview")
             conn.setRequestProperty("Referer","https://github.com/wian27/gps-caminhoneiro-seguro")
             conn.setFixedLengthStreamingMode(bytes.size)
