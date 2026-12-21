@@ -1,6 +1,5 @@
 package com.gpscaminhoneiroseguro
 
-import android.app.Activity
 import android.content.Intent
 import com.google.firebase.firestore.Source
 import android.os.Bundle
@@ -28,7 +27,7 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 
 /** Existing-account authentication, disabled until the matching Android Firebase app is configured. */
-class NativeAccountActivity:Activity() {
+class NativeAccountActivity:GpsActivity() {
     private var auth:FirebaseAuth?=null
     private var listener:FirebaseAuth.AuthStateListener?=null
     private var googleRequest:CancellationSignal?=null
@@ -39,7 +38,7 @@ class NativeAccountActivity:Activity() {
         val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;setPadding(24,24,24,24) }
         fun label(s:String)=TextView(this).apply { text=s;textSize=16f;setPadding(0,12,0,12);root.addView(this) }
         label("Meu perfil • GPS Caminhoneiro Seguro")
-        setContentView(ScrollView(this).apply { addView(root) })
+        setForm(ScrollView(this).apply { addView(root) })
         if(FirebaseApp.getApps(this).isEmpty()) {
             label("A integração Firebase ainda não está configurada para esta versão experimental. O monitoramento offline permanece disponível.")
             return
@@ -66,8 +65,8 @@ class NativeAccountActivity:Activity() {
         preferenceLabel("Recurso Premium futuro. O envio automático ainda não está ativo. Use seu WhatsApp comum ou Business.")
         val number=EditText(this).apply { hint="+55 (DD) 9XXXX-XXXX";inputType=InputType.TYPE_CLASS_PHONE;form.addView(this) }
         val consent=CheckBox(this).apply { text="Autorizo guardar meu número e minha preferência para futuros alertas de bases policiais.";form.addView(this) }
-        val save=Button(this).apply { text="Salvar preferência";form.addView(this) }
-        val clear=Button(this).apply { text="Limpar número e cancelar preferência";form.addView(this) }
+        val save=Button(this).apply { text="Salvar preferência";tone(ActionTone.SAVE);form.addView(this) }
+        val clear=Button(this).apply { text="Limpar número e cancelar preferência";tone(ActionTone.CANCEL);form.addView(this) }
         val preferenceStatus=TextView(this).apply { preferences.addView(this) }
         val db=runCatching { FirebaseFirestore.getInstance() }.getOrNull()
         val admin=Button(this).apply { text="Gerenciamento e auditoria";visibility=View.GONE;root.addView(this) }
@@ -176,7 +175,7 @@ class NativeAccountActivity:Activity() {
             if(!android.util.Patterns.EMAIL_ADDRESS.matcher(address).matches()||secret.length<6){
                 status.text="Informe um e-mail válido e uma senha com pelo menos seis caracteres.";return@setOnClickListener
             }
-            android.app.AlertDialog.Builder(this).setTitle("Criar conta?")
+            ActionDialog(this,ActionTone.SAVE).setTitle("Criar conta?")
                 .setMessage("Use o mesmo método de acesso da sua conta existente. Se ainda não tem conta, confirme a criação para "+address+".")
                 .setNegativeButton("Cancelar",null).setPositiveButton("Criar"){_,_->
                     if(signingIn||a.currentUser!=null)return@setPositiveButton

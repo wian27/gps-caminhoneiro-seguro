@@ -67,3 +67,13 @@ Em **Menu → Alertas e sons**, escolha como receber avisos e toque em **Salvar 
 Com a tela apagada ou o app minimizado, o serviço continua procurando radares e lombadas. Uma lombada mais próxima não impede o aviso do radar. Para radares, o GPS precisa informar direção de movimento e posição de até cinco segundos com precisão de até 20 m. Em viagem, o ponto precisa estar à frente no traçado e ter sentido compatível quando conhecido. Sem rota, o filtro usa a direção do deslocamento. Pistas muito próximas, curvas, imprecisão do GPS e cadastros sem sentido podem provocar falhas. Confira a sinalização.
 
 O Android pode interromper o processo por restrições de energia. **Parar monitoramento** ou **Forçar parada** interrompe os alertas. A janela flutuante depende da tela ligada e de uma viagem ativa. Se o Android reiniciar apenas o serviço, retome a viagem no app.
+
+## Aparência e tela acesa
+
+Na engrenagem ou no menu do mapa, toque em **Aparência**, selecione **Modo claro** ou **Modo escuro** e salve. O modo claro é o padrão. A escolha fica no aparelho e vale para o mapa online e offline, navegação, janela flutuante e formulários nativos. A tela permanece acesa com o aplicativo em primeiro plano. Em segundo plano e na janela flutuante, o Android controla o tempo de bloqueio.
+
+## Alarme de velocidade
+
+Com o veículo parado, abra **Alertas e sons**. Informe o limite pessoal em km/h e toque em **Salvar alertas**. Para desativá-lo, deixe o campo em branco. A opção de excesso no radar é independente e vem ligada. Requer os radares fixos ativados e um limite conhecido para o radar à frente. O alarme usa o menor dos dois limites, inclusive em modo só voz. Os limites do perfil de roteamento continuam separados.
+
+Para testar, use **Testar alarme de velocidade**. Com o monitoramento do GPS ativo, a velocidade exibida precisa superar o limite. Se o motorista configurou 88 e não há radar mais restritivo, o alarme começa em 89. Diante de um radar de 60, começa em 61. Quanto maior o excesso, mais intenso e frequente o som, limitado pelo controle de volume e pelo volume de mídia. O alarme para ao voltar ao limite ou após três segundos sem velocidade válida. Confira o modo silencioso e Não perturbe. Siga as placas e o velocímetro do veículo.

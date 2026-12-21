@@ -24,7 +24,7 @@ internal object NativeReviews {
             hint="Comentário público opcional"
             filters=arrayOf(InputFilter.LengthFilter(300))
         }
-        val save=Button(screen).apply { text="Publicar avaliação";isEnabled=false }
+        val save=Button(screen).apply { text="Publicar avaliação";tone(ActionTone.SAVE);isEnabled=false }
         body.addView(status);body.addView(rating);body.addView(comment);body.addView(save)
         val dialog=AlertDialog.Builder(screen).setTitle("Avaliações")
             .setView(ScrollView(screen).apply { addView(body) }).setNegativeButton("Fechar",null).show()

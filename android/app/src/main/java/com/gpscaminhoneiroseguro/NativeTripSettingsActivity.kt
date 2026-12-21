@@ -1,6 +1,5 @@
 package com.gpscaminhoneiroseguro
 
-import android.app.Activity
 import android.os.Bundle
 import android.text.InputType
 import android.widget.*
@@ -16,7 +15,7 @@ import kotlinx.coroutines.*
 import org.json.JSONArray
 
 /** Local planning with explicit online preview and account synchronization. */
-class NativeTripSettingsActivity:Activity() {
+class NativeTripSettingsActivity:GpsActivity() {
     private val preview by lazy { NativeTripPreview(this) }
     private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
     private val chooser by lazy { MapDestinations(this) {} }
@@ -53,13 +52,7 @@ class NativeTripSettingsActivity:Activity() {
             showTruckSettings(NativeTruckProfile.load(this))
         }
         val scroll=ScrollView(this).apply { addView(root) }
-        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(scroll) { view,insets ->
-            val safe=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() or
-                androidx.core.view.WindowInsetsCompat.Type.displayCutout() or androidx.core.view.WindowInsetsCompat.Type.ime())
-            view.setPadding(safe.left,safe.top,safe.right,safe.bottom)
-            insets
-        }
-        setContentView(scroll)
+        setForm(scroll)
     }
 
     private lateinit var root:LinearLayout
@@ -132,6 +125,7 @@ class NativeTripSettingsActivity:Activity() {
         }
         root.addView(Button(this).apply {
             text="Salvar no aparelho"
+            tone(ActionTone.SAVE)
             setOnClickListener {
                 val profile=saveProfile()?:return@setOnClickListener
                 val problem=profile.routingProblem()
@@ -191,7 +185,7 @@ class NativeTripSettingsActivity:Activity() {
             })
         }
         redraw()
-        android.app.AlertDialog.Builder(this@NativeTripSettingsActivity).setTitle("Editar viagem")
+        ActionDialog(this@NativeTripSettingsActivity,ActionTone.SAVE).setTitle("Editar viagem")
             .setView(ScrollView(this@NativeTripSettingsActivity).apply { addView(editor) })
             .setNegativeButton("Cancelar",null)
             .setNeutralButton("Limpar planejamento"){_,_->
@@ -214,7 +208,7 @@ class NativeTripSettingsActivity:Activity() {
     }
 
     private fun dp(n:Int)=(n*resources.displayMetrics.density).toInt()
-    private val green=Color.rgb(16,78,57)
+    private val green get()=palette.accent
     private fun panel(color:Int)=GradientDrawable().apply { setColor(color);cornerRadius=dp(14).toFloat() }
     private fun Button.withIcon(id:Int)=apply {
         val icon=getDrawable(id)?.mutate()?.apply { setTint(green) }
@@ -226,7 +220,7 @@ class NativeTripSettingsActivity:Activity() {
         root.addView(TextView(this).apply {
             this.text=text
             textSize=14f
-            setTextColor(Color.rgb(75,96,88))
+            setTextColor(palette.muted)
             setTypeface(typeface,android.graphics.Typeface.BOLD)
             setPadding(dp(2),dp(12),0,dp(6))
         })
@@ -238,7 +232,7 @@ class NativeTripSettingsActivity:Activity() {
             textSize=16f
             minHeight=dp(50)
             setTextColor(if(primary)Color.WHITE else green)
-            if(primary)background=panel(green)
+            if(primary)tone(ActionTone.SAVE)
             setOnClickListener { click() }
         }
 
@@ -256,7 +250,7 @@ class NativeTripSettingsActivity:Activity() {
         })
         val loading=TextView(this).apply { text="Carregando municípios…" }
         root.addView(loading)
-        val cancel=action("Cancelar"){ finish() }
+        val cancel=action("Cancelar"){ finish() }.apply { tone(ActionTone.CANCEL) }
         root.addView(cancel)
         scope.launch {
             val cities=try { chooser.municipalities() }
@@ -291,7 +285,7 @@ class NativeTripSettingsActivity:Activity() {
                 recreate()
             }
         }.withIcon(R.drawable.map_navigation).apply {
-            background=panel(Color.rgb(229,244,237))
+            background=panel(palette.selected)
             setPadding(dp(14),dp(10),dp(14),dp(10))
             contentDescription="Alterar destino, $text"
         }
@@ -299,11 +293,11 @@ class NativeTripSettingsActivity:Activity() {
         caption("Origem")
         val field=EditText(this).apply {
             hint="Digite a cidade de origem"
-            background=panel(Color.WHITE).apply { setStroke(dp(1),Color.rgb(148,172,163)) }
+            background=panel(palette.surface).apply { setStroke(dp(1),palette.border) }
             setPadding(dp(14),dp(12),dp(14),dp(12))
             minHeight=dp(52)
             textSize=16f
-            setHintTextColor(Color.rgb(85,99,95))
+            setHintTextColor(palette.muted)
             inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setSingleLine()
             setSelectAllOnFocus(true)
@@ -313,7 +307,7 @@ class NativeTripSettingsActivity:Activity() {
         root.addView(field)
         val matches=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
         root.addView(matches)
-        val status=TextView(this).apply { setTextColor(Color.DKGRAY);visibility=View.GONE }
+        val status=TextView(this).apply { setTextColor(palette.muted);visibility=View.GONE }
         status.doAfterTextChanged { status.visibility=if(it.isNullOrEmpty())View.GONE else View.VISIBLE }
         gps=TripLocation(this){if(status.text.toString()!=it)status.text=it}
         val next=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
@@ -369,7 +363,7 @@ class NativeTripSettingsActivity:Activity() {
         }
         if(useGps && foreground)gps?.start(false)
 
-        next.addView(View(this).apply { setBackgroundColor(Color.rgb(216,228,221)) },-1,dp(1))
+        next.addView(View(this).apply { setBackgroundColor(palette.border) },-1,dp(1))
         val rows=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
         next.addView(rows)
         val add=action("Adicionar paradas") {}.withIcon(R.drawable.map_add)
@@ -425,7 +419,7 @@ class NativeTripSettingsActivity:Activity() {
             }
         })
         root.addView(next)
-        root.addView(action("Cancelar"){finish()})
+        root.addView(action("Cancelar"){finish()}.apply { tone(ActionTone.CANCEL) })
         refresh()
     }
 }

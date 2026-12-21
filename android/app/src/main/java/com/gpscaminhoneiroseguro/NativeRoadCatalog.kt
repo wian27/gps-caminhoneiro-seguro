@@ -63,10 +63,28 @@ internal object RoadCatalog {
             .replace("%27","'").replace("%28","(").replace("%29",")").replace("%7E","~")
     }
     fun position(row:JSONObject):RoadPoint? {
-        val loc=row.optJSONObject("location")?:row
-        val lat=loc.optDouble("latitude")
-        val lon=loc.optDouble("longitude")
+        val loc=row.optJSONObject("location")?:row.optJSONObject("coordinates")?:row
+        val lat=loc.optDouble("latitude",loc.optDouble("lat",row.optDouble("latitude",row.optDouble("lat"))))
+        val lon=loc.optDouble("longitude",loc.optDouble("lng",row.optDouble("longitude",row.optDouble("lng"))))
         return if(lat in -85.0..85.0 && lon in -180.0..180.0)RoadPoint(lat,lon) else null
+    }
+    fun remote(source:String,id:String,fields:Map<String,Any>):RoadRecord? {
+        val row=JSONObject(fields).put("updated_at",fields["updated_at"]).put("id",id)
+        fun location(value:Any?):JSONObject?=when(value) {
+            is GeoPoint -> JSONObject().put("latitude",value.latitude).put("longitude",value.longitude)
+            is Map<*,*> -> JSONObject(value)
+            else -> null
+        }
+        location(fields["location"]?:fields["start_location"]?:fields["coordinates"])?.let { row.put("location",it) }
+        location(fields["end_location"])?.let { row.put("end_location",it) }
+        ((fields["geometry"]?:fields["path"]) as? List<*>)?.let { path ->
+            val line=JSONArray()
+            for(point in path)line.put(location(point)?:return null)
+            row.put("geometry",line)
+        }
+        for(k in listOf("valid_from","valid_until"))
+            (fields[k] as? com.google.firebase.Timestamp)?.let { row.put(k,it.toDate().time) }
+        return record(source,row)
     }
     fun record(source:String,original:JSONObject,edits:Map<String,JSONObject> = emptyMap()):RoadRecord? {
         if(original.optString("toll_mode")=="validator")return null
@@ -82,9 +100,16 @@ internal object RoadCatalog {
         fun field(vararg keys:String)=keys.firstNotNullOfOrNull { k ->
             row.optString(k).trim().takeIf { it.isNotEmpty() && it!="null" }
         }
-        val type=if(source in listOf("servico","road"))field("alert_type","record_type") else source
+        val type=if(source in listOf("servico","road")) {
+            when(val kind=field("alert_type","hazard_type","record_type","kind","type")
+                ?.lowercase(Locale.ROOT)?.replace('-','_')?.replace(' ','_')) {
+                "radar_fixo","speed_camera","fixed_speed_camera" -> "radar"
+                "speed_hump","lombada","quebra_molas" -> "speed_bump"
+                else -> kind
+            }
+        } else source
         val layer="ws-"+(layers[type]?:"restrictions")
-        val uf=field("state_code","uf").orEmpty()
+        val uf=field("state_code","uf").orEmpty().uppercase(Locale.ROOT)
         val title=field("name","nome")?:when(type) {
             "radar" -> "Radar "+field("codigo").orEmpty()
             "escape" -> "Área de escape"
@@ -159,7 +184,53 @@ internal class NativeRoadCatalog(context:Context,private val update:(List<RoadRe
     @Volatile private var closed=false
     private var local=emptyList<Pair<String,JSONObject>>()
     private var last=0L
-    fun close(){closed=true;worker.shutdownNow()}
+    private val subscriptions=mutableListOf<ListenerRegistration>()
+    private val snapshots=mutableMapOf<String,QuerySnapshot>()
+    @Volatile private var generation=0
+    private var pending:Runnable?=null
+    private fun queries(db:FirebaseFirestore):Map<String,Query> = mapOf(
+        "road" to db.collection("road_restrictions"),
+        "clearance" to db.collection("road_clearances").whereIn("verification_status",listOf("official","verified")),
+        "segment" to db.collection("road_segments").whereIn("verification_status",listOf("official","verified")),
+        "edits" to db.collection("catalog_point_overrides"))
+
+    // Listen to complete public queries while the map is visible. Cache events never
+    // certify a route and pending local mutations never count as a published point.
+    fun watch() {
+        if(closed || subscriptions.isNotEmpty())return
+        if(FirebaseApp.getApps(app).isEmpty()){refresh();return}
+        val ticket=++generation
+        val sources=queries(FirebaseFirestore.getInstance())
+        val received=mutableSetOf<String>()
+        val deliver=Runnable {
+            if(closed || ticket!=generation)return@Runnable
+            val batch=snapshots.toMap()
+            val now=System.currentTimeMillis()
+            worker.execute {
+                if(!closed && ticket==generation)runCatching { load(false,now,batch) }
+                    .onFailure { android.util.Log.w("RoadCatalog","Falha ao ler atualizações",it) }
+            }
+        }
+        pending=deliver
+        worker.execute { loadLocal() }
+        for((source,q) in sources)subscriptions+=q.addSnapshotListener(MetadataChanges.INCLUDE) { snap,error ->
+            if(closed || ticket!=generation)return@addSnapshotListener
+            if(snap!=null && snap.metadata.hasPendingWrites())return@addSnapshotListener
+            received.add(source)
+            if(error!=null || snap==null)snapshots.remove(source) else snapshots[source]=snap
+            main.removeCallbacks(deliver)
+            main.postDelayed(deliver,if(received.size==sources.size)120L else 800L)
+        }
+    }
+    fun unwatch() {
+        generation++
+        pending?.let { main.removeCallbacks(it) }
+        pending=null
+        subscriptions.forEach { it.remove() }
+        subscriptions.clear()
+        snapshots.clear()
+    }
+    fun close(){closed=true;unwatch();worker.shutdownNow()}
     private fun publish(rows:List<RoadRecord>,status:String,initial:Boolean=false) {
         if(closed)return
         if(!initial || NativeRadarCatalog.latest==null)NativeRadarCatalog.update(rows)
@@ -183,7 +254,7 @@ internal class NativeRoadCatalog(context:Context,private val update:(List<RoadRe
         }
     }
 
-    private fun load(force:Boolean,now:Long):String? {
+    private fun loadLocal() {
         if(local.isEmpty()) {
             local=RoadCatalog.sources.flatMap { (source,files) ->
                 files.flatMap { file ->
@@ -194,30 +265,29 @@ internal class NativeRoadCatalog(context:Context,private val update:(List<RoadRe
             }
             publish(local.mapNotNull { (s,r)->RoadCatalog.record(s,r) },"Catálogos locais. Restrições remotas não confirmadas.",initial=true)
         }
+    }
+
+    private fun load(force:Boolean,now:Long,live:Map<String,QuerySnapshot>?=null):String? {
+        loadLocal()
         if(FirebaseApp.getApps(app).isEmpty() || closed)return null
-        val db=FirebaseFirestore.getInstance()
-        val queries=mapOf("road" to db.collection("road_restrictions"),
-            "clearance" to db.collection("road_clearances").whereIn("verification_status",listOf("official","verified")),
-            "segment" to db.collection("road_segments").whereIn("verification_status",listOf("official","verified")),
-            "edits" to db.collection("catalog_point_overrides"))
-        val cache=app.getSharedPreferences("catalog_times",Context.MODE_PRIVATE)
-        val tasks=queries.mapValues { (key,q) ->
-            val fresh=TruckNavigation.freshCatalog(now) && now-cache.getLong(key,0L) in 0..599999
-            q.limit(CATALOG_PAGE_SIZE.toLong()).get(when { force -> Source.SERVER; fresh -> Source.CACHE; else -> Source.DEFAULT })
+        val queries=queries(FirebaseFirestore.getInstance())
+        val tasks=if(live!=null)emptyMap() else queries.mapValues { (_,q) ->
+            if(force)q.limit(CATALOG_PAGE_SIZE.toLong()).get(Source.SERVER) else q.get(Source.DEFAULT)
         }
         val edits=mutableMapOf<String,JSONObject>()
         val remote=mutableListOf<RoadRecord>()
         val issues=linkedSetOf<String>()
         val names=mapOf("road" to "Restrições", "clearance" to "Alturas livres",
             "segment" to "Trechos", "edits" to "Correções do mapa")
-        for((source,task) in tasks) {
+        for(source in queries.keys) {
             val name=names.getValue(source)
             var reason="Consulta incompleta."
-            var page=task
+            var page=tasks[source]
             val pages=CatalogPages<DocumentSnapshot>()
             while(!closed) {
                 val snap=try {
-                    Tasks.await(page,25,java.util.concurrent.TimeUnit.SECONDS)
+                    if(live!=null)live[source]?:break
+                    else Tasks.await(requireNotNull(page),25,java.util.concurrent.TimeUnit.SECONDS)
                 } catch(e:Exception) {
                     val cause=e.cause?:e
                     val code=(cause as? FirebaseFirestoreException)?.code?.name
@@ -227,38 +297,31 @@ internal class NativeRoadCatalog(context:Context,private val update:(List<RoadRe
                 if(snap.metadata.isFromCache)reason="Só há dados salvos no aparelho."
                 else if(snap.metadata.hasPendingWrites())reason="Há alterações aguardando sincronização."
                 val confirmed=!snap.metadata.isFromCache && !snap.metadata.hasPendingWrites()
-                if(!pages.append(snap.documents,confirmed))break
+                if(!force) {
+                    pages.fullSnapshot(snap.documents.filterNot { it.metadata.hasPendingWrites() },confirmed)
+                    break
+                }
+                if(!pages.append(snap.documents.filterNot { it.metadata.hasPendingWrites() },confirmed))break
                 page=queries.getValue(source).startAfter(snap.documents.last())
                     .limit(CATALOG_PAGE_SIZE.toLong()).get(Source.SERVER)
             }
             if(closed)return null
-            if(pages.complete)cache.edit().putLong(source,now).apply() else issues.add("$name • $reason")
+            if(!pages.complete)issues.add("$name • $reason")
             val points=mutableMapOf<String,RoadRecord>()
             for(doc in pages.documents) {
                 val fields=doc.data?:continue
                 if(source=="edits") { edits[doc.id]=JSONObject(fields).put("updated_at",fields["updated_at"]);continue }
-                if(fields["verification_status"] !in listOf("official","verified","admin_verified"))continue
-                val loc=(fields["location"]?:fields["start_location"]) as? GeoPoint
-                if(loc==null){issues.add("$name • Registro sem localização válida.");continue}
-                val row=JSONObject(fields).put("updated_at",fields["updated_at"]).put("id",doc.id).put("location",JSONObject().put("latitude",loc.latitude).put("longitude",loc.longitude))
-                ((fields["geometry"]?:fields["path"]) as? List<*>)?.let { points ->
-                    val line=JSONArray()
-                    for(point in points) {
-                        if(point is GeoPoint)line.put(JSONObject().put("latitude",point.latitude).put("longitude",point.longitude))
-                        else if(point is Map<*,*>)line.put(JSONObject(point))
-                        else issues.add("$name • Traçado inválido.")
-                    }
-                    row.put("geometry",line)
-                }
-                (fields["end_location"] as? GeoPoint)?.let { end ->
-                    row.put("end_location",JSONObject().put("latitude",end.latitude).put("longitude",end.longitude))
-                }
-                for(k in listOf("valid_from","valid_until")) {
-                    (fields[k] as? com.google.firebase.Timestamp)?.let { row.put(k,it.toDate().time) }
-                }
-                RoadCatalog.record(source,row)?.let { points[doc.id]=it }
+                val status=(fields["verification_status"] as? String)?.trim()?.lowercase(Locale.ROOT)
+                if(status !in listOf("official","verified","admin_verified"))continue
+                val record=runCatching { RoadCatalog.remote(source,doc.id,fields) }.getOrNull()
+                if(record==null)issues.add("$name • Registro sem localização ou traçado válido.")
+                else points[doc.id]=record
             }
-            if(source=="edits")edits.putAll(previousEdits.merge(source,edits,pages.complete,now))
+            if(source=="edits") {
+                val current=previousEdits.merge(source,edits,pages.complete,now)
+                edits.clear()
+                edits.putAll(current)
+            }
             else remote.addAll(previousPoints.merge(source,points,pages.complete,now).values)
         }
         val fixed=local.mapNotNull { (s,r)->RoadCatalog.record(s,r,edits) }
@@ -271,7 +334,9 @@ internal class NativeRoadCatalog(context:Context,private val update:(List<RoadRe
         val problem=issues.joinToString("\n\n").ifBlank { null }
         main.post { if(!closed && (!incomplete || force || !TruckNavigation.freshCatalog(now)))
             TruckNavigation.catalog(app,relevant,now,problem) }
-        publish(result,if(incomplete)"Dados parciais ou em cache. Confira atualizações." else "Catálogos consultados. Cobertura parcial.")
+        val status=if(incomplete)"Dados parciais ou em cache.\n$problem"
+            else "Sincronizado • ${remote.size} registros da web e ${edits.size} correções."
+        publish(result,status)
         return problem
     }
 }

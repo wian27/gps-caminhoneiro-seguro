@@ -38,7 +38,7 @@ internal class NativeTripPreview(private val screen:Activity) {
         val gps=trip.gps
         val fix=if(gps)currentFix() else null
         if(gps && fix==null)return toast("Aguarde o GPS com precisão de até 20 m ou selecione uma cidade de origem.")
-        val dialog=AlertDialog.Builder(screen).setTitle("Rota de caminhão • piloto")
+        val dialog=ActionDialog(screen,ActionTone.SAVE).setTitle("Rota de caminhão • piloto")
             .setMessage(trip.labels.joinToString(" → ")+
                 "\n\n${java.net.URL(endpoint).host} receberá as coordenadas, inclusive o GPS se selecionado, e os dados do perfil salvo, incluindo medidas, peso total, número de eixos e tipo de carga. Vamos comparar as rotas em duas consultas. Os pontos municipais são aproximados. Confira os limites por eixo e a sinalização. A cobertura de restrições é parcial. Uso em teste controlado.\n\n© OpenStreetMap • ODbL\nhttps://www.openstreetmap.org/fixthemap")
             .setNegativeButton("Cancelar",null).setPositiveButton("Traçar rotas"){_,_->
@@ -48,7 +48,7 @@ internal class NativeTripPreview(private val screen:Activity) {
                     toast("A posição mudou ou ficou desatualizada. Calcule novamente.")
                     return@setPositiveButton
                 }
-                val pending=AlertDialog.Builder(screen).setMessage("Calculando rotas…")
+                val pending=ActionDialog(screen).setMessage("Calculando rotas…")
                     .setNegativeButton("Cancelar"){_,_->screen.finish()}
                     .setOnCancelListener { screen.finish() }.show()
                 progress=pending
@@ -96,7 +96,7 @@ internal object TripHistory {
         val uid=NativeTruckProfile.uid(screen)?:return message(screen,"Entre na conta para salvar o histórico.")
         val seconds=r.seconds?:return
         if(r.meters>5000000 || seconds>604800)return message(screen,"Viagem fora dos limites do histórico.")
-        AlertDialog.Builder(screen).setTitle("Salvar no histórico da conta?")
+        ActionDialog(screen,ActionTone.SAVE).setTitle("Salvar no histórico da conta?")
             .setMessage(r.title+"\n"+r.summary()+"\nSerão salvos os nomes da origem e destino, a distância, a duração e a data. O traçado não será enviado.")
             .setNegativeButton("Cancelar",null).setPositiveButton("Salvar"){_,_->
                 if(uid!=NativeTruckProfile.uid(screen))return@setPositiveButton

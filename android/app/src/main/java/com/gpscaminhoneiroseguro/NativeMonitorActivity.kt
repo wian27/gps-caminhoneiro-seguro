@@ -1,12 +1,9 @@
 package com.gpscaminhoneiroseguro
 
 import android.Manifest
-import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Color
 import android.location.LocationManager
-import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -17,12 +14,9 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
 
 /** Experimental native screen. No WebView, login, routing or network required. */
-class NativeMonitorActivity : Activity() {
+class NativeMonitorActivity : GpsActivity() {
     private lateinit var status: TextView
     private lateinit var gnssStatus: TextView
     private lateinit var motionStatus: TextView
@@ -48,10 +42,10 @@ class NativeMonitorActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), dp(24), dp(24), dp(24))
-            setBackgroundColor(Color.rgb(14, 34, 29))
+            setBackgroundColor(palette.canvas)
         }
         fun label(value: String, size: Float): TextView = TextView(this).apply {
-            text = value; textSize = size; setTextColor(Color.WHITE)
+            text = value; textSize = size; setTextColor(palette.ink)
             setPadding(0, dp(10), 0, dp(10))
         }
         root.addView(label("Diagnóstico GNSS e sensores", 24f))
@@ -59,7 +53,7 @@ class NativeMonitorActivity : Activity() {
         status = label("Monitoramento desligado.", 22f).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(16), dp(24), dp(16), dp(24))
-            setBackgroundColor(Color.rgb(28, 64, 51))
+            setBackgroundColor(palette.selected)
         }
         root.addView(status)
         root.addView(label("Diagnóstico GNSS", 20f))
@@ -70,10 +64,12 @@ class NativeMonitorActivity : Activity() {
         root.addView(motionStatus)
         start = Button(this).apply {
             text = "Iniciar monitoramento"
+            tone(ActionTone.SAVE)
             setOnClickListener { requestStart() }
         }
         stop = Button(this).apply {
             text = "Encerrar monitoramento"
+            tone(ActionTone.CANCEL)
             isEnabled = false
             setOnClickListener {
                 startService(Intent(this@NativeMonitorActivity, NavigationLocationService::class.java)
@@ -86,18 +82,8 @@ class NativeMonitorActivity : Activity() {
         root.addView(Button(this).apply { text="Voltar ao mapa"; setOnClickListener { startActivity(Intent(this@NativeMonitorActivity, NativeMapActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)); finish() } })
         root.addView(label("Radares fixos do catálogo PRF • dados incluídos no aplicativo. Escolha como receber os avisos em Alertas e sons.", 16f))
         root.addView(label("Protótipo: planejamento offline exige pacote validado; comunidade e login dependem de Firebase configurado. Não há navegação curva a curva. Alertas podem não identificar a via correta; respeite sempre a sinalização. Configure com o veículo parado.", 15f))
-        val scroll=ScrollView(this).apply { addView(root);setBackgroundColor(Color.rgb(14,34,29)) }
-        ViewCompat.setOnApplyWindowInsetsListener(scroll) { view,insets ->
-            val safe=insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            view.setPadding(safe.left,safe.top,safe.right,safe.bottom)
-            insets
-        }
-        setContentView(scroll)
-        ViewCompat.requestApplyInsets(scroll)
-        WindowCompat.getInsetsController(window,scroll).apply {
-            isAppearanceLightStatusBars=false
-            isAppearanceLightNavigationBars=false
-        }
+        val scroll=ScrollView(this).apply { addView(root);setBackgroundColor(palette.canvas) }
+        setForm(scroll)
     }
 
     override fun onResume() { super.onResume(); handler.removeCallbacks(refresh); handler.post(refresh) }

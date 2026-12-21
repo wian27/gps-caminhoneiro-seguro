@@ -1,6 +1,5 @@
 package com.gpscaminhoneiroseguro
 
-import android.app.Activity
 import android.os.Bundle
 import android.view.View
 import android.widget.*
@@ -14,7 +13,7 @@ import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
 
 /** Read-only administration on the same Firestore collections as the web application. */
-class NativeAdminActivity:Activity() {
+class NativeAdminActivity:GpsActivity() {
     private data class Category(val label:String,val collection:String,val stateField:String="state_code")
     private val categories=listOf(
         Category("Viadutos e alturas","road_clearances"),
@@ -67,7 +66,7 @@ class NativeAdminActivity:Activity() {
         next=Button(this).apply { text="Próximos 25 registros";isEnabled=false;controls.addView(this);setOnClickListener { loadPage(false) } }
         records=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;root.addView(this) }
         root.addView(Button(this).apply { text="Voltar";setOnClickListener { finish() } })
-        setContentView(ScrollView(this).apply { addView(root) })
+        setForm(ScrollView(this).apply { addView(root) })
         if(FirebaseApp.getApps(this).isNotEmpty()) {
             auth=runCatching { FirebaseAuth.getInstance() }.getOrNull()
             db=runCatching { FirebaseFirestore.getInstance() }.getOrNull()

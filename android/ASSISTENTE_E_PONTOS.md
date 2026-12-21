@@ -67,3 +67,9 @@ Teste a revogação de acesso, a troca de conta, a falha de rede, o cancelamento
 Com o veículo parado e a conta Master confirmada pela internet, toque e segure um marcador permanente. Se houver vários no mesmo local, escolha pelo nome, descrição e posição. Use **Editar ponto → Revisar → Salvar** ou **Excluir ponto → Excluir**. A edição de pontos importados preserva a fonte e registra uma correção no catálogo compartilhado. A exclusão de um registro próprio do sistema é permanente. A operação e a auditoria são gravadas juntas após conferir a função e a versão do documento.
 
 No mapa vazio permanecem as ações de cadastro e relato. A edição não abrange relatos temporários de outros motoristas, a posição GPS nem os marcadores do itinerário.
+
+## Conferir uma publicação
+
+O cadastro administrativo em **+ Ponto** só é confirmado depois da transação online de gravação do ponto e da auditoria. Guarde o código exibido e use **Ver no mapa** com o veículo parado para ajustar a camada, o filtro de UF e o zoom. Durante a navegação, o mapa continua acompanhando a viagem e filtra os radares pelo sentido. **Relatar condição na via** continua sendo temporário.
+
+Com o mapa visível, o aplicativo acompanha as consultas públicas de pontos, viadutos, trechos e correções do Firestore. Em **Camadas e filtros**, confira o estado da consulta, a UF e as categorias. Os símbolos aparecem ao aproximar o mapa. Os postos verificados são consultados por região. Para uma nova leitura, use **Atualizar catálogos**. Se o aparelho estiver sem internet, os dados salvos podem estar incompletos.

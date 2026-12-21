@@ -1,7 +1,6 @@
 package com.gpscaminhoneiroseguro
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.widget.*
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.*
@@ -84,7 +83,7 @@ internal class NativeRoadReports(private val screen:Activity,private val display
         fun review(kind:String) {
                 if(uid!=NativeTruckProfile.uid(screen))return
                 val at=System.currentTimeMillis()
-                val dialog=AlertDialog.Builder(screen).setTitle(RoadReport.types.getValue(kind))
+                val dialog=ActionDialog(screen,ActionTone.SAVE).setTitle(RoadReport.types.getValue(kind))
                     .setMessage("Compartilhar o ponto %.5f, %.5f com os usuários da comunidade? O registro identifica sua conta. Envie apenas o que observou e com o veículo parado.".format(point.lat,point.lon))
                     .setNegativeButton("Cancelar",null)
                 val speed=if(kind=="radar")EditText(screen).apply {
@@ -117,7 +116,7 @@ internal class NativeRoadReports(private val screen:Activity,private val display
                 }.show()
         }
         if(proposed!=null && proposed in RoadReport.types)return review(proposed)
-        AlertDialog.Builder(screen).setTitle("Relatar condição na via")
+        ActionDialog(screen).setTitle("Relatar condição na via")
             .setItems(RoadReport.types.values.toTypedArray()){_,i->review(RoadReport.types.keys.elementAt(i))}
             .setNegativeButton("Cancelar",null).show()
     }

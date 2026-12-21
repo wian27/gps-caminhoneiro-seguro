@@ -2,8 +2,25 @@
     <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:colorAccent">#146C43</item>
-        <item name="android:statusBarColor">#123F32</item>
-        <item name="android:navigationBarColor">#123F32</item>
+        <item name="android:statusBarColor">#F4F7F6</item>
+        <item name="android:navigationBarColor">#F4F7F6</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">#F4F7F6</item>
+        <item name="android:alertDialogTheme">@style/GpsDialogLight</item>
+    </style>
+    <style name="AppThemeDark" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#80E2B8</item>
+        <item name="android:statusBarColor">#101721</item>
+        <item name="android:navigationBarColor">#101721</item>
+        <item name="android:windowBackground">#101721</item>
         <item name="android:windowLightStatusBar">false</item>
+        <item name="android:alertDialogTheme">@style/GpsDialogDark</item>
+    </style>
+    <style name="GpsDialogLight" parent="android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorAccent">#146C43</item>
+    </style>
+    <style name="GpsDialogDark" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#80E2B8</item>
     </style>
 </resources>

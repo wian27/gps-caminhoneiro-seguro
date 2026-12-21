@@ -18,18 +18,18 @@ internal class RoadChime(private val context:Context) {
         track=null
     }
 
-    fun play(samples:ShortArray,volume:Int):Boolean {
+    fun play(samples:ShortArray,volume:Int,guidance:Boolean=false):Boolean {
         val audio=context.getSystemService(AudioManager::class.java)
         val alerts=context.getSystemService(NotificationManager::class.java)
         if(volume<=0 || audio.ringerMode!=AudioManager.RINGER_MODE_NORMAL ||
-            audio.getStreamVolume(AudioManager.STREAM_NOTIFICATION)==0 ||
+            audio.getStreamVolume(if(guidance)AudioManager.STREAM_MUSIC else AudioManager.STREAM_NOTIFICATION)==0 ||
             alerts.currentInterruptionFilter!=NotificationManager.INTERRUPTION_FILTER_ALL ||
-            alerts.getNotificationChannel(NavigationLocationService.CHANNEL_ALERTS)?.importance==NotificationManager.IMPORTANCE_NONE)
+            !guidance && alerts.getNotificationChannel(NavigationLocationService.CHANNEL_ALERTS)?.importance==NotificationManager.IMPORTANCE_NONE)
             return false
         stop()
         return runCatching {
             val output=AudioTrack.Builder()
-                .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
+                .setAudioAttributes(AudioAttributes.Builder().setUsage(if(guidance)AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE else AudioAttributes.USAGE_NOTIFICATION_EVENT)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
                 .setAudioFormat(AudioFormat.Builder().setSampleRate(RadarTone.RATE)
                     .setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())

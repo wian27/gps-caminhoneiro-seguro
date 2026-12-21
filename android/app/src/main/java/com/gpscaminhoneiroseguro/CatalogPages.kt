@@ -8,6 +8,11 @@ internal class CatalogPages<T> {
     var complete=false
         private set
 
+    fun fullSnapshot(rows:List<T>,confirmed:Boolean) {
+        documents.addAll(rows)
+        complete=confirmed
+    }
+
     fun append(rows:List<T>,confirmed:Boolean):Boolean {
         documents.addAll(rows)
         complete=confirmed && rows.size<CATALOG_PAGE_SIZE

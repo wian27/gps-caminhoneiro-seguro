@@ -21,11 +21,12 @@ internal class TruckDashboard(
 ) {
     private val config=screen.resources.configuration
     val compact=config.screenHeightDp<510 && config.screenWidthDp>=480
-    private val white=Color.WHITE
-    private val sky=Color.rgb(104,190,255)
-    private val navy=Color.rgb(16,26,43)
+    private val palette=screen.gpsColors
+    private val foreground=palette.ink
+    private val sky=palette.blue
+    private val navy=palette.surface
     private val blue=Color.rgb(10,102,211)
-    private val base=Color.rgb(10,16,29)
+    private val base=palette.canvas
     private fun dp(n:Int)=(n*screen.resources.displayMetrics.density).roundToInt()
     private fun box(color:Int,radius:Int=16)=GradientDrawable().apply {
         setColor(color)
@@ -40,7 +41,7 @@ internal class TruckDashboard(
         orientation=if(vertical)LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
         gravity=Gravity.CENTER
     }
-    private fun label(size:Int,color:Int=white,minimum:Int=12,lines:Int=1)=TextView(screen).apply {
+    private fun label(size:Int,color:Int=foreground,minimum:Int=12,lines:Int=1)=TextView(screen).apply {
         gravity=Gravity.CENTER
         setTextColor(color)
         typeface=Typeface.create("sans-serif-medium",Typeface.BOLD)
@@ -49,13 +50,13 @@ internal class TruckDashboard(
         ellipsize=TextUtils.TruncateAt.END
         setAutoSizeTextTypeUniformWithConfiguration(minimum,size,1,TypedValue.COMPLEX_UNIT_SP)
     }
-    private fun icon(path:String,title:String,color:Int=white,click:(View)->Unit)=ImageButton(screen).apply {
+    private fun icon(path:String,title:String,color:Int=foreground,click:(View)->Unit)=ImageButton(screen).apply {
         setPadding(dp(12),dp(12),dp(12),dp(12))
         scaleType=ImageView.ScaleType.FIT_XY
         setImageDrawable(TruckIcons.Icon(path,color))
         action(title,navy,30,click)
     }
-    private val amber=Color.rgb(255,211,112)
+    private val amber=palette.warning
     private val miniTurn=row().apply {
         setBackgroundColor(navy)
         setPadding(dp(4),0,dp(4),0)
@@ -82,15 +83,15 @@ internal class TruckDashboard(
     private val metrics=row(!compact)
     private val actions=row(!compact)
     private val arrow=ImageView(screen).apply { scaleType=ImageView.ScaleType.FIT_XY }
-    private val distance=label(18,minimum=11)
-    private val instruction=label(23,minimum=14,lines=if(compact)2 else 3)
+    private val distance=label(18,Color.WHITE,minimum=11)
+    private val instruction=label(23,Color.WHITE,minimum=14,lines=if(compact)2 else 3)
     private val speed=label(33,minimum=16)
     private val radar=row(true)
     private val limit=label(23,Color.rgb(15,19,30))
     private val sound=icon(TruckIcons.SOUND,"Voz das manobras"){toggleSound()}
     private val viewMode=label(16)
     private val remaining=label(24,sky,14)
-    private val arrival=label(15,Color.rgb(211,225,244),11)
+    private val arrival=label(15,palette.muted,11)
     private val turn=row(true)
     private val details=row(true)
     private var symbol:TruckSymbol?=null
@@ -129,7 +130,7 @@ internal class TruckDashboard(
         val diameter=if(compact)58 else 74
         rail(metrics,gauge,diameter,diameter)
         val sign=if(compact)41 else 54
-        limit.background=box(white,40).apply { setStroke(dp(5),Color.rgb(231,39,41)) }
+        limit.background=box(Color.WHITE,40).apply { setStroke(dp(5),Color.rgb(231,39,41)) }
         limit.setPadding(dp(6),dp(5),dp(6),dp(5))
         radar.background=box(navy,18)
         radar.addView(limit,dp(sign),dp(sign))
@@ -146,7 +147,7 @@ internal class TruckDashboard(
         }
         bottom.setBackgroundColor(navy)
         bottom.setPadding(dp(pad),dp(4),dp(pad),dp(4))
-        bottom.addView(icon(TruckIcons.CLOSE,"Encerrar navegação",Color.rgb(255,113,93)){close()},dp(48),dp(48))
+        bottom.addView(icon(TruckIcons.CLOSE,"Encerrar navegação",palette.danger){close()},dp(48),dp(48))
         details.action("Ver opções de viagem",navy,10){options()}
         details.addView(remaining,-1,dp(if(compact)26 else 32))
         details.addView(arrival,-1,dp(20))
@@ -157,7 +158,7 @@ internal class TruckDashboard(
             setPadding(dp(5),0,dp(5),0)
             addView(miniWarning,dp(16),dp(16))
             addView(miniDistance,LinearLayout.LayoutParams(0,-1,1.25f))
-            addView(View(screen).apply { setBackgroundColor(Color.rgb(73,92,117)) },dp(1),dp(17))
+            addView(View(screen).apply { setBackgroundColor(palette.border) },dp(1),dp(17))
             addView(miniTime,LinearLayout.LayoutParams(0,-1,1f))
         }
         mini.addView(summary,-1,dp(32))
@@ -165,7 +166,7 @@ internal class TruckDashboard(
         root.addView(mini,LinearLayout.LayoutParams(-1,-2))
         miniTurn.addView(miniArrow,dp(20),dp(20))
         miniTurn.addView(miniTurnDistance,LinearLayout.LayoutParams(0,-1,1f))
-        miniTurn.addView(View(screen).apply { setBackgroundColor(Color.rgb(73,92,117)) },dp(1),dp(15))
+        miniTurn.addView(View(screen).apply { setBackgroundColor(palette.border) },dp(1),dp(15))
         miniTurn.addView(miniAction,LinearLayout.LayoutParams(0,-1,1.85f))
         root.addView(miniTurn,root.indexOfChild(alert),LinearLayout.LayoutParams(-1,dp(28)))
         root.addView(warning,root.indexOfChild(alert),LinearLayout.LayoutParams(-1,dp(26)))
@@ -217,7 +218,7 @@ internal class TruckDashboard(
         if(symbol!=direction) {
             symbol=direction
             arrow.setImageDrawable(TruckIcons.turn(direction))
-            miniArrow.setImageDrawable(TruckIcons.turn(direction))
+            miniArrow.setImageDrawable(TruckIcons.turn(direction,foreground))
         }
         distance.text=data?.turnDistance?:screen.getString(R.string.truck_gps)
         instruction.text=data?.instruction?:status
@@ -227,7 +228,7 @@ internal class TruckDashboard(
         limit.text=radarKmh?.toString()
         if(previousSound!=muted) {
             previousSound=muted
-            sound.setImageDrawable(TruckIcons.Icon(if(muted)TruckIcons.MUTE else TruckIcons.SOUND))
+            sound.setImageDrawable(TruckIcons.Icon(if(muted)TruckIcons.MUTE else TruckIcons.SOUND,foreground))
             sound.contentDescription=screen.getString(if(muted)R.string.truck_unmute else R.string.truck_mute)
         }
         viewMode.text=screen.getString(if(perspective)R.string.truck_2d else R.string.truck_3d)

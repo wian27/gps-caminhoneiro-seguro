@@ -18,10 +18,11 @@ import kotlin.math.roundToInt
 
 /** A whole card is one tap target and one TalkBack choice. */
 internal class RouteChoices(private val screen:Activity) {
-    private val ink=Color.rgb(18,45,41)
-    private val green=Color.rgb(12,93,66)
-    private val muted=Color.rgb(69,92,88)
-    private val border=Color.rgb(207,220,215)
+    private val palette=screen.gpsColors
+    private val ink=palette.ink
+    private val green=palette.accent
+    private val muted=palette.muted
+    private val border=palette.border
     private var current:Dialog?=null
     private fun dp(n:Int)=(n*screen.resources.displayMetrics.density).roundToInt()
     private fun shape(color:Int,r:Int)=GradientDrawable().apply {
@@ -58,7 +59,7 @@ internal class RouteChoices(private val screen:Activity) {
         val row=LinearLayout(screen).apply { gravity=Gravity.CENTER_VERTICAL }
         row.addView(label(name,19,if(selected)green else ink,true),LinearLayout.LayoutParams(0,-2,1f))
         if(shortest)row.addView(label(tag,12,green,true).apply {
-            background=shape(Color.rgb(207,239,221),10)
+            background=shape(palette.pick(Color.rgb(207,239,221),Color.rgb(30,81,65)),10)
             setPadding(dp(9),dp(5),dp(9),dp(5))
         })
         row.addView(RadioButton(screen).apply {
@@ -71,7 +72,7 @@ internal class RouteChoices(private val screen:Activity) {
             minWidth=0
         },LinearLayout.LayoutParams(-2,-2).apply { marginStart=dp(6) })
         return column().apply {
-            clickableSurface(shape(if(selected)Color.rgb(238,249,243) else Color.WHITE,16).apply {
+            clickableSurface(shape(if(selected)palette.selected else palette.surface,16).apply {
                 setStroke(dp(if(selected)2 else 1),if(selected)green else border)
             },choose)
             setPadding(dp(14),dp(10),dp(12),dp(13))
@@ -86,7 +87,7 @@ internal class RouteChoices(private val screen:Activity) {
     fun close(){ current?.dismiss();current=null }
 
     fun open(routes:List<NativeRoute>,selected:Int,lang:RouteLanguage,actions:Map<String,()->Unit>,
-             onChoice:(Int)->Unit) {
+             saveLabel:String?=null,onChoice:(Int)->Unit) {
         close()
         val dialog=Dialog(screen)
         current=dialog
@@ -110,7 +111,7 @@ internal class RouteChoices(private val screen:Activity) {
             body.addView(choice,LinearLayout.LayoutParams(-1,-2).apply { topMargin=dp(10) })
         }
         if(actions.isNotEmpty()) {
-            val group=column().apply { background=shape(Color.rgb(245,248,247),14) }
+            val group=column().apply { background=shape(palette.canvas,14) }
             actions.entries.forEachIndexed { i,entry ->
                 if(i>0)group.addView(View(screen).apply {setBackgroundColor(border)},-1,dp(1))
                 val item=LinearLayout(screen).apply {
@@ -119,7 +120,7 @@ internal class RouteChoices(private val screen:Activity) {
                     minimumHeight=dp(52)
                     contentDescription=entry.key
                     setPadding(dp(12),dp(10),dp(14),dp(10))
-                    addView(label(entry.key,16,ink),LinearLayout.LayoutParams(0,-2,1f))
+                    addView(label(entry.key,16,if(entry.key==saveLabel)green else ink,entry.key==saveLabel),LinearLayout.LayoutParams(0,-2,1f))
                     addView(label("›",22,green,true).apply {importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO})
                 }
                 group.addView(item)
@@ -128,7 +129,7 @@ internal class RouteChoices(private val screen:Activity) {
         }
         val scroll=ScrollView(screen).apply { addView(body) }
         val content=column().apply {
-            background=shape(Color.WHITE,22)
+            background=shape(palette.surface,22)
             clipToOutline=true
             addView(scroll,LinearLayout.LayoutParams(-1,-2,1f))
             addView(Button(screen,null,android.R.attr.borderlessButtonStyle).apply {

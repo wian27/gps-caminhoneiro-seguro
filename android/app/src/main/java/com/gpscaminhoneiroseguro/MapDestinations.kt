@@ -1,7 +1,6 @@
 package com.gpscaminhoneiroseguro
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.app.Dialog
 import android.content.Intent
 import android.graphics.Color
@@ -36,7 +35,8 @@ internal class MapDestinations(private val screen:Activity, private val plan:()-
     fun close(){dialog?.dismiss();scope.cancel()}
     private fun dp(n:Int)=(n*screen.resources.displayMetrics.density).roundToInt()
     private fun toast(s:String)=Toast.makeText(screen,s,Toast.LENGTH_SHORT).show()
-    private val green=Color.rgb(16,78,57)
+    private val palette=screen.gpsColors
+    private val green=palette.accent
     fun open(savedOnly:Boolean=false, hintText:String="Pesquisar destino",
              choose:((NativeCityIndex.City)->Unit)?=null) {
         dialog?.dismiss()
@@ -48,7 +48,7 @@ internal class MapDestinations(private val screen:Activity, private val plan:()-
         sheet.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
         val content=LinearLayout(screen).apply {
             orientation=LinearLayout.VERTICAL
-            background=GradientDrawable().apply { setColor(Color.WHITE);cornerRadius=dp(20).toFloat() }
+            background=GradientDrawable().apply { setColor(palette.surface);cornerRadius=dp(20).toFloat() }
             setPadding(dp(16),dp(12),dp(16),dp(8))
         }
         val field=EditText(screen).apply {
@@ -56,12 +56,12 @@ internal class MapDestinations(private val screen:Activity, private val plan:()-
             setSingleLine()
             importantForAutofill=View.IMPORTANT_FOR_AUTOFILL_NO
             setTextColor(green)
-            setHintTextColor(Color.DKGRAY)
+            setHintTextColor(palette.muted)
             textSize=17f
         }
         content.addView(field,-1,dp(52))
         val status=TextView(screen).apply {
-            setTextColor(Color.DKGRAY);textSize=14f;setPadding(dp(4),dp(8),0,dp(8))
+            setTextColor(palette.muted);textSize=14f;setPadding(dp(4),dp(8),0,dp(8))
         }
         content.addView(status)
         var selected:NativeCityIndex.City?=null
@@ -70,7 +70,7 @@ internal class MapDestinations(private val screen:Activity, private val plan:()-
             isAllCaps=false
             textSize=17f
             setTextColor(Color.WHITE)
-            background=GradientDrawable().apply { setColor(green);cornerRadius=dp(16).toFloat() }
+            background=GradientDrawable().apply { setColor(ActionTone.SAVE.color);cornerRadius=dp(16).toFloat() }
             visibility=View.GONE
         }
         content.addView(proceed,-1,dp(52))
@@ -163,7 +163,7 @@ internal class MapDestinations(private val screen:Activity, private val plan:()-
                     },LinearLayout.LayoutParams(0,-2,1f))
                     row.addView(ImageButton(screen,null,android.R.attr.borderlessButtonStyle).apply {
                         setImageResource(if(favorite)R.drawable.map_bookmark_saved else R.drawable.map_bookmark)
-                        setColorFilter(if(favorite)green else Color.GRAY)
+                        setColorFilter(if(favorite)green else palette.muted)
                         contentDescription=if(favorite)"Remover $city dos salvos" else "Salvar $city"
                         setOnClickListener {
                             if(!valid())return@setOnClickListener
@@ -200,7 +200,7 @@ internal class MapDestinations(private val screen:Activity, private val plan:()-
         if(!from.isNullOrBlank() && RouteLanguage.entries.none { from==it.myLocation })url.appendQueryParameter("origem",from)
         url.appendQueryParameter("destino",to)
         val text=listOfNotNull(from,to).joinToString(" → ")+"\n"+url.build()
-        AlertDialog.Builder(screen).setTitle("Compartilhar rota")
+        ActionDialog(screen).setTitle("Compartilhar rota")
             .setMessage("Só serão enviados os nomes da origem e do destino, sem o traçado ou as paradas.\n\n$text")
             .setNegativeButton("Cancelar",null).setPositiveButton("Compartilhar"){_,_->
                 val send=Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,text)

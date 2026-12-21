@@ -13,7 +13,7 @@ internal object TruckIcons {
     const val CLOSE="M6 6L18 18 M18 6L6 18"
     const val MENU="M4 6H20 M4 12H20 M4 18H15"
     const val INFO="M3 12A9 9 0 1 0 21 12A9 9 0 1 0 3 12 M12 11V16 M12 7.8V8"
-    fun turn(symbol:TruckSymbol):Drawable {
+    fun turn(symbol:TruckSymbol,color:Int=Color.WHITE):Drawable {
         val path=when(symbol) {
             TruckSymbol.STRAIGHT -> "M12 21V3 M5 10L12 3L19 10"
             TruckSymbol.LEFT,TruckSymbol.RIGHT -> "M6 21V12Q6 8 10 8H21 M15 2L21 8L15 14"
@@ -24,7 +24,7 @@ internal object TruckIcons {
             TruckSymbol.FLAG -> "M5 22V3Q9 1 13 4Q17 6 21 4V14Q17 16 13 14Q9 11 5 13"
             TruckSymbol.INFO -> INFO
         }
-        return Icon(path,flip=symbol in listOf(TruckSymbol.LEFT,TruckSymbol.SHARP_LEFT,TruckSymbol.BEAR_LEFT,TruckSymbol.RETURN_LEFT))
+        return Icon(path,color,flip=symbol in listOf(TruckSymbol.LEFT,TruckSymbol.SHARP_LEFT,TruckSymbol.BEAR_LEFT,TruckSymbol.RETURN_LEFT))
     }
     class Icon(data:String,color:Int=Color.WHITE,private val flip:Boolean=false):Drawable() {
         private val shape=PathParser.createPathFromPathData(data)

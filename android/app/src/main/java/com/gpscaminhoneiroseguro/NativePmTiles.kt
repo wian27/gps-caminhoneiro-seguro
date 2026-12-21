@@ -124,7 +124,7 @@ internal class NativePmTiles(private val screen:Activity,private val display:(St
                 if(saved!=null) {
                     dialog.setNeutralButton("Abrir"){_,_->read(uf,null)}
                     dialog.setNegativeButton("Excluir"){_,_->
-                        AlertDialog.Builder(screen).setTitle("Excluir mapa de $uf do aparelho?")
+                        ActionDialog(screen,ActionTone.CANCEL).setTitle("Excluir mapa de $uf do aparelho?")
                             .setNegativeButton("Cancelar",null).setPositiveButton("Excluir"){_,_->
                                 if(active==uf){clear();display(null,null)}
                                 if(saved.delete())prefs.edit().remove(uf).apply() else toast("Falha ao excluir o mapa.")

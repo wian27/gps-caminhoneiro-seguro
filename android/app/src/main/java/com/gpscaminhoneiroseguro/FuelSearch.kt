@@ -26,7 +26,7 @@ internal class FuelSearch(private val screen:Activity) {
     private fun <T> query(truck:NativeTruckProfile,load:()->T,done:(T?)->Unit) {
         val owner=NativeTruckProfile.uid(screen)
         job?.cancel()
-        show(AlertDialog.Builder(screen).setMessage("Calculando distâncias por rodovia…")
+        show(ActionDialog(screen).setMessage("Calculando distâncias por rodovia…")
             .setNegativeButton("Cancelar",null))
         val pending=dialog!!
         val task=scope.launch {

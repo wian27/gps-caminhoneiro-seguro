@@ -73,6 +73,9 @@ class NavigationLocationService : Service(), LocationListener {
     private var motionStarted = false
     private val watchdogHandler = Handler(Looper.getMainLooper())
     private var staleReported = false
+    private val speedAlarm=SpeedAlarm(this,watchdogHandler)
+    private var personalLimit:Int?=null
+    private var cameraAlarm=true
     private var lastGpsActivity=0L
     private var stopping=false
     private val watchdog = object : Runnable {
@@ -91,6 +94,7 @@ class NavigationLocationService : Service(), LocationListener {
                     estimatedBearing = null
                     tts?.stop()
                     chime.stop()
+                    speedAlarm.stop()
                     nativeStatus = if (enabled) "GNSS sem posição recente · alertas suspensos" else "Localização desligada · alertas suspensos"
                 }
             } else {
@@ -145,6 +149,7 @@ class NavigationLocationService : Service(), LocationListener {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         stopping=intent?.action==ACTION_STOP
         if (stopping) {
+            speedAlarm.stop()
             getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().remove(KEY_PAYLOAD).remove(KEY_NATIVE).apply()
             TruckNavigation.stop()
             nativeMonitoringActive = false
@@ -224,6 +229,8 @@ class NavigationLocationService : Service(), LocationListener {
         settingsRevision=NativeAlertSettings.revision
         val settings=NativeAlertSettings.load(this)
         delivery=settings.delivery
+        personalLimit=settings.personalLimit
+        cameraAlarm=settings.cameraAlarm
         parsePayload(NativeRadarCatalog.payload(this,data,settings))
         fixedSnapshot=data
     }
@@ -385,6 +392,7 @@ class NavigationLocationService : Service(), LocationListener {
     override fun onProviderDisabled(provider:String) {
         if(provider==LocationManager.GPS_PROVIDER && nativeMonitoringActive) {
             updatesRequested=false
+            speedAlarm.stop()
             NativeGnss.reset("Localização desligada")
         }
     }
@@ -425,6 +433,7 @@ class NavigationLocationService : Service(), LocationListener {
                     truckSpeedLimitKmh=it.speed
                 }
             }
+            if(location.accuracy>20f)speedAlarm.stop()
             if (location.accuracy > 50f) {
                 nativeStatus = "Sinal GNSS impreciso · alertas aguardando"
                 return
@@ -443,7 +452,15 @@ class NavigationLocationService : Service(), LocationListener {
         activeHazard = upcoming
         nativeRadarLimit=if(nativeMonitoringActive)
             approaches.radar?.pointLimitKmh?.let { RadarLimit(it,location.elapsedRealtimeNanos) } else null
-        val speedKmh = (location.speed * 3.6f).toInt().takeIf { location.hasSpeed() }
+        val speedKmh=location.takeIf { it.hasSpeed() && it.speed.isFinite() && it.speed>=0 }
+            ?.let { kotlin.math.round(it.speed*3.6).toInt() }
+        if(nativeMonitoringActive) {
+            val camera=approaches.radar?.pointLimitKmh?.takeIf { cameraAlarm }
+            val reading=speedKmh?.takeIf { location.accuracy<=20f }
+            val warning=SpeedWarning.current(reading,personalLimit,camera)
+            if(warning!=null && !speedAlarm.active)chime.stop()
+            speedAlarm.update(warning,location.elapsedRealtimeNanos/1_000_000L,levels[2])
+        }
 
         val summary = if (upcoming == null) {
             "GPS ativo · ${speedKmh?.let { "$it km/h" } ?: "velocidade indisponível"}"
@@ -662,7 +679,7 @@ class NavigationLocationService : Service(), LocationListener {
                     TextToSpeech.QUEUE_ADD,null,hazard.id)==TextToSpeech.SUCCESS
                 pass.voiceResult(now,accepted)
             }
-            if (audioEnabled && RadarAlertPolicy.shouldPlayPersistentSound(distance,now,pass.lastChime)) {
+            if (audioEnabled && !speedAlarm.active && RadarAlertPolicy.shouldPlayPersistentSound(distance,now,pass.lastChime)) {
                 if(chime.play(RadarTone.samples,levels[2]))pass.lastChime=now
             }
             return
@@ -693,7 +710,7 @@ class NavigationLocationService : Service(), LocationListener {
     else ttsReady && voiceEnabled
 
     private fun playChime(level:Int) {
-        if(levels[level]<=0)return
+        if(speedAlarm.active || levels[level]<=0)return
         val notes = arrayOf(intArrayOf(523,659,784), intArrayOf(659,784,988), intArrayOf(784,988,1175,988))[level]
         val rate = RadarTone.RATE
         val duration = .26
@@ -909,6 +926,7 @@ class NavigationLocationService : Service(), LocationListener {
         nativeStatus = "Monitoramento desligado."
         runCatching { manager.removeUpdates(this) }
         chime.stop()
+        speedAlarm.stop()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             stopForeground(STOP_FOREGROUND_REMOVE)
         } else {

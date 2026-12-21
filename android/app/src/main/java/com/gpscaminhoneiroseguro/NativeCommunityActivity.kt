@@ -1,6 +1,5 @@
 package com.gpscaminhoneiroseguro
 
-import android.app.Activity
 import android.os.Bundle
 import android.text.InputFilter
 import android.widget.*
@@ -18,7 +17,7 @@ internal fun Button.communityColor(hex:String) {
     isAllCaps=false
 }
 
-class NativeCommunityActivity:Activity() {
+class NativeCommunityActivity:GpsActivity() {
     private val subscriptions=mutableListOf<ListenerRegistration>()
     private val rows=mutableMapOf<String,Map<String,DocumentSnapshot>>()
     private lateinit var status:TextView
@@ -49,7 +48,7 @@ class NativeCommunityActivity:Activity() {
         root.addView(Button(this).apply{text="Enviar mensagem";communityColor("#126447");setOnClickListener{send()}})
         feed=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
         root.addView(feed)
-        setContentView(ScrollView(this).apply{addView(root)})
+        setForm(ScrollView(this).apply{addView(root)})
         if(FirebaseApp.getApps(this).isEmpty()){status.text="Firebase ainda não configurado nesta versão.";return}
         auth=FirebaseAuth.getInstance();db=FirebaseFirestore.getInstance()
     }

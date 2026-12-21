@@ -1,6 +1,5 @@
 package com.gpscaminhoneiroseguro
 
-import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.os.Build
@@ -17,7 +16,7 @@ import org.json.JSONObject
 import java.util.UUID
 
 /** Explicit, private field-test feedback; no passive tracking or log collection. */
-class NativeIssueReportActivity : Activity() {
+class NativeIssueReportActivity : GpsActivity() {
     private val codes = listOf("route","gps","alerts","offline","account","community","map","other")
     private val labels = listOf("Rota e instruções","Localização / GNSS","Alertas e áudio","Modo offline","Login / perfil","Comunidade","Mapa e pontos","Outro")
     private val prefs by lazy { getSharedPreferences("native_issue_draft", MODE_PRIVATE) }
@@ -62,11 +61,11 @@ class NativeIssueReportActivity : Activity() {
         fun action(title: String, click: () -> Unit) = Button(this).apply {
             text = title; setOnClickListener { click() }; root.addView(this)
         }
-        save = action("Salvar relato no aparelho") { saveDraft() }
+        save = action("Salvar relato no aparelho") { saveDraft() }.apply { tone(ActionTone.SAVE) }
         share = action("Compartilhar relato salvo") { shareDraft() }
         send = action("Enviar relato salvo à equipe") { sendDraft() }
         discard = action("Apagar relato local") {
-            AlertDialog.Builder(this).setMessage("Apagar o relato deste aparelho? Cópias já compartilhadas ou enviadas não serão apagadas.")
+            ActionDialog(this,ActionTone.CANCEL).setMessage("Apagar o relato deste aparelho? Cópias já compartilhadas ou enviadas não serão apagadas.")
                 .setNegativeButton("Cancelar",null).setPositiveButton("Apagar") { _,_ -> clearDraft(); status.text = "Relato local apagado." }.show()
         }
         val admin = action("Consultar relatos da equipe") { showAdminReports() }
@@ -81,7 +80,7 @@ class NativeIssueReportActivity : Activity() {
                     }
             }
         }
-        setContentView(ScrollView(this).apply { addView(root) })
+        setForm(ScrollView(this).apply { addView(root) })
         saved = prefs.getString("draft",null)?.let { runCatching { JSONObject(it) }.getOrNull() }
         saved?.let {
             category.setSelection(codes.indexOf(it.optString("category")).coerceAtLeast(0))
@@ -142,7 +141,7 @@ class NativeIssueReportActivity : Activity() {
         val auth = runCatching { FirebaseAuth.getInstance() }.getOrNull() ?: return
         val uid = auth.currentUser?.uid ?: run { status.text="Entre em Meu perfil ou compartilhe manualmente.";return }
         if (d.has("owner") && d.optString("owner") != uid) { status.text="Este relato está vinculado a outra conta. Não será enviado.";return }
-        AlertDialog.Builder(this).setTitle("Enviar relato privado?")
+        ActionDialog(this,ActionTone.SAVE).setTitle("Enviar relato privado?")
             .setMessage("A equipe autorizada poderá ler a descrição e os dados técnicos"+(if(d.has("latitude"))", inclusive a posição informada." else "."))
             .setNegativeButton("Cancelar",null).setPositiveButton("Enviar") { _,_ -> upload(d,uid,auth) }.show()
     }

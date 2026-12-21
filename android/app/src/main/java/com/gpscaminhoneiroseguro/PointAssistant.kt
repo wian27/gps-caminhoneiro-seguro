@@ -84,7 +84,7 @@ internal class PointAssistant(private val screen:Activity,private val indicator:
         val local=localAvailable()
         note(if(local)"A escuta local dura até 2 minutos com o mapa aberto. Diga OK e o nome escolhido antes do pedido. Toque em Parar para desligar. Use o formulário com o veículo parado."
             else "Este aparelho não oferece escuta local. Falar abre o ditado do Android, que pode enviar áudio ao provedor. Também é possível digitar.")
-        val dialog=AlertDialog.Builder(screen).setTitle("Assistente de pontos").setView(ScrollView(screen).apply { addView(content) })
+        val dialog=ActionDialog(screen,negative=null,neutral=ActionTone.SAVE).setTitle("Assistente de pontos").setView(ScrollView(screen).apply { addView(content) })
             .setNeutralButton("Salvar nome",null).setNegativeButton("Enviar",null)
             .setPositiveButton(if(local)"Ouvir" else "Falar",null).show()
         fun save():Boolean {

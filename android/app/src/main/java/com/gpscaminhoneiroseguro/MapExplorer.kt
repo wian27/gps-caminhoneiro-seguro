@@ -16,11 +16,12 @@ import kotlin.math.roundToInt
 internal class MapExplorer(context:Context, private val action:(Action,View)->Unit):FrameLayout(context) {
     enum class Action { SEARCH, VOICE, SETTINGS, MENU, IN, OUT, TILT, LAYERS, REPORT, SHARE, LOCATE,
         COMMUNITY, EXPLORE, SAVED, FUEL, POLICE }
-    private val green=Color.rgb(16,78,57)
-    private val ink=Color.rgb(26,65,54)
-    private val grey=Color.rgb(89,104,99)
-    private val blue=Color.rgb(25,103,210)
-    private val white=Color.WHITE
+    private val palette=context.gpsColors
+    private val green=palette.accent
+    private val ink=palette.ink
+    private val grey=palette.muted
+    private val blue=palette.blue
+    private val sheet=palette.surface
     private fun dp(v:Int)=(v*resources.displayMetrics.density).roundToInt()
     private fun shape(color:Int,r:Int)=GradientDrawable().apply {
         setColor(color)
@@ -33,7 +34,7 @@ internal class MapExplorer(context:Context, private val action:(Action,View)->Un
     private fun View.link(task:Action,label:String) {
         contentDescription=label
         isFocusable=true
-        foreground=RippleDrawable(ColorStateList.valueOf(0x240c6348),null,shape(white,16))
+        foreground=RippleDrawable(ColorStateList.valueOf(0x240c6348),null,shape(sheet,16))
         setOnClickListener { action(task,it) }
     }
     private fun icon(id:Int,task:Action,label:String,tint:Int=ink,size:Int=48,pad:Int=12)=ImageButton(context).apply {
@@ -42,7 +43,7 @@ internal class MapExplorer(context:Context, private val action:(Action,View)->Un
         scaleType=ImageView.ScaleType.FIT_CENTER
         setPadding(dp(pad),dp(pad),dp(pad),dp(pad))
         layoutParams=LinearLayout.LayoutParams(dp(size),dp(size))
-        surface(white,size/2)
+        surface(sheet,size/2)
         link(task,label)
     }
     private fun row()=LinearLayout(context).apply { gravity=Gravity.CENTER_VERTICAL }
@@ -58,7 +59,7 @@ internal class MapExplorer(context:Context, private val action:(Action,View)->Un
     }
     private val header=row().apply {
         val search=row().apply {
-            surface(white,21)
+            surface(sheet,21)
             addView(label("Pesquisar destino",grey,12,16).apply {
                 setPadding(dp(15),0,0,0)
                 gravity=Gravity.START or Gravity.CENTER_VERTICAL
@@ -79,31 +80,31 @@ internal class MapExplorer(context:Context, private val action:(Action,View)->Un
         clipChildren=false
     }
     private val zoom=row().apply {
-        surface(white,9)
+        surface(sheet,9)
         for((id,task,name) in listOf(Triple(R.drawable.map_add,Action.IN,"Aproximar"),
             Triple(R.drawable.map_remove,Action.OUT,"Afastar"))) {
-            addView(icon(id,task,name,Color.rgb(32,40,37)).apply { background=null;elevation=0f })
+            addView(icon(id,task,name,ink).apply { background=null;elevation=0f })
         }
-        dividerDrawable=GradientDrawable().apply { setColor(0xffe2e7e5.toInt());setSize(dp(1),dp(1)) }
+        dividerDrawable=GradientDrawable().apply { setColor(palette.border);setSize(dp(1),dp(1)) }
         showDividers=LinearLayout.SHOW_DIVIDER_MIDDLE
     }
     private val orientationButton=icon(R.drawable.map_explore,Action.TILT,"Alternar entre 2D e 3D",ink)
         .apply { scaleType=ImageView.ScaleType.MATRIX }
     private val layers=icon(R.drawable.map_layers,Action.LAYERS,"Camadas e filtros",grey,48,10)
-    private val report=icon(R.drawable.map_add_alert,Action.REPORT,"Adicionar alerta na rodovia",white,56,14)
+    private val report=icon(R.drawable.map_add_alert,Action.REPORT,"Adicionar alerta na rodovia",Color.WHITE,56,14)
     private val share=icon(R.drawable.map_share,Action.SHARE,"Compartilhar rota")
     private val locate=icon(R.drawable.map_my_location,Action.LOCATE,"Minha localização",blue)
     val community=row().apply {
-        surface(green,25)
+        surface(ActionTone.SAVE.color,25)
         link(Action.COMMUNITY,"Comunidade da estrada")
         gravity=Gravity.CENTER
         addView(ImageView(context).apply { setImageResource(R.drawable.map_chat) },dp(16),dp(16))
-        addView(label("Comunidade",white,10,13).apply {
+        addView(label("Comunidade",Color.WHITE,10,13).apply {
             typeface=Typeface.DEFAULT_BOLD
         },dp(82),dp(32))
     }
     private val status=label("",ink,11,13).apply {
-        surface(white,16,2)
+        surface(sheet,16,2)
         typeface=Typeface.DEFAULT_BOLD
         visibility=GONE
     }
@@ -120,7 +121,7 @@ internal class MapExplorer(context:Context, private val action:(Action,View)->Un
     }
     val tabs=row().apply {
         val compact=resources.configuration.screenHeightDp<500
-        setBackgroundColor(white)
+        setBackgroundColor(sheet)
         elevation=dp(6).toFloat()
         setPadding(dp(6),dp(if(compact)2 else 7),dp(6),dp(if(compact)2 else 7))
         val items=listOf(Triple("Explorar",R.drawable.map_explore,Action.EXPLORE),
@@ -133,7 +134,7 @@ internal class MapExplorer(context:Context, private val action:(Action,View)->Un
                 orientation=LinearLayout.VERTICAL
                 gravity=Gravity.CENTER
                 if(task==Action.EXPLORE) {
-                    surface(0xffe8f4ee.toInt(),16,0)
+                    surface(palette.selected,16,0)
                     isSelected=true
                 }
                 link(task,title)
@@ -149,9 +150,9 @@ internal class MapExplorer(context:Context, private val action:(Action,View)->Un
     init {
         clipChildren=false
         report.surface(Color.rgb(213,43,34),29,6)
-        share.surface(white,16)
-        layers.surface(white,9)
-        orientationButton.surface(white,10)
+        share.surface(sheet,16)
+        layers.surface(sheet,9)
+        orientationButton.surface(sheet,10)
         listOf(header,zoom,orientationButton,layers,report,share,locate,status).forEach {
             addView(it,LayoutParams(-2,-2))
         }

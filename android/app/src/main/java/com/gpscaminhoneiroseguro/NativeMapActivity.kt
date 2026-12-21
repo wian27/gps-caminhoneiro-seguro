@@ -9,12 +9,10 @@ import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.location.LocationManager
-import android.os.Build
 import android.widget.PopupMenu
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowCompat
 import android.widget.ScrollView
 import android.content.Intent
 import android.os.Bundle
@@ -60,7 +58,7 @@ import org.maplibre.geojson.Feature
 import org.maplibre.geojson.Point
 
 /** Native map experiment. Offline POI layers are independent from the online basemap. */
-class NativeMapActivity : Activity() {
+class NativeMapActivity : GpsActivity() {
     private lateinit var mapView: MapView
     private lateinit var mapFrame:FrameLayout
     private lateinit var root:LinearLayout
@@ -88,28 +86,48 @@ class NativeMapActivity : Activity() {
     private var fuelFeatures = emptyList<Feature>()
     private val fuelSearch by lazy { FuelSearch(this) }
     private var fuelKey:Double?=null
-    private var fuelLoadedAt=0L
+    private var fuelWatch:com.google.firebase.firestore.ListenerRegistration?=null
+    private var fuelTicket=0
+    private fun stopFuel() {
+        fuelTicket++
+        fuelWatch?.remove()
+        fuelWatch=null
+        fuelLoading=false
+    }
     private var fuelLoading=false
     private var fuelRetryAt=0L
     private fun refreshFuel() {
         val currentMap=map?:return
-        if(!styleReady||!fuelVisible||currentMap.cameraPosition.zoom<11.0||fuelLoading||System.currentTimeMillis()<fuelRetryAt)return
+        if(!visibleWindow || !fuelVisible || currentMap.cameraPosition.zoom<11.0){stopFuel();return}
+        if(!styleReady || System.currentTimeMillis()<fuelRetryAt)return
         val target=currentMap.cameraPosition.target?:return
         val key=round(target.latitude*2)/2
-        if(fuelKey==key&&System.currentTimeMillis()-fuelLoadedAt<900_000L)return
+        if(fuelWatch!=null && fuelKey==key)return
         if(FirebaseApp.getApps(this).isEmpty())return
         val db=runCatching { FirebaseFirestore.getInstance() }.getOrNull()?:return
+        stopFuel()
+        val ticket=fuelTicket
+        if(fuelKey!=key) {
+            fuelRecords=emptyList()
+            fuelFeatures=emptyList()
+            applyFuelFilter()
+        }
+        fuelKey=key
         fuelLoading=true
-        db.collection("fuel_stations").whereEqualTo("verification_status","verified")
+        fuelWatch=db.collection("fuel_stations").whereEqualTo("verification_status","verified")
             .whereGreaterThanOrEqualTo("location",GeoPoint((key-0.8).coerceAtLeast(-90.0),-180.0))
             .whereLessThanOrEqualTo("location",GeoPoint((key+0.8).coerceAtMost(90.0),180.0))
-            .orderBy("location").limit(301).get().addOnCompleteListener { task ->
+            .orderBy("location").addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE) { snap,error ->
+                if(ticket!=fuelTicket || isDestroyed || isFinishing)return@addSnapshotListener
                 fuelLoading=false
-                if(isDestroyed || isFinishing)return@addOnCompleteListener
-                if(!task.isSuccessful){fuelRetryAt=System.currentTimeMillis()+60_000L;return@addOnCompleteListener}
-                fuelKey=key;fuelLoadedAt=System.currentTimeMillis()
+                if(error!=null || snap==null){
+                    stopFuel()
+                    fuelRetryAt=System.currentTimeMillis()+60_000L
+                    return@addSnapshotListener
+                }
+                if(snap.metadata.hasPendingWrites())return@addSnapshotListener
                 val stations=mutableListOf<RoadRecord>()
-                fuelFeatures=task.result?.documents?.take(300)?.mapNotNull { doc ->
+                fuelFeatures=snap.documents.mapNotNull { doc ->
                     val p=doc.getGeoPoint("location")?:return@mapNotNull null
                     val target=MasterTarget.forRecord("fuel",null,doc.id,doc.get("updated_at") as? com.google.firebase.Timestamp)?:return@mapNotNull null
                     stations.add(RoadRecord("ws-fuel",RoadPoint(p.latitude,p.longitude),doc.getString("state_code").orEmpty(),
@@ -174,7 +192,6 @@ class NativeMapActivity : Activity() {
                     finish()
                     return
                 }
-                WindowCompat.getInsetsController(window,mapView).isAppearanceLightStatusBars=!driving
                 if(!driving)map?.let { m->
                     m.cameraPosition=CameraPosition.Builder(m.cameraPosition).padding(0.0,0.0,0.0,0.0).build()
                 }
@@ -278,7 +295,7 @@ class NativeMapActivity : Activity() {
         MapLibre.getInstance(this)
         root=LinearLayout(this).apply {
             orientation=LinearLayout.VERTICAL
-            setBackgroundColor(Color.rgb(243,240,234))
+            setBackgroundColor(palette.canvas)
         }
         // Android 15/16 enforce edge-to-edge. Keep content outside both system bars,
         // including cutouts and three-button navigation, in portrait and landscape.
@@ -336,7 +353,7 @@ class NativeMapActivity : Activity() {
         mapFrame.addView(quick,FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM or Gravity.START).apply {
             setMargins(dp(14),0,0,dp(14))
         })
-        pointAdmin=NativePointAdmin(this,addPoint,{records}){
+        pointAdmin=NativePointAdmin(this,addPoint,{records},::publishedPoint){
             catalog.refresh(true)
             fuelKey=null
             fuelRetryAt=0L
@@ -365,14 +382,8 @@ class NativeMapActivity : Activity() {
         root.addView(explorer.tabs,LinearLayout.LayoutParams(-1,-2))
         createDashboard()
         smallWindow=isInPictureInPictureMode
-        WindowCompat.setDecorFitsSystemWindows(window,false)
-        if(Build.VERSION.SDK_INT<35)window.statusBarColor=Color.TRANSPARENT
         setContentView(root)
         ViewCompat.requestApplyInsets(root)
-        WindowCompat.getInsetsController(window,root).apply {
-            isAppearanceLightStatusBars=true
-            isAppearanceLightNavigationBars=false
-        }
         mapView.onCreate(savedInstanceState)
         mapView.addOnDidFailLoadingMapListener { _ ->
             if(archives.active!=null && !isDestroyed) {
@@ -499,7 +510,7 @@ class NativeMapActivity : Activity() {
             Action.VOICE -> assistant.open()
             Action.SETTINGS -> {
                 val popup=PopupMenu(this,anchor)
-                listOf("Camadas e filtros","Alertas e sons",getString(R.string.truck_settings),"Meu perfil","Planejar viagem")
+                listOf("Camadas e filtros","Alertas e sons",getString(R.string.truck_settings),"Meu perfil","Planejar viagem","Aparência")
                     .forEachIndexed { i,label -> popup.menu.add(0,i,i,label) }
                 popup.setOnMenuItemClickListener {
                     when(it.itemId) {
@@ -508,6 +519,7 @@ class NativeMapActivity : Activity() {
                         2 -> openScreen(NativeTripSettingsActivity::class.java)
                         3 -> openScreen(NativeAccountActivity::class.java)
                         4 -> planTrip()
+                        5 -> chooseAppearance()
                     }
                     true
                 }
@@ -650,6 +662,7 @@ class NativeMapActivity : Activity() {
         )
         options.forEachIndexed { index,label -> popup.menu.add(0,index,index,label) }
         popup.menu.add(0,16,16,"Assistente de pontos")
+        popup.menu.add(0,21,5,"Aparência")
         popup.menu.add(0,20,6,"🔔 Avisos da estrada")
         if(pointAdmin.allowed) {
             popup.menu.add(0,17,17,"Administração web")
@@ -673,6 +686,7 @@ class NativeMapActivity : Activity() {
                 12 -> if(canPlan())trip.load()
                 16 -> assistant.open()
                 20 -> RoadAlerts.show(this)
+                21 -> chooseAppearance()
                 17 -> pointAdmin.web()
                 18 -> if(pointAdmin.allowed)openScreen(NativeAdminActivity::class.java)
                 19 -> pointAdmin.choose()
@@ -684,6 +698,30 @@ class NativeMapActivity : Activity() {
             true
         }
         popup.show()
+    }
+    private fun publishedPoint(record:RoadRecord) {
+        val key=record.target?.key?:return
+        if(records.none { it.target?.key==key }) {
+            records=listOf(record)+records
+            applyCatalog(record.layer)
+        }
+        if(TruckNavigation.active || !resumed || isFinishing || isDestroyed || smallWindow)return
+        val hidden=visibleLayers[record.layer]!=true ||
+            (region!="Todas as UFs" && !region.equals(record.uf,true))
+        AlertDialog.Builder(this).setTitle("Ponto publicado")
+            .setMessage("${record.name}\n${record.point.pretty()}\nCódigo • ${record.target.id}"+
+                if(hidden)"\n\nPara mostrar o ponto, o mapa vai ajustar os filtros." else "")
+            .setNegativeButton("Fechar",null)
+            .setPositiveButton("Ver no mapa"){_,_->
+                if(TruckNavigation.active)return@setPositiveButton
+                follow=false
+                centerOnNextFix=false
+                visibleLayers[record.layer]=true
+                if(region!="Todas as UFs" && !region.equals(record.uf,true))region="Todas as UFs"
+                mapPreferences.edit().putBoolean(record.layer,true).putString("region",region).apply()
+                applyFilters()
+                map?.easeCamera(CameraUpdateFactory.newLatLngZoom(LatLng(record.point.lat,record.point.lon),17.0),450)
+            }.show()
     }
     private fun showFilters() {
         val body=LinearLayout(this).apply {
@@ -761,10 +799,10 @@ class NativeMapActivity : Activity() {
     }
     private fun loadStyle() {
         styleReady=false
-        val theme=if(driving)"dark" else "liberty"
-        val background=if(driving)"#0e1522" else "#e6eee9"
+        val theme=if(palette.dark)"dark" else "liberty"
+        val background=if(palette.dark)"#0e1522" else "#e6eee9"
         val builder=if(online) Style.Builder().fromUri("https://tiles.openfreemap.org/styles/$theme")
-            else Style.Builder().fromJson(archives.style(driving)?: """{"version":8,"sources":{},"layers":[{"id":"background","type":"background","paint":{"background-color":"$background"}}]}""")
+            else Style.Builder().fromJson(archives.style(palette.dark)?: """{"version":8,"sources":{},"layers":[{"id":"background","type":"background","paint":{"background-color":"$background"}}]}""")
         map?.setStyle(builder) { s ->
             addLocalRoads(s)
             s.addSource(GeoJsonSource("ws-dirt-reference",FeatureCollection.fromFeatures(emptyList<Feature>())))
@@ -902,8 +940,8 @@ class NativeMapActivity : Activity() {
         val imageId=id+"-pictogram"
         style.addImage(imageId,markerBitmap(symbol,color))
         val layer=SymbolLayer(id+"-marker",id).withProperties(
-            iconImage(imageId),iconSize(1f),iconAllowOverlap(false),iconIgnorePlacement(false))
-        // Road names and highway geometry are the priority at country and state scale.
+            iconImage(imageId),iconSize(1f),iconAllowOverlap(true),iconIgnorePlacement(true))
+        // At road zoom a street label must not hide a verified point.
         layer.setMinZoom(if(id=="ws-escape" || id=="ws-fuel" || id=="ws-anp") 11f else 10f)
         style.addLayer(layer)
     }
@@ -1003,7 +1041,8 @@ class NativeMapActivity : Activity() {
                 openScreen(NativeTripSettingsActivity::class.java)
             }
         }
-        catalog.refresh()
+        catalog.watch()
+        refreshFuel()
         updateRendering()
     }
     override fun onPause(){
@@ -1014,6 +1053,8 @@ class NativeMapActivity : Activity() {
     }
     override fun onStop(){
         visibleWindow=false
+        catalog.unwatch()
+        stopFuel()
         updateRendering()
         setupPrompt?.dismiss()
         setupPrompt=null

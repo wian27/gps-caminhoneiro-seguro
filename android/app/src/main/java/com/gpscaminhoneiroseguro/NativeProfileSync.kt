@@ -1,7 +1,6 @@
 package com.gpscaminhoneiroseguro
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.widget.*
 import com.google.firebase.firestore.*
 
@@ -13,7 +12,7 @@ internal class NativeProfileSync(
     private val uid=NativeTruckProfile.uid(screen)
     private val status=TextView(screen)
     private val download=Button(screen).apply { text="Carregar perfil da web" }
-    private val publish=Button(screen).apply { text="Salvar no aparelho e na web" }
+    private val publish=Button(screen).apply { text="Salvar no aparelho e na web";tone(ActionTone.SAVE) }
     private fun current()=!screen.isFinishing && !screen.isDestroyed && uid==NativeTruckProfile.uid(screen)
     private fun busy(value:Boolean,message:String) {
         status.text=message
@@ -55,7 +54,7 @@ internal class NativeProfileSync(
             }
             busy(false,"")
             val summary=if(exists) "Na web: ${old["name"].orEmptyName()} • ${old["height_m"]} m • ${old["axles"]?:"?"} eixos.\n" else ""
-            AlertDialog.Builder(screen).setTitle(if(profile==null)"Carregar da web?" else "Atualizar na web?")
+            ActionDialog(screen,ActionTone.SAVE).setTitle(if(profile==null)"Carregar da web?" else "Atualizar na web?")
                 .setMessage(summary+if(profile==null)"Os campos do formulário serão substituídos. Confira e salve no aparelho."
                     else "Enviar ${profile.name.orEmptyName()} • ${profile.height} m • ${profile.axles} eixos? Isso atualiza os dados do veículo nesta conta.")
                 .setNegativeButton("Cancelar",null)

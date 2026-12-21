@@ -61,7 +61,7 @@ internal class MasterEditor(private val screen:Activity,private val owner:()->St
                 readers[k]={input.text.toString().trim()}
             }
         }
-        val dialog=AlertDialog.Builder(screen).setTitle("Editar ponto")
+        val dialog=ActionDialog(screen).setTitle("Editar ponto")
             .setView(ScrollView(screen).apply { addView(body) })
             .setPositiveButton("Revisar",null).setNegativeButton("Cancelar",null).show()
         form=dialog
@@ -86,7 +86,7 @@ internal class MasterEditor(private val screen:Activity,private val owner:()->St
             val name=AdminPoint.labels[k]?:k.replaceFirstChar { it.uppercase() }
             "$name • "+if(k=="restricted_vehicle_type")AdminPoint.vehicles[v] else v.ifBlank { "em branco" }
         }
-        review=AlertDialog.Builder(screen).setTitle(if(values==null)"Excluir ponto?" else "Salvar alterações?")
+        review=ActionDialog(screen,if(values==null)ActionTone.CANCEL else ActionTone.SAVE).setTitle(if(values==null)"Excluir ponto?" else "Salvar alterações?")
             .setMessage("${record.name}\n${record.description.take(160)}\n${record.point.pretty()}\n\n$detail\n\nA ação ficará registrada na auditoria.")
             .setNegativeButton("Cancelar",null).setPositiveButton(action){_,_->save(uid,change,values)}.show()
     }

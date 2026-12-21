@@ -28,6 +28,7 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
     private val review:()->Triple<List<RoadRecord>,NativeTruckProfile?,String>) {
     data class State(val routes:List<NativeRoute>,val selected:Int,val uid:String?)
     private val choices=RouteChoices(screen)
+    private val palette=screen.gpsColors
     private val language get()=current?.guidance?.language?:RouteLanguage.from(screen.resources.configuration.locales[0])
     private val worker=Executors.newSingleThreadExecutor()
     var state:State?=null
@@ -49,6 +50,7 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         addView(begin,LinearLayout.LayoutParams(0,-2,1.4f))
         addView(Button(screen).apply {
             text=language.text("Cancelar","Cancel","Cancelar")
+            tone(ActionTone.CANCEL)
             isAllCaps=false
             setOnClickListener { if(!TruckNavigation.active)clear() }
         },LinearLayout.LayoutParams(0,-2,1f))
@@ -142,9 +144,9 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         }
         draw()
     }
-    private fun showChoices(actions:Map<String,()->Unit> = emptyMap()) {
+    private fun showChoices(actions:Map<String,()->Unit> = emptyMap(),saveLabel:String?=null) {
         val snapshot=state?:return
-        choices.open(snapshot.routes,snapshot.selected,language,actions) { index ->
+        choices.open(snapshot.routes,snapshot.selected,language,actions,saveLabel) { index ->
             checkOwner()
             if(state===snapshot && !TruckNavigation.active)show(snapshot.routes,index)
         }
@@ -238,7 +240,7 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         }
         if(r.guidance==null)return openTrip()
         val host=android.net.Uri.parse(screen.getString(R.string.truck_route_url)).host?:"servidor de rotas"
-        AlertDialog.Builder(screen).setTitle(language.text("Iniciar teste de navegação?","Start navigation test?","¿Iniciar prueba de navegación?"))
+        ActionDialog(screen,ActionTone.SAVE).setTitle(language.text("Iniciar teste de navegação?","Start navigation test?","¿Iniciar prueba de navegación?"))
             .setMessage(language.text("Em desvios, o recálculo automático envia posição, direção, paradas pendentes e parâmetros do caminhão a $host, inclusive em segundo plano. Para interromper, toque na orientação e escolha Encerrar.\n\nO destino é aproximado. Os mapas e as restrições têm cobertura parcial. Teste controlado. Não use para dirigir.",
                 "When you leave the route, automatic rerouting sends location, direction, pending stops and truck parameters to $host, including in the background. Tap the directions and choose End navigation to stop.\n\nDestination is approximate. Map and restriction coverage is partial. For testing only. Do not use while driving.",
                 "Al desviarse, el recálculo automático envía ubicación, rumbo, paradas pendientes y datos del camión a $host, incluso en segundo plano. Toque las indicaciones y elija Finalizar navegación para detenerlo.\n\nEl destino es aproximado. Los mapas y las restricciones tienen cobertura parcial. Solo para pruebas. No utilizar al conducir."))
@@ -284,45 +286,46 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
                 }else ""
                 val review=r.guidance?.let { TruckSafety.review(r,records,System.currentTimeMillis()) }
                 val text=android.text.SpannableStringBuilder()
-                fun appendPart(part:String,color:String?=null) {
+                fun appendPart(part:String,color:Int?=null) {
                     if(part.isBlank())return
                     if(text.isNotEmpty())text.append("\n\n")
                     val from=text.length
                     text.append(part)
                     if(color!=null) {
-                        text.setSpan(android.text.style.ForegroundColorSpan(Color.parseColor(color)),from,text.length,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        text.setSpan(android.text.style.ForegroundColorSpan(color),from,text.length,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                         text.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD),from,text.length,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     }
                 }
                 appendPart(r.source)
-                appendPart(r.summary(),"#15569A")
-                appendPart(eta,"#126447")
-                if(r.guidance?.timed==true)appendPart("Há restrições de horário. Confira o horário de passagem.","#914000")
-                if(review?.unpaved==true)appendPart("Possível trecho sem pavimento próximo da rota. Confira a via.","#914000")
-                appendPart(review?.conflict.orEmpty(),"#AC2821")
+                appendPart(r.summary(),palette.blue)
+                appendPart(eta,palette.accent)
+                if(r.guidance?.timed==true)appendPart("Há restrições de horário. Confira o horário de passagem.",palette.warning)
+                if(review?.unpaved==true)appendPart("Possível trecho sem pavimento próximo da rota. Confira a via.",palette.warning)
+                appendPart(review?.conflict.orEmpty(),palette.danger)
                 appendPart(r.stops.joinToString(" → ") { it.label })
                 appendPart("Prévia experimental. Confira a sinalização e as condições reais. © OpenStreetMap.")
-                appendPart(sp,"#AC2821")
+                appendPart(sp,palette.danger)
                 for(section in summary) {
                     appendPart(section.text,when(section.kind) {
-                        RoadCatalog.Kind.STATUS -> "#805000"
-                        RoadCatalog.Kind.TOLLS -> "#63409A"
-                        RoadCatalog.Kind.RISKS -> "#914000"
-                        RoadCatalog.Kind.WARNING -> "#AC2821"
+                        RoadCatalog.Kind.STATUS -> palette.warning
+                        RoadCatalog.Kind.TOLLS -> palette.pick(0xff63409a.toInt(),0xffc9a8ff.toInt())
+                        RoadCatalog.Kind.RISKS -> palette.warning
+                        RoadCatalog.Kind.WARNING -> palette.danger
                         RoadCatalog.Kind.INFO -> null
                     })
                 }
                 screen.runOnUiThread { if(dialog.isShowing && !screen.isDestroyed)dialog.setMessage(text) }
             }
         }
-        actions[language.text("Salvar trajeto no aparelho","Save route on device","Guardar ruta en el dispositivo")]={ save(r) }
+        val saveLabel=language.text("Salvar trajeto no aparelho","Save route on device","Guardar ruta en el dispositivo")
+        actions[saveLabel]={ save(r) }
         if(r.seconds!=null)actions[language.text("Adicionar ao histórico da conta","Add to trip history","Añadir al historial de viajes")]={ TripHistory.store(screen,r) }
         if(!TruckNavigation.active)actions[language.text("Fechar prévia","Close preview","Cerrar vista previa")]={ clear() }
-        showChoices(actions)
+        showChoices(actions,saveLabel)
     }
     private fun save(r:NativeRoute) {
         val file=TripHistory.file(screen)
-        AlertDialog.Builder(screen).setTitle("Guardar neste aparelho?")
+        ActionDialog(screen,ActionTone.SAVE).setTitle("Guardar neste aparelho?")
             .setMessage("Substitui o traçado salvo, incluindo as coordenadas. O mapa de fundo ainda pode precisar de internet.")
             .setNegativeButton("Cancelar",null).setPositiveButton("Salvar"){_,_->
                 worker.execute {
@@ -341,7 +344,7 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
     fun load() {
         val file=TripHistory.file(screen)
         if(!file.exists())return toast("Nenhum traçado salvo para este perfil.")
-        AlertDialog.Builder(screen).setTitle(language.text("Traçado salvo","Saved route","Ruta guardada"))
+        ActionDialog(screen,neutral=ActionTone.CANCEL).setTitle(language.text("Traçado salvo","Saved route","Ruta guardada"))
             .setMessage("A prévia pode estar desatualizada. Não use como orientação de direção.")
             .setNeutralButton("Apagar"){_,_->AtomicFile(file).delete()}
             .setPositiveButton("Abrir"){_,_->

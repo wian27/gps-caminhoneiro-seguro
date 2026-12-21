@@ -22,7 +22,8 @@ internal object AdminWebsite {
 }
 
 /** Only expose privileged actions after an online role snapshot. Writes recheck inside the transaction. */
-internal class NativePointAdmin(private val screen:Activity,private val button:Button,private val catalog:()->List<RoadRecord> = {emptyList()},private val refresh:()->Unit) {
+internal class NativePointAdmin(private val screen:Activity,private val button:Button,private val catalog:()->List<RoadRecord> = {emptyList()},
+    private val published:(RoadRecord)->Unit={},private val refresh:()->Unit) {
     private var owner:String?=null
     private var master=false
     private val changes=MasterEditor(screen,{ if(allowed && master)owner else null },refresh)
@@ -109,7 +110,7 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
         if(!allowed || saving)return
         val uid=owner?:return
         if(point==null) {
-            AlertDialog.Builder(screen).setTitle("Novo registro")
+            ActionDialog(screen).setTitle("Novo registro")
                 .setItems(arrayOf("Usar posição GPS atual","Escolher no mapa","Administração web")){_,i->
                     if(!allowed || owner!=uid)return@setItems
                     when(i) {
@@ -125,7 +126,7 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
             return
         }
         if(seed!=null && seed.type in AdminPoint.types)return form(uid,point,seed.type,seed)
-        AlertDialog.Builder(screen).setTitle("Cadastrar ponto")
+        ActionDialog(screen).setTitle("Cadastrar ponto")
             .setItems(AdminPoint.types.values.toTypedArray()){_,i->
                 if(allowed && owner==uid)form(uid,point,AdminPoint.types.keys.elementAt(i),null)
             }.setNegativeButton("Cancelar",null).show()
@@ -187,7 +188,7 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
                 readers[k]={ input.text.toString().trim() }
             }
         }
-        val dialog=AlertDialog.Builder(screen).setTitle(AdminPoint.types.getValue(type))
+        val dialog=ActionDialog(screen).setTitle(AdminPoint.types.getValue(type))
             .setView(ScrollView(screen).apply { addView(body) })
             .setNegativeButton("Cancelar",null).setPositiveButton("Revisar",null).show()
         editor=dialog
@@ -235,7 +236,7 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
             val summary=fields.filterValues { it.isNotBlank() }.entries.joinToString("\n") { (k,v)->
                 "${AdminPoint.labels.getValue(k)} • "+(if(k=="restricted_vehicle_type")AdminPoint.vehicles[v] else v)
             }
-            confirmation=AlertDialog.Builder(screen).setTitle("Publicar como verificado?")
+            confirmation=ActionDialog(screen,ActionTone.SAVE,negative=null).setTitle("Publicar como verificado?")
                 .setMessage("${AdminPoint.types[type]}\n$coords\n$summary\n\nO registro ficará disponível no Android e na web. Sua conta constará na auditoria.")
                 .setNegativeButton("Voltar",null).setPositiveButton("Publicar"){_,_->
                     if(saving || !allowed || owner!=uid)return@setPositiveButton
@@ -259,9 +260,23 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
                         review.isEnabled=true
                         if(result.isSuccessful) {
                             dialog.dismiss()
-                            refresh()
-                            toast("Ponto publicado com registro na auditoria.")
-                        } else toast("Falha ao publicar. Confira sua permissão e a conexão.")
+                            val source=when(draft.collection) {
+                                "road_segments"->"segment"
+                                "road_clearances"->"clearance"
+                                else->"road"
+                            }
+                            // Only confirmed transactions enter the map. The live snapshot supplies updated_at.
+                            RoadCatalog.remote(source,ref.id,data-"updated_at"-"created_at")?.let(published)
+                            toast("Publicado • ${data["name"]} • ${ref.id}")
+                        } else {
+                            val code=(result.exception as? FirebaseFirestoreException)?.code
+                            val failure=when(code) {
+                                FirebaseFirestoreException.Code.PERMISSION_DENIED -> "Sem permissão. Confira sua função de administrador."
+                                FirebaseFirestoreException.Code.UNAUTHENTICATED -> "Entre novamente na sua conta."
+                                else -> "Confira a conexão e tente novamente."
+                            }
+                            toast("Publicação não confirmada. $failure")
+                        }
                     }
                 }.show()
         }

@@ -12,7 +12,7 @@ import org.json.JSONObject
 import java.io.File
 
 /** Experimental offline planning: no fabricated graph, no navigation instructions. */
-class NativeOfflineActivity:Activity(){
+class NativeOfflineActivity:GpsActivity(){
     private var lastRemainingMeters:Double?=null
     private val etaSamples=java.util.ArrayDeque<Pair<Long,Double>>()
     private fun recordEtaSpeed(speedKmh:Double) {
@@ -118,14 +118,14 @@ class NativeOfflineActivity:Activity(){
             val q=queue
             if(active==null){status.text="Nenhuma viagem ativa.";return@setOnClickListener}
             val options=if(q?.canSkip==true) arrayOf("Ignorar próxima parada","Encerrar viagem") else arrayOf("Encerrar viagem")
-            android.app.AlertDialog.Builder(this@NativeOfflineActivity).setTitle("Opções da viagem").setItems(options){_,i->
+            ActionDialog(this@NativeOfflineActivity).setTitle("Opções da viagem").setItems(options){_,i->
                 if(options[i]=="Ignorar próxima parada") skipUpcomingStop()
-                else android.app.AlertDialog.Builder(this@NativeOfflineActivity).setTitle("Encerrar viagem inteira?")
+                else ActionDialog(this@NativeOfflineActivity).setTitle("Encerrar viagem inteira?")
                     .setNegativeButton("Cancelar",null).setPositiveButton("Encerrar"){_,_->stopGuidance();status.text="Acompanhamento encerrado."}.show()
             }.setNegativeButton("Cancelar",null).show()
         }})
         root.addView(Button(this).apply{text="Remover pacote";setOnClickListener{stopGuidance();NativeRegionalStore.delete(this@NativeOfflineActivity,selectedRegion);refreshRegions();load()}})
-        setContentView(ScrollView(this).apply{addView(root)})
+        setForm(ScrollView(this).apply{addView(root)})
         tts=TextToSpeech(this){code->if(code==TextToSpeech.SUCCESS){voiceReady=(tts?.setLanguage(Locale("pt","BR"))?:-2)>=0}}
         selectedRegion=NativeRegionalStore.selected(this)
         refreshRegions();load()
