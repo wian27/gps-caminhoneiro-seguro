@@ -48,4 +48,32 @@ class MasterPointTest {
             }
         }
     }
+
+    @Test fun importedAndRegisteredCamerasWithSameCodeAreIndependent() {
+        val imported=RoadCatalog.record("radar",original())!!
+        val other=RoadCatalog.record("radar",original().put("rodovia","BR-158"))!!
+        val manual=RoadCatalog.record("road",original().put("id","A").put("alert_type","radar"))!!
+        NativeRadarCatalog.update(listOf(imported,other,manual))
+        assertEquals(3,NativeRadarCatalog.latest!!.alerts.length())
+        NativeRoadCatalog.confirmRemoval(imported)
+        val items=NativeRadarCatalog.latest!!.alerts
+        assertEquals(2,items.length())
+        assertEquals(NativeRadarCatalog.id(other),items.getJSONObject(0).getString("id"))
+        assertEquals(NativeRadarCatalog.id(manual),items.getJSONObject(1).getString("id"))
+        NativeRoadCatalog.confirmRemoval(manual)
+        assertEquals(1,NativeRadarCatalog.latest!!.alerts.length())
+        NativeRoadCatalog.confirmRemoval(other)
+        assertEquals(0,NativeRadarCatalog.latest!!.alerts.length())
+    }
+
+    @Test fun distinguishDeletionFromEditAndFromMissingPermission() {
+        val row=RoadCatalog.record("radar",original())!!
+        val target=row.target!!
+        assertTrue(target.failure(true,"PERMISSION_DENIED").contains("excluir"))
+        assertFalse(target.failure(true,"PERMISSION_DENIED").contains("salvar"))
+        assertTrue(target.failure(true,"PERMISSION_DENIED").contains("catalog_point_overrides"))
+        assertTrue(target.failure(false,"UNAVAILABLE").contains("salvar"))
+        assertFalse(target.failure(true,"UNAVAILABLE").contains("Master"))
+        assertEquals("radar",MasterChange(row).audit(null,"m","","","now")["record_type"])
+    }
 }

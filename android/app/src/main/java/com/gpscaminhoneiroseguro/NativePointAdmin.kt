@@ -23,10 +23,10 @@ internal object AdminWebsite {
 
 /** Only expose privileged actions after an online role snapshot. Writes recheck inside the transaction. */
 internal class NativePointAdmin(private val screen:Activity,private val button:Button,private val catalog:()->List<RoadRecord> = {emptyList()},
-    private val published:(RoadRecord)->Unit={},private val dictate:()->Unit={},private val refresh:()->Unit) {
+    private val published:(RoadRecord)->Unit={},private val dictate:()->Unit={},removed:(RoadRecord)->Unit={},private val refresh:()->Unit) {
     private var owner:String?=null
     private var master=false
-    private val changes=MasterEditor(screen,{ if(allowed && master)owner else null },refresh)
+    private val changes=MasterEditor(screen,{ if(allowed && master)owner else null },refresh,removed)
     private var listener:ListenerRegistration?=null
     private var authListener:FirebaseAuth.AuthStateListener?=null
     private var editor:AlertDialog?=null

@@ -353,7 +353,7 @@ class NativeMapActivity : GpsActivity() {
         mapFrame.addView(quick,FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM or Gravity.START).apply {
             setMargins(dp(14),0,0,dp(14))
         })
-        pointAdmin=NativePointAdmin(this,addPoint,{records},::publishedPoint,{ assistant.record() }){
+        pointAdmin=NativePointAdmin(this,addPoint,{records},::publishedPoint,{ assistant.record() },::removedPoint){
             catalog.refresh(true)
             fuelKey=null
             fuelRetryAt=0L
@@ -696,6 +696,12 @@ class NativeMapActivity : GpsActivity() {
             true
         }
         popup.show()
+    }
+    private fun removedPoint(record:RoadRecord) {
+        val key=record.target?.key?:return
+        if(record.layer=="ws-fuel")return // Fuel uses its own query, refreshed by the editor.
+        records=records.filterNot { it.target?.key==key }
+        applyCatalog(record.layer)
     }
     private fun publishedPoint(record:RoadRecord) {
         val key=record.target?.key?:return

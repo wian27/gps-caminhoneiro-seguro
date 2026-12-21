@@ -173,10 +173,23 @@ internal object RoadCatalog {
 }
 
 internal class NativeRoadCatalog(context:Context,private val update:(List<RoadRecord>,String)->Unit) {
-    private companion object {
+    companion object {
+        // Ignore stale reads that were already in flight when the Master transaction committed.
+        private val removals=java.util.concurrent.ConcurrentHashMap<String,Long>()
+        internal fun confirmRemoval(record:RoadRecord) {
+            val target=record.target?:return
+            if(target.fuel)return
+            removals[target.key]=System.currentTimeMillis()
+            if(record.layer in setOf("ws-radars","ws-bumps","ws-clearances","ws-restrictions"))
+                NativeRadarCatalog.remove(record)
+        }
+        private fun visible(rows:List<RoadRecord>)=if(removals.isEmpty())rows else rows.filterNot {
+            val key=it.target?.key
+            key!=null && removals.containsKey(key)
+        }
         // Shared by the map and location service. Retain public, verified data between partial reads.
-        val previousPoints=CatalogMemory<RoadRecord>()
-        val previousEdits=CatalogMemory<JSONObject>()
+        private val previousPoints=CatalogMemory<RoadRecord>()
+        private val previousEdits=CatalogMemory<JSONObject>()
     }
     private val app=context.applicationContext
     private val worker=Executors.newSingleThreadExecutor()
@@ -233,8 +246,8 @@ internal class NativeRoadCatalog(context:Context,private val update:(List<RoadRe
     fun close(){closed=true;unwatch();worker.shutdownNow()}
     private fun publish(rows:List<RoadRecord>,status:String,initial:Boolean=false) {
         if(closed)return
-        if(!initial || NativeRadarCatalog.latest==null)NativeRadarCatalog.update(rows)
-        main.post { if(!closed)update(rows,status) }
+        if(!initial || NativeRadarCatalog.latest==null)NativeRadarCatalog.update(visible(rows))
+        main.post { if(!closed)update(visible(rows),status) }
     }
     fun refresh(force:Boolean=false,done:((String?)->Unit)?=null) {
         val now=System.currentTimeMillis()
@@ -307,6 +320,18 @@ internal class NativeRoadCatalog(context:Context,private val update:(List<RoadRe
             }
             if(closed)return null
             if(!pages.complete)issues.add("$name • $reason")
+            else if(removals.isNotEmpty()) {
+                val prefix=when(source) {
+                    "edits" -> "catalog_point_overrides/"
+                    "road" -> "road_restrictions/"
+                    "clearance" -> "road_clearances/"
+                    else -> "road_segments/"
+                }
+                for((key,at) in removals)if(key.startsWith(prefix) && now>at) {
+                    val doc=pages.documents.find { it.id==key.removePrefix(prefix) }
+                    if(if(source=="edits")doc?.get("removed")==true else doc==null)removals.remove(key,at)
+                }
+            }
             val points=mutableMapOf<String,RoadRecord>()
             for(doc in pages.documents) {
                 val fields=doc.data?:continue

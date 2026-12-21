@@ -8,7 +8,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.*
 
 /** A Master action always targets the document shown on the map, never a coordinate lookup. */
-internal class MasterEditor(private val screen:Activity,private val owner:()->String?,private val refresh:()->Unit) {
+internal class MasterEditor(private val screen:Activity,private val owner:()->String?,private val refresh:()->Unit,private val removed:(RoadRecord)->Unit={}) {
     private var form:AlertDialog?=null
     private var review:AlertDialog?=null
     private var writing=false
@@ -80,7 +80,7 @@ internal class MasterEditor(private val screen:Activity,private val owner:()->St
         val record=change.record
         val action=if(values==null)"Excluir" else "Salvar"
         val detail=if(values==null) {
-            if(change.target.imported)"O ponto será ocultado no Android e na web. A fonte original será preservada."
+            if(change.target.imported)"Ponto importado. A exclusão retira o ponto do mapa e dos alertas após a sincronização. A fonte oficial será preservada."
             else "O cadastro será excluído do banco compartilhado. Esta ação é permanente."
         } else values.filter { (k,v)->v!=change.fields[k] }.entries.joinToString("\n"){(k,v)->
             val name=AdminPoint.labels[k]?:k.replaceFirstChar { it.uppercase() }
@@ -103,9 +103,11 @@ internal class MasterEditor(private val screen:Activity,private val owner:()->St
         val log=change.audit(values,uid,user.displayName.orEmpty(),user.email.orEmpty(),stamp)
         writing=true
         db.runTransaction { tx ->
-            check(FirebaseAuth.getInstance().currentUser?.uid==uid && NativeAdminAccess.isMaster(tx.get(role).getString("role")))
+            if(FirebaseAuth.getInstance().currentUser?.uid!=uid || !NativeAdminAccess.isMaster(tx.get(role).getString("role")))
+                throw FirebaseFirestoreException("Master",FirebaseFirestoreException.Code.PERMISSION_DENIED)
             val doc=tx.get(ref)
-            if(!target.current(doc.exists(),doc.getTimestamp("updated_at")))return@runTransaction false
+            if(!target.current(doc.exists(),doc.get("updated_at") as? com.google.firebase.Timestamp))
+                return@runTransaction false
             if(values==null) {
                 if(target.imported)tx.set(ref,change.removal(stamp)) else tx.delete(ref)
             } else {
@@ -116,9 +118,18 @@ internal class MasterEditor(private val screen:Activity,private val owner:()->St
             true
         }.addOnCompleteListener { result ->
             writing=false
+            val deleting=values==null
+            val deleted=deleting && result.isSuccessful && result.result==true
+            if(deleted)NativeRoadCatalog.confirmRemoval(change.record)
             if(screen.isDestroyed || screen.isFinishing || owner()!=uid)return@addOnCompleteListener
-            if(!result.isSuccessful)toast("Não foi possível salvar. Confira a conexão e a permissão de Master.")
-            else {
+            if(!result.isSuccessful) {
+                val code=generateSequence(result.exception as Throwable?) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>().firstOrNull()?.code?.name
+                AlertDialog.Builder(screen).setTitle(if(deleting)"Falha ao excluir" else "Falha ao salvar")
+                    .setMessage(target.failure(deleting,code))
+                    .setPositiveButton("Fechar",null).show()
+            } else {
+                if(deleted)removed(change.record)
                 close()
                 refresh()
                 toast(when {

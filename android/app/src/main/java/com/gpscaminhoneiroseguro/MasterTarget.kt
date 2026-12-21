@@ -15,6 +15,21 @@ internal data class MasterTarget private constructor(val collection:String,val i
     val key get()="$collection/$id"
     fun current(exists:Boolean,updated:Timestamp?)=if(imported && version==null)!exists else exists && version==updated
 
+    fun failure(deleting:Boolean,code:String?):String {
+        val verb=if(deleting)"excluir" else "salvar"
+        val reason=when(code) {
+            "PERMISSION_DENIED" -> if(imported)
+                "O Firebase negou acesso às correções do catálogo importado. Confira a função Master e as regras de catalog_point_overrides e da auditoria."
+                else "O Firebase negou a operação. Confira a função Master e a permissão de auditoria."
+            "UNAUTHENTICATED" -> "Entre de novo na conta Master."
+            "UNAVAILABLE","DEADLINE_EXCEEDED" -> "Sem confirmação do servidor. Confira a conexão e atualize o mapa antes de tentar novamente."
+            "ABORTED","FAILED_PRECONDITION","NOT_FOUND" -> "O ponto pode ter mudado. Atualize o mapa e confira o cadastro."
+            "RESOURCE_EXHAUSTED" -> "O limite de uso do Firebase foi atingido. Tente mais tarde."
+            else -> "Atualize o mapa e tente novamente. Se persistir, envie este aviso em Reportar problema."
+        }
+        return "Não foi possível $verb o ponto. $reason"+(code?.let { "\n\nCódigo • $it" }?:"")
+    }
+
     companion object {
         fun forRecord(source:String,importedKey:String?,id:String,version:Timestamp?):MasterTarget? {
             val collection=when(source) {
@@ -125,7 +140,7 @@ internal class MasterChange(val record:RoadRecord) {
         return mapOf("actor_uid" to uid,"actor_name" to actor.take(120),"actor_email" to email.take(254),
             "action" to if(values==null)"delete" else "update","entity_collection" to target.collection,
             "record_id" to target.id.take(128),"record_name" to (values?.get("name")?:record.name).take(160),
-            "record_type" to text("alert_type","record_type").ifBlank { record.layer.removePrefix("ws-") }.take(80),
+            "record_type" to text("alert_type","record_type").ifBlank { if(record.layer=="ws-radars")"radar" else record.layer.removePrefix("ws-") }.take(80),
             "location" to GeoPoint(p.lat,p.lon),"created_at" to stamp)
     }
 }

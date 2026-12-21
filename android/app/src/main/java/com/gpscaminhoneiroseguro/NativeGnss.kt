@@ -44,9 +44,9 @@ object NativeGnss {
         availability = "Diagnóstico GNSS ativo"
     }
     fun acceptFix(location: Location) { fix = Location(location) }
-    fun positionFresh(): Boolean = fix?.let {
+    fun positionFresh(maxAgeMillis:Long=10000L): Boolean = fix?.let {
         val age = SystemClock.elapsedRealtimeNanos() - it.elapsedRealtimeNanos
-        age in 0L..10_000_000_000L
+        age in 0L..maxAgeMillis*1_000_000L
     } == true
     fun currentFix(): Location? = fix?.takeIf { positionFresh() && it.hasAccuracy() && it.accuracy <= 50f }?.let { Location(it) }
     fun summary(): String {
@@ -55,7 +55,11 @@ object NativeGnss {
         val f = fix?.takeIf { positionFresh() }
         val accuracy = f?.takeIf { it.hasAccuracy() }?.accuracy
         return buildString {
-            append(if (f == null) "Sem posição GNSS recente" else "Posição GNSS recebida")
+            append(when(f?.provider) {
+                null -> "Sem posição recente"
+                "fused" -> "Localização auxiliar do Android"
+                else -> "Posição GNSS recebida"
+            })
             append("\nPrecisão horizontal estimada: ")
             append(accuracy?.let { "±" + kotlin.math.round(it).toInt() + " m" } ?: "indisponível")
             append("\nSatélites usados / detectados: ")

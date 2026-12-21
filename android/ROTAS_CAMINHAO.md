@@ -68,6 +68,14 @@ Com a tela apagada ou o app minimizado, o serviço continua procurando radares e
 
 O Android pode interromper o processo por restrições de energia. **Parar monitoramento** ou **Forçar parada** interrompe os alertas. A janela flutuante depende da tela ligada e de uma viagem ativa. Se o Android reiniciar apenas o serviço, retome a viagem no app.
 
+## Continuidade do GPS
+
+Ative o monitoramento com o aplicativo visível e a localização precisa ligada. Com a tela apagada, o serviço pode manter o processador ativo durante a viagem. Cada solicitação dura até 90 segundos e só se renova com leituras de movimento. O consumo de bateria pode aumentar. O aviso fixo e silencioso mostra quando o GPS está em recuperação.
+
+Após cinco segundos sem leitura precisa, o serviço procura uma fonte auxiliar no Android 12 ou superior, quando disponível. Ela exige dados recentes de posição, velocidade e direção em movimento. O app também refaz a assinatura do GPS após perder o sinal. O alarme interrompe a repetição quando a leitura de velocidade completa três segundos. O app aguarda uma leitura válida para voltar a alertar.
+
+Se o GPS parar ao minimizar, veja **Menu → Alertas e sons → Verificar GPS e bateria**. Confira a economia de energia e a opção de bateria do aplicativo. No Samsung, verifique também a lista de aplicativos em suspensão profunda. Se o sistema encerrar o serviço, abra o GPS e confira o monitoramento antes de seguir viagem.
+
 ## Som sobre a música
 
 Em **Menu → Alertas e sons → Som sobre a música**, escolha separadamente as manobras, os avisos de estrada, os bipes e o alarme de velocidade. Desmarcado, o som acompanha o volume de mídia. Marque para pedir ao Android que abaixe a música durante cada aviso. Teste com música tocando e salve. O app mantém o volume geral do aparelho e respeita o modo silencioso e Não perturbe.

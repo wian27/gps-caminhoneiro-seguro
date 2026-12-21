@@ -76,45 +76,67 @@ class NavigationLocationService : Service(), LocationListener {
     private val speedAlarm=SpeedAlarm(this,watchdogHandler)
     private var personalLimit:Int?=null
     private var cameraAlarm=true
-    private var lastGpsActivity=0L
+    private val continuity by lazy { GpsContinuity(this) { fix ->
+        if(nativeMonitoringActive && !stopping)processLocation(fix,true)
+    } }
+    private var signalNote=""
+    private fun signal(text:String) {
+        if(signalNote==text || stopping || !nativeMonitoringActive)return
+        signalNote=text
+        if(NotificationManagerCompat.from(this).areNotificationsEnabled())runCatching {
+            notifications.notify(ONGOING_NOTIFICATION_ID,buildOngoingNotification(text))
+        }
+    }
+    private fun suspendReadings(enabled:Boolean) {
+        activeHazard=null
+        nativeRadarLimit=null
+        nativeRadarIds=emptySet()
+        directionAnchor=null
+        estimatedBearing=null
+        speech.clear();tts?.stop()
+        chime.stop()
+        speedAlarm.stop()
+        nativeStatus=if(enabled)"Sem posição recente • recuperando GPS" else "Localização desligada • alertas suspensos"
+        signal(nativeStatus)
+    }
     private var stopping=false
     private val watchdog = object : Runnable {
         override fun run() {
-            if (!nativeMonitoringActive) return
+            if (!nativeMonitoringActive || stopping) return
             if (!hasFineLocationPermission()) {
+                stopping=true
+                continuity.stop()
+                speedAlarm.stop()
                 stopSelf()
                 return
             }
-            val enabled = runCatching { manager.isProviderEnabled(LocationManager.GPS_PROVIDER) }.getOrDefault(false)
-            if (!enabled || !NativeGnss.positionFresh()) {
-                if (!staleReported) {
-                    staleReported = true
-                    activeHazard = null
-                    directionAnchor = null
-                    estimatedBearing = null
-                    speech.clear();tts?.stop()
-                    chime.stop()
-                    speedAlarm.stop()
-                    nativeStatus = if (enabled) "GNSS sem posição recente · alertas suspensos" else "Localização desligada · alertas suspensos"
-                }
+            val enabled=runCatching { manager.isProviderEnabled(LocationManager.GPS_PROVIDER) }.getOrDefault(false)
+            if(!enabled) {
+                if(updatesRequested || !staleReported)onProviderDisabled(LocationManager.GPS_PROVIDER)
             } else {
-                staleReported = false
-                TruckNavigation.pendingVoice()?.let(::speakTurn)
-            }
-            // Some providers lose the subscription after a long sleep or a GPS toggle.
-            // Re-register the same listener without restarting the service or replaying old fixes.
-            if(!enabled)updatesRequested=false
-            else if(!updatesRequested || SystemClock.elapsedRealtime()-lastGpsActivity>=30000L) {
-                updatesRequested=false
-                requestLocationUpdates()
+                val now=SystemClock.elapsedRealtime()
+                if(!NativeGnss.positionFresh(5000L)) {
+                    if(!staleReported)suspendReadings(true)
+                    staleReported=true
+                } else {
+                    staleReported=false
+                    TruckNavigation.pendingVoice()?.let(::speakTurn)
+                }
+                continuity.check(now)
+                if(continuity.recovery.retryDue(now)) {
+                    // Remove the registration first. Repeating the same request can leave a stuck listener intact.
+                    if(updatesRequested)runCatching { manager.removeUpdates(this@NavigationLocationService) }
+                    updatesRequested=false
+                    requestLocationUpdates()
+                }
             }
             watchdogHandler.postDelayed(this, 2000L)
         }
     }
     private var gnssRegistered = false
     private val gnssCallback = object : GnssStatus.Callback() {
-        override fun onStarted() { NativeGnss.reset() }
-        override fun onStopped() { NativeGnss.reset("Recepção GNSS interrompida") }
+        override fun onStarted() { if(!NativeGnss.positionFresh(5000L))NativeGnss.reset() }
+        override fun onStopped() { if(!NativeGnss.positionFresh(5000L))NativeGnss.reset("Recepção GNSS interrompida") }
         override fun onSatelliteStatusChanged(status: GnssStatus) { NativeGnss.update(status) }
     }
     private var updatesRequested = false
@@ -150,8 +172,11 @@ class NavigationLocationService : Service(), LocationListener {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if(stopping && intent==null)return START_NOT_STICKY
         stopping=intent?.action==ACTION_STOP
         if (stopping) {
+            watchdogHandler.removeCallbacks(watchdog)
+            continuity.stop()
             speedAlarm.stop()
             getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit().remove(KEY_PAYLOAD).remove(KEY_NATIVE).apply()
             TruckNavigation.stop()
@@ -169,44 +194,42 @@ class NavigationLocationService : Service(), LocationListener {
                 prefs.edit().putString(KEY_PAYLOAD, payload).apply()
                 parsePayload(payload)
             } else prefs.edit().remove(KEY_PAYLOAD).apply()
-        } else if (!native && hazards.isEmpty()) {
+        } else if (!native) {
             val saved = prefs.getString(KEY_PAYLOAD, null)
             if (saved.isNullOrBlank()) { stopSelf(); return START_NOT_STICKY }
             parsePayload(saved)
         }
 
-        if (!hasLocationPermission()) {
+        if (!hasLocationPermission() || native && !hasFineLocationPermission()) {
             stopSelf()
             return START_NOT_STICKY
         }
 
-        val ongoing = buildOngoingNotification(if(native)"Monitoramento GPS ativo" else "Obtendo localização precisa…")
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            ServiceCompat.startForeground(
-                this,
-                ONGOING_NOTIFICATION_ID,
-                ongoing,
-                android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
-            )
-        } else {
-            startForeground(ONGOING_NOTIFICATION_ID, ongoing)
+        signalNote=if(native)"Aguardando sinal do GPS" else "Obtendo localização precisa…"
+        if(native)safetyOnly=true
+        val ongoing=buildOngoingNotification(signalNote)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ServiceCompat.startForeground(this,ONGOING_NOTIFICATION_ID,ongoing,
+                    android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+            } else startForeground(ONGOING_NOTIFICATION_ID,ongoing)
+        } catch (error:RuntimeException) {
+            Log.w(TAG,"Android não permitiu iniciar a localização",error)
+            stopSelf()
+            return START_NOT_STICKY
         }
 
         if (native) {
-            try {
-                val data=NativeRadarCatalog.current(this)
-                applyNativeSettings(data)
-                check(hazards.isNotEmpty())
-                NativeTruckProfile.load(this)?.let { truckSpeedLimitKmh = it.speed }
-            } catch (error: Exception) {
-                Log.e(TAG, "Falha no catálogo local", error)
-                prefs.edit().remove(KEY_NATIVE).apply()
-                stopSelf()
-                return START_NOT_STICKY
+            val data=runCatching { NativeRadarCatalog.current(this) }.getOrElse { error ->
+                // A damaged local file must not disable the independent personal speed alarm.
+                Log.e(TAG,"Falha no catálogo local",error)
+                NativeRadarCatalog.Snapshot(org.json.JSONArray(),org.json.JSONArray())
             }
+            applyNativeSettings(data)
+            if(!nativeMonitoringActive)continuity.begin()
             nativeMonitoringActive = true
             RoadAlerts.dismissSystem(this)
-            if(intent==null && routingCatalog==null) {
+            if((intent==null || hazards.isEmpty()) && routingCatalog==null) {
                 // A sticky restart has no map Activity to reload verified additions and corrections.
                 routingCatalog=NativeRoadCatalog(this){_,_->}
                 routingCatalog?.refresh()
@@ -367,7 +390,7 @@ class NavigationLocationService : Service(), LocationListener {
         try {
             val hasFineLocation = hasFineLocationPermission()
             if (hasFineLocation && manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                lastGpsActivity=SystemClock.elapsedRealtime()
+                if(nativeMonitoringActive)continuity.recovery.requested(SystemClock.elapsedRealtime())
                 manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, this, Looper.getMainLooper())
             }
             if (!nativeMonitoringActive && manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
@@ -396,32 +419,45 @@ class NavigationLocationService : Service(), LocationListener {
     override fun onProviderDisabled(provider:String) {
         if(provider==LocationManager.GPS_PROVIDER && nativeMonitoringActive) {
             updatesRequested=false
-            speedAlarm.stop()
+            continuity.stop()
+            staleReported=true
+            suspendReadings(false)
             NativeGnss.reset("Localização desligada")
         }
     }
     override fun onProviderEnabled(provider:String) {
-        if(provider==LocationManager.GPS_PROVIDER && nativeMonitoringActive && !stopping)requestLocationUpdates()
+        if(provider==LocationManager.GPS_PROVIDER && nativeMonitoringActive && !stopping && !updatesRequested) {
+            continuity.begin()
+            staleReported=false
+            requestLocationUpdates()
+        }
     }
     @Deprecated("Required by LocationListener on Android 8 and 9")
     override fun onStatusChanged(provider:String?,status:Int,extras:android.os.Bundle?)=Unit
 
-    override fun onLocationChanged(location: Location) {
+    override fun onLocationChanged(location:Location)=processLocation(location,false)
+
+    private fun processLocation(location:Location,backup:Boolean) {
         if(stopping)return
         var turn:TruckSpeech?=null
         val hasPreciseLocation = hasFineLocationPermission()
         if (nativeMonitoringActive) {
-            val age = SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos
-            if (!hasPreciseLocation || location.provider != LocationManager.GPS_PROVIDER ||
-                age !in 0L..10_000_000_000L || !location.hasAccuracy() ||
-                location.accuracy !in 0.1f..Float.MAX_VALUE || location.latitude !in -90.0..90.0 ||
-                location.longitude !in -180.0..180.0) return
-            lastGpsActivity=SystemClock.elapsedRealtime()
+            if(!hasPreciseLocation || (!backup && (!updatesRequested || location.provider!=LocationManager.GPS_PROVIDER)) ||
+                !location.hasAccuracy() || location.latitude !in -90.0..90.0 || location.longitude !in -180.0..180.0 ||
+                !continuity.recovery.accept(SystemClock.elapsedRealtimeNanos(),location.elapsedRealtimeNanos,backup,location.accuracy))return
+            continuity.accepted(location,backup)
+            staleReported=false
             (NativeRadarCatalog.latest?:fixedSnapshot)?.takeIf {
                 it!==fixedSnapshot || settingsRevision!=NativeAlertSettings.revision
             }?.let { data ->
                 applyNativeSettings(data)
             }
+            signal(when {
+                location.accuracy>20f -> "Sinal impreciso • velocidade e radar suspensos"
+                hazards.isEmpty() -> "GPS ativo • catálogo de radares indisponível"
+                backup -> "GPS ativo • localização auxiliar do Android"
+                else -> "Monitoramento GPS ativo"
+            })
             NativeGnss.acceptFix(location)
             motion.acceptFix(location)
             if(TruckNavigation.active) {
@@ -437,7 +473,11 @@ class NavigationLocationService : Service(), LocationListener {
                     truckSpeedLimitKmh=it.speed
                 }
             }
-            if(location.accuracy>20f)speedAlarm.stop()
+            if(location.accuracy>20f) {
+                speedAlarm.stop()
+                nativeRadarLimit=null
+                nativeRadarIds=emptySet()
+            }
             if (location.accuracy > 50f) {
                 nativeStatus = "Sinal GNSS impreciso · alertas aguardando"
                 return
@@ -909,11 +949,13 @@ class NavigationLocationService : Service(), LocationListener {
         PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
 
     override fun onDestroy() {
+        continuity.stop()
         TruckNavigation.onGuidanceReady=null
         TruckNavigation.stop()
         nativeRadarLimit=null
         nativeRadarIds=emptySet()
         if(nativeMonitoringActive || stopping)RoadAlerts.dismissSystem(this)
+        stopping=true
         RoadAlerts.clear()
         nativeRoadNotice=null
         routingCatalog?.close()

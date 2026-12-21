@@ -11,6 +11,7 @@ object NativeRadarCatalog {
         private set
 
     internal fun id(record:RoadRecord):String {
+        record.target?.takeIf { it.imported && record.layer=="ws-radars" }?.let { return record.layer+"-"+it.key }
         val r=record.row
         val p=record.point
         return record.layer+"-"+r.optString("id",r.optString("codigo","${p.lat},${p.lon}"))
@@ -54,7 +55,18 @@ object NativeRadarCatalog {
         }
         return Snapshot(alerts,restrictions)
     }
-    internal fun update(records:List<RoadRecord>){
+    @Synchronized internal fun remove(record:RoadRecord) {
+        val data=latest?:return
+        val key=id(record)
+        fun without(list:JSONArray)=JSONArray().apply {
+            for(i in 0 until list.length()) {
+                val entry=list.getJSONObject(i)
+                if(entry.optString("id")!=key)put(entry)
+            }
+        }
+        latest=Snapshot(without(data.alerts),without(data.restrictions))
+    }
+    @Synchronized internal fun update(records:List<RoadRecord>){
         val data=snapshot(records)
         if(data.alerts.length()>0)latest=data
     }

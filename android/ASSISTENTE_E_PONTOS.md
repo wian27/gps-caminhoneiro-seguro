@@ -13,6 +13,12 @@ Os pontos são públicos em `road_restrictions`, `road_clearances` ou `road_segm
 
 Em radares, confira o sentido e o limite para carretas. A sugestão automática usa o limite para pesados de um único radar oficial a até 8 m, sem outro radar oficial a até 50 m. Sem identificação segura, informe o limite da placa. A malha usada pelo app pode ser gerada com [municipios_ibge.py](tools/municipios_ibge.py).
 
+## Excluir um radar como Master
+
+Segure o ícone, confira qual radar foi selecionado e toque em **Excluir ponto**. A conta Master precisa estar confirmada online. Para um cadastro manual, a operação exclui o documento em `road_restrictions`. Para uma fonte importada, a operação grava uma correção em `catalog_point_overrides`. A fonte oficial permanece intacta. A auditoria acompanha a alteração na mesma transação. Após a confirmação, o marcador sai do mapa e a próxima leitura do GPS atualiza os alertas.
+
+Se aparecer **Falha ao excluir**, confira o código. Com **PERMISSION_DENIED**, verifique o acesso Master e as regras publicadas da coleção e de `admin_audit_logs`. Com **UNAVAILABLE**, atualize o mapa após recuperar a conexão. Não confunda a possibilidade de excluir postos com acesso às correções dos radares importados.
+
 ## Falar ou digitar
 
 Ao tocar no microfone do mapa, em **+ Ponto → Cadastrar por voz**, em **Ouvir** ou em **Falar**, o assistente guarda a posição disponível naquele instante. A posição é mantida durante o reconhecimento da fala. Para alterar o ponto, inicie uma nova gravação. Se houver direção de movimento confiável, confira a sugestão de sentido do radar. Em “radar, 100 para carros e 80 para carreta”, o rascunho usa 80 km/h.

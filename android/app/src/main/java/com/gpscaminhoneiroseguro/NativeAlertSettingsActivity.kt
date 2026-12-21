@@ -189,6 +189,12 @@ class NativeAlertSettingsActivity:GpsActivity() {
         root.addView(Button(this).apply { text="Configurações de notificações do Android";setOnClickListener {
             startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,packageName))
         } })
+        heading("GPS em segundo plano")
+        label("Se os avisos pararem quando a tela apagar, confira o sinal e as opções de bateria do Android.")
+        root.addView(Button(this).apply {
+            text="Verificar GPS e bateria"
+            setOnClickListener { startActivity(Intent(this@NativeAlertSettingsActivity,NativeMonitorActivity::class.java)) }
+        })
         val actions=LinearLayout(this).apply {
             setPadding(dp(12),dp(6),dp(12),dp(6))
             setBackgroundColor(palette.surface)
