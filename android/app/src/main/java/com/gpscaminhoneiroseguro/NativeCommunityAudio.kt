@@ -6,6 +6,9 @@ import android.content.pm.PackageManager
 import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.util.Base64
 import android.widget.*
 import com.google.firebase.Timestamp
@@ -13,10 +16,21 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
 import java.io.File
 
-internal class NativeCommunityAudio(private val screen:Activity,root:LinearLayout,private val status:TextView) {
-    private val record=Button(screen)
-    private val discard=Button(screen)
-    private val preview=Button(screen)
+internal class NativeCommunityAudio(private val screen:Activity,private val panel:ChatPanel) {
+    private val status=panel.status
+    private val captureFocus=GpsAudioFocus(screen)
+    private val playbackFocus=GpsAudioFocus(screen)
+    private val handler=Handler(Looper.getMainLooper())
+    private var started=0L
+    private val timer=object:Runnable {
+        override fun run() {
+            if(!recording)return
+            val seconds=((SystemClock.elapsedRealtime()-started)/1000).toInt()
+            if(seconds>=20)return finish()
+            panel.recording.text="●  Gravando  0:${seconds.toString().padStart(2,'0')} / 0:20"
+            handler.postDelayed(this,250)
+        }
+    }
     private var recorder:MediaRecorder?=null
     private var player:MediaPlayer?=null
     private var draft:File?=null
@@ -27,7 +41,7 @@ internal class NativeCommunityAudio(private val screen:Activity,root:LinearLayou
         Base64.encodeToString(it.readBytes(),Base64.NO_WRAP)
     }
     init {
-        record.setOnClickListener {
+        panel.mic.setOnClickListener {
             when {
                 recording -> finish()
                 screen.checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED ->
@@ -35,30 +49,27 @@ internal class NativeCommunityAudio(private val screen:Activity,root:LinearLayou
                 else -> start()
             }
         }
-        preview.text="Ouvir gravação"
-        preview.setOnClickListener { stopPlayer();draft?.let { play(it) } }
-        discard.text="Descartar gravação"
-        discard.setOnClickListener { clear() }
-        root.addView(record);root.addView(preview);root.addView(discard)
+        panel.preview.setOnClickListener {
+            if(player!=null)stopPlayer() else draft?.let { play(it) }
+        }
+        panel.discard.setOnClickListener {
+            clear()
+            status.text="Gravação descartada."
+        }
         controls()
     }
-    private fun controls() {
-        val ready=draft!=null && !recording
-        record.text=if(recording)"Parar gravação" else "Gravar áudio • até 20 s"
-        record.communityColor(when {
-            recording -> "#AF2922"
-            ready -> "#596573"
-            else -> "#59459A"
-        })
-        record.isEnabled=!ready
-        preview.visibility=if(ready)android.view.View.VISIBLE else android.view.View.GONE
-        discard.visibility=preview.visibility
-    }
+    private fun controls()=panel.audioState(recording,draft!=null && !recording)
     @Suppress("DEPRECATION")
     fun start() {
         if(screen.isFinishing || screen.isDestroyed || recording || draft!=null)return
         if(NativeTruckProfile.uid(screen)==null){status.text="Entre na conta para gravar.";return}
         stopPlayer()
+        if(!captureFocus.acquire(recording=true) {
+            if(recording){ finish();status.text="Gravação interrompida. Confira antes de enviar." }
+        }) {
+            status.text="Áudio ocupado. Tente gravar novamente."
+            return
+        }
         runCatching {
             val file=File.createTempFile("voice-",".m4a",screen.cacheDir)
             draft=file
@@ -75,9 +86,14 @@ internal class NativeCommunityAudio(private val screen:Activity,root:LinearLayou
                 if(source===recorder && (what==MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED ||
                     what==MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED))finish()
             }
+            mic.setOnErrorListener { source,_,_->
+                if(source===recorder){clear();status.text="Gravação interrompida. Tente novamente."}
+            }
             mic.setOutputFile(file.absolutePath)
             mic.prepare()
             mic.start()
+            started=SystemClock.elapsedRealtime()
+            timer.run()
             status.text="Gravando. Pare para ouvir antes de enviar."
             controls()
         }.onFailure { clear();status.text="Microfone indisponível." }
@@ -86,7 +102,9 @@ internal class NativeCommunityAudio(private val screen:Activity,root:LinearLayou
         val mic=recorder?:return
         recorder=null
         val ok=runCatching { mic.stop() }.isSuccess
-        mic.release()
+        handler.removeCallbacks(timer)
+        runCatching { mic.release() }
+        captureFocus.release()
         if(!ok || draft?.length() !in 1L..245760L) {
             clear();status.text="Gravação inválida. Tente novamente."
         } else {
@@ -96,12 +114,18 @@ internal class NativeCommunityAudio(private val screen:Activity,root:LinearLayou
     }
     fun stopPlayer() {
         ticket++
-        player?.release();player=null
+        runCatching { player?.release() }
+        player=null
+        playbackFocus.release()
+        panel.preview.text="▶  Ouvir gravação"
         playing?.delete();playing=null
     }
     fun clear(){
         stopPlayer()
-        recorder?.release();recorder=null
+        handler.removeCallbacks(timer)
+        runCatching { recorder?.release() }
+        recorder=null
+        captureFocus.release()
         draft?.delete();draft=null
         controls()
     }
@@ -113,7 +137,13 @@ internal class NativeCommunityAudio(private val screen:Activity,root:LinearLayou
         runCatching {
             val p=MediaPlayer()
             player=p
-            p.setOnPreparedListener { if(it===player)it.start() }
+            p.setOnPreparedListener {
+                if(it!==player)return@setOnPreparedListener
+                if(!playbackFocus.acquire(recording=false) { stopPlayer() } || runCatching { it.start() }.isFailure) {
+                    stopPlayer()
+                    status.text="Não foi possível reproduzir o áudio."
+                } else if(file===draft)panel.preview.text="■  Parar áudio"
+            }
             p.setOnCompletionListener { if(it===player)stopPlayer() }
             p.setOnErrorListener { value,_,_->
                 if(value===player){stopPlayer();status.text="Formato de áudio indisponível neste aparelho."}

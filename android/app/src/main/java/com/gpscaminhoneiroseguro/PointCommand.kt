@@ -45,6 +45,12 @@ internal data class PointCommand(val type:String,val speed:Int?=null,val height:
             }
         }
         private val aliases=mapOf("quebra molas" to "speed_bump","quebra mola" to "speed_bump",
+            "posto de pesagem" to "weigh_station","pesagem de caminhoes" to "weigh_station",
+            "posto policial" to "police_base","policia rodoviaria" to "police_base","base da prf" to "police_base",
+            "posto da prf" to "police_base","prf" to "police_base","autoeletrica" to "auto_electrician",
+            "apoio rodoviario" to "road_support_base","patio para caminhao" to "parking",
+            "parada para caminhao" to "parking","estrada de chao" to "dirt","sem pavimento" to "dirt",
+            "ponte baixa" to "viaduto","passarela" to "viaduto",
             "balanca" to "weigh_station","oficina" to "truck_workshop","restricao" to "restriction",
             "serra" to "mountain_pass","estrada de terra" to "dirt","radar" to "radar",
             "auto eletrico" to "auto_electrician","obra" to "obra","animal" to "animal")
@@ -56,7 +62,7 @@ internal data class PointCommand(val type:String,val speed:Int?=null,val height:
         private val afterTruck=Regex("""\b$truck (?:com |a |de |limite |velocidade |e de |permitida |aqui |eh )*($number)\b""")
         private val generic=Regex("""\b(?:radar(?: fixo)?|limite|velocidade) (?:com |a |de |limite |velocidade |permitida )*($number)\b""")
         private fun truckSpeed(text:String):Int? {
-            val clean=text.replace(Regex("""\b(?:br|${AdminPoint.states.joinToString("|").lowercase(Locale.ROOT)}) \d{3}\b""")," ")
+            val clean=text.replace(Regex("""\b(?:br|${AdminPoint.states.joinToString("|").lowercase(Locale.ROOT)}) ?\d{1,4}\b""")," ")
                 .replace(Regex("""\b(?:km|quilometro) \d+(?:\.\d+)?\b""")," ")
                 .replace(Regex("""\b\d+\.\d+\b""")," ")
                 .replace(Regex("""\s+""")," ")
@@ -88,6 +94,15 @@ internal data class PointCommand(val type:String,val speed:Int?=null,val height:
             val first=hits.firstOrNull()?:return false
             return hits.any { it.second!=first.second && !first.first.contains(it.first) }
         }
+        private val road=Regex("""\b(BR|${AdminPoint.states.joinToString("|")})[ -]*(\d{1,4})\b""",RegexOption.IGNORE_CASE)
+        private val kilometer=Regex("""\b(?:km|quil[oô]metro)\s*(\d{1,4}(?:[.,]\d{1,3})?)\b""",RegexOption.IGNORE_CASE)
+        private val name=Regex("""\b(?:chamad[oa]|denominad[oa]|com o nome(?: de)?|nome)\s+([^,;.!?]+?)(?=\s+(?:na |no |rodovia |km |altura |limite )|[,;.!?]|$)""",RegexOption.IGNORE_CASE)
+        private fun fields(input:String)=buildMap<String,String> {
+            road.findAll(input).map { "${it.groupValues[1].uppercase(Locale.ROOT)}-${it.groupValues[2]}" }
+                .distinct().singleOrNull()?.let { put("road_name",it) }
+            kilometer.findAll(input).map { it.groupValues[1] }.distinct().singleOrNull()?.let { put("km",it) }
+            name.find(input)?.groupValues?.get(1)?.trim()?.takeIf { it.length in 1..120 }?.let { put("name",it) }
+        }
         fun parse(input:String):PointCommand? {
             val s=normalized(input)
             if(cancelled(input))return null
@@ -103,7 +118,7 @@ internal data class PointCommand(val type:String,val speed:Int?=null,val height:
             } else null
             val height=if(type=="viaduto")Regex("""^(?:(?:de|com|altura|livre) )*(\d{1,2}\.\d{1,2})(?: |m|$)""")
                 .find(text)?.groupValues?.get(1)?.toDoubleOrNull()?.takeIf { it>0 } else null
-            return PointCommand(type,speed,height,reportOnly=reportRequested(input) && type in AdminPoint.types)
+            return PointCommand(type,speed,height,fields(input),reportOnly=reportRequested(input) && type in AdminPoint.types)
         }
     }
 }

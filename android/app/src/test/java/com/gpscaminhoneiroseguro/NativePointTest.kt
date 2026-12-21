@@ -10,6 +10,23 @@ class NativePointTest {
     private val pos=RoadPoint(-23.5,-46.6)
     private fun draft(type:String,vararg extra:Pair<String,String>)=
         AdminPoint(type,pos,mapOf("name" to "Ponto teste","state_code" to "sp")+extra)
+    @Test fun directPointDraftUsesTruckLimitAndRoadFields() {
+        val draft=PointCommand.parse("Radar de 100 para carros e 80 para carreta na BR-163, km 72")!!
+        assertEquals("radar",draft.type)
+        assertEquals(80,draft.speed)
+        assertEquals(mapOf("road_name" to "BR-163","km" to "72"),draft.details)
+        assertNull(PointCommand.parse("Radar na BR-080 no quilômetro 60")!!.speed)
+        assertNull(PointCommand.parse("Não cadastrar um radar de 80 na BR-163"))
+        assertNull(PointCommand.parse("Radar na BR 163 e na BR 364")!!.details["road_name"])
+    }
+    @Test fun localNamesAndRoadAliases() {
+        val shop=PointCommand.parse("Borracharia chamada Pneus Sul na GO 341 quilômetro 10,5")!!
+        assertEquals("Pneus Sul",shop.details["name"])
+        assertEquals("GO-341",shop.details["road_name"])
+        assertEquals("10,5",shop.details["km"])
+        assertEquals("weigh_station",PointCommand.parse("Posto de pesagem na SP-320")!!.type)
+        assertEquals(4.25,PointCommand.parse("Passarela de 4,25 metros")!!.height!!,0.001)
+    }
     @Test fun wakeWordRequiresExactName() {
         assertEquals("cadastre um radar de 60",PointCommand.afterWake("OK, Águia! Cadastre um radar de 60.","Águia"))
         assertEquals("",PointCommand.afterWake("Okay estrada","Estrada"))

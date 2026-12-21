@@ -353,7 +353,7 @@ class NativeMapActivity : GpsActivity() {
         mapFrame.addView(quick,FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM or Gravity.START).apply {
             setMargins(dp(14),0,0,dp(14))
         })
-        pointAdmin=NativePointAdmin(this,addPoint,{records},::publishedPoint){
+        pointAdmin=NativePointAdmin(this,addPoint,{records},::publishedPoint,{ assistant.record() }){
             catalog.refresh(true)
             fuelKey=null
             fuelRetryAt=0L
@@ -362,7 +362,7 @@ class NativeMapActivity : GpsActivity() {
         val listening=mapButton("Ouvindo • Parar",Color.rgb(144,39,24))
         assistant=PointAssistant(this,listening,pointAdmin,reports)
         fun mic()=ImageButton(this).apply {
-            contentDescription="Assistente de pontos por voz ou texto"
+            contentDescription="Ditar um ponto no local atual"
             setPadding(dp(12),dp(12),dp(12),dp(12))
             scaleType=ImageView.ScaleType.FIT_XY
             setImageDrawable(TruckIcons.Icon("M9 5A3 3 0 0 1 15 5V11A3 3 0 0 1 9 11Z M5 10V11A7 7 0 0 0 19 11V10 M12 18V22 M9 22H15"))
@@ -370,7 +370,7 @@ class NativeMapActivity : GpsActivity() {
                 setColor(Color.rgb(12,83,166))
                 cornerRadius=dp(24).toFloat()
             }
-            setOnClickListener { assistant.open() }
+            setOnClickListener { assistant.record() }
         }
         voiceShortcut=mic().apply { visibility=View.GONE }
         mapFrame.addView(voiceShortcut,FrameLayout.LayoutParams(dp(48),dp(48),Gravity.BOTTOM or Gravity.END).apply {
@@ -507,7 +507,7 @@ class NativeMapActivity : GpsActivity() {
     private fun onMapAction(action:Action,anchor:View) {
         when(action) {
             Action.SEARCH -> if(canPlan())destinations.open()
-            Action.VOICE -> assistant.open()
+            Action.VOICE -> assistant.record()
             Action.SETTINGS -> {
                 val popup=PopupMenu(this,anchor)
                 listOf("Camadas e filtros","Alertas e sons",getString(R.string.truck_settings),"Meu perfil","Planejar viagem","Aparência")
@@ -632,8 +632,6 @@ class NativeMapActivity : GpsActivity() {
     @Deprecated("Activity result API")
     override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?) {
         super.onActivityResult(requestCode,resultCode,data)
-        if(requestCode==PointAssistant.DICTATION && resultCode==RESULT_OK)
-            assistant.dictation(data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull())
         if(requestCode==NativePmTiles.REQUEST)archives.receive(if(resultCode==RESULT_OK)data?.data else null)
         if(requestCode==RouteResult.REQUEST && resultCode==RESULT_OK) {
             RouteResult.take(this)?.let { trip.preview(it) }

@@ -54,6 +54,7 @@ class NativeOfflineActivity:GpsActivity(){
     private var offCount=0
     private var lastCue=""
     private var lastFixTime=0L
+    private val speech=VoiceOutput(this)
     private var tts:TextToSpeech?=null
     private var voiceReady=false
     private val handler=Handler(Looper.getMainLooper())
@@ -126,7 +127,7 @@ class NativeOfflineActivity:GpsActivity(){
         }})
         root.addView(Button(this).apply{text="Remover pacote";setOnClickListener{stopGuidance();NativeRegionalStore.delete(this@NativeOfflineActivity,selectedRegion);refreshRegions();load()}})
         setForm(ScrollView(this).apply{addView(root)})
-        tts=TextToSpeech(this){code->if(code==TextToSpeech.SUCCESS){voiceReady=(tts?.setLanguage(Locale("pt","BR"))?:-2)>=0}}
+        tts=TextToSpeech(this){code->if(code==TextToSpeech.SUCCESS){voiceReady=tts?.let(NavigationVoice::configure)==true}}
         selectedRegion=NativeRegionalStore.selected(this)
         refreshRegions();load()
     }
@@ -248,7 +249,7 @@ class NativeOfflineActivity:GpsActivity(){
         q.skipNext();target=next;active=replacement;lastCue="";lastOff="";offCount=0;lastRemainingMeters=null
         status.text="Parada ignorada • próximo ponto: $target"
     }
-    private fun stopGuidance(){queue=null;lastRemainingMeters=null;etaSamples.clear();active=null;lastOff="";offCount=0;lastCue="";lastFixTime=0;tts?.stop()}
+    private fun stopGuidance(){queue=null;lastRemainingMeters=null;etaSamples.clear();active=null;lastOff="";offCount=0;lastCue="";lastFixTime=0;speech.clear();tts?.stop()}
     private fun guide(){
         val plan=active?:return
         val p=profile?:return
@@ -287,7 +288,7 @@ class NativeOfflineActivity:GpsActivity(){
         val band=listOf(200,500,1000,2000,5000).firstOrNull{pr.distance<=it}?:0
         val cue="${pr.instruction}:$band:${pr.maneuverId}"
         if(voiceReady&&band>0&&cue!=lastCue){
-            lastCue=cue;tts?.speak("Teste. ${pr.instruction} em ${pr.distance.toInt()} metros",TextToSpeech.QUEUE_FLUSH,null,cue)
+            lastCue=cue;speech.speak(tts,"Teste. ${pr.instruction} em ${pr.distance.toInt()} metros",NativeAlertSettings.load(this).highlightTurns,TextToSpeech.QUEUE_FLUSH)
         }
         if(pr.arrived){
             val q=queue
@@ -303,6 +304,6 @@ class NativeOfflineActivity:GpsActivity(){
         }
     }
     override fun onResume(){super.onResume();handler.removeCallbacks(tick);handler.post(tick)}
-    override fun onPause(){handler.removeCallbacks(tick);tts?.stop();super.onPause()}
+    override fun onPause(){handler.removeCallbacks(tick);speech.clear();tts?.stop();super.onPause()}
     override fun onDestroy(){handler.removeCallbacks(tick);tts?.shutdown();super.onDestroy()}
 }

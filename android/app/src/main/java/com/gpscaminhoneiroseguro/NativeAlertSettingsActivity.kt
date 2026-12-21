@@ -17,7 +17,9 @@ import org.json.JSONObject
 data class NativeAlertSettings(val radar:Boolean=true,val voice:Boolean=true,val volume:Int=85,
     val bumps:Boolean=true,val restrictions:Boolean=true,val distance:Int=1500,
     val delivery:RoadDelivery=RoadDelivery.VOICE,
-    val personalLimit:Int?=null,val cameraAlarm:Boolean=true) {
+    val personalLimit:Int?=null,val cameraAlarm:Boolean=true,
+    val highlightTurns:Boolean=false,val highlightRoad:Boolean=false,
+    val highlightBeeps:Boolean=false,val highlightSpeed:Boolean=false) {
     val sound get()=delivery==RoadDelivery.BEEPS
     fun preferences():JSONObject=JSONObject().put("enabled",true).put("background",true)
         .put("radar",radar).put("speed_bump",bumps).put("policia",false)
@@ -31,12 +33,16 @@ data class NativeAlertSettings(val radar:Boolean=true,val voice:Boolean=true,val
             return NativeAlertSettings(p.getBoolean("radar",true),p.getBoolean("voice",true),p.getInt("volume",85).coerceIn(0,100),
                 p.getBoolean("bumps",true),p.getBoolean("restrictions",true),p.getInt("distance",1500).coerceIn(250,1500),
                 RoadDelivery.fromStored(p.getString("delivery",null),p.getBoolean("voice",true)),
-                p.getInt("personalLimit",0).takeIf { it>0 },p.getBoolean("cameraAlarm",true))
+                p.getInt("personalLimit",0).takeIf { it>0 },p.getBoolean("cameraAlarm",true),
+                p.getBoolean("highlightTurns",false),p.getBoolean("highlightRoad",false),
+                p.getBoolean("highlightBeeps",false),p.getBoolean("highlightSpeed",false))
         }
         fun save(c:Context,s:NativeAlertSettings) {
             c.getSharedPreferences("native_alert_settings",Context.MODE_PRIVATE).edit().putBoolean("radar",s.radar)
                 .putBoolean("voice",s.voice).putString("delivery",s.delivery.name).remove("sound").putInt("volume",s.volume.coerceIn(0,100))
                 .putInt("personalLimit",s.personalLimit?:0).putBoolean("cameraAlarm",s.cameraAlarm)
+                .putBoolean("highlightTurns",s.highlightTurns).putBoolean("highlightRoad",s.highlightRoad)
+                .putBoolean("highlightBeeps",s.highlightBeeps).putBoolean("highlightSpeed",s.highlightSpeed)
                 .putBoolean("bumps",s.bumps).putBoolean("restrictions",s.restrictions).putInt("distance",s.distance).apply()
             revision++
             if(s.delivery!=RoadDelivery.SYSTEM)RoadAlerts.dismissSystem(c)
@@ -66,6 +72,7 @@ internal object NavigationVoice {
 }
 
 class NativeAlertSettingsActivity:GpsActivity() {
+    private val output=VoiceOutput(this)
     private var sample:TextToSpeech?=null
     private var previewId=0
     private val preview=RoadChime(this)
@@ -123,11 +130,21 @@ class NativeAlertSettingsActivity:GpsActivity() {
             setSelection(distances.indexOf(current.distance).takeIf { it>=0 }?:4)
             root.addView(this)
         }
+        heading("Som sobre a música")
+        label("Desmarcado, o aviso acompanha o volume de mídia. Marque para destacar o aviso e baixar a música por alguns instantes, inclusive no Bluetooth. Depende do aplicativo de música.")
+        val turns=check("Destacar voz das manobras",current.highlightTurns)
+        val road=check("Destacar voz dos avisos da estrada",current.highlightRoad)
+        val beeps=check("Destacar bipes de radar e lombada",current.highlightBeeps)
+        val speed=check("Destacar alarme de velocidade",current.highlightSpeed)
         heading("Som e navegação")
         val voice=check("Voz das manobras",current.voice)
         root.addView(Button(this).apply {
             text="Testar voz"
-            setOnClickListener { testVoice() }
+            setOnClickListener { testVoice(turns.isChecked) }
+        })
+        root.addView(Button(this).apply {
+            text="Testar voz da estrada"
+            setOnClickListener { testVoice(road.isChecked,true) }
         })
         val volumeText=label("Volume máximo dos bipes e do alarme • ${current.volume}%")
         val volume=SeekBar(this).apply {
@@ -145,7 +162,7 @@ class NativeAlertSettingsActivity:GpsActivity() {
                 val base=personal.text.toString().toIntOrNull()?:88
                 fun sample(excess:Int) {
                     val warning=SpeedWarning(base,excess)
-                    if(!preview.play(SpeedWarning.samples,warning.level(volume.progress),guidance=true)) {
+                    if(!preview.play(SpeedWarning.samples,warning.level(volume.progress),guidance=true,highlight=speed.isChecked)) {
                         Toast.makeText(this@NativeAlertSettingsActivity,"Confira o volume de mídia, o alarme e o modo silencioso.",Toast.LENGTH_SHORT).show()
                         return
                     }
@@ -159,7 +176,7 @@ class NativeAlertSettingsActivity:GpsActivity() {
         root.addView(Button(this).apply { text="Testar bip";setOnClickListener {
             stopPreview()
             fun pair(index:Int) {
-                if(!preview.play(RadarTone.samples,volume.progress)) {
+                if(!preview.play(RadarTone.samples,volume.progress,guidance=true,highlight=beeps.isChecked)) {
                     Toast.makeText(this@NativeAlertSettingsActivity,"Confira o volume, o modo silencioso e Não perturbe.",Toast.LENGTH_SHORT).show()
                     return
                 }
@@ -194,7 +211,8 @@ class NativeAlertSettingsActivity:GpsActivity() {
                 }
                 val mode=modes.entries.first { it.value.isChecked }.key
                 NativeAlertSettings.save(this@NativeAlertSettingsActivity,NativeAlertSettings(radar.isChecked,voice.isChecked,
-                    volume.progress,bumps.isChecked,restrictions.isChecked,distances[distance.selectedItemPosition],mode,limit,cameraAlarm.isChecked))
+                    volume.progress,bumps.isChecked,restrictions.isChecked,distances[distance.selectedItemPosition],mode,limit,cameraAlarm.isChecked,
+                    turns.isChecked,road.isChecked,beeps.isChecked,speed.isChecked))
                 if(mode==RoadDelivery.SYSTEM && android.os.Build.VERSION.SDK_INT>=33 &&
                     checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)
                     requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),303)
@@ -218,7 +236,7 @@ class NativeAlertSettingsActivity:GpsActivity() {
             !getSystemService(NotificationManager::class.java).areNotificationsEnabled()
         Toast.makeText(this,if(blocked)"Notificações bloqueadas pelo Android. A voz continua ativa." else "Alertas salvos.",Toast.LENGTH_LONG).show()
     }
-    private fun testVoice() {
+    private fun testVoice(highlight:Boolean,road:Boolean=false) {
         stopPreview()
         fun explain(text:String)=Toast.makeText(this,text,Toast.LENGTH_LONG).show()
         NavigationVoice.audioIssue(this)?.let { explain(it);return }
@@ -231,8 +249,8 @@ class NativeAlertSettingsActivity:GpsActivity() {
                     explain("Confira a síntese de voz do Android e instale a voz em português do Brasil.")
                     return@post
                 }
-                val prompt=RouteLanguage.PT.prompt(300,"Vire à direita.")
-                if(engine.speak("Teste de voz. $prompt",TextToSpeech.QUEUE_FLUSH,null,"truck-test")==TextToSpeech.ERROR)
+                val prompt=if(road)"Radar a quinhentos metros." else RouteLanguage.PT.prompt(300,"Vire à direita.")
+                if(output.speak(engine,"Teste de voz. $prompt",highlight,TextToSpeech.QUEUE_FLUSH)==TextToSpeech.ERROR)
                     explain("Não foi possível reproduzir o teste. Confira a síntese de voz do Android.")
             }
         }
@@ -241,6 +259,7 @@ class NativeAlertSettingsActivity:GpsActivity() {
         previewId++
         handler.removeCallbacksAndMessages(null)
         preview.stop()
+        output.clear()
         sample?.stop()
         sample?.shutdown()
         sample=null

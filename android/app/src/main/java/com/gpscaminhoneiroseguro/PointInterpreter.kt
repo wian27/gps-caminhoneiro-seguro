@@ -53,7 +53,7 @@ internal class PointInterpreter(private val generator:PointGenerator,private val
                 fields[key]=if(key=="state_code")v.uppercase() else v
             }
             val base=local?:PointCommand(type)
-            return base.copy(details=fields,reportOnly=PointCommand.reportRequested(request) || type !in AdminPoint.types)
+            return base.copy(details=base.details+fields,reportOnly=PointCommand.reportRequested(request) || type !in AdminPoint.types)
         }
     }
 

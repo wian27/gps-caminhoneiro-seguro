@@ -38,6 +38,7 @@ internal class SpeedAlarm(context:Context,private val handler:Handler) {
     private var validThrough=0L
     private var lastPlay:Long?=null
     private var volume=0
+    private var highlight=false
     val active get()=warning!=null
     private val tick=Runnable { schedule() }
     private fun schedule() {
@@ -47,16 +48,17 @@ internal class SpeedAlarm(context:Context,private val handler:Handler) {
         if(now>=validThrough)return stop()
         var delay=(lastPlay?.plus(w.intervalMs)?:now)-now
         if(delay<=0) {
-            player.play(SpeedWarning.samples,w.level(volume),guidance=true)
+            player.play(SpeedWarning.samples,w.level(volume),guidance=true,highlight=highlight)
             lastPlay=now
             delay=w.intervalMs
         }
         handler.postDelayed(tick,min(delay,validThrough-now))
     }
-    fun update(value:SpeedWarning?,fixMs:Long,volume:Int) {
+    fun update(value:SpeedWarning?,fixMs:Long,volume:Int,highlight:Boolean=false) {
         if(value==null || volume<=0 || SystemClock.elapsedRealtime()-fixMs !in 0L..2999L)return stop()
         warning=value
         this.volume=volume
+        this.highlight=highlight
         validThrough=fixMs+3000L
         schedule()
     }

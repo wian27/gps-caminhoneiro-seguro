@@ -68,6 +68,18 @@ Com a tela apagada ou o app minimizado, o serviço continua procurando radares e
 
 O Android pode interromper o processo por restrições de energia. **Parar monitoramento** ou **Forçar parada** interrompe os alertas. A janela flutuante depende da tela ligada e de uma viagem ativa. Se o Android reiniciar apenas o serviço, retome a viagem no app.
 
+## Som sobre a música
+
+Em **Menu → Alertas e sons → Som sobre a música**, escolha separadamente as manobras, os avisos de estrada, os bipes e o alarme de velocidade. Desmarcado, o som acompanha o volume de mídia. Marque para pedir ao Android que abaixe a música durante cada aviso. Teste com música tocando e salve. O app mantém o volume geral do aparelho e respeita o modo silencioso e Não perturbe.
+
+## Conversa da Comunidade
+
+Com o veículo parado, entre na conta, ative o GPS e abra **Comunidade**. Use o filtro no topo para escolher a distância e a rodovia. Toque em atualizar ao mudar de região. A conversa usa dados de internet e exibe mensagens das últimas 24 horas. Ao enviar, você compartilha a posição aproximada com outros usuários autenticados. Segure a mensagem de outro motorista para denunciar.
+
+Escreva até 280 caracteres ou toque no microfone para gravar até 20 segundos. Toque no quadrado para parar. Ouça ou descarte o áudio antes de enviar pela seta. O app baixa os áudios da conversa ao tocar em **Ouvir áudio**.
+
+Tanto a gravação da Comunidade quanto o assistente pedem ao Android que pause a música tocada pelo celular e liberam o áudio ao terminar. Isso inclui mídia transmitida por Bluetooth. A pausa, a redução do volume e a retomada dependem do player e da central. O app não controla o rádio ou um pendrive da central.
+
 ## Aparência e tela acesa
 
 Na engrenagem ou no menu do mapa, toque em **Aparência**, selecione **Modo claro** ou **Modo escuro** e salve. O modo claro é o padrão. A escolha fica no aparelho e vale para o mapa online e offline, navegação, janela flutuante e formulários nativos. A tela permanece acesa com o aplicativo em primeiro plano. Em segundo plano e na janela flutuante, o Android controla o tempo de bloqueio.

@@ -24,7 +24,6 @@ internal class PointAssistant(private val screen:Activity,private val indicator:
                              private val admin:NativePointAdmin,private val reports:NativeRoadReports) {
     companion object {
         const val AUDIO=728
-        const val DICTATION=729
     }
     private val interpreter=PointInterpreter(GeminiPointGenerator)
     private var interpreting:Job?=null
@@ -35,6 +34,9 @@ internal class PointAssistant(private val screen:Activity,private val indicator:
     private var recognizer:SpeechRecognizer?=null
     private var awaitingPermission=false
     private var awaitingCommand=false
+    private val focus=GpsAudioFocus(screen)
+    private var direct=false
+    private var systemDictation=false
     private var armed=false
     private var point:RoadPoint?=null
     private var travelDirection:String?=null
@@ -49,6 +51,34 @@ internal class PointAssistant(private val screen:Activity,private val indicator:
     init {
         indicator.visibility=View.GONE
         indicator.setOnClickListener { if(pending!=null)reviewPending() else stop() }
+    }
+    // A map tap is itself the wake action. Retain armed listening in the menu.
+    fun record() {
+        if(pending!=null)return reviewPending()
+        if(armed || interpreting!=null){stop();return}
+        owner=NativeTruckProfile.uid(screen)?:return toast("Entre em Meu perfil para cadastrar ou relatar pontos.")
+        capture()
+        if(point==null)return noGps()
+        cloudEnabled=false
+        wakeName=NativeTruckProfile.local(screen,"point_assistant").getString("wake_name","Estrada")?:"Estrada"
+        if(localAvailable())begin(true,false) else offerSystem()
+    }
+    private fun offerSystem() {
+        if(!userValid() || screen.isFinishing || screen.isDestroyed)return
+        ActionDialog(screen).setTitle("Ditar ponto")
+            .setMessage("O reconhecimento local está indisponível. O ditado do Android pode usar dados móveis e enviar o áudio ao provedor. Diga, por exemplo, “Radar de 80 para carreta na BR-163, km 72”.")
+            .setNegativeButton("Cancelar",null)
+            .setPositiveButton("Usar ditado"){_,_-> begin(true,true) }.show()
+    }
+    private fun begin(once:Boolean,system:Boolean) {
+        if(!userValid())return
+        direct=once
+        systemDictation=system
+        if(screen.checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)arm()
+        else {
+            awaitingPermission=true
+            screen.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO),AUDIO)
+        }
     }
     fun open() {
         if(pending!=null)return reviewPending()
@@ -83,7 +113,7 @@ internal class PointAssistant(private val screen:Activity,private val indicator:
         note(screen.getString(R.string.assistant_ai_consent))
         val local=localAvailable()
         note(if(local)"A escuta local dura até 2 minutos com o mapa aberto. Diga OK e o nome escolhido antes do pedido. Toque em Parar para desligar. Use o formulário com o veículo parado."
-            else "Este aparelho não oferece escuta local. Falar abre o ditado do Android, que pode enviar áudio ao provedor. Também é possível digitar.")
+            else "Falar usa o ditado do Android, que pode enviar áudio ao provedor e usar dados móveis. Também é possível digitar.")
         val dialog=ActionDialog(screen,negative=null,neutral=ActionTone.SAVE).setTitle("Assistente de pontos").setView(ScrollView(screen).apply { addView(content) })
             .setNeutralButton("Salvar nome",null).setNegativeButton("Enviar",null)
             .setPositiveButton(if(local)"Ouvir" else "Falar",null).show()
@@ -115,14 +145,7 @@ internal class PointAssistant(private val screen:Activity,private val indicator:
             capture()
             if(point==null)return@setOnClickListener noGps()
             dialog.dismiss()
-            if(!local) {
-                runCatching { screen.startActivityForResult(intent(),DICTATION) }
-                    .onFailure { toast("Ditado indisponível. Use uma mensagem de texto.") }
-            } else if(screen.checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)arm()
-            else {
-                awaitingPermission=true
-                screen.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO),AUDIO)
-            }
+            begin(!local,!local)
         }
     }
 
@@ -134,10 +157,6 @@ internal class PointAssistant(private val screen:Activity,private val indicator:
         if(!awaitingPermission)return
         awaitingPermission=false
         if(granted && userValid())arm() else toast("Microfone indisponível. Você pode digitar o pedido.")
-    }
-    fun dictation(text:String?) {
-        if(text.isNullOrBlank() || !userValid())return
-        interpret(PointCommand.rawAfterWake(text,wakeName)?:text)
     }
     private fun interpret(request:String) {
         if(!userValid() || interpreting!=null)return
@@ -218,43 +237,63 @@ internal class PointAssistant(private val screen:Activity,private val indicator:
     }
     private fun arm() {
         stop()
-        if(!localAvailable() || !userValid())return
+        if(!userValid())return
+        if(point==null || SystemClock.elapsedRealtime()-heardAt !in 0..120000)return noGps()
+        if(systemDictation && !SpeechRecognizer.isRecognitionAvailable(screen)) {
+            return toast("Ditado indisponível. Instale um serviço de voz ou digite o pedido no menu.")
+        }
+        if(!focus.acquire(recording=true) { stop();toast("Escuta interrompida.") })
+            return toast("Áudio ocupado. Tente novamente após a chamada ou a reprodução.")
         armed=true
         indicator.visibility=View.VISIBLE
-        handler.postDelayed(expiry,120000)
+        handler.postDelayed(expiry,if(direct)30000L else 120000L)
         listen()
     }
     private fun listen() {
-        if(!armed || !userValid() || screen.isFinishing || screen.isDestroyed || Build.VERSION.SDK_INT<31)return stop()
+        if(!armed || !userValid() || screen.isFinishing || screen.isDestroyed)return stop()
         if(awaitingCommand && SystemClock.elapsedRealtime()-wakeTime>12000)awaitingCommand=false
         val token=++generation
-        indicator.text=if(awaitingCommand)"Diga o ponto • Parar" else "Ouvindo • Parar"
+        indicator.text="Preparando microfone • Parar"
         runCatching {
-            val engine=SpeechRecognizer.createOnDeviceSpeechRecognizer(screen)
+            val engine=if(!systemDictation && Build.VERSION.SDK_INT>=31)
+                SpeechRecognizer.createOnDeviceSpeechRecognizer(screen)
+            else SpeechRecognizer.createSpeechRecognizer(screen)
             recognizer=engine
             engine.setRecognitionListener(object:RecognitionListener {
-                override fun onReadyForSpeech(params:Bundle?) {}
+                override fun onReadyForSpeech(params:Bundle?) {
+                    if(token==generation)indicator.text=if(direct || awaitingCommand)"Diga o ponto • Parar" else "Ouvindo • Parar"
+                }
                 override fun onBeginningOfSpeech() {}
                 override fun onRmsChanged(rmsdB:Float) {}
                 override fun onBufferReceived(buffer:ByteArray?) {}
-                override fun onEndOfSpeech() {}
+                override fun onEndOfSpeech() {
+                    if(token==generation && direct) {
+                        focus.release()
+                        indicator.text="Interpretando • Cancelar"
+                    }
+                }
                 override fun onEvent(eventType:Int,params:Bundle?) {}
                 override fun onPartialResults(partialResults:Bundle?) {}
                 override fun onError(error:Int) {
                     if(token!=generation)return
-                    if(error==SpeechRecognizer.ERROR_NO_MATCH || error==SpeechRecognizer.ERROR_SPEECH_TIMEOUT)
-                        retry()
-                    else {
+                    if(error==SpeechRecognizer.ERROR_NO_MATCH || error==SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
+                        if(direct){stop();toast("Não entendi. Toque no microfone e diga o ponto novamente.")}
+                        else retry()
+                    } else if(!systemDictation && direct) {
                         stop()
-                        toast("Escuta local indisponível. Confira o pacote de voz em português ou digite o pedido.")
+                        offerSystem()
+                    } else {
+                        stop()
+                        toast("Escuta indisponível. Confira o pacote de voz em português ou digite o pedido.")
                     }
                 }
                 override fun onResults(results:Bundle?) {
                     if(token!=generation || !userValid())return stopIfCurrent(token)
                     val text=results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
                     val now=SystemClock.elapsedRealtime()
-                    val request=PointCommand.rawAfterWake(text,wakeName)?:text.takeIf { awaitingCommand && now-wakeTime in 0..12000 }
+                    val request=PointCommand.rawAfterWake(text,wakeName)?:text.takeIf { direct || awaitingCommand && now-wakeTime in 0..12000 }
                     when {
+                        direct && request.isNullOrBlank() -> { stop();toast("Diga o tipo de ponto após tocar no microfone.") }
                         request==null -> retry()
                         request.isBlank() -> { awaitingCommand=true;wakeTime=now;retry() }
                         else -> {
@@ -264,8 +303,11 @@ internal class PointAssistant(private val screen:Activity,private val indicator:
                     }
                 }
             })
-            engine.startListening(intent().putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true))
-        }.onFailure { stop();toast("Não foi possível iniciar a escuta local.") }
+            engine.startListening(intent().putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,!systemDictation))
+        }.onFailure {
+            stop()
+            if(!systemDictation && direct)offerSystem() else toast("Não foi possível iniciar a escuta.")
+        }
     }
     private fun stopIfCurrent(token:Int){if(token==generation)stop()}
     private fun retry() {
@@ -276,9 +318,10 @@ internal class PointAssistant(private val screen:Activity,private val indicator:
         generation++
         val old=recognizer
         recognizer=null
-        old?.destroy()
+        runCatching { old?.destroy() }
     }
     fun stop() {
+        focus.release()
         armed=false
         interpreting?.cancel()
         interpreting=null

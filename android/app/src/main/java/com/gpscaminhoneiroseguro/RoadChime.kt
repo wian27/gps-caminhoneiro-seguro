@@ -13,12 +13,15 @@ import java.nio.ByteOrder
 internal class RoadChime(private val context:Context) {
     private var track:AudioTrack?=null
 
+    private var restore:(()->Unit)?=null
     fun stop() {
+        restore?.invoke()
+        restore=null
         track?.let { runCatching { it.stop() }; it.release() }
         track=null
     }
 
-    fun play(samples:ShortArray,volume:Int,guidance:Boolean=false):Boolean {
+    fun play(samples:ShortArray,volume:Int,guidance:Boolean=false,highlight:Boolean=false):Boolean {
         val audio=context.getSystemService(AudioManager::class.java)
         val alerts=context.getSystemService(NotificationManager::class.java)
         if(volume<=0 || audio.ringerMode!=AudioManager.RINGER_MODE_NORMAL ||
@@ -41,6 +44,7 @@ internal class RoadChime(private val context:Context) {
             pcm.asShortBuffer().put(samples)
             check(output.write(pcm.array(),0,pcm.capacity())==pcm.capacity())
             check(output.setVolume(volume.coerceIn(0,100)/100f)==AudioTrack.SUCCESS)
+            if(highlight)restore=GpsAudioFocus.highlight(context,samples.size*1000L/RadarTone.RATE+100)
             output.play()
         }.onFailure {
             stop()

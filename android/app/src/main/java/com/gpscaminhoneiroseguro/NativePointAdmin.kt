@@ -23,7 +23,7 @@ internal object AdminWebsite {
 
 /** Only expose privileged actions after an online role snapshot. Writes recheck inside the transaction. */
 internal class NativePointAdmin(private val screen:Activity,private val button:Button,private val catalog:()->List<RoadRecord> = {emptyList()},
-    private val published:(RoadRecord)->Unit={},private val refresh:()->Unit) {
+    private val published:(RoadRecord)->Unit={},private val dictate:()->Unit={},private val refresh:()->Unit) {
     private var owner:String?=null
     private var master=false
     private val changes=MasterEditor(screen,{ if(allowed && master)owner else null },refresh)
@@ -111,7 +111,7 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
         val uid=owner?:return
         if(point==null) {
             ActionDialog(screen).setTitle("Novo registro")
-                .setItems(arrayOf("Usar posição GPS atual","Escolher no mapa","Administração web")){_,i->
+                .setItems(arrayOf("Usar posição GPS atual","Cadastrar por voz","Escolher no mapa","Administração web")){_,i->
                     if(!allowed || owner!=uid)return@setItems
                     when(i) {
                         0 -> {
@@ -119,8 +119,9 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
                             if(here==null)toast("Ative Minha localização e aguarde precisão de até 20 m.")
                             else choose(here)
                         }
-                        1 -> toast("Toque e segure o local no mapa e selecione Cadastrar ponto.")
-                        2 -> web()
+                        1 -> dictate()
+                        2 -> toast("Toque e segure o local no mapa e selecione Cadastrar ponto.")
+                        3 -> web()
                     }
                 }.setNegativeButton("Cancelar",null).show()
             return

@@ -92,7 +92,7 @@ class NavigationLocationService : Service(), LocationListener {
                     activeHazard = null
                     directionAnchor = null
                     estimatedBearing = null
-                    tts?.stop()
+                    speech.clear();tts?.stop()
                     chime.stop()
                     speedAlarm.stop()
                     nativeStatus = if (enabled) "GNSS sem posição recente · alertas suspensos" else "Localização desligada · alertas suspensos"
@@ -125,6 +125,9 @@ class NavigationLocationService : Service(), LocationListener {
     private var directionAnchor: Location? = null
     private var estimatedBearing: Float? = null
     private var bearingTime = 0L
+    private val speech=VoiceOutput(this)
+    private var mix=NativeAlertSettings()
+    private fun sayRoad(text:String)=speech.speak(tts,text,nativeMonitoringActive && mix.highlightRoad)
     private var tts: TextToSpeech? = null
     @Volatile private var ttsReady = false
 
@@ -228,6 +231,7 @@ class NavigationLocationService : Service(), LocationListener {
     private fun applyNativeSettings(data:NativeRadarCatalog.Snapshot) {
         settingsRevision=NativeAlertSettings.revision
         val settings=NativeAlertSettings.load(this)
+        mix=settings
         delivery=settings.delivery
         personalLimit=settings.personalLimit
         cameraAlarm=settings.cameraAlarm
@@ -459,7 +463,7 @@ class NavigationLocationService : Service(), LocationListener {
             val reading=speedKmh?.takeIf { location.accuracy<=20f }
             val warning=SpeedWarning.current(reading,personalLimit,camera)
             if(warning!=null && !speedAlarm.active)chime.stop()
-            speedAlarm.update(warning,location.elapsedRealtimeNanos/1_000_000L,levels[2])
+            speedAlarm.update(warning,location.elapsedRealtimeNanos/1_000_000L,levels[2],mix.highlightSpeed)
         }
 
         val summary = if (upcoming == null) {
@@ -500,7 +504,7 @@ class NavigationLocationService : Service(), LocationListener {
             // Speech requests snapshot the voice. Restore Portuguese for local hazard alerts.
             val other=locale!=RouteLanguage.PT.locale
             if((!other || engine.setLanguage(locale)>=0) &&
-                engine.speak(turn.text,TextToSpeech.QUEUE_ADD,null,"truck-turn")==TextToSpeech.SUCCESS)
+                speech.speak(engine,turn.text,mix.highlightTurns)==TextToSpeech.SUCCESS)
                 turn.accepted()
             if(other)engine.setLanguage(RouteLanguage.PT.locale)
         }
@@ -559,8 +563,7 @@ class NavigationLocationService : Service(), LocationListener {
             val profileNote = if (match == RestrictionRules.Match.UNKNOWN) " Complete o perfil do veículo." else ""
             val timingNote = if (activeNow != activeAtArrival) " Confira o horário previsto de passagem." else ""
             val message = "${restriction.name}$kmText$endText · $distanceText · $criteria$schedule. Confira a sinalização.$profileNote$timingNote"
-            val spoken=roadSpeechEnabled() && tts?.speak("$title. ${restriction.name} a aproximadamente $distanceText. $criteria. Confira a sinalização.$profileNote",
-                TextToSpeech.QUEUE_ADD, null, id)==TextToSpeech.SUCCESS
+            val spoken=roadSpeechEnabled() && sayRoad("$title. ${restriction.name} a aproximadamente $distanceText. $criteria. Confira a sinalização.$profileNote")==TextToSpeech.SUCCESS
             roadAlert(title,message,id)
             // Retry on the next fix if the engine was still starting in a voice-only session.
             if(spoken || !nativeMonitoringActive || delivery==RoadDelivery.BELL || delivery==RoadDelivery.SYSTEM)
@@ -590,7 +593,7 @@ class NavigationLocationService : Service(), LocationListener {
         val message = "$local, aproximadamente $km km no sentido do deslocamento."
         roadAlert(title,message,point.id)
         nearbyNotified[point.id] = now
-        if (roadSpeechEnabled()) tts?.speak("$title. $message", TextToSpeech.QUEUE_ADD, null, point.id)
+        if (roadSpeechEnabled()) sayRoad("$title. $message")
     }
 
     private data class Approaches(val nearest:Hazard?,val radar:Hazard?,val radarMeters:Float=Float.MAX_VALUE,
@@ -675,12 +678,11 @@ class NavigationLocationService : Service(), LocationListener {
             if(notify)roadAlert(if(near && !nativeMonitoringActive)"Alerta sonoro de radar" else title,text,hazard.id,true)
             val now=SystemClock.elapsedRealtime()
             if (pass.voiceDue(now) && roadSpeechEnabled()) {
-                val accepted=tts?.speak(RadarAlertPolicy.radarVoiceMessage(limit,speedKmh,distance),
-                    TextToSpeech.QUEUE_ADD,null,hazard.id)==TextToSpeech.SUCCESS
+                val accepted=sayRoad(RadarAlertPolicy.radarVoiceMessage(limit,speedKmh,distance))==TextToSpeech.SUCCESS
                 pass.voiceResult(now,accepted)
             }
             if (audioEnabled && !speedAlarm.active && RadarAlertPolicy.shouldPlayPersistentSound(distance,now,pass.lastChime)) {
-                if(chime.play(RadarTone.samples,levels[2]))pass.lastChime=now
+                if(chime.play(RadarTone.samples,levels[2],nativeMonitoringActive,nativeMonitoringActive && mix.highlightBeeps))pass.lastChime=now
             }
             return
         }
@@ -700,7 +702,7 @@ class NavigationLocationService : Service(), LocationListener {
             val voiceText = "${hazard.label} a $distance metros." +
                 (limit?.let { " Velocidade de referência: $it quilômetros por hora." }
                     ?: " Reduza a velocidade ao se aproximar.")
-            tts?.speak(voiceText, TextToSpeech.QUEUE_ADD, null, hazard.id)
+            sayRoad(voiceText)
         }
     }
 
@@ -728,7 +730,7 @@ class NavigationLocationService : Service(), LocationListener {
             }
             pcm[i] = (sample * 10000).toInt().coerceIn(-32767,32767).toShort()
         }
-        chime.play(pcm,levels[level])
+        chime.play(pcm,levels[level],nativeMonitoringActive,nativeMonitoringActive && mix.highlightBeeps)
     }
 
     private fun projectWeighPoint(lat: Double, lng: Double): Pair<Double, Double>? {
@@ -774,7 +776,7 @@ class NavigationLocationService : Service(), LocationListener {
             val message = "Balança móvel a ${WeighStationAlertPolicy.distanceText(distance)}. Relato de $age minutos atrás. Confira a sinalização."
             roadAlert("Balança móvel à frente",message,alert.id)
             if (audioEnabled) playChime(min(stage, 2))
-            if (roadSpeechEnabled()) tts?.speak(message, TextToSpeech.QUEUE_ADD, null, alert.id)
+            if (roadSpeechEnabled()) sayRoad(message)
         }
     }
 
@@ -802,7 +804,7 @@ class NavigationLocationService : Service(), LocationListener {
             val message="Aproximadamente $km km à frente · último alerta há $age min."
             roadAlert("Fiscalização policial na rota",message,alert.id)
             if(nativeMonitoringActive && roadSpeechEnabled())
-                tts?.speak("Fiscalização policial na rota. $message", TextToSpeech.QUEUE_ADD, null, alert.id)
+                sayRoad("Fiscalização policial na rota. $message")
             policeNotified.add(alert.id)
         }
     }
@@ -933,7 +935,7 @@ class NavigationLocationService : Service(), LocationListener {
             @Suppress("DEPRECATION")
             stopForeground(true)
         }
-        tts?.stop(); tts?.shutdown(); tts = null; ttsReady = false
+        speech.clear();tts?.stop(); tts?.shutdown(); tts = null; ttsReady = false
         super.onDestroy()
     }
 
