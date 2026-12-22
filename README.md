@@ -61,3 +61,18 @@ O catálogo [locais-descanso-sp.json](dados/locais-descanso-sp.json) reúne 15 p
 [Catálogo](dados/restricoes-caminhoes-sp.json) com o perímetro da ZMRC do [GeoSampa](https://wfs.geosampa.prefeitura.sp.gov.br/geoserver/geoportal/wfs) e eixos viários de 14 vias selecionadas, conforme a [Portaria 137/2018](https://legislacao.prefeitura.sp.gov.br/portaria-secretaria-municipal-de-mobilidade-e-transportes-smt-137-de-3-de-agosto-de-2018/consolidado) e os [mapas da CET](https://ssl.cetsp.com.br/consultas/caminhoes/mapa.aspx). Os recortes de trechos são aproximados a partir dos cruzamentos no GeoSampa. A verificação de rota usa horário estimado de passagem em `America/Sao_Paulo`, com feriados nacionais, estaduais e municipais usuais. Confira sinalização, autorizações e alterações temporárias. A cobertura inclui a capital e é parcial. As regras específicas da Marginal Tietê, rodízio por placa e outros municípios ainda não estão automatizadas.
 
 Execute `node --test tests/restricoes-sp.test.cjs` para verificar os horários, a geometria e a detecção na rota.
+
+## Monitoramento de pontos rodoviários — revisão documental
+
+[Revisão de 22/12/2026](dados/revisao/monitoramento-pontos-2026-12-22.json):
+25 locais em revisão (19 de fiscalização de velocidade, 5 de pesagem HS-WIM
+e 1 área de escape). Há 15 locais com início de operação/autuações informado
+pelas fontes e 10 em planejamento, autorizados ou em obras. As datas, fontes,
+status e pendências estão no arquivo. Município/UF, sentido, coordenadas e
+vigência não confirmados permanecem nulos ou explicitamente pendentes.
+
+**Atenção:** essa fila não alimenta o mapa nem os alertas. Todos os registros
+estão bloqueados para navegação até a confirmação das coordenadas, sentidos,
+status operacional quando aplicável e a comparação com os registros existentes
+(incluindo Firestore). Não converter uma autorização de obra em ponto operacional,
+e não criar duplicatas ao revisar um equipamento substituído ou remanejado.
