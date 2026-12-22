@@ -22,9 +22,11 @@ class NativeTripSettingsActivity:GpsActivity() {
     private var gps:TripLocation?=null
     private var useGps=false
     private var foreground=false
+    private var refreshAccount:(()->Unit)?=null
     override fun onStart() {
         super.onStart()
         foreground=true
+        refreshAccount?.invoke()
         if(useGps)gps?.start(false)
     }
     override fun onStop() {
@@ -64,11 +66,27 @@ class NativeTripSettingsActivity:GpsActivity() {
             text=hintText
             setPadding(0,14,0,0)
         })
-        hint=hintText;inputType=type;setText(value);root.addView(this)
+        hint=hintText;inputType=type
+        if(type==(InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)) {
+            keyListener=android.text.method.DigitsKeyListener.getInstance("0123456789,.")
+            setRawInputType(type)
+        }
+        setText(value);root.addView(this)
     }
 
     private fun showTruckSettings(saved:NativeTruckProfile?) {
         title(getString(R.string.truck_settings))
+        var owner=NativeTruckProfile.uid(this)
+        val account=TextView(this).apply { textSize=16f;setPadding(0,8,0,12) }
+        root.addView(account)
+        fun requireLogin() {
+            if(NativeTruckProfile.uid(this)!=null) { recreate();return }
+            ActionDialog(this,ActionTone.SAVE).setTitle("Você não está logado")
+                .setMessage("Faça login para salvar seu veículo no aparelho ou na web. Ao voltar, confira os dados e toque em Salvar.")
+                .setPositiveButton("Fazer login"){_,_->
+                    startActivity(Intent(this,NativeAccountActivity::class.java).putExtra("returnToVehicle",true))
+                }.setNegativeButton("Cancelar",null).show()
+        }
         val name=edit("Nome do veículo",InputType.TYPE_CLASS_TEXT,saved?.name.orEmpty())
         val kinds=Spinner(this)
         val choices=listOf("Selecione o tipo de caminhão")+NativeTruckProfile.TYPES.filterNot { it=="Outro" }
@@ -81,8 +99,6 @@ class NativeTripSettingsActivity:GpsActivity() {
         val margin=edit("Margem de segurança (m)",decimal,(saved?.margin?:0.15).toString())
         val weight=edit("Peso total do conjunto (PBTC em t)",decimal,saved?.weight?.toString().orEmpty()).apply {
             hint="Caminhão, carreta e carga"
-            keyListener=android.text.method.DigitsKeyListener.getInstance("0123456789,.")
-            setRawInputType(decimal)
         }
         val axles=edit("Número de eixos",InputType.TYPE_CLASS_NUMBER,saved?.axles?.toString()?:"")
         val cargo=Spinner(this).apply {
@@ -97,8 +113,8 @@ class NativeTripSettingsActivity:GpsActivity() {
         val average=edit("Velocidade média de viagem (km/h)",InputType.TYPE_CLASS_NUMBER,etaPrefs.getString("average","")?:"")
         root.addView(TextView(this).apply { text="Usada apenas para estimar a chegada, não como limite de velocidade." })
         val dirt=CheckBox(this).apply { text="Evitar estradas sem pavimento";isChecked=saved?.avoidDirt?:true };root.addView(dirt)
-        val owner=NativeTruckProfile.uid(this)
         fun saveProfile():NativeTruckProfile? {
+            if(NativeTruckProfile.uid(this)==null) { requireLogin();return null }
             if(owner!=NativeTruckProfile.uid(this)) { recreate();return null }
             if(kinds.selectedItemPosition==0) {
                 root.post { (root.parent as? ScrollView)?.smoothScrollTo(0,0) }
@@ -120,7 +136,7 @@ class NativeTripSettingsActivity:GpsActivity() {
                 Toast.makeText(this,"Confira dimensões, margem (0 a 2 m), peso, eixos e velocidade.",Toast.LENGTH_LONG).show()
                 return null
             }
-            etaPrefs.edit().putString("average",avg).apply()
+            NativeTruckProfile.local(this,"native_trip_eta").edit().putString("average",avg).apply()
             return p
         }
         root.addView(Button(this).apply {
@@ -139,7 +155,7 @@ class NativeTripSettingsActivity:GpsActivity() {
                 finish()
             }
         })
-        NativeProfileSync(this,root,{ fields ->
+        val sync=NativeProfileSync(this,root,{ fields ->
             cargo.setSelection(0)
             name.setText(fields["name"] as? String ?: "")
             val type=when(fields["vehicle_type"]) {
@@ -150,9 +166,23 @@ class NativeTripSettingsActivity:GpsActivity() {
             kinds.setSelection(choices.indexOf(type).coerceAtLeast(0))
             for((field,key) in listOf(height to "height_m",width to "width_m",weight to "pbtc_t",
                 length to "length_m",axles to "axles",speed to "speed_limit_kmh",margin to "safety_margin_m")) {
-                field.setText((fields[key] as? Number)?.toString() ?: if(key=="safety_margin_m") "0.15" else "")
+                field.setText(VehicleSync.value(fields[key],key=="axles" || key=="speed_limit_kmh")
+                    .ifEmpty { if(key=="safety_margin_m") "0.15" else "" })
             }
-        },::saveProfile)
+        },::saveProfile,::requireLogin)
+        refreshAccount={
+            val current=NativeTruckProfile.uid(this)
+            if(owner!=null && current!=owner)recreate()
+            else {
+                if(owner!=current) { owner=current;sync.bind() }
+                val email=if(current==null)null else runCatching {
+                    com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.email
+                }.getOrNull()
+                account.text=if(current==null)"Você não está logado. Faça login para salvar seu veículo."
+                    else "Você está logado"+(email?.let { " • $it" }?:"")
+                account.setTextColor(if(current==null)palette.warning else palette.accent)
+            }
+        }
     }
 
     private fun editOrder(cities:List<NativeCityIndex.City>,stopList:List<NativeCityIndex.City>) {

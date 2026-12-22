@@ -48,6 +48,15 @@ class NativePointTest {
         assertEquals("balanca_movel",PointCommand.parse("Balança móvel")!!.communityKind)
         assertNull(PointCommand.parse("Cadastrar estacionamento")!!.communityKind)
     }
+    @Test fun verifiedPointUsesItsLocationEvenWithAnUnrelatedLegacyPath() {
+        for(key in listOf("record_type","alert_type")) {
+            val fields=mapOf(key to "radar","location" to GeoPoint(pos.lat,pos.lon),"path" to listOf("old"))
+            val record=RoadCatalog.remote("road","id",fields)!!
+            assertEquals("ws-radars",record.layer)
+            assertEquals(pos,record.point)
+            assertNull(RoadCatalog.remote("segment","id",fields))
+        }
+    }
     @Test fun radarAndBumpRoundTripWithWebFields() {
         for(type in listOf("radar","speed_bump")) {
             val item=draft(type,"speed_limit_kmh" to "60")

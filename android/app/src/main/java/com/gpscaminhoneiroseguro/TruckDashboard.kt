@@ -82,6 +82,7 @@ internal class TruckDashboard(
     private val bottom=row()
     private val metrics=row(!compact)
     private val actions=row(!compact)
+    private val shortcuts=row(!compact)
     private val arrow=ImageView(screen).apply { scaleType=ImageView.ScaleType.FIT_XY }
     private val distance=label(18,Color.WHITE,minimum=11)
     private val instruction=label(23,Color.WHITE,minimum=14,lines=if(compact)2 else 3)
@@ -96,13 +97,13 @@ internal class TruckDashboard(
     private val details=row(true)
     private var symbol:TruckSymbol?=null
     private var previousSound:Boolean?=null
-    private val widgets=listOf(head,bottom,metrics,actions)
+    private val widgets=listOf(head,bottom,metrics,actions,shortcuts)
     private var regular=emptyList<View>()
     private lateinit var root:LinearLayout
     private var originalBackground:android.graphics.drawable.Drawable?=null
     private val pad=if(compact)6 else 12
 
-    fun attach(container:LinearLayout,mapFrame:FrameLayout,alert:View,normal:List<View>) {
+    fun attach(container:LinearLayout,mapFrame:FrameLayout,alert:View,normal:List<View>,microphone:View?=null) {
         root=container
         originalBackground=root.background
         regular=normal
@@ -136,7 +137,14 @@ internal class TruckDashboard(
         radar.addView(limit,dp(sign),dp(sign))
         radar.addView(label(12,minimum=10).apply { text=screen.getString(R.string.truck_radar) },dp(48),dp(16))
         rail(metrics,radar,sign+4,sign+21)
-        rail(actions,icon(TruckIcons.LOCATE,"Recentralizar no caminhão"){center()},48,48)
+        microphone?.let { rail(shortcuts,it,48,48) }
+        val recenter=icon(TruckIcons.LOCATE,"Recentralizar no caminhão",Color.WHITE){center()}
+        recenter.background=RippleDrawable(ColorStateList.valueOf(0x40ffffff),box(blue,30),null)
+        rail(shortcuts,recenter,52,52)
+        mapFrame.addView(shortcuts,FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM or Gravity.END).apply {
+            marginEnd=dp(12)
+            bottomMargin=dp(if(compact)34 else 42)
+        })
         rail(actions,sound,48,48)
         viewMode.action("Alternar entre 2D e 3D",navy){tilt()}
         rail(actions,viewMode,48,48)
@@ -175,6 +183,7 @@ internal class TruckDashboard(
     }
 
     fun detach() {
+        shortcuts.removeAllViews()
         (widgets+mini+miniTurn+warning).forEach { (it.parent as? android.view.ViewGroup)?.removeView(it) }
         root.background=originalBackground
     }

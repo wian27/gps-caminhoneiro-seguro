@@ -4,6 +4,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CatalogPagesTest {
+    @Test fun confirmedInsertSurvivesAnOlderReadAndKeepsServerVersion() {
+        val memory=CatalogMemory<String>()
+        memory.merge("road",mapOf("a" to "old"),true,1)
+        memory.insert("road","b","published",3)
+        val after=memory.merge("road",mapOf("a" to "old"),true,2)
+        assertEquals(mapOf("a" to "old","b" to "published"),after)
+        memory.merge("road",mapOf("b" to "server"),true,4)
+        memory.insert("road","b","published",5)
+        assertEquals("server",memory.merge("road",emptyMap(),false,6)["b"])
+        assertTrue(memory.merge("road",emptyMap(),true,7).isEmpty())
+    }
+
     @Test fun partialRefreshKeepsRadarsUntilServerConfirmsRemoval() {
         val memory=CatalogMemory<Int>()
         memory.merge("road",mapOf("r" to 80),true,1)

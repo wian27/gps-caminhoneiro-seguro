@@ -77,7 +77,8 @@ internal object RoadCatalog {
         }
         location(fields["location"]?:fields["start_location"]?:fields["coordinates"])?.let { row.put("location",it) }
         location(fields["end_location"])?.let { row.put("end_location",it) }
-        ((fields["geometry"]?:fields["path"]) as? List<*>)?.let { path ->
+        // Only road segments need a line. Point records use their own GPS position.
+        if(source=="segment")((fields["geometry"]?:fields["path"]) as? List<*>)?.let { path ->
             val line=JSONArray()
             for(point in path)line.put(location(point)?:return null)
             row.put("geometry",line)
@@ -267,6 +268,19 @@ internal class NativeRoadCatalog(context:Context,private val update:(List<RoadRe
         }
     }
 
+    // A catalog fetch can have started before the insert committed. Retain the
+    // confirmed point across partial refreshes until a newer server read arrives.
+    fun confirmCreation(record:RoadRecord) {
+        val target=record.target?:return
+        val source=when(target.collection) {
+            "road_restrictions"->"road"
+            "road_clearances"->"clearance"
+            "road_segments"->"segment"
+            else->return
+        }
+        previousPoints.insert(source,target.id,record,System.currentTimeMillis())
+        if(subscriptions.isEmpty())refresh(true)
+    }
     private fun loadLocal() {
         if(local.isEmpty()) {
             local=RoadCatalog.sources.flatMap { (source,files) ->

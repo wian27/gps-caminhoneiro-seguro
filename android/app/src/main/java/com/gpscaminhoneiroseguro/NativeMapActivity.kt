@@ -169,7 +169,6 @@ class NativeMapActivity : GpsActivity() {
     private lateinit var trip:NativeRouteMap
     private lateinit var dashboard:TruckDashboard
     private var driving=false
-    private var displayedRadars=emptySet<String>()
     private lateinit var pointAdmin:NativePointAdmin
     private lateinit var assistant:PointAssistant
     private lateinit var voiceShortcut:ImageButton
@@ -208,11 +207,6 @@ class NativeMapActivity : GpsActivity() {
             val course=fix?.takeIf { it.hasBearing() && it.hasSpeed() && it.speed>=1.5f }?.bearing
                 ?:if(driving && fix!=null && (!fix.hasSpeed() || fix.speed<1.5f))TruckNavigation.course else null
             if(driving) {
-                val ids=if(fix!=null)NavigationLocationService.nativeRadarIds else emptySet()
-                if(displayedRadars!=ids) {
-                    displayedRadars=ids
-                    applyCatalog("ws-radars")
-                }
                 val radar=NavigationLocationService.nativeRadarLimit?.takeIf { it.fixTimeNanos==fix?.elapsedRealtimeNanos }
                 val speed=fix?.takeIf { it.hasSpeed() && it.speed.isFinite() && it.speed>=0 }?.let { round(it.speed*3.6).toInt() }
                 val lang=TruckNavigation.route?.guidance?.language?:RouteLanguage.PT
@@ -343,7 +337,7 @@ class NativeMapActivity : GpsActivity() {
             visibility=View.GONE
         }
         val addPoint=mapButton("+ Ponto",Color.rgb(15,78,149)).apply {
-            contentDescription="Cadastrar ponto permanente"
+            contentDescription="Adicionar ponto ou relatar condição na via"
         }
         quick=LinearLayout(this).apply {
             orientation=if(resources.configuration.screenWidthDp>=500 && resources.configuration.screenHeightDp<500)LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
@@ -353,7 +347,7 @@ class NativeMapActivity : GpsActivity() {
         mapFrame.addView(quick,FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM or Gravity.START).apply {
             setMargins(dp(14),0,0,dp(14))
         })
-        pointAdmin=NativePointAdmin(this,addPoint,{records},::publishedPoint,{ assistant.record() },::removedPoint){
+        pointAdmin=NativePointAdmin(this,addPoint,{records},::publishedPoint,{ assistant.record() },::removedPoint,::reportHere){
             catalog.refresh(true)
             fuelKey=null
             fuelRetryAt=0L
@@ -372,10 +366,7 @@ class NativeMapActivity : GpsActivity() {
             }
             setOnClickListener { assistant.record() }
         }
-        voiceShortcut=mic().apply { visibility=View.GONE }
-        mapFrame.addView(voiceShortcut,FrameLayout.LayoutParams(dp(48),dp(48),Gravity.BOTTOM or Gravity.END).apply {
-            setMargins(0,0,dp(12),dp(48))
-        })
+        voiceShortcut=mic()
         root.addView(listening,LinearLayout.LayoutParams(-1,dp(48)))
         root.addView(alertView,LinearLayout.LayoutParams(-1,-2))
         root.addView(mapFrame,LinearLayout.LayoutParams(-1,0,1f))
@@ -504,13 +495,14 @@ class NativeMapActivity : GpsActivity() {
             .setMessage("Para usar a posição atual, ative o GPS e aguarde precisão de até 20 m. Também é possível tocar e segurar o local no mapa.")
             .setPositiveButton("Minha localização"){_,_->locateMe()}.setNegativeButton("Voltar",null).show()
     }
+    private fun profileLabel()=if(NativeTruckProfile.uid(this)==null)"Meu perfil • Fazer login" else "Meu perfil • Logado"
     private fun onMapAction(action:Action,anchor:View) {
         when(action) {
             Action.SEARCH -> if(canPlan())destinations.open()
             Action.VOICE -> assistant.record()
             Action.SETTINGS -> {
                 val popup=PopupMenu(this,anchor)
-                listOf("Camadas e filtros","Alertas e sons",getString(R.string.truck_settings),"Meu perfil","Planejar viagem","Aparência")
+                listOf("Camadas e filtros","Alertas e sons",getString(R.string.truck_settings),profileLabel(),"Planejar viagem","Aparência")
                     .forEachIndexed { i,label -> popup.menu.add(0,i,i,label) }
                 popup.setOnMenuItemClickListener {
                     when(it.itemId) {
@@ -645,7 +637,7 @@ class NativeMapActivity : GpsActivity() {
             if(online) "Mapa: somente pontos locais" else "Mapa online",
             "Camadas e filtros",
             "Legenda do mapa",
-            "Meu perfil",
+            profileLabel(),
             getString(R.string.truck_settings),
             "Alertas e sons",
             "Comunidade da estrada",
@@ -705,13 +697,18 @@ class NativeMapActivity : GpsActivity() {
     }
     private fun publishedPoint(record:RoadRecord) {
         val key=record.target?.key?:return
+        catalog.confirmCreation(record)
         if(records.none { it.target?.key==key }) {
             records=listOf(record)+records
             applyCatalog(record.layer)
         }
-        if(TruckNavigation.active || !resumed || isFinishing || isDestroyed || smallWindow)return
+        if(!resumed || isFinishing || isDestroyed || smallWindow)return
         val hidden=visibleLayers[record.layer]!=true ||
             (region!="Todas as UFs" && !region.equals(record.uf,true))
+        if(TruckNavigation.active) {
+            if(hidden)Toast.makeText(this,"Ponto publicado. Confira a camada ou o filtro de UF para vê-lo.",Toast.LENGTH_LONG).show()
+            return
+        }
         AlertDialog.Builder(this).setTitle("Ponto publicado")
             .setMessage("${record.name}\n${record.point.pretty()}\nCódigo • ${record.target.id}"+
                 if(hidden)"\n\nPara mostrar o ponto, o mapa vai ajustar os filtros." else "")
@@ -892,9 +889,10 @@ class NativeMapActivity : GpsActivity() {
                 only!=null -> records.filter { it.layer==id }
                 else -> grouped[id].orEmpty()
             }
+            // Marker visibility follows the selected layers and UF. Direction and distance
+            // only decide which alarms sound in NavigationLocationService.
             val visible=visibleLayers[id]==true
             val points=if(!visible)emptyList() else rows.mapNotNull { r ->
-                if(driving && id=="ws-radars" && NativeRadarCatalog.id(r) !in displayedRadars)return@mapNotNull null
                 if(id!="ws-reports" && region!="Todas as UFs" && !region.equals(r.uf,true))return@mapNotNull null
                 Feature.fromGeometry(Point.fromLngLat(r.point.lon,r.point.lat)).apply {
                     r.target?.let { addStringProperty("master_key",it.key) }
@@ -963,7 +961,7 @@ class NativeMapActivity : GpsActivity() {
                 Toast.makeText(this,if(TruckNavigation.muted)"Manobras sem voz • alertas mantidos" else "Voz das manobras ativada",Toast.LENGTH_SHORT).show()
             }
         })
-        dashboard.attach(root,mapFrame,alertView,listOf(explorer,explorer.tabs,explorer.community))
+        dashboard.attach(root,mapFrame,alertView,listOf(explorer,explorer.tabs,explorer.community),voiceShortcut)
     }
 
     private fun applyWindowMode() {
@@ -975,7 +973,6 @@ class NativeMapActivity : GpsActivity() {
         dashboard.visible(driving,smallWindow)
         quick.orientation=if(config.screenWidthDp>=500 && config.screenHeightDp<500)LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
         quick.visibility=if(smallWindow)View.GONE else View.VISIBLE
-        voiceShortcut.visibility=if(driving && !smallWindow)View.VISIBLE else View.GONE
         if(smallWindow)alertView.visibility=View.GONE
         map?.uiSettings?.apply {
             isCompassEnabled=driving && !smallWindow

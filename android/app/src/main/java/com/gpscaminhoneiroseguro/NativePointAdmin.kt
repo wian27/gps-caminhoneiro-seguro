@@ -23,7 +23,7 @@ internal object AdminWebsite {
 
 /** Only expose privileged actions after an online role snapshot. Writes recheck inside the transaction. */
 internal class NativePointAdmin(private val screen:Activity,private val button:Button,private val catalog:()->List<RoadRecord> = {emptyList()},
-    private val published:(RoadRecord)->Unit={},private val dictate:()->Unit={},removed:(RoadRecord)->Unit={},private val refresh:()->Unit) {
+    private val published:(RoadRecord)->Unit={},private val dictate:()->Unit={},removed:(RoadRecord)->Unit={},private val reportHere:()->Unit={},private val refresh:()->Unit) {
     private var owner:String?=null
     private var master=false
     private val changes=MasterEditor(screen,{ if(allowed && master)owner else null },refresh,removed)
@@ -37,15 +37,55 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
     val allowed get()=owner!=null && owner==NativeTruckProfile.uid(screen)
     private fun toast(text:String)=Toast.makeText(screen,text,Toast.LENGTH_LONG).show()
     init {
-        button.visibility=View.GONE
-        button.setOnClickListener { choose() }
+        button.visibility=View.VISIBLE
+        button.setOnClickListener {
+            val point=PointCommand.currentPoint()
+            when {
+                allowed -> choose(captured=point)
+                NativeTruckProfile.uid(screen)==null -> ActionDialog(screen,ActionTone.SAVE)
+                    .setTitle("Você não está logado")
+                    .setMessage("Entre para adicionar um ponto ou fazer um relato na estrada.")
+                    .setPositiveButton("Fazer login"){_,_->screen.startActivity(Intent(screen,NativeAccountActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NO_USER_ACTION))}
+                    .setNegativeButton("Cancelar",null).show()
+                else -> checkAccess(point)
+            }
+        }
+    }
+    private fun checkAccess(point:RoadPoint?) {
+        val uid=NativeTruckProfile.uid(screen)?:return
+        val ticket=generation
+        button.isEnabled=false
+        button.text="Verificando…"
+        FirebaseFirestore.getInstance().collection("admin_users").document(uid).get(Source.SERVER)
+            .addOnCompleteListener(screen) { result->
+                if(ticket!=generation)return@addOnCompleteListener
+                button.isEnabled=true
+                button.text="+ Ponto"
+                if(screen.isFinishing || screen.isDestroyed || uid!=NativeTruckProfile.uid(screen))return@addOnCompleteListener
+                val role=if(result.isSuccessful)result.result.get("role") as? String else null
+                if(allowed || NativeAdminAccess.isAllowed(role)) {
+                    if(!allowed) {
+                        owner=uid
+                        master=NativeAdminAccess.isMaster(role)
+                    }
+                    choose(captured=point)
+                } else {
+                    val msg=if(result.isSuccessful)"O cadastro permanente exige acesso de administrador ou Master."
+                        else "Sem confirmação do seu acesso. Confira a conexão e tente novamente."
+                    ActionDialog(screen).setTitle("Adicionar ponto")
+                        .setMessage(msg+" Você também pode enviar um relato temporário à comunidade.")
+                        .setPositiveButton("Fazer relato"){_,_->if(uid==NativeTruckProfile.uid(screen))reportHere()}
+                        .setNegativeButton("Voltar",null).show()
+                }
+            }
     }
     private fun hide() {
         filling?.cancel()
         master=false
         changes.close()
         owner=null
-        button.visibility=View.GONE
+        button.isEnabled=true
+        button.text="+ Ponto"
         confirmation?.dismiss()
         confirmation=null
         editor?.dismiss()
@@ -62,7 +102,10 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
             val uid=a.currentUser?.uid?:return@AuthStateListener
             listener=db.collection("admin_users").document(uid).addSnapshotListener(MetadataChanges.INCLUDE) { snap,_ ->
                 if(generation==ticket && auth.currentUser?.uid==uid) {
-                    if(snap!=null && !snap.metadata.isFromCache && !snap.metadata.hasPendingWrites() &&
+                    // A connection hiccup is not a revocation. Keep the open draft.
+                    // Publication still requires the live role read in the transaction.
+                    if(snap!=null && (snap.metadata.isFromCache || snap.metadata.hasPendingWrites()))return@addSnapshotListener
+                    if(snap!=null &&
                         NativeAdminAccess.isAllowed(snap.get("role") as? String)) {
                         master=NativeAdminAccess.isMaster(snap.getString("role"))
                         if(!master)changes.close()
@@ -106,16 +149,18 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
             .setItems((labels+"Usar local do toque").toTypedArray()){_,i->menu(targets.getOrNull(i))}
             .setNegativeButton("Voltar",null).show()
     }
-    fun choose(point:RoadPoint?=null,seed:PointCommand?=null) {
-        if(!allowed || saving)return
+    fun choose(point:RoadPoint?=null,seed:PointCommand?=null,captured:RoadPoint?=null) {
+        if(saving)return toast("Aguarde a publicação em andamento.")
+        if(!allowed)return toast("Confira seu acesso em Meu perfil.")
         val uid=owner?:return
         if(point==null) {
+            val atTap=captured?:PointCommand.currentPoint()
             ActionDialog(screen).setTitle("Novo registro")
                 .setItems(arrayOf("Usar posição GPS atual","Cadastrar por voz","Escolher no mapa","Administração web")){_,i->
                     if(!allowed || owner!=uid)return@setItems
                     when(i) {
                         0 -> {
-                            val here=PointCommand.currentPoint()
+                            val here=atTap?:PointCommand.currentPoint()
                             if(here==null)toast("Ative Minha localização e aguarde precisão de até 20 m.")
                             else choose(here)
                         }
@@ -268,7 +313,7 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
                             }
                             // Only confirmed transactions enter the map. The live snapshot supplies updated_at.
                             RoadCatalog.remote(source,ref.id,data-"updated_at"-"created_at")?.let(published)
-                            toast("Publicado • ${data["name"]} • ${ref.id}")
+                            toast("Ponto publicado • ${data["name"]}")
                         } else {
                             val code=(result.exception as? FirebaseFirestoreException)?.code
                             val failure=when(code) {
@@ -276,7 +321,11 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
                                 FirebaseFirestoreException.Code.UNAUTHENTICATED -> "Entre novamente na sua conta."
                                 else -> "Confira a conexão e tente novamente."
                             }
-                            toast("Publicação não confirmada. $failure")
+                            status.text="Publicação não confirmada. $failure"
+                            AlertDialog.Builder(screen).setTitle("O ponto não foi publicado")
+                                .setMessage("$failure O formulário continua aberto para nova tentativa."+
+                                    (code?.let { "\n\nCódigo • ${it.name}" }?:""))
+                                .setPositiveButton("Voltar ao ponto",null).show()
                         }
                     }
                 }.show()

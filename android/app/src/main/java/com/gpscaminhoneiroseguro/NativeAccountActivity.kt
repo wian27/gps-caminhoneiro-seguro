@@ -35,31 +35,36 @@ class NativeAccountActivity:GpsActivity() {
     private var clearAdminAccess:(()->Unit)?=null
     override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState)
-        val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;setPadding(24,24,24,24) }
-        fun label(s:String)=TextView(this).apply { text=s;textSize=16f;setPadding(0,12,0,12);root.addView(this) }
-        label("Meu perfil • GPS Caminhoneiro Seguro")
-        setForm(ScrollView(this).apply { addView(root) })
-        if(FirebaseApp.getApps(this).isEmpty()) {
-            label("A integração Firebase ainda não está configurada para esta versão experimental. O monitoramento offline permanece disponível.")
+        val ui=AccountPanel(this)
+        setForm(ui.root)
+        val status=ui.status
+        val a=if(FirebaseApp.getApps(this).isEmpty())null else runCatching { FirebaseAuth.getInstance() }.getOrNull()
+        if(a==null) {
+            ui.show(null,false,false,true,false)
+            status.text="Login indisponível nesta instalação. O monitoramento offline continua disponível."
             return
         }
-        val a=runCatching { FirebaseAuth.getInstance() }.getOrNull() ?: run { label("Autenticação indisponível.");return }
-        auth=a;a.useAppLanguage()
-        val status=label("Consultando sessão…")
-        val email=EditText(this).apply { hint="E-mail";inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS;root.addView(this) }
-        val password=EditText(this).apply { hint="Senha";inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD;root.addView(this) }
-        val login=Button(this).apply { text="Entrar com e-mail";root.addView(this) }
-        val google=Button(this).apply { text="Entrar com Google";root.addView(this) }
+        auth=a
+        a.useAppLanguage()
+        val email=ui.email
+        val password=ui.password
+        val login=ui.login
+        val google=ui.google
+        ui.vehicle.setOnClickListener {
+            if(a.currentUser==null)return@setOnClickListener
+            if(!intent.getBooleanExtra("returnToVehicle",false))startActivity(Intent(this,NativeTripSettingsActivity::class.java))
+            else finish()
+        }
         val googleClientResource=resources.getIdentifier("default_web_client_id","string",packageName)
         val googleClient=if(googleClientResource!=0) getString(googleClientResource) else ""
         val manager=CredentialManager.create(this)
         var signingIn=false
-        val register=Button(this).apply { text="Criar conta com e-mail";root.addView(this) }
-        val verify=Button(this).apply { text="Enviar e-mail de verificação";root.addView(this) }
-        val reset=Button(this).apply { text="Recuperar senha";root.addView(this) }
-        val logout=Button(this).apply { text="Sair da conta";root.addView(this) }
-        val preferences=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;visibility=View.GONE;root.addView(this) }
-        val preferenceButton=Button(this).apply { text="Configurar alertas pelo WhatsApp";preferences.addView(this) }
+        val register=ui.register
+        val verify=ui.verify
+        val reset=ui.reset
+        val logout=ui.logout
+        val preferences=ui.preferences
+        val preferenceButton=ui.preferenceButton
         val form=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;visibility=View.GONE;preferences.addView(this) }
         fun preferenceLabel(value:String)=TextView(this).apply { text=value;setPadding(0,8,0,8);form.addView(this) }
         preferenceLabel("Recurso Premium futuro. O envio automático ainda não está ativo. Use seu WhatsApp comum ou Business.")
@@ -69,7 +74,7 @@ class NativeAccountActivity:GpsActivity() {
         val clear=Button(this).apply { text="Limpar número e cancelar preferência";tone(ActionTone.CANCEL);form.addView(this) }
         val preferenceStatus=TextView(this).apply { preferences.addView(this) }
         val db=runCatching { FirebaseFirestore.getInstance() }.getOrNull()
-        val admin=Button(this).apply { text="Gerenciamento e auditoria";visibility=View.GONE;root.addView(this) }
+        val admin=ui.admin
         var adminGeneration=0
         fun clearAdmin() { adminGeneration++;admin.visibility=View.GONE;admin.isEnabled=false }
         fun checkAdmin() {
@@ -103,7 +108,7 @@ class NativeAccountActivity:GpsActivity() {
                 consent.isChecked=doc?.getBoolean("whatsapp_police_alerts_opt_in")==true
                 ready=true;preferenceButton.isEnabled=true
                 preferenceButton.text=if(consent.isChecked) "WhatsApp configurado · editar preferência" else "Configurar alertas pelo WhatsApp"
-                form.visibility=if(doc?.getTimestamp("whatsapp_preference_updated_at")==null) View.VISIBLE else View.GONE
+                form.visibility=View.GONE
                 preferenceStatus.text=if(consent.isChecked) "Preferência salva. Envio automático ainda não disponível." else ""
             }
         }
@@ -133,16 +138,8 @@ class NativeAccountActivity:GpsActivity() {
         fun refresh() {
             val user=a.currentUser
             checkAdmin()
-            status.text=if(user==null) "Entre com sua conta existente" else "Conta conectada" + if(user.isEmailVerified) " • e-mail verificado" else " • e-mail ainda não verificado"
-            login.isEnabled=user==null&&!signingIn
-            google.isEnabled=user==null&&!signingIn&&googleClient.isNotBlank()
-            reset.isEnabled=user==null&&!signingIn;logout.isEnabled=user!=null&&!signingIn
-            register.isEnabled=user==null&&!signingIn
-            verify.visibility=if(user!=null&&!user.isEmailVerified)View.VISIBLE else View.GONE
-            verify.isEnabled=!signingIn
-            email.isEnabled=user==null&&!signingIn;password.isEnabled=user==null&&!signingIn
-            if(user==null&&googleClient.isBlank()&&!signingIn)status.text="Entre com e-mail e senha. Google indisponível nesta compilação: falta configuração OAuth."
-            preferences.visibility=if(user==null)View.GONE else View.VISIBLE
+            ui.show(user?.email,user!=null,user?.isEmailVerified==true,signingIn,googleClient.isNotBlank())
+            if(user?.uid!=loadedUid || !signingIn)status.text=""
             if(user==null){generation++;loadedUid=null;ready=false;number.text.clear();consent.isChecked=false;form.visibility=View.GONE;preferenceStatus.text=""}
             else if(loadedUid!=user.uid){
                 save.isEnabled=true;clear.isEnabled=true;loadPreferences(user.uid)
@@ -187,6 +184,15 @@ class NativeAccountActivity:GpsActivity() {
                         } else status.text="Não foi possível criar a conta. Se já possui cadastro, entre ou recupere a senha."
                     }
                 }.show()
+        }
+        ui.reload.setOnClickListener {
+            val uid=a.currentUser?.uid?:return@setOnClickListener
+            ui.reload.isEnabled=false
+            a.currentUser?.reload()?.addOnCompleteListener(this){ task->
+                refresh()
+                if(a.currentUser?.uid==uid && a.currentUser?.isEmailVerified!=true)
+                    status.text=if(task.isSuccessful)"E-mail ainda não confirmado. Confira o link recebido." else "Não foi possível verificar agora. Tente novamente."
+            }
         }
         verify.setOnClickListener {
             val user=a.currentUser?:return@setOnClickListener
@@ -247,7 +253,7 @@ class NativeAccountActivity:GpsActivity() {
             }
         }
         logout.setOnClickListener {
-            a.signOut();password.text.clear();refresh()
+            a.signOut();password.text.clear();email.text.clear();status.text="";refresh()
             runCatching {
                 manager.clearCredentialStateAsync(ClearCredentialStateRequest(),null,ContextCompat.getMainExecutor(this),
                     object:CredentialManagerCallback<Void?,ClearCredentialException>{
@@ -256,8 +262,9 @@ class NativeAccountActivity:GpsActivity() {
                     })
             }
         }
-        label("Ao entrar, seu nome e e-mail integram o mesmo diretório de usuários da versão web.")
-        label("Login não concede acesso administrativo por si só. A preferência do WhatsApp é privada e só pode ser alterada pelo titular da conta.")
+        password.setOnEditorActionListener { _,action,_->
+            if(action!=android.view.inputmethod.EditorInfo.IME_ACTION_DONE)false else {login.performClick();true}
+        }
         refresh()
     }
     override fun onResume() { super.onResume();refreshAdminAccess?.invoke() }

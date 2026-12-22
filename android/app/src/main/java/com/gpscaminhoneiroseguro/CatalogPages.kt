@@ -33,6 +33,12 @@ internal fun catalogFailure(code:String?,timeout:Boolean):String = when {
 /** Never let an interrupted page drop known points or an older request undo a newer edit. */
 internal class CatalogMemory<T> {
     private val entries=mutableMapOf<String,Pair<Long,Map<String,T>>>()
+    @Synchronized fun insert(source:String,id:String,value:T,confirmedAt:Long) {
+        val previous=entries[source]
+        val rows=previous?.second.orEmpty()
+        // The listener may already have delivered the record with a server timestamp.
+        if(id !in rows)entries[source]=maxOf(previous?.first?:0L,confirmedAt) to (rows+(id to value))
+    }
     @Synchronized fun merge(source:String,rows:Map<String,T>,complete:Boolean,started:Long):Map<String,T> {
         val previous=entries[source]
         if(previous!=null && previous.first>started)return previous.second
