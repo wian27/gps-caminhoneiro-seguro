@@ -71,6 +71,9 @@ class MasterPointTest {
         val target=row.target!!
         assertTrue(target.failure(true,"PERMISSION_DENIED").contains("excluir"))
         assertFalse(target.failure(true,"PERMISSION_DENIED").contains("salvar"))
+        assertTrue(target.failure(true,"PERMISSION_DENIED","SEM_MASTER").contains("não tem"))
+        assertTrue(target.failure(true,"PERMISSION_DENIED","LEITURA").contains("leitura"))
+        assertTrue(target.failure(true,"PERMISSION_DENIED","GRAVACAO").contains("admin_audit_logs"))
         assertTrue(target.failure(true,"PERMISSION_DENIED").contains("catalog_point_overrides"))
         assertTrue(target.failure(false,"UNAVAILABLE").contains("salvar"))
         assertFalse(target.failure(true,"UNAVAILABLE").contains("Master"))

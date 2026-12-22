@@ -14,7 +14,7 @@ internal data class RoadPoint(val lat:Double,val lon:Double) {
 internal data class TripStop(val label:String,val point:RoadPoint)
 internal data class NativeRoute(val stops:List<TripStop>,val path:List<RoadPoint>,
                                 val meters:Double,val seconds:Double?,val source:String,
-                                val guidance:TruckPlan?=null) {
+                                val guidance:TruckPlan?=null,val caution:String?=null) {
     init {
         require(stops.size in 2..12 && path.size in 2..150000 && meters.isFinite() && meters>0)
         require(seconds==null || (seconds.isFinite() && seconds>0))

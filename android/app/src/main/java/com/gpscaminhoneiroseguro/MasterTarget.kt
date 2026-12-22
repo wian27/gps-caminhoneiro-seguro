@@ -15,12 +15,16 @@ internal data class MasterTarget private constructor(val collection:String,val i
     val key get()="$collection/$id"
     fun current(exists:Boolean,updated:Timestamp?)=if(imported && version==null)!exists else exists && version==updated
 
-    fun failure(deleting:Boolean,code:String?):String {
+    fun failure(deleting:Boolean,code:String?,stage:String?=null):String {
         val verb=if(deleting)"excluir" else "salvar"
         val reason=when(code) {
-            "PERMISSION_DENIED" -> if(imported)
-                "O Firebase negou acesso às correções do catálogo importado. Confira a função Master e as regras de catalog_point_overrides e da auditoria."
-                else "O Firebase negou a operação. Confira a função Master e a permissão de auditoria."
+            "PERMISSION_DENIED" -> when(stage) {
+                "PERFIL" -> "O Firebase impediu a consulta do perfil administrativo."
+                "SEM_MASTER" -> "A conta conectada não tem a função Master no servidor."
+                "LEITURA" -> "Perfil Master confirmado. O Firebase negou a leitura de $collection."
+                "GRAVACAO" -> "Perfil Master confirmado. O Firebase recusou a gravação em $collection ou em admin_audit_logs. Nenhuma alteração foi aplicada."
+                else -> "O Firebase negou acesso a $collection ou à auditoria. Verifique o perfil Master."
+            }
             "UNAUTHENTICATED" -> "Entre de novo na conta Master."
             "UNAVAILABLE","DEADLINE_EXCEEDED" -> "Sem confirmação do servidor. Confira a conexão e atualize o mapa antes de tentar novamente."
             "ABORTED","FAILED_PRECONDITION","NOT_FOUND" -> "O ponto pode ter mudado. Atualize o mapa e confira o cadastro."

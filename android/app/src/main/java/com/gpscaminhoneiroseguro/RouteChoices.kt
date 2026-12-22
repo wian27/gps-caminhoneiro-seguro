@@ -79,8 +79,9 @@ internal class RouteChoices(private val screen:Activity) {
             addView(row)
             addView(label(stats,16,ink,true).apply { setPadding(0,dp(5),0,0) })
             if(roads.isNotBlank())addView(label(roads,14,muted).apply { setPadding(0,dp(6),0,0) })
+            route.caution?.let { addView(label("⚠ $it",14,palette.warning,true).apply { setPadding(0,dp(6),0,0) }) }
             isSelected=selected
-            contentDescription=listOf(name,if(shortest)tag else "",stats,roads).filter { it.isNotEmpty() }.joinToString(", ")
+            contentDescription=listOf(name,if(shortest)tag else "",stats,roads,route.caution.orEmpty()).filter { it.isNotEmpty() }.joinToString(", ")
         }
     }
 

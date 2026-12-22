@@ -101,13 +101,21 @@ internal class MasterEditor(private val screen:Activity,private val owner:()->St
         val stamp=FieldValue.serverTimestamp()
         val audit=db.collection("admin_audit_logs").document()
         val log=change.audit(values,uid,user.displayName.orEmpty(),user.email.orEmpty(),stamp)
+        val stage=java.util.concurrent.atomic.AtomicReference("PERFIL")
         writing=true
         db.runTransaction { tx ->
-            if(FirebaseAuth.getInstance().currentUser?.uid!=uid || !NativeAdminAccess.isMaster(tx.get(role).getString("role")))
+            stage.set("PERFIL")
+            if(FirebaseAuth.getInstance().currentUser?.uid!=uid)
+                throw FirebaseFirestoreException("Conta alterada",FirebaseFirestoreException.Code.UNAUTHENTICATED)
+            if(!NativeAdminAccess.isMaster(tx.get(role).getString("role"))) {
+                stage.set("SEM_MASTER")
                 throw FirebaseFirestoreException("Master",FirebaseFirestoreException.Code.PERMISSION_DENIED)
+            }
+            stage.set("LEITURA")
             val doc=tx.get(ref)
             if(!target.current(doc.exists(),doc.get("updated_at") as? com.google.firebase.Timestamp))
                 return@runTransaction false
+            stage.set("GRAVACAO")
             if(values==null) {
                 if(target.imported)tx.set(ref,change.removal(stamp)) else tx.delete(ref)
             } else {
@@ -126,7 +134,7 @@ internal class MasterEditor(private val screen:Activity,private val owner:()->St
                 val code=generateSequence(result.exception as Throwable?) { it.cause }
                     .filterIsInstance<FirebaseFirestoreException>().firstOrNull()?.code?.name
                 AlertDialog.Builder(screen).setTitle(if(deleting)"Falha ao excluir" else "Falha ao salvar")
-                    .setMessage(target.failure(deleting,code))
+                    .setMessage(target.failure(deleting,code,stage.get()))
                     .setPositiveButton("Fechar",null).show()
             } else {
                 if(deleted)removed(change.record)

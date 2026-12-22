@@ -91,14 +91,22 @@ class TruckRoutingTest {
             assertTrue(runCatching { TruckRouting.body(stops,p) }.isFailure)
         }
     }
-    @Test fun invalidGeometryMissingLegCarAndWarningsAreRejected() {
+    @Test fun warningsRetainValidTruckGeometry() {
+        for(nested in listOf(false,true)) {
+            val raw=JSONObject(response)
+            (if(nested)raw.getJSONObject("trip") else raw).put("warnings",org.json.JSONArray().put("clamped"))
+            val option=TruckRouting.parse(raw.toString(),stops,truck,0).first()
+            assertNotNull(option.caution)
+            assertEquals(route().path,option.path)
+        }
+    }
+    @Test fun invalidGeometryMissingLegAndCarAreRejected() {
         assertEquals(3,route().path.size)
         assertNull(NativeRoute.decode(route().encode()).guidance)
         assertTrue(TruckRouting.parse(response,stops+stops.first(),truck,0).isEmpty())
         for(raw in listOf(response.replaceFirst("truck","car"),response.replace("~b{tn","!"),
             response.replace("0.222","45.0"),response.replace("pt-BR","en-US"),
             response.replaceFirst("1,\"end_shape_index\"", "0,\"end_shape_index\""),
-            JSONObject(response).put("warnings",org.json.JSONArray().put("clamped")).toString(),
             """{"code":"Ok","routes":[]}""")) {
             assertTrue(TruckRouting.parse(raw,stops,truck,0).isEmpty())
         }

@@ -81,19 +81,19 @@ internal object TruckRouting {
               language:RouteLanguage=RouteLanguage.PT):List<NativeRoute> {
         require(profile.routingProblem()==null && stops.size in 2..12)
         val root=JSONObject(raw)
-        if(root.has("error") || (root.optJSONArray("warnings")?.length()?:0) != 0)return emptyList()
+        if(root.has("error"))return emptyList()
         val options=mutableListOf(root)
         root.optJSONArray("alternates")?.let { a ->
             for(i in 0 until a.length())a.optJSONObject(i)?.let { options.add(it) }
         }
         return options.mapNotNull { option ->
             runCatching {
-                require((option.optJSONArray("warnings")?.length()?:0)==0)
                 val trip=option.getJSONObject("trip")
                 require(trip.getInt("status")==0 && trip.getString("units")=="kilometers")
                 require(trip.getString("language").substringBefore("-")==language.locale.language)
                 // Warnings can indicate clamped vehicle parameters or relaxed restrictions.
-                require((trip.optJSONArray("warnings")?.length()?:0)==0)
+                val caution=if(listOf(root,option,trip).any { (it.optJSONArray("warnings")?.length()?:0)>0 })
+                    "Aviso do roteador. Confira os limites da via e as medidas do caminhão." else null
                 val summary=trip.getJSONObject("summary")
                 val legs=trip.getJSONArray("legs")
                 require(legs.length()==stops.size-1)
@@ -143,7 +143,7 @@ internal object TruckRouting {
                 val major=roads.keys.sortedByDescending { roads[it] }.take(4)
                 val plan=TruckPlan(profile,steps,along,now,summary.optBoolean("has_time_restrictions"),
                     roads.keys.filter { it in major },language)
-                NativeRoute(stops,path,meters,summary.getDouble("time"),"Valhalla • ${profile.kind}",plan)
+                NativeRoute(stops,path,meters,summary.getDouble("time"),"Valhalla • ${profile.kind}",plan,caution)
             }.getOrNull()
         }
     }
@@ -152,7 +152,7 @@ internal object TruckRouting {
 
     // Only the explicit trip preview compares routes. Rerouting keeps the original heading and one request.
     fun preview(endpoint:String,stops:List<TripStop>,truck:NativeTruckProfile,language:RouteLanguage):List<NativeRoute> =
-        CurveFilter.select(compare { shortest ->
+        CurveFilter.advise(compare { shortest ->
             val raw=post(URL(endpoint),body(stops,truck,shortest=shortest,language=language))?:return@compare emptyList()
             parse(raw,stops,truck,System.currentTimeMillis(),language)
         })
@@ -188,7 +188,7 @@ internal object TruckRouting {
     fun request(endpoint:String,stops:List<TripStop>,truck:NativeTruckProfile,heading:Double?=null,
                 language:RouteLanguage=RouteLanguage.PT):List<NativeRoute> {
         val raw=post(URL(endpoint),body(stops,truck,heading,language=language))?:return emptyList()
-        return CurveFilter.select(rank(parse(raw,stops,truck,System.currentTimeMillis(),language)))
+        return CurveFilter.advise(rank(parse(raw,stops,truck,System.currentTimeMillis(),language)))
     }
 
     private var lastRequest:Long?=null

@@ -18,13 +18,16 @@ class CurveFilterTest {
         return NativeRoute(listOf(TripStop("A",path.first()),TripStop("B",path.last())),path,along.last(),120.0,"Teste",
             TruckPlan(profile,emptyList(),along,0,false))
     }
-    @Test fun optionalLocalSettingFiltersBothDirections(){
+    @Test fun optionalRadiusWarnsWithoutDroppingAnyRoute(){
         assertNull(CurveFilter.risk(arc(8.0),truck))
         val tight=route(arc(8.0))
         val wide=route(arc(30.0))
-        assertEquals(listOf(wide),CurveFilter.select(listOf(tight,wide,route(tight.path.reversed()))))
-        assertThrows(CurveFilter.NoMatch::class.java){CurveFilter.select(listOf(tight))}
-        assertTrue(CurveFilter.select(emptyList()).isEmpty())
+        val options=listOf(tight,wide,route(tight.path.reversed()))
+        val results=CurveFilter.advise(options)
+        assertEquals(options.map { it.path },results.map { it.path })
+        assertEquals(listOf(true,false,true),results.map { it.caution!=null })
+        assertTrue(CurveFilter.advise(listOf(tight)).single().caution!!.contains("Raio"))
+        assertTrue(CurveFilter.advise(emptyList()).isEmpty())
         assertFalse(truck.copy(turnRadius=Double.NaN).valid())
         assertEquals(truck.sharedFields(),truck.copy(turnRadius=13.0).sharedFields())
     }

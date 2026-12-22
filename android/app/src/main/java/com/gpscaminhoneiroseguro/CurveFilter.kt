@@ -14,18 +14,11 @@ internal object CurveFilter {
             return "$reason a cerca de ${TruckPanelData.distance(meters)} da partida."
         }
     }
-    class NoMatch(val reasons:List<Finding>):Exception()
     enum class Risk { REVERSAL, TIGHT, UNRESOLVED }
-    fun select(routes:List<NativeRoute>):List<NativeRoute> {
-        val reasons=mutableListOf<Finding>()
-        val kept=routes.filter { route ->
-            val profile=route.guidance?.profile?:return@filter false
-            val issue=inspect(route.path,profile,route.guidance.distances)
-            if(issue!=null)reasons.add(issue)
-            issue==null
-        }
-        if(kept.isEmpty() && routes.isNotEmpty())throw NoMatch(reasons)
-        return kept
+    fun advise(routes:List<NativeRoute>)=routes.map { route ->
+        val plan=route.guidance?:return@map route
+        val issue=inspect(route.path,plan.profile,plan.distances)?:return@map route
+        route.copy(caution=listOfNotNull(route.caution,issue.description()).joinToString("\n"))
     }
 
     fun risk(path:List<RoadPoint>,truck:NativeTruckProfile):Risk?=inspect(path,truck,null)?.risk

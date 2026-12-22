@@ -108,12 +108,12 @@ class NativeTripSettingsActivity:GpsActivity() {
                     .setMessage("É o raio da curva mais fechada que o conjunto consegue fazer. Use a trajetória do centro do eixo dianteiro como referência.\n\n"+
                         "Se a ficha técnica ou o estudo de manobra informar o diâmetro dessa trajetória, divida por 2. Exemplo ilustrativo • 26 m de diâmetro ÷ 2 = 13 m de raio. Se já informar o raio, use o valor direto.\n\n"+
                         "O diâmetro entre paredes ou das rodas externas usa outra referência. O comprimento da carreta sozinho não basta. Se tiver dúvida, deixe em branco e consulte o fabricante ou a frota.\n\n"+
-                        "O filtro compara o raio com o traçado do mapa. A carreta pode fechar por dentro da curva. Largura livre, obstáculos e espaço de manobra exigem conferência no local.")
+                        "O GPS compara o raio com o traçado do mapa. A carreta pode fechar por dentro da curva. Largura livre, obstáculos e espaço de manobra exigem conferência no local.")
                     .setPositiveButton("Entendi",null).show()
             }
         })
         root.addView(TextView(this).apply {
-            text="Com o raio, o GPS evita curvas mais fechadas e manobras apertadas sem geometria suficiente. Sem ele, só filtra retornos muito fechados. A medida fica neste aparelho."
+            text="O GPS avisa sobre curvas apertadas sem bloquear a rota. Sem o raio, avisa sobre retornos muito fechados. A medida fica neste aparelho."
         })
         val margin=edit("Margem de segurança (m)",decimal,(saved?.margin?:0.15).toString())
         val weight=edit("Peso total do conjunto (PBTC em t)",decimal,saved?.weight?.toString().orEmpty()).apply {
@@ -470,7 +470,12 @@ class NativeTripSettingsActivity:GpsActivity() {
                         }.show()
                 } else {
                     if(useGps)gps?.start(true)
-                    preview.calculate(trip,profile){gps?.current()}
+                    preview.calculate(trip,profile,{gps?.planning()}) {
+                        chooser.open(hintText="Pesquisar cidade de origem") { city ->
+                            gps?.stop()
+                            select(city)
+                        }
+                    }
                 }
             }
         })

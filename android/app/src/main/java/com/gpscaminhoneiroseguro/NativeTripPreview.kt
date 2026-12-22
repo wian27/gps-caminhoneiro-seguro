@@ -31,64 +31,100 @@ internal class NativeTripPreview(private val screen:Activity) {
         worker.shutdownNow()
     }
     fun calculate(trip:TripItinerary,profile:NativeTruckProfile,
-                  currentFix:()->android.location.Location?) {
+                  location:()->PlanningOrigin?,chooseCity:()->Unit) {
         val endpoint=screen.getString(R.string.truck_route_url)
         if(endpoint.isBlank())return toast("O servidor de rotas de caminhão não está configurado.")
         trip.problem()?.let { return toast(it) }
-        val gps=trip.gps
-        val fix=if(gps)currentFix() else null
-        if(gps && fix==null)return toast("Aguarde o GPS com precisão de até 20 m ou selecione uma cidade de origem.")
         val dialog=ActionDialog(screen,ActionTone.SAVE).setTitle("Rota de caminhão • piloto")
             .setMessage(trip.labels.joinToString(" → ")+
-                (profile.turnRadius?.let { "\n\nFiltro de raio ativo. Curvas menores que o limite ou manobras fechadas sem detalhes suficientes serão descartadas." }
-                    ?:"\n\nSem raio de giro definido. Só serão filtrados retornos muito fechados.")+
-                " O mapa não garante espaço para a carreta."+
-                "\n\n${java.net.URL(endpoint).host} receberá as coordenadas, inclusive o GPS se selecionado, e os dados do perfil salvo, incluindo medidas, peso total, número de eixos e tipo de carga. Vamos comparar as rotas em duas consultas. Os pontos municipais são aproximados. Confira os limites por eixo e a sinalização. A cobertura de restrições é parcial. Uso em teste controlado.\n\n© OpenStreetMap • ODbL\nhttps://www.openstreetmap.org/fixthemap")
+                (if(trip.gps)"\n\nAo confirmar, o app busca sua posição mais recente. Se faltar precisão, você pode escolher a origem." else "")+
+                "\n\nOs avisos de curvas e restrições não impedem abrir a rota. Confira a sinalização e o espaço para a carreta."+
+                "\n\n${java.net.URL(endpoint).host} receberá as coordenadas e os dados do perfil salvo, incluindo medidas, peso total, número de eixos e tipo de carga. Vamos comparar as rotas em duas consultas. Os pontos municipais são aproximados. Uso em teste controlado.\n\n© OpenStreetMap • ODbL\nhttps://www.openstreetmap.org/fixthemap")
             .setNegativeButton("Cancelar",null).setPositiveButton("Traçar rotas"){_,_->
                 if(!active())return@setPositiveButton
-                val origin=if(gps)currentFix() else null
-                if(gps && (origin==null || origin.accuracy !in 0.1f..20f || fix==null || fix.distanceTo(origin)>60)) {
-                    toast("A posição mudou ou ficou desatualizada. Calcule novamente.")
-                    return@setPositiveButton
-                }
-                val pending=ActionDialog(screen).setMessage("Calculando rotas…")
-                    .setNegativeButton("Cancelar"){_,_->screen.finish()}
-                    .setOnCancelListener { screen.finish() }.show()
-                progress=pending
-                val language=RouteLanguage.from(screen.resources.configuration.locales[0])
-                worker.execute {
-                    val result=runCatching {
-                        val byCode=screen.assets.open("municipios-coordenadas.csv").bufferedReader().useLines { lines ->
-                            lines.associate { line ->
-                                val (id,lat,lon)=line.split(',')
-                                id to RoadPoint(lat.toDouble(),lon.toDouble())
-                            }
-                        }
-                        val points=trip.municipalities.map { TripStop(it.toString(),byCode.getValue(it.code)) }
-                        val start=origin?.let { TripStop(language.myLocation,RoadPoint(it.latitude,it.longitude)) }
-                        TruckRouting.preview(endpoint,listOfNotNull(start)+points,profile,language)
-                    }
-                    screen.runOnUiThread {
-                        if(!active())return@runOnUiThread
-                        pending.dismiss()
-                        progress=null
-                        val routes=result.getOrNull()
-                        val rejected=result.exceptionOrNull() as? CurveFilter.NoMatch
-                        when {
-                            rejected!=null -> AlertDialog.Builder(screen)
-                                .setTitle("Nenhuma alternativa passou pelo filtro de curvas")
-                                .setMessage(rejected.reasons.map { it.description() }.distinct().joinToString("\n\n")+
-                                    "\n\nConfira os pontos e experimente outra via com uma parada intermediária. A geometria do mapa é aproximada.")
-                                .setPositiveButton("Rever trajeto",null).show()
-                            routes==null -> toast("Serviço de rotas indisponível. Confira a conexão e tente novamente.")
-                            routes.isEmpty() -> toast("Nenhuma rota de caminhão confirmada. Revise os pontos.")
-                            else -> RouteResult.deliver(screen,routes)
-                        }
-                    }
-                }
+                if(!trip.gps)request(endpoint,trip,profile,null)
+                else resolveOrigin(location,chooseCity){ request(endpoint,trip,profile,it) }
             }.show()
         dialog.findViewById<TextView>(android.R.id.message)?.let {
             android.text.util.Linkify.addLinks(it,android.text.util.Linkify.WEB_URLS)
+        }
+    }
+
+    /** Consult the latest position at confirmation time. Movement since opening is expected. */
+    internal fun resolveOrigin(location:()->PlanningOrigin?,chooseCity:()->Unit,ready:(android.location.Location)->Unit) {
+        val best=location()
+        if(best?.precise==true) { ready(best.fix);return }
+        val dialog=ActionDialog(screen,ActionTone.SAVE)
+            .setTitle("Origem da viagem")
+            .setMessage("Buscando localização…")
+            .setPositiveButton("Usar posição",null)
+            .setNeutralButton("Cidade"){_,_-> if(active())chooseCity() }
+            .setNegativeButton("Cancelar",null).show()
+        progress=dialog
+        val handler=android.os.Handler(screen.mainLooper)
+        val use=dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+        val wait=object:Runnable {
+            override fun run() {
+                if(!dialog.isShowing || !active())return
+                val candidate=location()
+                if(candidate?.precise==true) {
+                    dialog.dismiss()
+                    ready(candidate.fix)
+                    return
+                }
+                use.isEnabled=candidate!=null
+                use.visibility=if(candidate==null)android.view.View.GONE else android.view.View.VISIBLE
+                dialog.setMessage(if(candidate==null)
+                    "Assim que o GPS localizar você, o cálculo começa automaticamente. Se preferir, escolha uma cidade de origem agora."
+                    else candidate.description()+"\n\nA partida pode ficar em outra via. Use esta posição para planejar, aguarde o GPS ou escolha uma cidade. A orientação por voz começa com o GPS preciso.")
+                use.setOnClickListener {
+                    if(!active() || candidate==null)return@setOnClickListener
+                    val latest=location()
+                    if(latest?.precise==true) {
+                        dialog.dismiss()
+                        ready(latest.fix)
+                    } else if(latest!=null && PlanningOrigin.best(listOf(candidate.fix))!=null) {
+                        dialog.dismiss()
+                        ready(candidate.fix)
+                    }
+                }
+                handler.postDelayed(this,750)
+            }
+        }
+        dialog.setOnDismissListener { handler.removeCallbacks(wait);if(progress===dialog)progress=null }
+        wait.run()
+    }
+
+    private fun request(endpoint:String,trip:TripItinerary,profile:NativeTruckProfile,origin:android.location.Location?) {
+        if(!active() || (trip.gps && origin==null))return
+        val pending=ActionDialog(screen).setMessage("Calculando rotas…")
+            .setNegativeButton("Cancelar"){_,_->screen.finish()}
+            .setOnCancelListener { screen.finish() }.show()
+        progress=pending
+        val language=RouteLanguage.from(screen.resources.configuration.locales[0])
+        worker.execute {
+            val result=runCatching {
+                val byCode=screen.assets.open("municipios-coordenadas.csv").bufferedReader().useLines { lines ->
+                    lines.associate { line ->
+                        val (id,lat,lon)=line.split(',')
+                        id to RoadPoint(lat.toDouble(),lon.toDouble())
+                    }
+                }
+                val points=trip.municipalities.map { TripStop(it.toString(),byCode.getValue(it.code)) }
+                val start=origin?.let { TripStop(language.myLocation,RoadPoint(it.latitude,it.longitude)) }
+                TruckRouting.preview(endpoint,listOfNotNull(start)+points,profile,language)
+            }
+            screen.runOnUiThread {
+                if(!active())return@runOnUiThread
+                pending.dismiss()
+                progress=null
+                val routes=result.getOrNull()
+                when {
+                    routes==null -> toast("Serviço de rotas indisponível. Confira a conexão e tente novamente.")
+                    routes.isEmpty() -> toast("O servidor não retornou um traçado de caminhão. Confira a origem, as paradas e o destino.")
+                    else -> RouteResult.deliver(screen,routes)
+                }
+            }
         }
     }
     private fun toast(text:String)=Toast.makeText(screen,text,Toast.LENGTH_LONG).show()

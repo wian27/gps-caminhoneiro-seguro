@@ -23,7 +23,8 @@ internal object TruckNavigation {
         var busy=false
         var retryAt=0L
         var done=false
-        var guidanceBlocked=false
+        var conflict:String?=null
+        var announced:String?=null
         var guidanceMuted=false
         var panel:TruckPanelData?=null
         var fixTime=-1L
@@ -53,11 +54,11 @@ internal object TruckNavigation {
         return cursor?.point?.takeIf { it.metersTo(RoadPoint(fix.latitude,fix.longitude))<=fix.accuracy }
     }
     val active get()=session!=null
+    val conflict get()=session?.conflict
     val muted get()=session?.guidanceMuted==true
     fun toggleMute(){session?.let { it.guidanceMuted=!it.guidanceMuted }}
     fun panel(now:Long)=session?.let { s->s.panel?.takeIf { now-s.fixTime in 0..5000 } }
     val route get()=session?.route
-    val guidanceBlocked get()=session?.guidanceBlocked==true
     fun estimate(now:Long)=session?.let { s ->
         s.nav?.estimate(now)?:TripEstimate(s.route.meters,s.route.seconds,TripEstimate.State.TOTAL)
     }
@@ -67,11 +68,13 @@ internal object TruckNavigation {
     val warning get()=session?.let { s ->
         val partial=s.route.guidance!=null && (s.localCheckFailed || !freshCatalog(System.currentTimeMillis()))
         val dirt=s.lang.text("Possível trecho sem pavimento","Possible unpaved road","Posible tramo sin pavimentar")
-        if(s.unpaved && partial)s.lang.text("Restrições incompletas • possível via de terra","Partial restrictions • possible dirt road","Restricciones incompletas • posible vía de tierra")
+        val coverage=if(s.unpaved && partial)s.lang.text("Restrições incompletas • possível via de terra","Partial restrictions • possible dirt road","Restricciones incompletas • posible vía de tierra")
         else if(s.unpaved)dirt
         else if(partial)
             s.lang.text("Restrições incompletas • confira a sinalização","Partial restrictions • check signs","Restricciones incompletas • revise las señales")
         else null
+        listOfNotNull(s.conflict?.let { "Atenção! $it" },s.route.caution,coverage)
+            .joinToString(" • ").ifEmpty { null }
     }
     val details get()=session?.let { s ->
         listOfNotNull(message,warning,s.brief?.message(cursor?.meters?:0.0),s.catalogIssue?.takeIf { warning!=null }).joinToString("\n\n")
@@ -158,6 +161,7 @@ internal object TruckNavigation {
             var reason=s.lang.text("Nenhuma rota de caminhão confirmada.","No truck route confirmed.","No se confirmó una ruta para camión.")
             var localMissing=false
             var unpaved=false
+            var alert:String?=null
             val selected=runCatching {
                 val options=if(stops==null)listOf(current)
                     else TruckRouting.request(endpoint,stops,truck,deviation.heading,requireNotNull(current.guidance).language)
@@ -167,38 +171,48 @@ internal object TruckNavigation {
                     }
                 }.getOrNull()
                 localMissing=sp==null
-                var fallback:NativeRoute?=null
-                val paved=options.firstOrNull { candidate ->
-                    val now=System.currentTimeMillis()
+                var best=Int.MAX_VALUE
+                var chosen:NativeRoute?=null
+                val now=System.currentTimeMillis()
+                for(candidate in options) {
                     val road=if(candidate===current)cursor?.remainingForReview(current)?:current else candidate
-                    val review=TruckSafety.review(road,records,now)
-                    val conflict=review.conflict
-                        ?:sp?.warnings(road,now)?.firstOrNull()?.let { "Restrição municipal de SP • $it" }
-                    if(conflict!=null)reason=conflict
-                    else if(review.unpaved && fallback==null)fallback=candidate
-                    conflict==null && !review.unpaved
+                    val review=runCatching { TruckSafety.review(road,records,now) }.getOrNull()
+                    val municipal=runCatching { sp?.warnings(road,now)?.firstOrNull() }
+                    val missing=review==null || municipal.isFailure
+                    val conflict=review?.conflict ?: municipal.getOrNull()?.let { "Restrição municipal de SP • $it" }
+                    val score=(if(conflict!=null)8 else 0)+(if(missing)4 else 0)+
+                        (if(candidate.caution!=null)2 else 0)+(if(review?.unpaved==true)1 else 0)
+                    if(score<best) {
+                        chosen=candidate
+                        best=score
+                        alert=conflict
+                        unpaved=review?.unpaved==true
+                        localMissing=sp==null || missing
+                    }
+                    if(best==0)break
                 }
-                unpaved=paved==null && fallback!=null
-                paved?:fallback
-            }.onFailure { reason=if(it is CurveFilter.NoMatch)s.lang.text("Nenhuma alternativa passou pelo filtro de curvas.","No alternative passed the turn filter.","Ninguna alternativa pasó el filtro de curvas.")
-                else s.lang.text("Falha na consulta de rota ou restrições.","Unable to check route or restrictions.","No se pudo verificar la ruta o las restricciones.") }.getOrNull()
+                chosen
+            }.onFailure {
+                localMissing=true
+                reason=s.lang.text("Falha na consulta de rota.","Route request failed.","Falló el cálculo de ruta.")
+            }.getOrElse { if(stops==null)current else null }
             main.post {
                 if(session!==s || id!=s.generation)return@post
                 checkOwner(app)
                 if(session!==s || id!=s.generation)return@post
                 s.busy=false
                 val elapsed=deviation?.let { SystemClock.elapsedRealtime()-it.time }
-                s.localCheckFailed=localMissing
-                s.unpaved=unpaved
                 if(elapsed!=null && elapsed !in 0..15000) {
                     s.text=s.lang.text("Recálculo atrasado • aguardando nova posição","Recalculation delayed • waiting for location","Recálculo demorado • esperando ubicación")
                     s.retryAt=SystemClock.elapsedRealtime()+10000
                 } else if(selected==null) {
                     s.text=s.lang.text("Orientação suspensa • $reason","Guidance paused • $reason","Guía en pausa • $reason")
-                    s.done=deviation==null
-                    s.guidanceBlocked=s.done
                     s.retryAt=SystemClock.elapsedRealtime()+30000
                 } else {
+                    s.localCheckFailed=localMissing
+                    s.unpaved=unpaved
+                    s.conflict=alert
+                    if(alert==null)s.announced=null
                     if(selected!==current) {
                         s.brief=null
                         s.introduced=false
@@ -220,7 +234,10 @@ internal object TruckNavigation {
 
     fun pendingVoice():TruckSpeech? {
         val s=session?:return null
-        if(s.busy || s.guidanceMuted || s.guidanceBlocked || SystemClock.elapsedRealtime()-s.fixTime !in 0..5000)return null
+        if(s.busy || s.guidanceMuted || SystemClock.elapsedRealtime()-s.fixTime !in 0..5000)return null
+        val conflict=s.conflict
+        if(conflict!=null && conflict!=s.announced && !s.done)
+            return TruckSpeech("Atenção. $conflict. Respeite a sinalização. Não avance se houver impedimento.") { s.announced=conflict }
         s.pending?.let { return it }
         // Never displace a maneuver, speak during a deviation or start a long message at a junction.
         if(s.done || s.introduced || (s.panel?.turnMeters?:0.0)<=300.0)return null
@@ -245,7 +262,7 @@ internal object TruckNavigation {
     fun fix(context:Context,location:Location):TruckSpeech? {
         checkOwner(context)
         val s=session?:return null
-        if(s.busy || (s.done && !s.guidanceBlocked))return null
+        if(s.busy || s.done)return null
         val nav=s.nav
         if(nav==null) {
             if(s.done)return null
@@ -261,16 +278,13 @@ internal object TruckNavigation {
         val f=location.truckFix()
         // Rechecking the catalog may finish before a new GNSS sample arrives.
         val previous=s.lastUpdate
-        if(previous!=null && f.time==s.fixTime && now-f.time in 0..5000 && !s.guidanceBlocked) {
+        if(previous!=null && f.time==s.fixTime && now-f.time in 0..5000) {
             s.text=previous.text
             s.panel=previous.panel
             return pendingVoice()
         }
         s.pending=null
         val update=nav.update(f,now)
-        // While a known restriction blocks instructions, only measure progress along the route.
-        // Never emit a turn, clear the warning or trigger a reroute in this state.
-        if(s.guidanceBlocked)return null
         if(update.reroute && now<s.retryAt)return null
         remember(s,nav,f,update)
         s.text=update.text

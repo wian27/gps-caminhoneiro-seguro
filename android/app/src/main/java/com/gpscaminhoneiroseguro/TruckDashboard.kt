@@ -214,14 +214,14 @@ internal class TruckDashboard(
                 miniAction.text=data.compactTurn(lang)
                 miniTurn.contentDescription="${data.turnDistance}. ${data.instruction}"
             }
-            val blocked=TruckNavigation.guidanceBlocked
+            val conflict=TruckNavigation.conflict
             val caption=estimate?.caption(lang)
             miniDistance.text=estimate?.distance?:"—"
             miniTime.text=estimate?.duration?:"—"
             miniCaption.text=caption
             miniCaption.visibility=if(caption==null)View.GONE else View.VISIBLE
-            miniWarning.visibility=if(blocked)View.VISIBLE else View.GONE
-            miniWarning.contentDescription=if(blocked)TruckNavigation.message else null
+            miniWarning.visibility=if(conflict!=null)View.VISIBLE else View.GONE
+            miniWarning.contentDescription=conflict
         }
         val direction=data?.symbol?:TruckSymbol.INFO
         if(symbol!=direction) {

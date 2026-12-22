@@ -38,6 +38,9 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
     private var previewLabel=""
     private var startDialog:AlertDialog?=null
     private var consent=""
+    private var roadConflict:String?=null
+    private fun startMessage(route:NativeRoute,intro:String)=
+        listOfNotNull(roadConflict,route.caution,intro,consent).joinToString("\n\n")
     private var fit=false
     val current get()=state?.run { routes[selected] }
     private val begin=Button(screen).apply {
@@ -185,8 +188,9 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         }
         val more=language.text("Ver opções","View options","Ver opciones")
         brief=null
+        roadConflict=null
         previewLabel="$label • ${routes[selected].summary()}\n$more"
-        button.text=previewLabel
+        button.text=previewLabel+if(routes[selected].caution==null)"" else " • Atenção"
         catalogChanged()
         draw()
     }
@@ -198,14 +202,22 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         if(worker.isShutdown)return
         worker.execute {
             if(ticket!=briefTicket)return@execute
-            val result=runCatching { TripBrief.build(route,rows,route.guidance?.profile?:profile) }.getOrNull()?:return@execute
+            val conflict=runCatching {
+                val now=System.currentTimeMillis()
+                TruckSafety.review(route,rows,now).conflict ?: screen.assets.open("restricoes-caminhoes-sp.json").bufferedReader().use {
+                    NativeSaoPaulo(org.json.JSONObject(it.readText())).warnings(route,now).firstOrNull()
+                }
+            }.getOrNull()
+            val result=runCatching { TripBrief.build(route,rows,route.guidance?.profile?:profile) }.getOrNull()
             screen.runOnUiThread {
                 if(ticket!=briefTicket || current!==route || screen.isDestroyed || screen.isFinishing)return@runOnUiThread
+                roadConflict=conflict
                 brief=result
-                if(TruckNavigation.active)TruckNavigation.setBrief(route,result)
+                if(TruckNavigation.active)result?.let { TruckNavigation.setBrief(route,it) }
                 else {
-                    button.text=previewLabel+"\n"+result.tollText
-                    startDialog?.takeIf { it.isShowing }?.setMessage(result.message()+"\n\n"+consent)
+                    val flag=if(conflict!=null || route.caution!=null)" • Atenção" else ""
+                    button.text=previewLabel+flag+"\n"+(result?.tollText?:"Dados insuficientes para calcular pedágios")
+                    startDialog?.takeIf { it.isShowing }?.setMessage(startMessage(route,result?.message()?:"Dados parciais"))
                 }
             }
         }
@@ -288,7 +300,7 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
                 "Al desviarse, el recálculo automático envía ubicación, rumbo, paradas pendientes y datos del camión a $host, incluso en segundo plano. Toque las indicaciones y elija Finalizar navegación para detenerlo.\n\nEl destino es aproximado. Los mapas y las restricciones tienen cobertura parcial. Solo para pruebas. No utilizar al conducir.")
         val intro=brief?.message()?:language.text("Conferindo bases e pedágios…","Checking bases and tolls…","Consultando bases y peajes…")
         startDialog=ActionDialog(screen,ActionTone.SAVE).setTitle(language.text("Iniciar teste de navegação?","Start navigation test?","¿Iniciar prueba de navegación?"))
-            .setMessage(intro+"\n\n"+consent)
+            .setMessage(startMessage(r,intro))
             .setNegativeButton(language.text("Cancelar","Cancel","Cancelar"),null).setPositiveButton(language.text("Iniciar","Start","Iniciar")){_,_->
                 openTrip()
             }.showDetail()
@@ -343,6 +355,7 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
                 }
                 appendPart(r.source)
                 appendPart(r.summary(),palette.blue)
+                appendPart(r.caution.orEmpty(),palette.warning)
                 appendPart(eta,palette.accent)
                 if(r.guidance?.timed==true)appendPart("Há restrições de horário. Confira o horário de passagem.",palette.warning)
                 if(review?.unpaved==true)appendPart("Possível trecho sem pavimento próximo da rota. Confira a via.",palette.warning)
@@ -401,9 +414,8 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
                         if(!screen.isDestroyed && file==TripHistory.file(screen)) {
                             when {
                                 route==null -> toast("Arquivo de rota inválido.")
-                                risk!=null -> toast("O traçado salvo não passou pelo filtro de curvas. Recalcule a rota.")
                                 route.source.startsWith("OSRM",true) -> toast("Traçado antigo de automóvel. Recalcule para caminhão.")
-                                !TruckNavigation.active -> show(listOf(route))
+                                !TruckNavigation.active -> show(listOf(if(risk==null)route else route.copy(caution="Confira as curvas fechadas do traçado salvo.")))
                             }
                         }
                     }
