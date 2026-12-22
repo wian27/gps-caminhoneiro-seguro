@@ -29,6 +29,8 @@ internal object TruckNavigation {
         var fixTime=-1L
         var lastUpdate:TruckUpdate?=null
         var pending:TruckSpeech?=null
+        var brief:TripBrief?=null
+        var introduced=false
         val lang=initial.guidance?.language?:RouteLanguage.PT
         var text=lang.text("Aguardando movimento","Waiting for movement","Esperando movimiento")
             set(value) {
@@ -72,7 +74,7 @@ internal object TruckNavigation {
         else null
     }
     val details get()=session?.let { s ->
-        listOfNotNull(message,warning,s.catalogIssue?.takeIf { warning!=null }).joinToString("\n\n")
+        listOfNotNull(message,warning,s.brief?.message(cursor?.meters?:0.0),s.catalogIssue?.takeIf { warning!=null }).joinToString("\n\n")
     }
     fun stop(){
         session?.let { it.generation++ }
@@ -178,7 +180,8 @@ internal object TruckNavigation {
                 }
                 unpaved=paved==null && fallback!=null
                 paved?:fallback
-            }.onFailure { reason=s.lang.text("Falha na consulta de rota ou restrições.","Unable to check route or restrictions.","No se pudo verificar la ruta o las restricciones.") }.getOrNull()
+            }.onFailure { reason=if(it is CurveFilter.NoMatch)s.lang.text("Nenhuma alternativa passou pelo filtro de curvas.","No alternative passed the turn filter.","Ninguna alternativa pasó el filtro de curvas.")
+                else s.lang.text("Falha na consulta de rota ou restrições.","Unable to check route or restrictions.","No se pudo verificar la ruta o las restricciones.") }.getOrNull()
             main.post {
                 if(session!==s || id!=s.generation)return@post
                 checkOwner(app)
@@ -197,6 +200,8 @@ internal object TruckNavigation {
                     s.retryAt=SystemClock.elapsedRealtime()+30000
                 } else {
                     if(selected!==current) {
+                        s.brief=null
+                        s.introduced=false
                         s.nav=TruckNavigator(selected,deviation?.time)
                         s.lastUpdate=null
                         s.pending=null
@@ -209,10 +214,18 @@ internal object TruckNavigation {
         }
     }
 
+    fun setBrief(route:NativeRoute,brief:TripBrief) {
+        session?.takeIf { it.route===route }?.brief=brief
+    }
+
     fun pendingVoice():TruckSpeech? {
         val s=session?:return null
         if(s.busy || s.guidanceMuted || s.guidanceBlocked || SystemClock.elapsedRealtime()-s.fixTime !in 0..5000)return null
-        return s.pending
+        s.pending?.let { return it }
+        // Never displace a maneuver, speak during a deviation or start a long message at a junction.
+        if(s.done || s.introduced || (s.panel?.turnMeters?:0.0)<=300.0)return null
+        val text=s.brief?.voice(cursor?.meters?:return null)?:return null
+        return TruckSpeech(text) { s.introduced=true }
     }
 
     private fun Location.truckFix()=TruckFix(RoadPoint(latitude,longitude),

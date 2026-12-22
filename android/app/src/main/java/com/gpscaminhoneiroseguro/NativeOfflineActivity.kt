@@ -213,6 +213,10 @@ class NativeOfflineActivity:GpsActivity(){
             if(path.size !in 2..150000)return
             val stops=points.map { id -> nodes.getValue(id).let { TripStop(id,RoadPoint(it.lat,it.lon)) } }
             val route=NativeRoute(stops,path.map { RoadPoint(it.lat,it.lon) },itinerary.meters,null,"Pacote offline • teste")
+            if(CurveFilter.risk(route.path,profile)!=null) {
+                status.text="O traçado não passou pelo filtro de curvas do caminhão."
+                return
+            }
             android.app.AlertDialog.Builder(this).setTitle("Traçado experimental")
                 .setMessage(route.summary()+"\nSimulação em pacote local. Não use para dirigir.")
                 .setNegativeButton("Voltar",null)
@@ -229,10 +233,19 @@ class NativeOfflineActivity:GpsActivity(){
         val points=itineraryPoints()
         if(points.any{it !in nodes} || points.zipWithNext().any{it.first==it.second}){status.text="Selecione nós válidos e consecutivos distintos.";return}
         val itinerary=NativeGuidance.planItinerary(points,links,p)?:run{status.text="Itinerário incompatível.";return}
+        val shape=NativeGuidance.itineraryGeometry(itinerary,nodes)?.flatten()?.map { RoadPoint(it.lat,it.lon) }
+        if(shape==null || CurveFilter.risk(shape,p)!=null) {
+            status.text="Não foi possível validar as curvas no pacote local."
+            return
+        }
         queue=NativeWaypointQueue(points.drop(1).dropLast(1),b)
         active=itinerary.legs.first()
         if(active==null){status.text="Não existe trajeto compatível no pacote.";return}
         target=queue?.nextTarget?:b;profile=p;status.text="Simulação GNSS iniciada. Não usar para dirigir."
+    }
+    private fun curvesAllowed(plan:NativeGuidance.Plan,truck:NativeTruckProfile):Boolean {
+        val geometry=NativeGuidance.itineraryGeometry(NativeGuidance.Itinerary(listOf(target),listOf(plan)),nodes)?:return false
+        return CurveFilter.risk(geometry.flatten().map { RoadPoint(it.lat,it.lon) },truck)==null
     }
     private fun skipUpcomingStop(){
         val q=queue?:return
@@ -245,7 +258,7 @@ class NativeOfflineActivity:GpsActivity(){
         val match=NativeGuidance.match(NativeGuidance.Fix(f.latitude,f.longitude,f.bearing.toDouble(),f.accuracy.toDouble()),links,nodes)
         val next=q.remainingStops.drop(1).firstOrNull()?:q.destination
         val replacement=match?.let{NativeGuidance.recalculate(it,next,links,p)}
-        if(replacement==null){status.text="Sem recálculo compatível. Parada original mantida.";return}
+        if(replacement==null || !curvesAllowed(replacement,p)){status.text="Sem recálculo compatível. Parada original mantida.";return}
         q.skipNext();target=next;active=replacement;lastCue="";lastOff="";offCount=0;lastRemainingMeters=null
         status.text="Parada ignorada • próximo ponto: $target"
     }
@@ -272,7 +285,7 @@ class NativeOfflineActivity:GpsActivity(){
             if(lastOff!=match.id){lastOff=match.id;offCount=0}
             offCount++
             if(offCount<3){status.text="Possível desvio; confirmando posição.";return}
-            current=NativeGuidance.recalculate(match,target,links,p)?:run{status.text="Sem recálculo compatível; acompanhamento suspenso.";return}
+            current=NativeGuidance.recalculate(match,target,links,p)?.takeIf { curvesAllowed(it,p) }?:run{status.text="Sem recálculo compatível; acompanhamento suspenso.";return}
             active=current;lastCue="";offCount=0;lastOff=""
         }else{offCount=0;lastOff=""}
         val pr=NativeGuidance.progress(fix,current,match,nodes)?:return
@@ -296,7 +309,7 @@ class NativeOfflineActivity:GpsActivity(){
                 val reached=target
                 q.arriveAtNext()
                 target=q.nextTarget
-                active=NativeGuidance.plan(reached,target,links,p)
+                active=NativeGuidance.plan(reached,target,links,p)?.takeIf { curvesAllowed(it,p) }
                 lastCue="";lastOff="";offCount=0;lastRemainingMeters=null
                 if(active==null){status.text="Próximo trecho indisponível; simulação suspensa.";stopGuidance()}
                 else status.text="Parada alcançada • próximo ponto: $target"

@@ -72,7 +72,15 @@ class NativeMapActivity : GpsActivity() {
     private lateinit var destinations:MapDestinations
     private lateinit var alertView: TextView
     private var map: MapLibreMap? = null
+    private lateinit var followCamera:FollowCamera
     private var follow = true
+        set(value) {
+            field=value
+            if(!value && !smallWindow && ::followCamera.isInitialized && followCamera.active) {
+                followCamera.stop()
+                map?.style?.getLayer("ws-position-truck")?.setProperties(visibility(Property.VISIBLE))
+            }
+        }
     private var perspective = false
     private var fuelVisible = true
     private val mapPreferences by lazy { getSharedPreferences("native_map_ui",MODE_PRIVATE) }
@@ -180,7 +188,7 @@ class NativeMapActivity : GpsActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private val refresh = object : Runnable {
         override fun run() {
-            trip.sync()
+            trip.sync(followCamera.active)
             val navigating=TruckNavigation.active
             if(driving!=navigating) {
                 driving=navigating
@@ -215,19 +223,25 @@ class NativeMapActivity : GpsActivity() {
                 dashboard.render(if(fix==null)null else TruckNavigation.panel(elapsed),
                     prompt,speed,radar?.kmh,TruckNavigation.muted || !NavigationLocationService.nativeVoiceEnabled,perspective,System.currentTimeMillis())
             }
+            val pinned=driving && (follow || smallWindow) && fix!=null && styleReady && map!=null
+            if(!pinned)followCamera.stop()
             if(styleReady)map?.style?.getLayer("ws-position-truck")?.setProperties(
+                visibility(if(pinned)Property.NONE else Property.VISIBLE),
                 iconImage(if(course==null)"truck-still" else "truck-arrow"),iconRotate(course?:0f),
                 iconSize(if(smallWindow)0.65f else 1f))
             if(styleReady) map?.style?.getSourceAs<GeoJsonSource>("ws-position")?.setGeoJson(
                 FeatureCollection.fromFeatures(if(fix!=null && !atOrigin) listOf(Feature.fromGeometry(
                     Point.fromLngLat(projected?.lon?:fix.longitude,projected?.lat?:fix.latitude))) else emptyList()))
-            if(fix!=null && (follow || smallWindow) && styleReady) map?.let {
+            if(pinned) {
+                followCamera.update(requireNotNull(map).cameraPosition,projected?:RoadPoint(fix.latitude,fix.longitude),
+                    course,fix.elapsedRealtimeNanos/1000000,projected!=null,mapView.height,perspective,smallWindow,centerOnNextFix)
+                centerOnNextFix=false
+            } else if(fix!=null && follow && styleReady) map?.let {
                 val camera = CameraPosition.Builder(it.cameraPosition)
                     .target(LatLng(projected?.lat?:fix.latitude,projected?.lon?:fix.longitude))
-                val ahead=when { smallWindow->0.0;driving->0.21;mapView.height>mapView.width->0.50;else->0.13 }
+                val ahead=if(mapView.height>mapView.width)0.50 else 0.13
                 camera.padding(0.0,mapView.height*ahead,0.0,0.0)
-                if(smallWindow)camera.zoom(15.8)
-                else if(centerOnNextFix) { camera.zoom(if(driving)16.8 else 16.0); centerOnNextFix=false }
+                if(centerOnNextFix) { camera.zoom(16.0); centerOnNextFix=false }
                 camera.tilt(if(perspective) 45.0 else 0.0)
                 if(!perspective) camera.bearing(0.0)
                 else if(course!=null) camera.bearing(course.toDouble())
@@ -309,6 +323,7 @@ class NativeMapActivity : GpsActivity() {
         catalog=NativeRoadCatalog(this) { rows,status ->
             records=rows
             catalogStatus=status
+            trip.catalogChanged()
             applyCatalog()
         }
         archives=NativePmTiles(this) { _,center ->
@@ -330,6 +345,7 @@ class NativeMapActivity : GpsActivity() {
         mapView.addOnLayoutChangeListener { _,_,_,_,_,_,_,_,_->pip.sync(TruckNavigation.active) }
         mapFrame=FrameLayout(this)
         mapFrame.addView(mapView,FrameLayout.LayoutParams(-1,-1))
+        followCamera=FollowCamera(mapFrame,trip) { map?.cameraPosition=it }
         mapFrame.addView(explorer,FrameLayout.LayoutParams(-1,-1))
         alertView=TextView(this).apply {
             textSize=18f;gravity=Gravity.CENTER;setTextColor(Color.WHITE)
@@ -482,10 +498,12 @@ class NativeMapActivity : GpsActivity() {
             .putExtra("plan",true),RouteResult.REQUEST)
     }
     private fun togglePerspective() {
+        followCamera.stop()
         perspective=!perspective
         mapPreferences.edit().putBoolean("perspective",perspective).apply()
         map?.let { m -> m.cameraPosition=CameraPosition.Builder(m.cameraPosition)
             .tilt(if(perspective)45.0 else 0.0).bearing(if(perspective)m.cameraPosition.bearing else 0.0).build() }
+        if(driving)updateRendering()
         Toast.makeText(this,if(perspective)"Perspectiva 3D" else "Mapa 2D",Toast.LENGTH_SHORT).show()
     }
     private fun reportHere() {
@@ -768,6 +786,7 @@ class NativeMapActivity : GpsActivity() {
     private fun fineGranted()=ContextCompat.checkSelfPermission(this,Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED
     private fun locateMe() {
         follow=true;centerOnNextFix=true
+        if(driving)updateRendering()
         if(!NavigationLocationService.nativeMonitoringActive) requestMonitoring()
         else if(NativeGnss.currentFix()==null) Toast.makeText(this,"Aguardando posição GPS",Toast.LENGTH_SHORT).show()
     }
@@ -799,6 +818,7 @@ class NativeMapActivity : GpsActivity() {
         }
     }
     private fun loadStyle() {
+        followCamera.stop()
         styleReady=false
         val theme=if(palette.dark)"dark" else "liberty"
         val background=if(palette.dark)"#0e1522" else "#e6eee9"
@@ -981,9 +1001,20 @@ class NativeMapActivity : GpsActivity() {
         ViewCompat.requestApplyInsets(root)
     }
 
+    private val onMapFix:()->Unit={
+        if(rendering && driving) {
+            handler.removeCallbacks(refresh)
+            handler.post(refresh)
+        }
+    }
     // PiP pauses the Activity while its map is still visible. Run exactly one refresh loop.
     private fun updateRendering() {
         val render=visibleWindow && (resumed || smallWindow || TruckNavigation.active)
+        if(render)NativeGnss.onMapFix=onMapFix
+        else {
+            if(NativeGnss.onMapFix===onMapFix)NativeGnss.onMapFix=null
+            followCamera.stop()
+        }
         if(render!=rendering) {
             rendering=render
             if(render)mapView.onResume() else mapView.onPause()
@@ -1066,5 +1097,10 @@ class NativeMapActivity : GpsActivity() {
     }
     override fun onLowMemory(){super.onLowMemory();mapView.onLowMemory()}
     override fun onSaveInstanceState(outState:Bundle){outState.putString("pending_pmtiles",archives.pending);outState.putBoolean("online",online);super.onSaveInstanceState(outState);mapView.onSaveInstanceState(outState)}
-    override fun onDestroy(){fuelSearch.close();destinations.close();archives.close();catalog.close();trip.close();handler.removeCallbacks(refresh);mapView.onDestroy();super.onDestroy()}
+    override fun onDestroy(){
+        if(NativeGnss.onMapFix===onMapFix)NativeGnss.onMapFix=null
+        if(::followCamera.isInitialized)followCamera.stop()
+        fuelSearch.close();destinations.close();archives.close();catalog.close();trip.close()
+        handler.removeCallbacks(refresh);mapView.onDestroy();super.onDestroy()
+    }
 }

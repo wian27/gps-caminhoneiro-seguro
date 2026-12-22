@@ -1,0 +1,48 @@
+package com.gpscaminhoneiroseguro
+
+import kotlin.math.*
+import org.junit.Assert.*
+import org.junit.Test
+
+class CurveFilterTest {
+    private val truck=NativeTruckProfile("Carreta",4.3,2.5,48.5,6,90,true,"Teste",18.5,0.15,false)
+    private fun point(x:Double,y:Double)=RoadPoint(y/111320.0,x/111320.0)
+    private fun arc(radius:Double)=(0..8).map {
+        val angle=it*PI/16
+        point(radius*cos(angle),radius*sin(angle))
+    }
+    private fun route(path:List<RoadPoint>):NativeRoute {
+        val along=DoubleArray(path.size)
+        for(i in 1..path.lastIndex)along[i]=along[i-1]+path[i].metersTo(path[i-1])
+        val profile=truck.copy(turnRadius=13.0)
+        return NativeRoute(listOf(TripStop("A",path.first()),TripStop("B",path.last())),path,along.last(),120.0,"Teste",
+            TruckPlan(profile,emptyList(),along,0,false))
+    }
+    @Test fun optionalLocalSettingFiltersBothDirections(){
+        assertNull(CurveFilter.risk(arc(8.0),truck))
+        val tight=route(arc(8.0))
+        val wide=route(arc(30.0))
+        assertEquals(listOf(wide),CurveFilter.select(listOf(tight,wide,route(tight.path.reversed()))))
+        assertThrows(CurveFilter.NoMatch::class.java){CurveFilter.select(listOf(tight))}
+        assertTrue(CurveFilter.select(emptyList()).isEmpty())
+        assertFalse(truck.copy(turnRadius=Double.NaN).valid())
+        assertEquals(truck.sharedFields(),truck.copy(turnRadius=13.0).sharedFields())
+    }
+    @Test fun reversalAndSparseJunctionAreNotCertified(){
+        val a=point(0.0,0.0)
+        val b=point(100.0,0.0)
+        assertEquals(CurveFilter.Risk.REVERSAL,CurveFilter.risk(listOf(a,b,b,a),truck))
+        assertEquals(CurveFilter.Risk.UNRESOLVED,CurveFilter.risk(listOf(a,b,point(100.0,100.0)),truck.copy(turnRadius=13.0)))
+        assertNull(CurveFilter.risk(listOf(a,b,point(200.0,0.0)),truck.copy(turnRadius=13.0)))
+    }
+    @Test fun animationFollowsBendAndUsesShortestHeadingWithoutExtrapolation(){
+        val route=route(arc(40.0))
+        val a=FollowSample(route.path.first(),359.0,RouteCursor.at(route,0.0))
+        val b=FollowSample(route.path.last(),1.0,RouteCursor.at(route,route.meters))
+        val middle=a.between(b,0.5,route)
+        assertEquals(0.0,middle.bearing,0.001)
+        assertTrue(middle.point.metersTo(route.path[4])<0.2)
+        assertEquals(a,a.between(b,-1.0,route))
+        assertEquals(b,a.between(b,1.2,route))
+    }
+}

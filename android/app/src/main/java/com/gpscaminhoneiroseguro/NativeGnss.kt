@@ -43,7 +43,13 @@ object NativeGnss {
             }, listOfNotNull(if (l1) "L1/E1/B1C" else null, if (l5) "L5/E5a/B2a" else null).joinToString(" + "), SystemClock.elapsedRealtime())
         availability = "Diagnóstico GNSS ativo"
     }
-    fun acceptFix(location: Location) { fix = Location(location) }
+    // The location service dispatches on the main looper. The map posts its render
+    // after matching and road alerts have processed this same sample.
+    internal var onMapFix:(()->Unit)?=null
+    fun acceptFix(location: Location) {
+        fix=Location(location)
+        onMapFix?.invoke()
+    }
     fun positionFresh(maxAgeMillis:Long=10000L): Boolean = fix?.let {
         val age = SystemClock.elapsedRealtimeNanos() - it.elapsedRealtimeNanos
         age in 0L..maxAgeMillis*1_000_000L

@@ -33,6 +33,11 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
     private val worker=Executors.newSingleThreadExecutor()
     var state:State?=null
         private set
+    private var brief:TripBrief?=null
+    @Volatile private var briefTicket=0
+    private var previewLabel=""
+    private var startDialog:AlertDialog?=null
+    private var consent=""
     private var fit=false
     val current get()=state?.run { routes[selected] }
     private val begin=Button(screen).apply {
@@ -66,10 +71,10 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         detail?.dismiss()
         return show().also { dialog ->
             detail=dialog
-            dialog.setOnDismissListener { if(detail===dialog)detail=null }
+            dialog.setOnDismissListener { if(detail===dialog)detail=null;if(startDialog===dialog)startDialog=null }
         }
     }
-    fun close(){dismissOptions();worker.shutdownNow()}
+    fun close(){briefTicket++;dismissOptions();worker.shutdownNow()}
     fun dismissOptions(){
         choices.close()
         detail?.dismiss()
@@ -80,7 +85,11 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
     private var tracking=false
     private var painted:RouteCursor?=null
     private var tailStart=-1
-    fun sync() {
+    fun paintProgress(route:NativeRoute,cursor:RouteCursor?) {
+        if(route===current && route===TruckNavigation.route && painted!=cursor)
+            map()?.style?.let { drawRemaining(it,route,cursor) }
+    }
+    fun sync(animating:Boolean=false) {
         TruckNavigation.checkOwner(screen)
         val r=TruckNavigation.route
         if(r==null) {
@@ -89,14 +98,16 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
             return
         }
         if(!tracking || current!==r) {
+            val changed=current!==r
             state=State(listOf(r),0,NativeTruckProfile.uid(screen))
+            if(changed) { brief=null;catalogChanged() }
             fit=false
             button.visibility=View.GONE
             previewActions.visibility=View.GONE
             draw()
             if(!tracking){onTrackingChanged(true);followTruck()}
             tracking=true
-        } else if(painted!=TruckNavigation.cursor) {
+        } else if(!animating && painted!=TruckNavigation.cursor) {
             map()?.style?.let { drawRemaining(it,r,TruckNavigation.cursor) }
         }
     }
@@ -104,6 +115,8 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         if(state!=null && state?.uid!=NativeTruckProfile.uid(screen))clear()
     }
     private fun clear(){
+        briefTicket++
+        brief=null
         state=null
         fit=false
         previewActions.visibility=View.GONE
@@ -171,9 +184,33 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
             else -> language.text("Prévia","Preview","Vista previa")
         }
         val more=language.text("Ver opções","View options","Ver opciones")
-        button.text="$label • ${routes[selected].summary()}\n$more"
+        brief=null
+        previewLabel="$label • ${routes[selected].summary()}\n$more"
+        button.text=previewLabel
+        catalogChanged()
         draw()
     }
+    // One background calculation for the selected geometry. Discard superseded results.
+    fun catalogChanged() {
+        val route=current?:return
+        val ticket=++briefTicket
+        val (rows,profile,_)=review()
+        if(worker.isShutdown)return
+        worker.execute {
+            if(ticket!=briefTicket)return@execute
+            val result=runCatching { TripBrief.build(route,rows,route.guidance?.profile?:profile) }.getOrNull()?:return@execute
+            screen.runOnUiThread {
+                if(ticket!=briefTicket || current!==route || screen.isDestroyed || screen.isFinishing)return@runOnUiThread
+                brief=result
+                if(TruckNavigation.active)TruckNavigation.setBrief(route,result)
+                else {
+                    button.text=previewLabel+"\n"+result.tollText
+                    startDialog?.takeIf { it.isShowing }?.setMessage(result.message()+"\n\n"+consent)
+                }
+            }
+        }
+    }
+
     private fun RoadPoint.geo()=Point.fromLngLat(lon,lat)
     private fun GeoJsonSource.replaceLine(points:List<RoadPoint>) {
         val lines=if(points.size<2)emptyList() else listOf(
@@ -236,14 +273,22 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
             checkOwner()
             if(current!==r || TruckNavigation.active)return
             TruckNavigation.start(screen,r,refreshForTrip)
+            brief?.let { TruckNavigation.setBrief(r,it) }
             sync()
         }
         if(r.guidance==null)return openTrip()
+        if(r.guidance.profile!=review().second) {
+            toast("O perfil do veículo mudou. Calcule de novo para conferir as curvas.")
+            clear()
+            return
+        }
         val host=android.net.Uri.parse(screen.getString(R.string.truck_route_url)).host?:"servidor de rotas"
-        ActionDialog(screen,ActionTone.SAVE).setTitle(language.text("Iniciar teste de navegação?","Start navigation test?","¿Iniciar prueba de navegación?"))
-            .setMessage(language.text("Em desvios, o recálculo automático envia posição, direção, paradas pendentes e parâmetros do caminhão a $host, inclusive em segundo plano. Para interromper, toque na orientação e escolha Encerrar.\n\nO destino é aproximado. Os mapas e as restrições têm cobertura parcial. Teste controlado. Não use para dirigir.",
+        consent=language.text("Em desvios, o recálculo automático envia posição, direção, paradas pendentes e parâmetros do caminhão a $host, inclusive em segundo plano. Para interromper, toque na orientação e escolha Encerrar.\n\nO destino é aproximado. Os mapas e as restrições têm cobertura parcial. Teste controlado. Não use para dirigir.",
                 "When you leave the route, automatic rerouting sends location, direction, pending stops and truck parameters to $host, including in the background. Tap the directions and choose End navigation to stop.\n\nDestination is approximate. Map and restriction coverage is partial. For testing only. Do not use while driving.",
-                "Al desviarse, el recálculo automático envía ubicación, rumbo, paradas pendientes y datos del camión a $host, incluso en segundo plano. Toque las indicaciones y elija Finalizar navegación para detenerlo.\n\nEl destino es aproximado. Los mapas y las restricciones tienen cobertura parcial. Solo para pruebas. No utilizar al conducir."))
+                "Al desviarse, el recálculo automático envía ubicación, rumbo, paradas pendientes y datos del camión a $host, incluso en segundo plano. Toque las indicaciones y elija Finalizar navegación para detenerlo.\n\nEl destino es aproximado. Los mapas y las restricciones tienen cobertura parcial. Solo para pruebas. No utilizar al conducir.")
+        val intro=brief?.message()?:language.text("Conferindo bases e pedágios…","Checking bases and tolls…","Consultando bases y peajes…")
+        startDialog=ActionDialog(screen,ActionTone.SAVE).setTitle(language.text("Iniciar teste de navegação?","Start navigation test?","¿Iniciar prueba de navegación?"))
+            .setMessage(intro+"\n\n"+consent)
             .setNegativeButton(language.text("Cancelar","Cancel","Cancelar"),null).setPositiveButton(language.text("Iniciar","Start","Iniciar")){_,_->
                 openTrip()
             }.showDetail()
@@ -278,7 +323,7 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
                     val warnings=NativeSaoPaulo(org.json.JSONObject(raw)).warnings(r,System.currentTimeMillis())
                     if(warnings.isEmpty())"" else "Possível restrição no horário estimado em SP • "+warnings.joinToString(", ")
                 }.getOrDefault("Análise municipal de São Paulo indisponível.")
-                val summary=RoadCatalog.sections(r,records,profile,status)
+                val summary=RoadCatalog.sections(r,records,r.guidance?.profile?:profile,status)
                 val avg=NativeTruckProfile.local(screen,"native_trip_eta").getString("average",null)?.toIntOrNull()
                 val eta=if(avg!=null && avg in 1..120) {
                     val arrival=java.util.Date(System.currentTimeMillis()+(r.meters*3600/avg).toLong())
@@ -350,10 +395,13 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
             .setPositiveButton("Abrir"){_,_->
                 worker.execute {
                     val route=runCatching { NativeRoute.decode(AtomicFile(file).readFully().decodeToString()) }.getOrNull()
+                    val truck=NativeTruckProfile.load(screen)
+                    val risk=if(route!=null && truck!=null)CurveFilter.risk(route.path,truck) else null
                     screen.runOnUiThread {
                         if(!screen.isDestroyed && file==TripHistory.file(screen)) {
                             when {
                                 route==null -> toast("Arquivo de rota inválido.")
+                                risk!=null -> toast("O traçado salvo não passou pelo filtro de curvas. Recalcule a rota.")
                                 route.source.startsWith("OSRM",true) -> toast("Traçado antigo de automóvel. Recalcule para caminhão.")
                                 !TruckNavigation.active -> show(listOf(route))
                             }

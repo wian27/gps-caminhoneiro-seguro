@@ -31,7 +31,7 @@ internal class NativeProfileSync(
     fun bind() {
         uid=NativeTruckProfile.uid(screen)
         if(uid==null)busy(false,"Você não está logado. Faça login para salvar seu veículo.",true)
-        else busy(false,"Use a mesma conta da web. Média de viagem, tipo de carga e preferência de piso ficam neste aparelho.")
+        else busy(false,"Use a mesma conta da web. Raio de giro, média de viagem, tipo de carga e preferência de piso ficam neste aparelho.")
     }
     init {
         root.addView(status)
@@ -78,7 +78,7 @@ internal class NativeProfileSync(
             busy(false,local)
             val summary=if(exists)"Na web • ${old["name"].orEmptyName()} • ${old["height_m"]?:"?"} m • ${old["axles"]?:"?"} eixos.\n\n" else ""
             ActionDialog(screen,ActionTone.SAVE).setTitle(if(profile==null)"Carregar da web?" else "Salvar na web?")
-                .setMessage(summary+if(profile==null)"Os campos do formulário serão substituídos. Confira antes de salvar."
+                .setMessage(summary+if(profile==null)"Os campos serão substituídos. Confira o tipo de carga e preencha o raio de giro opcional de novo antes de salvar."
                     else "Enviar ${profile.name.orEmptyName()} • ${profile.height} m • ${profile.axles} eixos para esta conta?")
                 .setNegativeButton("Cancelar",null)
                 .setPositiveButton("Confirmar"){_,_->

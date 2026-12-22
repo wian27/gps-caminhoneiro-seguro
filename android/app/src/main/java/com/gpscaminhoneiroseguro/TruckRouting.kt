@@ -7,7 +7,7 @@ import org.json.JSONObject
 import kotlin.math.*
 
 internal data class TruckTurn(val index:Int,val instruction:String,val type:Int=0,val exitNumber:Int?=null)
-internal data class TruckLeg(val from:Int,val to:Int,val turns:List<TruckTurn>)
+internal data class TruckLeg(val from:Int,val to:Int,val turns:List<TruckTurn>,val hasToll:Boolean=false)
 internal data class TruckPlan(
     val profile:NativeTruckProfile, val legs:List<TruckLeg>, val distances:DoubleArray,
     val created:Long, val timed:Boolean, val roads:List<String> = emptyList(),
@@ -128,7 +128,7 @@ internal object TruckRouting {
                             move.optInt("roundabout_exit_count").takeIf { it>0 })
                     }
                     require(turns.last().index==path.lastIndex && turns.zipWithNext().all { (a,b)->a.index<b.index })
-                    TruckLeg(base,path.lastIndex,turns)
+                    TruckLeg(base,path.lastIndex,turns,leg.optJSONObject("summary")?.optBoolean("has_toll")==true)
                 }
                 val along=DoubleArray(path.size)
                 for(i in 1 until path.size) {
@@ -152,10 +152,10 @@ internal object TruckRouting {
 
     // Only the explicit trip preview compares routes. Rerouting keeps the original heading and one request.
     fun preview(endpoint:String,stops:List<TripStop>,truck:NativeTruckProfile,language:RouteLanguage):List<NativeRoute> =
-        compare { shortest ->
+        CurveFilter.select(compare { shortest ->
             val raw=post(URL(endpoint),body(stops,truck,shortest=shortest,language=language))?:return@compare emptyList()
             parse(raw,stops,truck,System.currentTimeMillis(),language)
-        }
+        })
 
     // Always ask for both costs, including trips with intermediate stops. Preserve every
     // distinct validated geometry, even if two adjacent roads have the same distance.
@@ -188,7 +188,7 @@ internal object TruckRouting {
     fun request(endpoint:String,stops:List<TripStop>,truck:NativeTruckProfile,heading:Double?=null,
                 language:RouteLanguage=RouteLanguage.PT):List<NativeRoute> {
         val raw=post(URL(endpoint),body(stops,truck,heading,language=language))?:return emptyList()
-        return rank(parse(raw,stops,truck,System.currentTimeMillis(),language))
+        return CurveFilter.select(rank(parse(raw,stops,truck,System.currentTimeMillis(),language)))
     }
 
     private var lastRequest:Long?=null

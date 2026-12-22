@@ -40,6 +40,9 @@ internal class NativeTripPreview(private val screen:Activity) {
         if(gps && fix==null)return toast("Aguarde o GPS com precisão de até 20 m ou selecione uma cidade de origem.")
         val dialog=ActionDialog(screen,ActionTone.SAVE).setTitle("Rota de caminhão • piloto")
             .setMessage(trip.labels.joinToString(" → ")+
+                (profile.turnRadius?.let { "\n\nFiltro de raio ativo. Curvas menores que o limite ou manobras fechadas sem detalhes suficientes serão descartadas." }
+                    ?:"\n\nSem raio de giro definido. Só serão filtrados retornos muito fechados.")+
+                " O mapa não garante espaço para a carreta."+
                 "\n\n${java.net.URL(endpoint).host} receberá as coordenadas, inclusive o GPS se selecionado, e os dados do perfil salvo, incluindo medidas, peso total, número de eixos e tipo de carga. Vamos comparar as rotas em duas consultas. Os pontos municipais são aproximados. Confira os limites por eixo e a sinalização. A cobertura de restrições é parcial. Uso em teste controlado.\n\n© OpenStreetMap • ODbL\nhttps://www.openstreetmap.org/fixthemap")
             .setNegativeButton("Cancelar",null).setPositiveButton("Traçar rotas"){_,_->
                 if(!active())return@setPositiveButton
@@ -70,7 +73,13 @@ internal class NativeTripPreview(private val screen:Activity) {
                         pending.dismiss()
                         progress=null
                         val routes=result.getOrNull()
+                        val rejected=result.exceptionOrNull() as? CurveFilter.NoMatch
                         when {
+                            rejected!=null -> AlertDialog.Builder(screen)
+                                .setTitle("Nenhuma alternativa passou pelo filtro de curvas")
+                                .setMessage(rejected.reasons.map { it.description() }.distinct().joinToString("\n\n")+
+                                    "\n\nConfira os pontos e experimente outra via com uma parada intermediária. A geometria do mapa é aproximada.")
+                                .setPositiveButton("Rever trajeto",null).show()
                             routes==null -> toast("Serviço de rotas indisponível. Confira a conexão e tente novamente.")
                             routes.isEmpty() -> toast("Nenhuma rota de caminhão confirmada. Revise os pontos.")
                             else -> RouteResult.deliver(screen,routes)

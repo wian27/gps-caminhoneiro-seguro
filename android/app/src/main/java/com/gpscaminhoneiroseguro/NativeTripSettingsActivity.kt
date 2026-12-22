@@ -96,6 +96,25 @@ class NativeTripSettingsActivity:GpsActivity() {
         val height=edit("Altura total (m)",decimal,saved?.height?.toString()?:"")
         val width=edit("Largura total (m)",decimal,saved?.width?.toString()?:"")
         val length=edit("Comprimento total do conjunto (m)",decimal,saved?.length?.toString().orEmpty())
+        val radius=edit("Raio mínimo de giro (m) • opcional",decimal,saved?.turnRadius?.toString().orEmpty())
+        radius.hint="Deixe em branco se não souber"
+        root.addView(Button(this).apply {
+            text="ⓘ  Como calcular o raio de giro?"
+            isAllCaps=false
+            setTextColor(palette.accent)
+            setOnClickListener {
+                AlertDialog.Builder(this@NativeTripSettingsActivity)
+                    .setTitle("Raio mínimo de giro")
+                    .setMessage("É o raio da curva mais fechada que o conjunto consegue fazer. Use a trajetória do centro do eixo dianteiro como referência.\n\n"+
+                        "Se a ficha técnica ou o estudo de manobra informar o diâmetro dessa trajetória, divida por 2. Exemplo ilustrativo • 26 m de diâmetro ÷ 2 = 13 m de raio. Se já informar o raio, use o valor direto.\n\n"+
+                        "O diâmetro entre paredes ou das rodas externas usa outra referência. O comprimento da carreta sozinho não basta. Se tiver dúvida, deixe em branco e consulte o fabricante ou a frota.\n\n"+
+                        "O filtro compara o raio com o traçado do mapa. A carreta pode fechar por dentro da curva. Largura livre, obstáculos e espaço de manobra exigem conferência no local.")
+                    .setPositiveButton("Entendi",null).show()
+            }
+        })
+        root.addView(TextView(this).apply {
+            text="Com o raio, o GPS evita curvas mais fechadas e manobras apertadas sem geometria suficiente. Sem ele, só filtra retornos muito fechados. A medida fica neste aparelho."
+        })
         val margin=edit("Margem de segurança (m)",decimal,(saved?.margin?:0.15).toString())
         val weight=edit("Peso total do conjunto (PBTC em t)",decimal,saved?.weight?.toString().orEmpty()).apply {
             hint="Caminhão, carreta e carga"
@@ -122,10 +141,16 @@ class NativeTripSettingsActivity:GpsActivity() {
                 return null
             }
             fun number(e:EditText)=e.text.toString().replace(',','.').toDoubleOrNull()?:Double.NaN
+            val turnRadius=if(radius.text.isBlank())null else number(radius)
+            if(turnRadius!=null && (!turnRadius.isFinite() || turnRadius<=number(width)/2 || turnRadius>1000)) {
+                radius.error="Confira o raio em metros. Ele deve superar metade da largura. Em caso de dúvida, deixe em branco."
+                radius.requestFocus()
+                return null
+            }
             val p=NativeTruckProfile(kinds.selectedItem.toString(),number(height),number(width),number(weight),
                 axles.text.toString().toIntOrNull()?:0,speed.text.toString().toIntOrNull()?:0,dirt.isChecked,
                 name.text.toString().trim(),if(length.text.isBlank()) null else number(length),number(margin),
-                when(cargo.selectedItemPosition){1->false;2->true;else->null})
+                when(cargo.selectedItemPosition){1->false;2->true;else->null},turnRadius)
             val avg=average.text.toString().trim()
             if(avg.isNotEmpty() && avg.toIntOrNull()?.let { it in 1..120 }!=true) {
                 average.requestFocus()
@@ -157,6 +182,7 @@ class NativeTripSettingsActivity:GpsActivity() {
         })
         val sync=NativeProfileSync(this,root,{ fields ->
             cargo.setSelection(0)
+            radius.text.clear()
             name.setText(fields["name"] as? String ?: "")
             val type=when(fields["vehicle_type"]) {
                 "rigid" -> "Caminhão rígido"

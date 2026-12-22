@@ -9,9 +9,9 @@ internal class RadarRoad(val route:NativeRoute) {
         for(i in 1..path.lastIndex)a[i]=a[i-1]+path[i-1].metersTo(path[i])
     }
     private val vicinity by lazy { RouteVicinity(path) }
-    private data class Match(val lateral:Double,val meters:Double,val heading:Double)
+    data class Match(val lateral:Double,val meters:Double,val heading:Double)
 
-    private fun project(point:RoadPoint,index:Int,scale:Double):Match? {
+    private fun project(point:RoadPoint,index:Int,scale:Double,maxGap:Double=12.0):Match? {
         val a=path[index]
         val b=path[index+1]
         val dx=(b.lon-a.lon)*scale
@@ -20,10 +20,30 @@ internal class RadarRoad(val route:NativeRoute) {
         if(squared<0.01)return null
         val x=(point.lon-a.lon)*scale
         val y=(point.lat-a.lat)*111320
-        val t=((x*dx+y*dy)/squared).coerceIn(0.0,1.0)
+        val projection=(x*dx+y*dy)/squared
+        // For the route summary exclude points beyond the start or destination.
+        if(maxGap>12 && ((index==0 && projection<0) ||
+            (index==path.lastIndex-1 && projection>1)))return null
+        val t=projection.coerceIn(0.0,1.0)
         val gap=hypot(x-t*dx,y-t*dy)
-        if(gap>12.0)return null
+        if(gap>maxGap)return null
         return Match(gap,along[index]+(along[index+1]-along[index])*t,Math.toDegrees(atan2(dx,dy)))
+    }
+
+    /** A second visit after leaving the area is another passage, not another POI. */
+    fun passages(point:RoadPoint,range:Double):List<Match> {
+        val scale=111320*cos(Math.toRadians(point.lat))
+        val indices=mutableSetOf<Int>()
+        vicinity.forNearbySegments(point) { indices.add(it) }
+        val hits=mutableListOf<Match>()
+        var previous=-1
+        for(i in indices.sorted()) {
+            val hit=project(point,i,scale,range)?:continue
+            if(hits.isEmpty() || i>previous+1 || point.metersTo(path[i])>range)hits.add(hit)
+            else if(hit.lateral<hits.last().lateral)hits[hits.lastIndex]=hit
+            previous=i
+        }
+        return hits
     }
 
     /** Also works for a map-only trip with no live maneuver cursor. */

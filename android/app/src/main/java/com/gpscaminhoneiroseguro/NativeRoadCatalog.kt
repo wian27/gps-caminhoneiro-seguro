@@ -151,24 +151,19 @@ internal object RoadCatalog {
     fun sections(route:NativeRoute,records:List<RoadRecord>,p:NativeTruckProfile?,status:String):List<Section> {
         val vicinity=RouteVicinity(route.path)
         val nearby=records.filter { it.layer in setOf("ws-tolls","ws-clearances","ws-restrictions","ws-segments") && vicinity.near(it.point) }
-        val booths=nearby.filter { it.layer=="ws-tolls" }
-        val fees=booths.mapNotNull { it.tariff(p?.axles) }
-        val fee=when {
-            booths.isEmpty() -> "Nenhuma praça identificada no catálogo próximo."
-            p==null || p.axles !in 2..9 -> "Informe de 2 a 9 eixos para estimar pedágios."
-            fees.isEmpty() -> "Sem tarifas cadastradas para este perfil."
-            else -> "Estimativa${if(fees.size<booths.size)" parcial" else ""} • R$ %.2f (${fees.size}/${booths.size})".format(Locale.forLanguageTag("pt-BR"),fees.sum())
-        }
+        val brief=TripBrief.build(route,records,p)
         val risks=nearby.filter { it.layer!="ws-tolls" }
         val warnings=risks.mapNotNull { r -> r.conflict(p)?.let { "${r.name} • $it" } }
         return listOfNotNull(
             Section(status,Kind.STATUS),
             if(p==null)Section("Sem perfil de caminhão salvo.",Kind.WARNING) else null,
-            Section("Até 120 m do traçado • ${booths.size} praça(s). $fee",Kind.TOLLS),
+            Section(brief.police()),
+            Section(brief.tollText,Kind.TOLLS),
             Section("${risks.size} viaduto(s), restrição(ões) ou trecho(s) para conferir.",Kind.RISKS),
             if(warnings.isEmpty())null else Section(warnings.joinToString("\n"),Kind.WARNING),
-            Section("Contagem por proximidade. Sentido, horários, repetições e cobertura incompleta podem alterar o resultado."),
-            if(nearby.isEmpty())null else Section(nearby.joinToString("\n") { "${it.name} • ${it.details(p)}" })
+            Section("Cobertura parcial. Bases fixas a até 120 m e praças a até 65 m do traçado. Vias paralelas, sentido, descontos e alterações de tarifa podem mudar a estimativa."),
+            if(brief.tolls.isEmpty())null else Section(brief.tolls.joinToString("\n") { "${it.record.name} • ${it.record.details(p)}" }),
+            if(risks.isEmpty())null else Section(risks.joinToString("\n") { "${it.name} • ${it.details(p)}" })
         )
     }
 }

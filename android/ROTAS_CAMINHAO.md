@@ -48,6 +48,24 @@ Informe o peso total do conjunto com a carga, em toneladas. O número de eixos c
 - Configure um serviço próprio compatível com Valhalla por `TRUCK_ROUTE_URL` ou pela propriedade Gradle `truckRouteUrl`. Informe uma URL HTTPS terminada em `/route`, sem credenciais, consulta ou fragmento. O endereço é incorporado ao aplicativo. A variante release desabilita o cálculo sem configuração e exclui o domínio da demonstração.
 - O cálculo envia coordenadas ordenadas e parâmetros do veículo. No desvio, também envia o rumo e as paradas pendentes. Não envia nome do perfil, nomes dos municípios ou UID no pedido ao roteador. O tipo de carga fica salvo no aparelho por conta. Os campos compartilhados permanecem no Firebase da web. O traçado salvo localmente inclui coordenadas e serve somente para consulta visual. Arquivos de automóvel do piloto antigo são recusados.
 
+## Mapa em movimento
+
+Na navegação, a seta fica fixa sobre o mapa enquanto o GPS acompanha o veículo. A posição fica um pouco abaixo do centro na tela cheia e no centro da janela flutuante. Em 3D, o mapa gira conforme o rumo. Em 2D, o norte continua para cima e a seta gira na posição fixa. Arraste o mapa para explorar e toque no alvo azul para retomar. A animação liga leituras de GPS confirmadas, sem prever posições futuras. Alertas e manobras continuam usando as leituras originais.
+
+## Curvas e raio de giro
+
+Em **Configuração do caminhão**, o raio mínimo de giro é opcional e fica no aparelho. Toque em **Como calcular o raio de giro?**. Se a ficha do conjunto informar o diâmetro da trajetória do centro do eixo dianteiro, divida por dois. Um diâmetro de 26 m nessa referência corresponde a 13 m de raio. O exemplo não define o limite do seu veículo. Evite converter dados entre paredes ou de roda externa sem a referência correta. Em caso de dúvida, deixe o campo em branco.
+
+O aplicativo filtra retornos muito fechados mesmo com o campo em branco. Com um valor informado, estima o raio a partir de três pontos consecutivos do mapa. Exclui alternativas abaixo do mínimo e curvas fechadas sem detalhes suficientes. O filtro também se aplica ao recálculo. Se todas as alternativas forem excluídas, confira as distâncias indicadas e reveja as paradas e acessos.
+
+O traçado pode representar apenas o eixo da via. O cálculo pode descartar uma curva possível ou deixar passar uma incompatível. Não simula a área varrida pelo conjunto, a trajetória interna da carreta, obstáculos, acostamentos ou largura útil. Respeite a sinalização e verifique acessos com a frota.
+
+## Bases policiais e pedágios
+
+A confirmação da viagem e o resumo mostram as bases fixas identificadas até 120 m do traçado. A distância é medida pela rota até o ponto mais próximo da base. O aviso por voz usa as bases à frente e aguarda GPS válido, voz das manobras habilitada e uma janela sem instrução imediata. Ele identifica bases cadastradas e não informa se há fiscalização em andamento.
+
+O valor estimado usa as tarifas cadastradas para o número de eixos do perfil e as passagens detectadas até 65 m do traçado. Quando falta preço, há dúvida quanto ao sentido ou nenhuma praça é identificada, aparece **Dados insuficientes para calcular pedágios**. A cobertura é parcial e pode incluir vias paralelas. Descontos, isenções e alterações de tarifa podem mudar o total.
+
 ## Critérios e limites
 
 - O app pede `costing=truck` com dados físicos, carga, eixos, velocidade e preferência por vias de caminhão. Exige manobras no idioma solicitado com `travel_type=truck` em cada trecho, geometria contínua e resposta sem avisos. Não há alternativa de automóvel. O modo de caminhão depende das etiquetas disponíveis no mapa. Não simula raio de giro, arraste de carreta, licenças especiais ou todas as restrições brasileiras.
