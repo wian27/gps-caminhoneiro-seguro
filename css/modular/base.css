@@ -1898,3 +1898,30 @@ body.navigation-mode .navigation-options[open] .navigation-actions {
   max-height:calc(100dvh - 120px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   overflow-y:auto;
 }
+
+
+/* Janela flutuante e PiP: faixa de manobra curta, sem cobrir o mapa. */
+@media (max-height:520px) {
+  body.navigation-mode .navigation-hud {
+    top:4px;left:4px;right:4px;width:auto;transform:none;
+    padding:4px 7px;gap:4px;border-radius:8px;min-height:0;
+  }
+  body.navigation-mode .navigation-main {gap:0 5px}
+  body.navigation-mode .navigation-status {min-width:0;padding:0}
+  body.navigation-mode .navigation-info,
+  body.navigation-mode #navigationTitle,
+  body.navigation-mode #navigationRouteAlert,
+  body.navigation-mode .navigation-options {display:none!important}
+  body.navigation-mode .navigation-turn {font-size:12px;line-height:1.2;margin:0;display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  body.navigation-mode .navigation-eta {font-size:10px;line-height:1.2;margin:2px 0 0;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.navigation-mode .speed-indicator {min-width:0;padding:3px 5px;gap:0}
+  body.navigation-mode .speed-indicator strong {font-size:15px}
+  body.navigation-mode .speed-indicator span {font-size:9px}
+  body.navigation-mode .leaflet-top {top:var(--navigation-hud-bottom,44px)}
+}
+body.navigation-mode.native-pip-mode .navigation-hud {
+  top:4px;left:4px;right:4px;width:auto;transform:none;padding:4px 7px;gap:4px;border-radius:8px;min-height:0;
+}
+body.navigation-mode.native-pip-mode .navigation-turn {font-size:12px;line-height:1.2;margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+body.navigation-mode.native-pip-mode .navigation-eta {font-size:10px;margin:2px 0 0;padding:0}
+body.navigation-mode.native-pip-mode .speed-indicator {min-width:0;padding:3px 5px;gap:0}
