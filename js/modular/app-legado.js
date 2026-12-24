@@ -408,36 +408,40 @@
       });
     }
 
+    /** Localiza o aparelho, tentando novamente com localização de rede se o GPS demorar. */
     function localizarMinhaPosicao() {
       if (!navigator.geolocation) {
-        aviso('Ative o GPS do aparelho e permita a localização para continuar.', 'error');
+        aviso('Localização indisponível neste navegador. Confira o HTTPS e as permissões.', 'error');
         return;
       }
-
       const botao = document.getElementById('myLocationButton');
+      if (botao.disabled) return;
       mapFollowEnabled = true;
-      iniciarAcompanhamentoMapa();
       botao.disabled = true;
       botao.setAttribute('aria-busy', 'true');
-      aviso('Buscando sua localização…');
-
-      navigator.geolocation.getCurrentPosition(
-        posicao => {
-          botao.disabled = false;
-          botao.removeAttribute('aria-busy');
-          const ponto = mostrarPosicaoGps(posicao);
-          mapFollowEnabled = true;
-          iniciarAcompanhamentoMapa();
-          centralizarPosicao(ponto, Math.max(map.getZoom(), 16));
-          aviso('Sua localização foi marcada no mapa.', 'ok');
-        },
-        erro => {
-          botao.disabled = false;
-          botao.removeAttribute('aria-busy');
-          avisoLocalizacaoComAcao(erro);
-        },
-        opcoesGps
-      );
+      aviso('Buscando sua localização…', 'ok', 30000);
+      const finalizar = () => {
+        botao.disabled = false;
+        botao.removeAttribute('aria-busy');
+      };
+      const sucesso = posicao => {
+        finalizar();
+        const ponto = mostrarPosicaoGps(posicao);
+        mapFollowEnabled = true;
+        iniciarAcompanhamentoMapa();
+        centralizarPosicao(ponto, Math.max(map.getZoom(), 16));
+        aviso(posicao.coords.accuracy > 100 ? 'Localização aproximada encontrada. Aguardando maior precisão do GPS.' : 'Sua localização foi marcada no mapa.', 'ok');
+      };
+      const falha = erro => {
+        finalizar();
+        avisoLocalizacaoComAcao(erro);
+      };
+      navigator.geolocation.getCurrentPosition(sucesso, erro => {
+        if (erro.code === 1) return falha(erro);
+        aviso('GPS demorando. Tentando localização pela rede…', 'ok', 20000);
+        navigator.geolocation.getCurrentPosition(sucesso, falha,
+          {enableHighAccuracy:false, maximumAge:0, timeout:15000});
+      }, {enableHighAccuracy:true, maximumAge:0, timeout:15000});
     }
 
     function recentralizarMapa() {
@@ -603,7 +607,9 @@
         ? (podeAbrirConfiguracao
           ? 'O aplicativo precisa de permissão para acessar sua localização.'
           : 'O Chrome está bloqueando a localização deste site.')
-        : 'Ative a localização/GPS do aparelho para encontrar sua posição.';
+        : erro?.code === 3
+          ? 'O aparelho demorou para fornecer sua localização. Tente novamente em local aberto.'
+          : 'Não foi possível obter sua posição. Confira o sinal e as permissões de localização.';
       aviso(mensagem, 'error', 30000);
       const notice = document.getElementById('notice');
 
@@ -611,7 +617,7 @@
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'notice-action';
-        button.textContent = semPermissao ? 'Abrir permissões do app' : 'Ativar GPS do aparelho';
+        button.textContent = semPermissao ? 'Abrir permissões do app' : 'Ver configurações de localização';
         button.addEventListener('click', () => {
           try { bridge[metodo](); }
           catch (error) { console.warn('Não foi possível abrir as configurações de localização:', error); }
@@ -624,7 +630,8 @@
         const instructions = document.createElement('p');
         instructions.textContent = 'No Chrome, clique no ícone à esquerda do endereço do site, abra Configurações do site, mude Localização para Permitir e recarregue a página. Confira também se a localização do notebook está ativada.';
         notice.appendChild(instructions);
-
+      }
+      {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'notice-action';
