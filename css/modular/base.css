@@ -1884,3 +1884,17 @@ body.navigation-mode .navigation-options[open] .navigation-actions > button::bef
 body.navigation-mode .navigation-options[open] #navigationEndButton {background:#b3261e;color:white}
 body.native-pip-mode .navigation-options {display:none}
 @media(max-height:520px){body.navigation-mode .navigation-options{display:none}}
+
+
+/* O botão de encerrar deve permanecer dentro do menu, inclusive no celular. */
+body.navigation-mode .navigation-options[open] #navigationEndButton {
+  position:static; inset:auto; transform:none; margin:0;
+  width:100%; min-width:0; height:auto; min-height:44px;
+  display:block; font-size:14px; line-height:1.25;
+  border-radius:8px; background:#b3261e; color:#fff;
+}
+body.navigation-mode .navigation-options[open] #navigationEndButton::before {display:none}
+body.navigation-mode .navigation-options[open] .navigation-actions {
+  max-height:calc(100dvh - 120px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y:auto;
+}
