@@ -708,7 +708,7 @@
       <p id="navigationRouteAlert" role="status"></p>
     </div>
 
-    <div class="navigation-actions">
+    <details class="navigation-options"><summary aria-label="Opções da viagem">⋯</summary><div class="navigation-actions">
       <button class="btn secondary" type="button" onclick="mostrarPercurso()">Ver percurso</button>
       <button id="voiceButton" class="btn secondary" type="button" aria-label="Alternar orientação por voz" title="Alternar orientação por voz" onclick="alternarVoz()">
         🔊 Voz ativa
@@ -723,7 +723,7 @@
       <button id="navigationEndButton" class="btn danger" type="button" aria-label="Encerrar navegação" title="Encerrar navegação" onclick="encerrarViagem(true)">
         Encerrar
       </button>
-    </div>
+    </div></details>
   </div>
 
   <button id="recenterButton" class="btn secondary" type="button" onclick="recentralizarMapa()" aria-label="Recentralizar navegação" title="Recentralizar navegação"><span class="material-symbol" aria-hidden="true">my_location</span></button>
