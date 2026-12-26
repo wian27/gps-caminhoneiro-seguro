@@ -213,8 +213,8 @@ class NativeOfflineActivity:GpsActivity(){
             if(path.size !in 2..150000)return
             val stops=points.map { id -> nodes.getValue(id).let { TripStop(id,RoadPoint(it.lat,it.lon)) } }
             val shape=path.map { RoadPoint(it.lat,it.lon) }
-            val warning=if(CurveFilter.risk(shape,profile)!=null)"Confira as curvas fechadas." else null
-            val route=NativeRoute(stops,shape,itinerary.meters,null,"Pacote offline • teste",caution=warning)
+            val route=CurveFilter.annotated(NativeRoute(stops,shape,itinerary.meters,null,"Pacote offline • teste"),profile)
+            val warning=route.caution
             android.app.AlertDialog.Builder(this).setTitle("Traçado experimental")
                 .setMessage(listOfNotNull(route.summary(),warning,"Simulação em pacote local. Não use para dirigir.").joinToString("\n"))
                 .setNegativeButton("Voltar",null)

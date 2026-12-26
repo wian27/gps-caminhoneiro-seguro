@@ -45,6 +45,8 @@ internal data class PointCommand(val type:String,val speed:Int?=null,val height:
             }
         }
         private val aliases=mapOf("quebra molas" to "speed_bump","quebra mola" to "speed_bump",
+            "posto de combustiveis" to "fuel","posto de gasolina" to "fuel","posto de diesel" to "fuel",
+            "portaria de descarga" to "truck_gate","portaria de carga" to "truck_gate",
             "posto de pesagem" to "weigh_station","pesagem de caminhoes" to "weigh_station",
             "posto policial" to "police_base","policia rodoviaria" to "police_base","base da prf" to "police_base",
             "posto da prf" to "police_base","prf" to "police_base","autoeletrica" to "auto_electrician",

@@ -6,6 +6,7 @@ import java.util.Locale
 /** Road form keys and units match adminRoadForm in the web client. */
 internal data class AdminPoint(val type:String,val point:RoadPoint,val fields:Map<String,String>) {
     val collection get()=when(type) {
+        "fuel" -> "fuel_stations"
         "viaduto" -> "road_clearances"
         "dirt","mountain_pass" -> "road_segments"
         else -> "road_restrictions"
@@ -20,6 +21,17 @@ internal data class AdminPoint(val type:String,val point:RoadPoint,val fields:Ma
         val pos=GeoPoint(point.lat,point.lon)
         val data=mutableMapOf<String,Any>("name" to name,"state_code" to state,"verification_status" to "verified",
             "created_by" to uid,"created_at" to stamp,"updated_at" to stamp)
+        if(type=="truck_gate") {
+            require(value("city").isNotEmpty() && state in states){"Informe o município e a UF da portaria."}
+            require(point.lat in -34.0..6.0 && point.lon in -74.0..-28.0){"Confira a localização da portaria no Brasil."}
+        }
+        // Manual fuel stations must use only the fields allowed in fuel_stations.
+        if(type=="fuel") {
+            require(value("city").length<=80){"Confira o município."}
+            data["city"]=value("city")
+            data["location"]=pos
+            return data
+        }
         for((k,max) in sizes) {
             require(value(k).length<=max){"Texto muito longo."}
             data[k]=value(k)
@@ -101,7 +113,8 @@ internal data class AdminPoint(val type:String,val point:RoadPoint,val fields:Ma
     }
 
     companion object {
-        val types=linkedMapOf("radar" to "Radar fixo","speed_bump" to "Lombada","viaduto" to "Viaduto",
+        val types=linkedMapOf("fuel" to "Posto de combustível","truck_gate" to "Portaria de carga ou descarga",
+            "radar" to "Radar fixo","speed_bump" to "Lombada","viaduto" to "Viaduto",
             "restriction" to "Restrição rodoviária","toll" to "Pedágio","dirt" to "Trecho sem pavimento",
             "mountain_pass" to "Trecho de serra","police_base" to "Base policial","weigh_station" to "Balança fixa",
             "restaurant" to "Restaurante","snack_bar" to "Lanchonete","cabana" to "Cabana",

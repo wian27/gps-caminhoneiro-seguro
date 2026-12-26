@@ -53,9 +53,35 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
             if(!TruckNavigation.active)current?.let { start(it) }
         }
     }
+    private val curves=Button(screen).apply {
+        isAllCaps=false
+        text="Curvas"
+        contentDescription="Localizar curvas em laranja"
+        setTextColor(Color.WHITE)
+        backgroundTintList=android.content.res.ColorStateList.valueOf(Color.rgb(163,61,0))
+        setOnClickListener {
+            val route=current?:return@setOnClickListener
+            if(TruckNavigation.active || route.bends.isEmpty())return@setOnClickListener
+            fun zoom(index:Int) {
+                if(route!==current || TruckNavigation.active)return
+                fit=false
+                releaseFollow()
+                val bend=route.bends[index]
+                val point=route.path[bend.vertex]
+                map()?.easeCamera(CameraUpdateFactory.newLatLngZoom(LatLng(point.lat,point.lon),17.0),450)
+                toast(bend.description(route.guidance?.distances?.last()?:route.meters))
+            }
+            if(route.bends.size==1)zoom(0) else {
+                val labels=route.bends.map { it.description(route.guidance?.distances?.last()?:route.meters) }
+                AlertDialog.Builder(screen).setTitle("Curvas em laranja • toque para aproximar")
+                    .setItems(labels.toTypedArray()){_,i->zoom(i)}.setNegativeButton("Voltar",null).showDetail()
+            }
+        }
+    }
     val previewActions=LinearLayout(screen).apply {
         visibility=View.GONE
         addView(begin,LinearLayout.LayoutParams(0,-2,1.4f))
+        addView(curves,LinearLayout.LayoutParams(0,-2,1f))
         addView(Button(screen).apply {
             text=language.text("Cancelar","Cancel","Cancelar")
             tone(ActionTone.CANCEL)
@@ -147,6 +173,12 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
     }
 
     fun installMarkers(style:Style) {
+        for(id in listOf("trip-bends","trip-corners"))
+            style.addSource(GeoJsonSource(id,FeatureCollection.fromFeatures(emptyList<Feature>())))
+        style.addLayer(LineLayer("bend-stroke","trip-bends").withProperties(
+            lineCap("round"),lineJoin("round"),lineWidth(8f),lineColor(Color.rgb(245,96,0))))
+        style.addLayer(CircleLayer("bend-center","trip-corners").withProperties(
+            circleRadius(6f),circleColor(Color.rgb(202,67,0)),circleStrokeColor(Color.WHITE),circleStrokeWidth(2f)))
         val size=(48*screen.resources.displayMetrics.density).toInt()
         for(id in listOf("trip-origin","trip-destination")) {
             val arrival=id=="trip-destination"
@@ -178,6 +210,7 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         state=State(routes,selected,NativeTruckProfile.uid(screen))
         fit=true
         button.visibility=View.VISIBLE
+        curves.visibility=if(routes[selected].bends.isEmpty())View.GONE else View.VISIBLE
         previewActions.visibility=View.VISIBLE
         begin.text=language.text("Iniciar viagem","Start trip","Iniciar viaje")
         val name=language.text("Rota","Route","Ruta")
@@ -250,6 +283,13 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         val s=m.style?:return
         if(s.getSource("trip-line")==null)return
         val route=current
+        val bends=if(route==null || TruckNavigation.active)emptyList() else route.bends
+        s.getSourceAs<GeoJsonSource>("trip-bends")?.setGeoJson(FeatureCollection.fromFeatures(bends.map {
+            Feature.fromGeometry(LineString.fromLngLats(it.segment(requireNotNull(route).path).map { p->p.geo() }))
+        }))
+        s.getSourceAs<GeoJsonSource>("trip-corners")?.setGeoJson(FeatureCollection.fromFeatures(bends.map {
+            Feature.fromGeometry(requireNotNull(route).path[it.vertex].geo())
+        }))
         val others=state?.routes.orEmpty().filter { it!==route }
         val alternatives=others.map { other ->
             Feature.fromGeometry(LineString.fromLngLats(other.path.map { Point.fromLngLat(it.lon,it.lat) }))
@@ -409,13 +449,13 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
                 worker.execute {
                     val route=runCatching { NativeRoute.decode(AtomicFile(file).readFully().decodeToString()) }.getOrNull()
                     val truck=NativeTruckProfile.load(screen)
-                    val risk=if(route!=null && truck!=null)CurveFilter.risk(route.path,truck) else null
+                    val marked=if(route!=null && truck!=null)CurveFilter.annotated(route,truck) else route
                     screen.runOnUiThread {
                         if(!screen.isDestroyed && file==TripHistory.file(screen)) {
                             when {
                                 route==null -> toast("Arquivo de rota inválido.")
                                 route.source.startsWith("OSRM",true) -> toast("Traçado antigo de automóvel. Recalcule para caminhão.")
-                                !TruckNavigation.active -> show(listOf(if(risk==null)route else route.copy(caution="Confira as curvas fechadas do traçado salvo.")))
+                                !TruckNavigation.active -> show(listOf(marked?:route))
                             }
                         }
                     }

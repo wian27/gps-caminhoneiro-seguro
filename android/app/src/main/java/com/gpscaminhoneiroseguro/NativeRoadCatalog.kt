@@ -51,7 +51,7 @@ internal object RoadCatalog {
         "road_support_base" to "rest","parking" to "rest","truck_workshop" to "services","tire_shop" to "services",
         "snack_bar" to "services","restaurant" to "services","auto_electrician" to "services","cabana" to "services",
         "truck_accessories" to "services","dealership" to "services","speed_bump" to "bumps","clearance" to "clearances",
-        "segment" to "segments")
+        "segment" to "segments","truck_gate" to "gates","fuel" to "fuel")
     fun key(source:String,row:JSONObject,point:RoadPoint):String {
         val id=when(source) {
             "radar" -> "prf:${row.optString("uf")}:${row.optString("rodovia")}:${row.optString("codigo")}"

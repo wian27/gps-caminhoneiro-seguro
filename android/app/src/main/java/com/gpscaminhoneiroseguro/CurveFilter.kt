@@ -4,23 +4,53 @@ import kotlin.math.*
 
 /** Conservative polyline screening, not a swept-path simulation or proof of clearance. */
 internal object CurveFilter {
-    data class Finding(val risk:Risk,val meters:Double,val degrees:Int) {
-        fun description():String {
+    data class Finding(val risk:Risk,val meters:Double,val degrees:Int,val vertex:Int) {
+        // Clip both arms to 32 m so a sparse turn never colours a whole street.
+        fun segment(path:List<RoadPoint>):List<RoadPoint> {
+            val center=path[vertex]
+            fun arm(step:Int):List<RoadPoint> {
+                val out=mutableListOf<RoadPoint>()
+                var index=vertex
+                var left=32.0
+                while(index+step in path.indices && left>0.0) {
+                    val a=path[index]
+                    index+=step
+                    val b=path[index]
+                    val distance=a.metersTo(b)
+                    if(distance>left) {
+                        val f=left/distance
+                        out.add(RoadPoint(a.lat+(b.lat-a.lat)*f,a.lon+(b.lon-a.lon)*f))
+                        break
+                    }
+                    out.add(b)
+                    left-=distance
+                }
+                return out
+            }
+            return arm(-1).asReversed()+center+arm(1)
+        }
+        fun description(total:Double):String {
             val reason=when(risk) {
                 Risk.REVERSAL->"Retorno muito fechado no traçado"
                 Risk.TIGHT->"Raio estimado menor que o informado"
                 Risk.UNRESOLVED->"Curva fechada sem detalhes suficientes"
             }
-            return "$reason ($degrees°) a cerca de ${TruckPanelData.distance(meters)} da partida."
+            return "$reason ($degrees°) a cerca de ${TruckPanelData.distance(meters)} da partida. Faltam cerca de "+TruckPanelData.distance((total-meters).coerceAtLeast(0.0))+" até o destino."
         }
     }
     enum class Risk { REVERSAL, TIGHT, UNRESOLVED }
     fun advise(routes:List<NativeRoute>)=routes.map { route ->
         val plan=route.guidance?:return@map route
-        val check=inspect(route.path,plan.profile,plan.distances)
-        val warning=check.worst?.description()
+        annotated(route,plan.profile,plan.distances)
+    }
+    fun annotated(route:NativeRoute,profile:NativeTruckProfile,along:DoubleArray?=null):NativeRoute {
+        val distances=along?:DoubleArray(route.path.size).also { d ->
+            for(i in 1..route.path.lastIndex)d[i]=d[i-1]+route.path[i].metersTo(route.path[i-1])
+        }
+        val check=inspect(route.path,profile,distances)
+        val warning=check.worst?.description(distances.last())
         val text=listOfNotNull(route.caution,warning).joinToString("\n").ifBlank { null }
-        route.copy(caution=text,curvePenalty=check.penalty,routerWarning=route.caution!=null)
+        return route.copy(bends=check.bends,caution=text,curvePenalty=check.penalty,routerWarning=route.caution!=null)
     }
 
     // Keep the distance order and the driver's manual choice. Compare like-for-like
@@ -34,6 +64,7 @@ internal object CurveFilter {
     }
 
     private class Check {
+        val bends=mutableListOf<Finding>()
         var worst:Finding?=null
         var penalty=0
         private var lastWeight=0
@@ -47,9 +78,13 @@ internal object CurveFilter {
                 issue.risk==Risk.TIGHT -> 2
                 else -> 1
             }
+            // Keep distinct junctions even on a sparse polyline.
+            if(lastWeight>0 && issue.meters-bends.last().meters>25.0)lastWeight=0
+            if(lastWeight==0)bends.add(issue)
+            else if(weight>lastWeight || (weight==lastWeight && issue.degrees>bends.last().degrees))bends[bends.lastIndex]=issue
             penalty+=max(0,weight-lastWeight)
             lastWeight=max(lastWeight,weight)
-            if(weight>peak) { worst=issue;peak=weight }
+            if(weight>peak || (weight==peak && issue.degrees>(worst?.degrees?:0))) { worst=issue;peak=weight }
         }
     }
     fun risk(path:List<RoadPoint>,truck:NativeTruckProfile):Risk?=inspect(path,truck,null).worst?.risk
@@ -85,7 +120,7 @@ internal object CurveFilter {
                     else -> null
                 }
                 result.record(risk?.let {
-                    Finding(it,along?.get(vertex)?:0.0,Math.toDegrees(acos(cosine.coerceIn(-1.0,1.0))).roundToInt())
+                    Finding(it,along?.get(vertex)?:0.0,Math.toDegrees(acos(cosine.coerceIn(-1.0,1.0))).roundToInt(),vertex)
                 })
             }
             vertex=i

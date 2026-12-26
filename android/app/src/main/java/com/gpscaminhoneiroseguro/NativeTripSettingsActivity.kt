@@ -13,6 +13,8 @@ import android.view.inputmethod.InputMethodManager
 import androidx.core.widget.doAfterTextChanged
 import kotlinx.coroutines.*
 import org.json.JSONArray
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Source
 
 /** Local planning with explicit online preview and account synchronization. */
 class NativeTripSettingsActivity:GpsActivity() {
@@ -323,6 +325,13 @@ class NativeTripSettingsActivity:GpsActivity() {
         }
     }
 
+    private var gateResult:((Intent)->Unit)?=null
+    @Deprecated("Activity result API")
+    override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?) {
+        super.onActivityResult(requestCode,resultCode,data)
+        if(requestCode==472 && resultCode==RESULT_OK && data!=null)gateResult?.invoke(data)
+    }
+
     private fun routeFields(cities:List<NativeCityIndex.City>) {
         val owner=NativeTruckProfile.uid(this)
         val prefs=NativeTruckProfile.local(this,"native_trip_draft")
@@ -349,21 +358,68 @@ class NativeTripSettingsActivity:GpsActivity() {
         root.addView(action("Pesquisar empresa no Google Maps") {
             chooser.companySearch(destination?.toString().orEmpty())
         })
-        caption("Portaria de carga no Brasil (opcional)")
+        caption("Portaria de carga ou descarga (opcional)")
         val gateField=EditText(this).apply {
-            hint="Latitude, longitude"
+            hint="Exemplo -23.5505, -46.6333"
             setSingleLine()
-            inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             importantForAutofill=View.IMPORTANT_FOR_AUTOFILL_NO
-            minHeight=dp(48)
-            setTextColor(palette.ink)
-            setHintTextColor(palette.muted)
+            visibility=View.GONE
         }
-        root.addView(gateField)
-        root.addView(TextView(this).apply {
-            text="Confirme a entrada de caminhões com a empresa. Cole as coordenadas com ponto decimal, por exemplo -23.5505, -46.6333. Sem coordenadas, a rota vai até o ponto aproximado do município."
-            setTextColor(palette.muted)
+        val gateLabel=TextView(this).apply { text="Sem portaria, a rota termina na referência do município." }
+        fun chooseGate(name:String,point:RoadPoint?) {
+            gateField.setText(point?.pretty().orEmpty())
+            gateField.visibility=View.GONE
+            gateLabel.text=if(point==null)"Destino aproximado do município" else "Entrada selecionada • $name"
+        }
+        if(destination!=null) {
+            val db=runCatching { FirebaseFirestore.getInstance() }.getOrNull()
+            val selectGate=action("Escolher portaria cadastrada") {
+                if(db==null)return@action
+                db.collection("road_restrictions").whereEqualTo("record_type","truck_gate")
+                    .whereEqualTo("state_code",destination.uf).get().addOnCompleteListener(this) { result ->
+                        if(isFinishing || owner!=NativeTruckProfile.uid(this))return@addOnCompleteListener
+                        if(!result.isSuccessful) {
+                            Toast.makeText(this,"Não foi possível consultar as portarias.",Toast.LENGTH_LONG).show()
+                            return@addOnCompleteListener
+                        }
+                        val options=result.result.documents.mapNotNull { doc ->
+                            if(doc.getString("verification_status")!="verified" || doc.metadata.hasPendingWrites() ||
+                                NativeCityIndex.normalize(doc.getString("city").orEmpty())!=destination.normalizedName)return@mapNotNull null
+                            val pos=doc.getGeoPoint("location")?:return@mapNotNull null
+                            if(pos.latitude !in -34.0..6.0 || pos.longitude !in -74.0..-28.0)return@mapNotNull null
+                            Pair(listOfNotNull(doc.getString("name"),doc.getString("description")?.takeIf { it.isNotBlank() }).joinToString(" • "),
+                                RoadPoint(pos.latitude,pos.longitude))
+                        }.sortedBy { it.first }
+                        AlertDialog.Builder(this).setTitle(if(options.isEmpty())"Nenhuma portaria em $destination" else "Escolha a entrada")
+                            .setItems((options.map { it.first }+"Usar referência do município").toTypedArray()){_,i->
+                                val item=options.getOrNull(i)
+                                chooseGate(item?.first.orEmpty(),item?.second)
+                            }.setNegativeButton("Voltar",null).show()
+                    }
+            }
+            root.addView(selectGate)
+            val register=action("Cadastrar portaria • GPS ou mapa") {
+                startActivityForResult(Intent(this,GatePickerActivity::class.java)
+                    .putExtra("city",destination.name).putExtra("uf",destination.uf).putExtra("code",destination.code),472)
+            }.apply { visibility=View.GONE }
+            root.addView(register)
+            if(owner!=null)db?.collection("admin_users")?.document(owner)?.get(Source.SERVER)?.addOnSuccessListener(this) { doc ->
+                if(owner==NativeTruckProfile.uid(this) && NativeAdminAccess.isAllowed(doc.getString("role")))register.visibility=View.VISIBLE
+            }
+            gateResult={ data ->
+                if(owner==NativeTruckProfile.uid(this) && data.getStringExtra("uf")==destination.uf &&
+                    NativeCityIndex.normalize(data.getStringExtra("city").orEmpty())==destination.normalizedName) {
+                    chooseGate(data.getStringExtra("name").orEmpty(),RoadPoint(data.getDoubleExtra("lat",0.0),data.getDoubleExtra("lon",0.0)))
+                } else Toast.makeText(this,"Portaria cadastrada em outro município. Confira o destino.",Toast.LENGTH_LONG).show()
+            }
+        }
+        root.addView(gateLabel)
+        root.addView(action("Digitar coordenadas ou limpar") {
+            gateField.visibility=View.VISIBLE
+            gateLabel.text="Confirme a portaria. Deixe em branco para usar o município."
+            gateField.requestFocus()
         })
+        root.addView(gateField)
         caption("Origem")
         val field=EditText(this).apply {
             hint="Digite a cidade de origem"

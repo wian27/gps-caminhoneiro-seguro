@@ -15,7 +15,8 @@ internal data class TripStop(val label:String,val point:RoadPoint)
 internal data class NativeRoute(val stops:List<TripStop>,val path:List<RoadPoint>,
                                 val meters:Double,val seconds:Double?,val source:String,
                                 val guidance:TruckPlan?=null,val caution:String?=null,
-                                val curvePenalty:Int=0,val routerWarning:Boolean=false) {
+                                val curvePenalty:Int=0,val routerWarning:Boolean=false,
+                                val bends:List<CurveFilter.Finding> = emptyList()) {
     init {
         require(stops.size in 2..12 && path.size in 2..150000 && meters.isFinite() && meters>0)
         require(seconds==null || (seconds.isFinite() && seconds>0))

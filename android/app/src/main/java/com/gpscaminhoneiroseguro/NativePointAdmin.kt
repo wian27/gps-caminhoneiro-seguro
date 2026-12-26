@@ -23,7 +23,7 @@ internal object AdminWebsite {
 
 /** Only expose privileged actions after an online role snapshot. Writes recheck inside the transaction. */
 internal class NativePointAdmin(private val screen:Activity,private val button:Button,private val catalog:()->List<RoadRecord> = {emptyList()},
-    private val published:(RoadRecord)->Unit={},private val dictate:()->Unit={},removed:(RoadRecord)->Unit={},private val reportHere:()->Unit={},private val refresh:()->Unit) {
+    private val published:(RoadRecord)->Unit={},private val dictate:()->Unit={},removed:(RoadRecord)->Unit={},private val reportHere:()->Unit={},private val buttonLabel:String="+ Ponto",private val refresh:()->Unit) {
     private var owner:String?=null
     private var master=false
     private val changes=MasterEditor(screen,{ if(allowed && master)owner else null },refresh,removed)
@@ -32,6 +32,9 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
     private var editor:AlertDialog?=null
     private var confirmation:AlertDialog?=null
     private var filling:Job?=null
+    var pickOnMap:(String?)->Unit={}
+    private var pending:String?=null
+    fun cancelPick(){pending=null;pickOnMap(null)}
     private var saving=false
     private var generation=0
     val allowed get()=owner!=null && owner==NativeTruckProfile.uid(screen)
@@ -60,7 +63,7 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
             .addOnCompleteListener(screen) { result->
                 if(ticket!=generation)return@addOnCompleteListener
                 button.isEnabled=true
-                button.text="+ Ponto"
+                button.text=buttonLabel
                 if(screen.isFinishing || screen.isDestroyed || uid!=NativeTruckProfile.uid(screen))return@addOnCompleteListener
                 val role=if(result.isSuccessful)result.result.get("role") as? String else null
                 if(allowed || NativeAdminAccess.isAllowed(role)) {
@@ -80,12 +83,13 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
             }
     }
     private fun hide() {
+        cancelPick()
         filling?.cancel()
         master=false
         changes.close()
         owner=null
         button.isEnabled=true
-        button.text="+ Ponto"
+        button.text=buttonLabel
         confirmation?.dismiss()
         confirmation=null
         editor?.dismiss()
@@ -128,6 +132,12 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
     fun longPress(point:RoadPoint,points:List<RoadRecord>,report:()->Unit) {
         if(!allowed)return report()
         val uid=owner?:return
+        val type=pending
+        cancelPick()
+        if(type!=null) {
+            if(type=="point")choose(point) else form(uid,point,type,null)
+            return
+        }
         val targets=if(canManage)points.filter { it.target!=null }.distinctBy { it.target } else emptyList()
         fun menu(target:RoadRecord?) {
             if(!allowed || owner!=uid)return
@@ -136,7 +146,9 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
                 options["Editar ponto"]={ changes.open(target,false) }
                 options["Excluir ponto"]={ changes.open(target,true) }
             }
-            options["Cadastrar ponto"]={ choose(point) }
+            options["Adicionar ponto"]={ choose(point) }
+            options["Cadastrar posto de combustível"]={ form(uid,point,"fuel",null) }
+            options["Cadastrar portaria de carga ou descarga"]={ form(uid,point,"truck_gate",null) }
             options["Relatar condição na via"]=report
             AlertDialog.Builder(screen).setTitle(target?.name?:"Local selecionado")
                 .setItems(options.keys.toTypedArray()){_,i->
@@ -154,9 +166,27 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
         if(!allowed)return toast("Confira seu acesso em Meu perfil.")
         val uid=owner?:return
         if(point==null) {
+            cancelPick()
+            fun pick(type:String) {
+                pending=type
+                pickOnMap(type)
+                toast("Toque e segure no local do cadastro.")
+            }
+            fun location(type:String) {
+                ActionDialog(screen).setTitle(AdminPoint.types.getValue(type))
+                    .setItems(arrayOf("Usar posição GPS atual","Escolher no mapa")){_,choice->
+                        if(allowed && owner==uid) {
+                            if(choice==1)pick(type) else {
+                                val fix=PointCommand.currentPoint()
+                                if(fix==null)toast("Ative Minha localização e aguarde precisão de até 20 m.")
+                                else form(uid,fix,type,null)
+                            }
+                        }
+                    }.setNegativeButton("Cancelar",null).show()
+            }
             val atTap=captured?:PointCommand.currentPoint()
             ActionDialog(screen).setTitle("Novo registro")
-                .setItems(arrayOf("Usar posição GPS atual","Cadastrar por voz","Escolher no mapa","Administração web")){_,i->
+                .setItems(arrayOf("Usar posição GPS atual","Escolher no mapa","Cadastrar posto de combustível","Cadastrar portaria de carga ou descarga","Cadastrar por voz","Administração web")){_,i->
                     if(!allowed || owner!=uid)return@setItems
                     when(i) {
                         0 -> {
@@ -164,9 +194,11 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
                             if(here==null)toast("Ative Minha localização e aguarde precisão de até 20 m.")
                             else choose(here)
                         }
-                        1 -> dictate()
-                        2 -> toast("Toque e segure o local no mapa e selecione Cadastrar ponto.")
-                        3 -> web()
+                        1 -> pick("point")
+                        2 -> location("fuel")
+                        3 -> location("truck_gate")
+                        4 -> dictate()
+                        5 -> web()
                     }
                 }.setNegativeButton("Cancelar",null).show()
             return
@@ -192,7 +224,7 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
         var state:Spinner?=null
         val inputs=mutableMapOf<String,EditText>()
         val readers=linkedMapOf<String,()->String>()
-        val keys=listOf("name")+AdminPoint.specific(type)+listOf("road_name","km","city","state_code","description","source_url")
+        val keys=if(type=="fuel")listOf("name","city","state_code") else listOf("name")+AdminPoint.specific(type)+listOf("road_name","km","city","state_code","description","source_url")
         for(k in keys) {
             label(AdminPoint.labels.getValue(k))
             if(k=="restricted_vehicle_type" || k=="state_code" || k=="direction") {
@@ -223,7 +255,7 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
                     }
                     filters=arrayOf(InputFilter.LengthFilter(AdminPoint.sizes[k]?:if(k=="name")120 else 22))
                     setText(when(k) {
-                        "name" -> seed?.details?.get(k)?:AdminPoint.types.getValue(type)
+                        "name" -> seed?.details?.get(k)?:if(type=="fuel" || type=="truck_gate")"" else AdminPoint.types.getValue(type)
                         "speed_limit_kmh" -> seed?.speed?.toString().orEmpty()
                         "clearance_height_m" -> seed?.height?.toString().orEmpty()
                         else -> seed?.details?.get(k).orEmpty()
@@ -258,13 +290,13 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
             if(!allowed || owner!=uid || editor!==dialog || !dialog.isShowing)return@launch
             val untouched=city.text.toString()==seed?.details?.get("city").orEmpty() &&
                 readers.getValue("state_code")()==seed?.details?.get("state_code").orEmpty()
-            if(place!=null && untouched) {
+            if(place!=null && untouched && seed?.details?.containsKey("city")!=true) {
                 city.setText(place.city)
                 uf.setSelection(AdminPoint.states.indexOf(place.uf)+1)
             }
             status.text=when {
                 place==null -> "Município não confirmado. Confira os campos Município e UF."
-                !untouched -> "Local consultado • ${place.city} – ${place.uf}. Confira os campos editados."
+                !untouched || seed?.details?.containsKey("city")==true -> "Local consultado • ${place.city} – ${place.uf}. Confira os campos editados."
                 place.boundary -> "Próximo à divisa • confirme ${place.city} – ${place.uf}."
                 else -> "${place.city} – ${place.uf} • IBGE"
             }+speedNote
@@ -283,7 +315,7 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
                 "${AdminPoint.labels.getValue(k)} • "+(if(k=="restricted_vehicle_type")AdminPoint.vehicles[v] else v)
             }
             confirmation=ActionDialog(screen,ActionTone.SAVE,negative=null).setTitle("Publicar como verificado?")
-                .setMessage("${AdminPoint.types[type]}\n$coords\n$summary\n\nO registro ficará disponível no Android e na web. Sua conta constará na auditoria.")
+                .setMessage("${AdminPoint.types[type]}\n$coords\n$summary\n\nO registro ficará disponível para consulta pública. Sua conta constará na auditoria.")
                 .setNegativeButton("Voltar",null).setPositiveButton("Publicar"){_,_->
                     if(saving || !allowed || owner!=uid)return@setPositiveButton
                     val user=FirebaseAuth.getInstance().currentUser?.takeIf { it.uid==uid }?:return@setPositiveButton
@@ -307,6 +339,7 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
                         if(result.isSuccessful) {
                             dialog.dismiss()
                             val source=when(draft.collection) {
+                                "fuel_stations"->"fuel"
                                 "road_segments"->"segment"
                                 "road_clearances"->"clearance"
                                 else->"road"

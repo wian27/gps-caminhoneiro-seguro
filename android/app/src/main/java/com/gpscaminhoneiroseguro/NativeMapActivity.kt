@@ -164,6 +164,7 @@ class NativeMapActivity : GpsActivity() {
     private val layers=mapOf(
         "ws-radars" to "📷 Radares", "ws-tolls" to "🛣️ Pedágios", "ws-escape" to "🚛 Áreas de escape",
         "ws-police" to "🚓 Bases policiais fixas", "ws-weigh" to "⚖ Postos de pesagem",
+        "ws-gates" to "🏭 Portarias de carga e descarga",
         "ws-rest" to "🅿 Paradas e descanso", "ws-services" to "🛠 Oficinas e serviços",
         "ws-anp" to "⛽ Postos ANP • referência", "ws-clearances" to "🌉 Viadutos",
         "ws-restrictions" to "🚧 Restrições", "ws-segments" to "⛰ Serras e estradas de terra",
@@ -362,17 +363,35 @@ class NativeMapActivity : GpsActivity() {
         }
         quick=LinearLayout(this).apply {
             orientation=if(resources.configuration.screenWidthDp>=500 && resources.configuration.screenHeightDp<500)LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
-            addView(addPoint,LinearLayout.LayoutParams(-2,dp(48)).apply { bottomMargin=dp(6);marginEnd=dp(6) })
+            val record=mapButton("Gravar voz",Color.rgb(12,83,166)).apply {
+                contentDescription="Cadastrar ponto por voz na posição atual"
+                setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.map_mic,0,0,0)
+                compoundDrawablesRelative[0]?.mutate()?.setTint(Color.WHITE)
+                compoundDrawablePadding=dp(4)
+                setPadding(dp(8),0,dp(8),0)
+                setOnClickListener { assistant.record() }
+            }
+            addView(LinearLayout(this@NativeMapActivity).apply {
+                addView(addPoint,-2,dp(48))
+                addView(record,-2,dp(48))
+            },LinearLayout.LayoutParams(-2,dp(48)).apply { bottomMargin=dp(6);marginEnd=dp(6) })
             addView(explorer.community,dp(114),dp(48))
         }
         mapFrame.addView(quick,FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM or Gravity.START).apply {
             setMargins(dp(14),0,0,dp(14))
         })
+        val picking=mapButton("Cancelar marcação",Color.rgb(135,56,10)).apply { visibility=View.GONE }
+        root.addView(picking,LinearLayout.LayoutParams(-1,dp(48)))
         pointAdmin=NativePointAdmin(this,addPoint,{records},::publishedPoint,{ assistant.record() },::removedPoint,::reportHere){
             catalog.refresh(true)
             fuelKey=null
             fuelRetryAt=0L
             refreshFuel()
+        }
+        pointAdmin.pickOnMap={ type ->
+            picking.visibility=if(type==null)View.GONE else View.VISIBLE
+            picking.text="Segure no mapa • "+(AdminPoint.types[type]?:"Ponto")+" • Cancelar"
+            picking.setOnClickListener { pointAdmin.cancelPick() }
         }
         val listening=mapButton("Ouvindo • Parar",Color.rgb(144,39,24))
         assistant=PointAssistant(this,listening,pointAdmin,reports)
@@ -720,6 +739,15 @@ class NativeMapActivity : GpsActivity() {
         applyCatalog(record.layer)
     }
     private fun publishedPoint(record:RoadRecord) {
+        if(record.layer=="ws-fuel") {
+            fuelVisible=true
+            mapPreferences.edit().putBoolean("fuel",true).apply()
+            fuelKey=null
+            fuelRetryAt=0L
+            refreshFuel()
+            if(resumed && !TruckNavigation.active)focusPlace(MapPlace(record.layer,record.point,record.name,record.uf,record.description,true))
+            return
+        }
         val key=record.target?.key?:return
         catalog.confirmCreation(record)
         if(records.none { it.target?.key==key }) {

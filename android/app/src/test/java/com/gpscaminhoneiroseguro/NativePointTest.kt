@@ -84,10 +84,21 @@ class NativePointTest {
             assertTrue(item.type,runCatching { item.record("id","stamp") }.isFailure)
         }
     }
+    @Test fun fuelAndGateAreSeparateFromRestrictions() {
+        val station=draft("fuel","city" to "Itu","description" to "Teste")
+        val data=station.record("admin","now")
+        assertEquals("fuel_stations",station.collection)
+        assertEquals(setOf("name","location","city","state_code","verification_status","created_at","created_by","updated_at"),data.keys)
+        val gate=draft("truck_gate","city" to "Itu").record("admin","now")
+        assertEquals("ws-gates",RoadCatalog.remote("road","g",gate)?.layer)
+        assertEquals("fuel",PointCommand.parse("posto de combustível")?.type)
+        assertEquals("truck_gate",PointCommand.parse("portaria de descarga")?.type)
+        assertEquals("weigh_station",PointCommand.parse("posto de pesagem")?.type)
+    }
     @Test fun metadataMatchesRoadCollections() {
-        val fields=arrayOf("speed_limit_kmh" to "80","clearance_height_m" to "4,6","price_7" to "32,20",
+        val fields=arrayOf("city" to "Teste","speed_limit_kmh" to "80","clearance_height_m" to "4,6","price_7" to "32,20",
             "restricted_vehicle_type" to "articulated","end_lat" to "-23,55","end_lon" to "-46,62")
-        assertEquals(19,AdminPoint.types.size)
+        assertEquals(21,AdminPoint.types.size)
         for(type in AdminPoint.types.keys) {
             val item=draft(type,*fields)
             val r=item.record("id","stamp")

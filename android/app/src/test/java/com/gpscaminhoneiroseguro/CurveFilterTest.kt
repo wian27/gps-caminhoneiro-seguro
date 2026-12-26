@@ -52,6 +52,18 @@ class CurveFilterTest {
         assertTrue(warned.first().caution!!.contains("180°"))
         assertEquals(1,CurveFilter.preferredIndex(warned))
     }
+    @Test fun markEachBendOnlyNearTheActualJunction() {
+        val line=listOf(point(0.0,0.0),point(500.0,0.0),point(500.0,100.0),point(600.0,100.0))
+        val result=CurveFilter.advise(listOf(route(line))).single()
+        assertEquals(listOf(1,2),result.bends.map { it.vertex })
+        assertTrue(result.caution!!.contains("até o destino"))
+        for(bend in result.bends) {
+            val part=bend.segment(line)
+            assertEquals(line[bend.vertex],part[1])
+            assertEquals(32.0,part.first().metersTo(part[1]),0.1)
+            assertEquals(32.0,part.last().metersTo(part[1]),0.1)
+        }
+    }
     @Test fun animationFollowsBendAndUsesShortestHeadingWithoutExtrapolation(){
         val route=route(arc(40.0))
         val a=FollowSample(route.path.first(),359.0,RouteCursor.at(route,0.0))

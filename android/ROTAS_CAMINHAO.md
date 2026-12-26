@@ -1,6 +1,16 @@
-# Navegação de caminhão no Android 1.11.1
+# Navegação de caminhão no Android 1.12.0
 
 Piloto em Kotlin e MapLibre para teste controlado. A passagem de caminhão ou carreta depende da sinalização, das autorizações aplicáveis e das condições reais da via. Uma rota calculada não comprova que o veículo pode circular. Não use o piloto para dirigir.
+
+## Cadastro direto no mapa
+
+Com o veículo parado, toque em **Gravar voz** ao lado de **+ Ponto** para ditar o registro. Administradores e Master podem segurar o mapa na posição desejada e escolher o cadastro de posto de combustível ou portaria. Pelo botão **+ Ponto**, escolha a categoria e use a posição atual ou segure no mapa. Confira os dados antes de publicar. O cadastro verificado é público.
+
+Em **Traçar rota**, selecione uma portaria cadastrada no município de destino. Para publicar uma nova como administrador ou Master, toque em **Cadastrar portaria • GPS ou mapa** e marque a entrada de caminhões. Confirme o ponto vermelho, o município, a UF e o nome da empresa. A tela de seleção usa mapa online. A digitação de coordenadas continua opcional.
+
+## Curvas na prévia
+
+O traçado selecionado mostra em laranja os trechos que merecem atenção. Toque em **Curvas** e escolha o aviso para aproximar o mapa. O aviso indica a distância desde a origem e até o destino. Um ângulo estimado não garante o espaço para a manobra.
 
 ## Empresa e portaria de carga
 

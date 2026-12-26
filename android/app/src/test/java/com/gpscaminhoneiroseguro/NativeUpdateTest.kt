@@ -49,12 +49,13 @@ class NativeUpdateTest {
     @Test fun everyPermanentPointCanBeReadAgainUsingItsOriginalId() {
         val pos=RoadPoint(-18.0,-51.0)
         for(type in AdminPoint.types.keys) {
-            val draft=AdminPoint(type,pos,mapOf("name" to "Teste","state_code" to "GO",
+            val draft=AdminPoint(type,pos,mapOf("name" to "Teste","state_code" to "GO","city" to "Teste",
                 "end_lat" to "-18.1","end_lon" to "-51.1","max_height_m" to "4.2",
                 "clearance_height_m" to "4.5","speed_limit_kmh" to "60","direction" to "Norte"))
             val data=draft.record("test",123L)
             val source=when(draft.collection) {
                 "road_segments" -> "segment"
+                "fuel_stations" -> "fuel"
                 "road_clearances" -> "clearance"
                 else -> "road"
             }
