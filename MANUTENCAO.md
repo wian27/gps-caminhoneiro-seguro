@@ -1,0 +1,70 @@
+# GPS Caminhoneiro Seguro • manutenção da interface
+
+## Primeira alteração
+
+Para mudar “Plano atual: gratuito”, abra [index.html](index.html), procure o texto com Ctrl+F e edite o conteúdo de strong dentro do card. Para mudar a aparência de um único card, atribua uma classe específica e procure a regra geral `.card` em fontes/css antes de ajustar. Preserve as classes usadas pelo tema e os identificadores dos campos.
+
+Para mudar o aviso de rota incompleta, abra [calculo-de-rota.js](fontes/js/calculo-de-rota.js) e localize “Informe origem e destino.” dentro de calcularRota. Edite a mensagem, monte a interface e tente calcular sem preencher a origem. O campo destinationInput liga a página à busca. As sugestões ficam em [busca-de-destino.js](fontes/js/busca-de-destino.js).
+
+O mapa usa Leaflet. O acesso e a sincronização usam Firebase. Consulte o [README](README.md) sobre a procedência dos catálogos. A classificação das alternativas fica em [selecao-rotas.js](selecao-rotas.js). As regiões offline ficam em [offline-maps.js](offline-maps.js). Preserve as permissões do Firestore e use dados de teste.
+
+## Executar no repositório completo
+
+Na raiz, rode `python3 -m http.server 8000 --bind 127.0.0.1` e abra http://127.0.0.1:8000. Para os testes de interface, instale Node.js e execute `npm install`, `npx playwright install chromium` e `npm run test:ui`. Confira o mapa, a busca, as alternativas, o perfil do caminhão e a prévia em tela pequena. Teste localização e áudio com o veículo parado. Confira também a reabertura offline depois de carregar o mapa.
+
+## Como salvar uma mudança sem perder trabalho
+
+1. Crie uma branch e confirme que a cópia inicial está sincronizada com `node montar.cjs --verificar`. Se houver divergência, compare os arquivos antes de montar.
+2. Edite os arquivos indicados abaixo. Use Ctrl+Shift+F no editor para procurar um texto, nome de função ou ID em todo o projeto. Prefira os resultados em fontes/ aos arquivos gerados.
+3. Depois de alterar fontes/, rode `node montar.cjs` na raiz. Ele reúne os trechos em um único script clássico e nas folhas de estilo referenciadas pelo HTML. Isso mantém as funções globais disponíveis inclusive para eventos onclick. Os trechos compartilham variáveis. Não os carregue separadamente.
+4. Rode `node montar.cjs --verificar`. Esse comando confere a sintaxe do script reunido e a sincronização dos arquivos. Teste o comportamento no navegador também.
+5. Revise `git status` e `git diff`. Inclua no mesmo commit os fontes e os arquivos gerados em js/modular/app-legado.js e css/modular/ dentro da pasta da interface. HTML e scripts fora da [lista de montagem](fontes/ordem.json) são editados diretamente.
+6. Se a versão antiga continuar aparecendo, compare em janela privada e verifique o service worker no painel Aplicativo do navegador. Preserve dados locais pendentes de sincronização.
+
+Para adicionar uma parte, crie o arquivo dentro de fontes/js ou fontes/css e inclua o caminho em fontes/ordem.json na posição de execução desejada. Separe instruções completas e mantenha as regras de mídia juntas. Documente o efeito da alteração, as entradas e o resultado esperado. Para desfazer uma alteração já publicada, reverta o commit inteiro com `git revert` seguido do identificador do commit.
+
+## JavaScript em ordem de execução
+
+- [mapa e gps](fontes/js/mapa-e-gps.js) — rumoDaRota, rumoInicialDaRota, atualizarOrientacaoMapa, reiniciarFiltroGpsNavegacao
+- [sessao e camera](fontes/js/sessao-e-camera.js) — salvarSessaoNavegacaoAtiva, restaurarSessaoNavegacaoSalva, ancoraVerticalVeiculo, pontoAncoraVeiculo
+- [avisos e tema](fontes/js/avisos-e-tema.js) — aviso, avisoLocalizacaoComAcao, solicitarLocalizacaoAoAbrir, isNativeAndroidApp
+- [voz e notificacoes](fontes/js/voz-e-notificacoes.js) — atualizarBotaoVoz, alternarVoz, falar, preferenciasAlertas
+- [radar e monitoramento](fontes/js/radar-e-monitoramento.js) — distanciaEntrePontos, prepararAudioRadar, tocarToqueRadar, testarToqueRadar
+- [manobras e legenda](fontes/js/manobras-e-legenda.js) — criarTextoDaManobra, atualizarETAdeChegada, textoCurtoDaManobra, distanciaNaRotaAteManobra
+- [relatos](fontes/js/relatos.js) — abrirAlertasRapidos, selecionarAlertaRapido, criarReconhecimentoVoz, iniciarRelatoVoz
+- [progresso e bases](fontes/js/progresso-e-bases.js) — criarIndiceProgressoDaRota, pontosDeProgressoDaRota, progressoAtualNaRota, primeiraBasePolicialAdiante
+- [detalhes e pedagios](fontes/js/detalhes-e-pedagios.js) — loadRouteDetails, carregarAreasDeEscape, descreverAreaDeEscape, areaDeEscapeVisivel
+- [restricoes](fontes/js/restricoes.js) — restrictionCoordinates, criteriosRestricaoVeiculo, descricaoCriteriosRestricao, localizacoesRestricao
+- [edicao e marcadores](fontes/js/edicao-e-marcadores.js) — tipoAlertaFixo, chavePontoCatalogo, aplicarCorrecaoCatalogo, carregarCorrecoesCatalogo
+- [catalogos](fontes/js/catalogos.js) — carregarRadaresPrf, correspondenciasRadarPrf, combinarRadaresPrf, oferecerDadosRadarPrf
+- [fila e acesso](fontes/js/fila-e-acesso.js) — registrarUsuarioNoDiretorio, chaveFilaPontosAdmin, lerFilaPontosAdmin, salvarFilaPontosAdmin
+- [filtros admin](fontes/js/filtros-admin.js) — carregarSegmentosAdministrativos, ufsRegistroAdmin, correspondeFiltroLocalAdmin, aplicarFiltroLocalCategoriaAdmin
+- [registros admin](fontes/js/registros-admin.js) — criarCartaoRegistroAdmin, renderizarRegistrosCategoriaAdmin, renderizarCategoriasRegistrosAdmin, carregarRegistrosCategoriaAdmin
+- [auditoria](fontes/js/auditoria.js) — criarRegistroAuditoria, criarToolbarAuditoriaCategoria, criarCartaoAuditoriaPonto, renderizarAuditoriaCategoriaAdmin
+- [usuarios e cadastro](fontes/js/usuarios-e-cadastro.js) — aplicarPontoLongPressAoFormularioAdmin, abrirMenuCadastroNoPonto, abrirSecaoAdmin, carregarListaUsuariosCadastrados
+- [cadastro por voz](fontes/js/cadastro-por-voz.js) — iniciarAssistenteVozAdmin, iniciarPreenchimentoVozAdmin, extrairAlturaViadutoPorVoz, detectarPedagioPorVoz
+- [rascunhos e envio](fontes/js/rascunhos-e-envio.js) — chaveRascunhoTrecho, obterRascunhoTrecho, atualizarAcoesRascunhoTrecho, salvarRascunhoTrecho
+- [estradas e camadas](fontes/js/estradas-e-camadas.js) — atualizarEstradasTerraMt, atualizarEstradasTerraRs, atualizarEstradasTerraPr, atualizarEstradasTerraSc
+- [inicio do mapa](fontes/js/inicio-do-mapa.js) — iniciarMapa
+- [postos](fontes/js/postos.js) — marcarPontoPostoAdmin, distanciaMetrosPostos, metadadosPostoOSM, buscarPostosOSMProximos
+- [avaliacoes e associacoes](fontes/js/avaliacoes-e-associacoes.js) — abrirDetalhesPosto, salvarAvaliacaoPosto, voltarListaPostos, editarAssociacaoPosto
+- [paineis e lugares](fontes/js/paineis-e-lugares.js) — salvarPainelAtivo, restaurarPainelAtivo, temAcessoAoPainelAdmin, abrirPainel
+- [busca de destino](fontes/js/busca-de-destino.js) — normalizarTextoDeBusca, normalizarTermoDePonto, termoDeBuscaAproximado, prioridadeDaSugestao
+- [caminhao e conta](fontes/js/caminhao-e-conta.js) — obterPerfilCaminhao, carregarPerfilCaminhao, salvarCaminhao, entrar
+- [viadutos e paradas](fontes/js/viadutos-e-paradas.js) — textoSeguro, iconeViaduto, carregarViadutosOficiais, renderizarViadutosOficiais
+- [calculo de rota](fontes/js/calculo-de-rota.js) — buscarEndereco, lerCoordenadas, usarLocalizacaoAtual, calcularRota
+- [viagem e historico](fontes/js/viagem-e-historico.js) — salvarRotaOffline, carregarRotaOffline, obterPosicaoAtualParaInicio, iniciarViagem
+- [previa e eventos](fontes/js/previa-e-eventos.js) — dismissMainMenu, sincronizarDetalhesPrevia, abrirPreviaDeRotas, editarRota
+
+## CSS em ordem de aplicação
+
+- [estrutura e menu](fontes/css/estrutura-e-menu.css)
+- [rotas e conta](fontes/css/rotas-e-conta.css)
+- [navegacao](fontes/css/navegacao.css)
+- [voz e busca](fontes/css/voz-e-busca.css)
+- [offline e marcadores](fontes/css/offline-e-marcadores.css)
+- [temas](fontes/css/temas.css)
+- [previa e telas pequenas](fontes/css/previa-e-telas-pequenas.css)
+- [paineis](fontes/css/paineis.css)
+- [mapa compacto](fontes/css/mapa-compacto.css)
+- [edicao admin](fontes/css/edicao-admin.css)

@@ -1,0 +1,212 @@
+/* NAVEGACAO */
+.navigation-info {
+      margin-top: 5px;
+      font-size: 13px;
+    }
+    .navigation-main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 8px 12px;
+      flex: 1;
+      min-width: 0;
+    }
+    .navigation-status { min-width: 0; }
+    .speed-indicator {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      padding: 7px 11px;
+      border-radius: 13px;
+      background: #e8f4ee;
+      color: #126044;
+      white-space: nowrap;
+    }
+    .speed-indicator strong { font-size: 23px; line-height: 1; }
+    .speed-indicator span { font-size: 11px; font-weight: 700; }
+    #navigationRouteAlert { grid-column: 1 / -1; }
+
+
+    #voiceButton {
+      white-space: nowrap;
+    }
+
+    #voiceButton.voice-off {
+      background: #5c6c62;
+      color: #fff;
+    }
+
+    body.navigation-mode .topbar,
+    body.navigation-mode .route-box {
+      display: none;
+    }
+
+    body.navigation-mode #map {
+      inset: 0;
+    }
+
+    @media (max-width: 600px) {
+      .topbar h1 { font-size: 14px; }
+      .route-box { top: 66px; }
+      .route-actions { flex-direction: column; }
+      .navigation-hud { align-items: flex-start; flex-direction: column; }
+    }
+    .topbar { background:#fff; color:#202124; border-bottom:1px solid #dadce0; }
+    .topbar button { background:#e8f0fe; color:#174ea6; }
+    .route-box { max-height:calc(100dvh - 160px); overflow-y:auto; padding-bottom:calc(86px + env(safe-area-inset-bottom)); }
+    .route-box input { background:#f1f3f4; border-color:transparent; border-radius:20px; }
+    .route-option.selected { background:#e8f0fe; border-color:#1967d2; }
+    .navigation-hud {
+      top:8px; right:10px; left:10px; min-height:0; align-items:stretch;
+      gap:7px; padding:10px; border-radius:18px;
+      background:#075e5e; color:#fff; box-shadow:0 4px 16px rgba(0,0,0,.25);
+    }
+    .navigation-main { gap:4px 9px; }
+    .navigation-status { min-width:0; }
+    #navigationTitle { font-size:15px; line-height:1.2; }
+    .navigation-info { margin-top:3px; font-size:12px; line-height:1.3; }
+    .navigation-eta {
+      margin-top:4px; color:#e3f7f2; font-size:12px; font-weight:700;
+      line-height:1.25;
+    }
+    .navigation-turn {
+      margin-top:4px; color:#fff; font-size:14px; font-weight:800; line-height:1.25;
+    }
+    body.native-pip-mode .navigation-turn { display:block; margin:0; font-size:13px; }
+    body.native-pip-mode .navigation-eta { display:none; }
+    @media (max-height:520px) {
+      body.navigation-mode .navigation-turn { display:block; margin:0; font-size:13px; }
+      body.navigation-mode .navigation-eta { display:none; }
+    }
+    .speed-indicator { padding:6px 9px; border-radius:12px; }
+    .speed-indicator strong { font-size:19px; }
+    .navigation-actions {
+      display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px;
+    }
+    .navigation-actions .btn {
+      min-height:36px; padding:7px 8px; border-radius:10px; font-size:12px;
+    }
+    .navigation-actions .btn.danger { grid-column:1 / -1; min-height:36px; }
+    #navigationRouteAlert { margin:3px 0 0; color:#e3f7f2; font-size:12px; line-height:1.25; }
+    body.navigation-mode .leaflet-top { top:var(--navigation-hud-bottom, 205px); }
+
+    body.native-pip-mode #map { inset:0; }
+    body.native-pip-mode .navigation-hud {
+      top:4px; right:4px; left:4px; min-height:0; padding:5px 8px;
+      gap:4px; border-radius:9px; flex-direction:row; align-items:center;
+    }
+    body.native-pip-mode .navigation-main { gap:0 6px; }
+    body.native-pip-mode #navigationTitle,
+    body.native-pip-mode .navigation-info,
+    body.native-pip-mode #navigationRouteAlert,
+    body.native-pip-mode .navigation-actions { display:none !important; }
+    body.native-pip-mode .navigation-eta {
+      display:block; margin:0; overflow:hidden; color:#fff; font-size:12px;
+      line-height:1.2; text-overflow:ellipsis; white-space:nowrap;
+    }
+    body.native-pip-mode .speed-indicator { gap:3px; padding:4px 6px; border-radius:8px; }
+    body.native-pip-mode .speed-indicator strong { font-size:16px; }
+    body.native-pip-mode .speed-indicator span { font-size:9px; }
+    body.native-pip-mode .leaflet-top { top:48px; }
+    body.native-pip-mode .leaflet-bottom { bottom:2px; }
+    body.native-pip-mode .bottom-nav,
+    body.native-pip-mode .alert-fab { display:none !important; }
+
+    /* Keep the same clean map view in Samsung pop-up windows and other short windows,
+       even when Android does not report the native Picture-in-Picture callback. */
+    @media (max-height: 520px) {
+      body.navigation-mode .navigation-hud {
+        top:4px; right:4px; left:4px; min-height:0; padding:5px 8px;
+        gap:4px; border-radius:9px; flex-direction:row; align-items:center;
+      }
+      body.navigation-mode .navigation-main { gap:0 6px; }
+      body.navigation-mode #navigationTitle,
+      body.navigation-mode .navigation-info,
+      body.navigation-mode #navigationRouteAlert,
+      body.navigation-mode .navigation-actions { display:none !important; }
+      body.navigation-mode .navigation-eta {
+        display:block; margin:0; overflow:hidden; color:#fff; font-size:12px;
+        line-height:1.2; text-overflow:ellipsis; white-space:nowrap;
+      }
+      body.navigation-mode .leaflet-top { top:48px; }
+      body.navigation-mode .leaflet-bottom { bottom:2px; }
+      body.navigation-mode .bottom-nav,
+      body.navigation-mode .alert-fab { display:none !important; }
+    }
+    .navigation-actions { display:flex; flex-wrap:wrap; gap:8px; }
+    #navigationRouteAlert { margin:6px 0 0; color:#174ea6; font-size:13px; }
+    #recenterButton {
+      position:fixed; right:16px; bottom:calc(162px + env(safe-area-inset-bottom)); z-index:1300;
+      width:48px; height:48px; padding:0; display:grid; place-items:center;
+      border:0; border-radius:50%; background:#173b27; color:#fff;
+      box-shadow:0 2px 9px #0005;
+    }
+    #recenterButton .material-symbol { font-size:25px; }
+    body:not(.navigation-mode) #recenterButton { display:none; }
+    .route-box { border-radius:22px; }
+    .btn:not(.danger):not(.secondary) { background:#1967d2; }
+    .police-base-icon { display:grid; place-items:center; background:white; border:2px solid #174ea6; border-radius:50%; font-size:21px; box-shadow:0 2px 7px #0004; }
+    .route-summary { margin: 6px 0; }
+    .route-summary:empty { margin: 0; }
+    .route-summary-section { padding: 4px 0; }
+    .route-summary-section + .route-summary-section { border-top: 1px solid rgba(108, 126, 119, .35); }
+    .route-summary-section p { margin: 1px 0; }
+    .route-summary-section summary { cursor: pointer; }
+    .route-summary-section ul { margin: 2px 0; padding-inline-start: 20px; }
+    #reportType { width:100%; padding:10px; }
+    .gps-position { background:transparent; border:0; }
+    .gps-position svg { display:block; overflow:visible; filter:drop-shadow(0 2px 3px #0005); }
+    .gps-position-arrow, .gps-position-dot { fill:#1967d2; stroke:#fff; stroke-width:2.5; }
+    .gps-position-arrow[hidden], .gps-position-dot[hidden] { display:none; }
+
+    .material-symbol {
+      font-family: 'Material Symbols Rounded';
+      font-weight: normal;
+      font-style: normal;
+      font-size: 22px;
+      line-height: 1;
+      display: inline-block;
+      white-space: nowrap;
+      direction: ltr;
+      -webkit-font-feature-settings: 'liga';
+      -webkit-font-smoothing: antialiased;
+      font-feature-settings: 'liga';
+    }
+
+    .home-shortcuts,
+    .vehicle-peek { display: none; }
+
+    .bottom-nav {
+      position: fixed;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 3201;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      padding: 7px 8px calc(7px + env(safe-area-inset-bottom));
+      border-top: 1px solid #e5eae7;
+      background: rgba(255,255,255,.98);
+      box-shadow: 0 -4px 16px rgba(20,40,32,.08);
+    }
+    .bottom-nav button {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-height: 54px;
+      border: 0;
+      border-radius: 16px;
+      background: transparent;
+      color: #64736b;
+      font: inherit;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .bottom-nav button .material-symbol { font-size: 23px; }
+    .bottom-nav button.active { background: #e8f4ee; color: #126044; }
+    .bottom-nav button.bottom-nav-alert,
+    .bottom-nav button.bottom-nav-alert .material-symbol { color:#b3261e; }
+
+    

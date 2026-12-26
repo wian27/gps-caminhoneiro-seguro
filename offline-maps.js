@@ -1,5 +1,6 @@
 (() => {
 'use strict';
+/** Busca o controle do mapa pelo ID. */
 const $=id=>document.getElementById(id);
 const menu=$('menu'), backdrop=$('panelBackdrop');
 if(!menu||!backdrop)return;
@@ -13,14 +14,17 @@ panel.innerHTML='<div class="panel-header"><h2>Mapas offline · teste</h2><butto
 backdrop.append(panel);
 const item=document.createElement('button');item.type='button';item.textContent='🗺 Mapas offline (teste)';item.onclick=()=>{window.abrirPainel(panel.id);if(view)requestAnimationFrame(()=>view.resize());};menu.append(item);
 let view=null, marker=null, protocol=null, archiveKey=null, busy=false, prepared=false, fileName=null;
+/** Atualiza a mensagem sobre o mapa offline. Operações: atualiza o conteúdo da tela. Elementos: #wsMapStatus. */
 const status=s=>{$('wsMapStatus').textContent=s};
 const storageKey='wsOfflineMapFileV1';
 const regions=['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO','LEGACY'];
 const stateKey='wsOfflineMapSelectedV2';
+/** Calcula a chave do arquivo local. */
 const keyFor=region=>region==='LEGACY'?storageKey:'wsOfflineMapFileV2:'+region;
 let activeRegion=localStorage.getItem(stateKey)||'LEGACY';
 if(!regions.includes(activeRegion))activeRegion='LEGACY';
 const selector=$('wsMapRegion');
+/** Atualiza as regiões disponíveis. Operações: lê dados locais, atualiza o conteúdo da tela. */
 function refreshRegions(){
  selector.replaceChildren(...regions.map(r=>{
   const o=document.createElement('option');o.value=r;
@@ -28,6 +32,7 @@ function refreshRegions(){
  }));
  selector.value=activeRegion;
 }
+/** Bloqueia ou libera os controles durante uma operação. Elementos: #wsMapImport, #wsMapDelete, #wsMapPrepare. */
 function setBusy(value){busy=value;selector.disabled=value||!prepared;$('wsMapImport').disabled=value||!prepared;$('wsMapDelete').disabled=value||!fileName;$('wsMapPrepare').disabled=value;}
 refreshRegions();
 selector.onchange=async()=>{
@@ -36,10 +41,15 @@ selector.onchange=async()=>{
  try{await restore()}catch(e){status(e.message||'Não foi possível abrir o pacote.')}
  finally{refreshRegions();setBusy(false)}
 };
+/** Obtém o diretório de mapas. */
 const directory=async()=>{if(!navigator.storage?.getDirectory)throw Error('Armazenamento de mapas não suportado neste aparelho.');return (await navigator.storage.getDirectory()).getDirectoryHandle('ws-offline-maps',{create:true})};
+/** Carrega uma dependência do visualizador. */
 function loadAsset(kind,url){return new Promise((resolve,reject)=>{const el=document.createElement(kind==='js'?'script':'link');if(kind==='js'){el.src=url;el.async=true}else{el.rel='stylesheet';el.href=url}el.onload=resolve;el.onerror=()=>{el.remove();reject(Error('Não foi possível carregar o visualizador. Conecte-se à internet e tente novamente.'))};document.head.append(el)})}
+/** Remove o mapa local e seu marcador. Elementos: #wsMapLocate. */
 function removeView(){if(marker){marker.remove();marker=null}if(view){view.remove();view=null}if(protocol&&archiveKey){protocol.pmtiles?.delete(archiveKey);archiveKey=null}$('wsMapLocate').disabled=true}
+/** Define uma camada vetorial local. */
 const src=(id,sourceLayer,type,paint,layout,filter)=>({id,type,source:'local','source-layer':sourceLayer,paint,...(layout?{layout}:{}),...(filter?{filter}:{})});
+/** Configura o estilo do mapa PMTiles. */
 function style(key){return {version:8,sources:{local:{type:'vector',url:'pmtiles://'+key,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · ESA WorldCover'}},layers:[
  {id:'bg',type:'background',paint:{'background-color':'#ecebe3'}},
  src('earth','earth','fill',{'fill-color':'#ecebe3'}),
@@ -52,6 +62,7 @@ function style(key){return {version:8,sources:{local:{type:'vector',url:'pmtiles
  src('road-name','roads','symbol',{'text-color':'#48433b','text-halo-color':'#fff','text-halo-width':1},{'symbol-placement':'line','text-field':['coalesce',['get','name:pt'],['get','name'],['get','ref'],''],'text-font':['Arial','sans-serif'],'text-size':11}),
  src('places','places','symbol',{'text-color':'#26352c','text-halo-color':'#fff','text-halo-width':1.3},{'text-field':['coalesce',['get','name:pt'],['get','name'],''],'text-font':['Arial','sans-serif'],'text-size':['interpolate',['linear'],['zoom'],5,11,12,15],'text-max-width':9})
 ]}}
+/** Lê as informações do arquivo de mapa. */
 async function inspect(file){
  if(!file||file.size<127)throw Error('Arquivo vazio ou inválido.');
  const head=new Uint8Array(await file.slice(0,8).arrayBuffer());
@@ -60,6 +71,7 @@ async function inspect(file){
  if(h.tileType!==1||!Array.isArray(meta.vector_layers)||!['roads','places'].every(id=>meta.vector_layers.some(l=>l.id===id)))throw Error('Formato incompatível: use um mapa vetorial Protomaps v4.');
  return {p,h};
 }
+/** Exibe o conteúdo selecionado. Elementos: #wsMapLocate. */
 async function show(file){
  const {p,h}=await inspect(file);
  removeView();protocol.add(p);archiveKey=p.source.getKey();
@@ -69,6 +81,7 @@ async function show(file){
  view.once('load',()=>{status('Mapa local aberto: '+file.name+' · '+(file.size/1048576).toFixed(1)+' MB. Cálculo de rotas offline ainda indisponível.');$('wsMapLocate').disabled=false});
  requestAnimationFrame(()=>view?.resize());
 }
+/** Recupera o mapa salvo. Operações: lê dados locais. */
 async function restore(){
  const saved=localStorage.getItem(keyFor(activeRegion));
  fileName=null;
@@ -76,6 +89,7 @@ async function restore(){
  if(!/^map-\d+(?:-[a-z0-9]+)?\.pmtiles$/.test(saved))throw Error('Referência de arquivo inválida. Importe novamente.');
  const dir=await directory();const file=await (await dir.getFileHandle(saved)).getFile();fileName=saved;await show(file);
 }
+/** Prepara o visualizador offline. */
 async function prepare(){
  if(busy)return;setBusy(true);
  try{if(!prepared){status('Preparando bibliotecas do visualizador…');if(!window.maplibregl){await loadAsset(...assets[0]);await loadAsset(...assets[1])}if(!window.pmtiles)await loadAsset(...assets[2]);protocol=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',protocol.tile);prepared=true;}

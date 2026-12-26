@@ -7,6 +7,7 @@
   const categories = new Map();
   let dbPromise;
   let context;
+  /** Abre o banco local de sons. */
   function db() {
     if (!dbPromise) dbPromise = new Promise((resolve, reject) => {
       const request = indexedDB.open(DB, 1);
@@ -16,6 +17,7 @@
     });
     return dbPromise;
   }
+  /** Consulta os sons armazenados. */
   async function sounds() {
     const d = await db();
     return new Promise((resolve, reject) => {
@@ -24,6 +26,7 @@
       r.onerror = () => reject(r.error);
     });
   }
+  /** Armazena o som escolhido. */
   async function saveSound(item) {
     const d = await db();
     return new Promise((resolve, reject) => {
@@ -32,10 +35,13 @@
       r.onerror = () => reject(r.error);
     });
   }
+  /** Consulta as preferências de áudio. Operações: lê dados locais. */
   function prefs() {
     try { return JSON.parse(localStorage.getItem(SETTINGS) || "{}"); } catch { return {}; }
   }
+  /** Grava as preferências de áudio. Operações: grava dados locais. */
   function setPrefs(value) { localStorage.setItem(SETTINGS, JSON.stringify(value)); }
+  /** Sincroniza as opções com o aplicativo nativo. */
   async function syncNative(category, value) {
     const bridge = window.AndroidNavigation || window.AndroidJornadaNative;
     if (!bridge || typeof bridge.setNotificationSound !== "function") return;
@@ -50,7 +56,9 @@
       bridge.setNotificationSound(category, value, "", "");
     }
   }
+  /** Identifica o som selecionado. */
   function selected(category) { return prefs()[category] || "padrao"; }
+  /** Usa o toque padrão. */
   function builtin(id) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return false;
@@ -73,6 +81,7 @@
     });
     return true;
   }
+  /** Reproduz o toque configurado. */
   async function play(category = "geral") {
     const value = selected(category);
     if (value.startsWith("custom:")) {
@@ -87,6 +96,7 @@
     }
     return builtin(value);
   }
+  /** Identifica a categoria do alerta. */
   function categoryFor(title, options = {}) {
     const text = [title, options.body, options.tag].join(" ").toLowerCase();
     for (const [key, label] of categories) {
@@ -99,6 +109,7 @@
     if (/miss[aã]o|lembrete/.test(text) && categories.has("lembrete")) return "lembrete";
     return categories.has("geral") ? "geral" : categories.keys().next().value;
   }
+  /** Associa notificações aos sons configurados. */
   function interceptNotifications() {
     if ("Notification" in window && !window.Notification.__wsSoundHooked) {
       const Native = window.Notification;
@@ -132,7 +143,9 @@
       }
     }
   }
+  /** Prepara o conteúdo HTML do painel. */
   const html = value => String(value).replace(/[&<>"]/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[char]);
+  /** Instala o painel de sons. Operações: atualiza o conteúdo da tela. */
   async function mount(root) {
     const defs = (root.dataset.categories || "geral:Outros avisos").split(",").map(pair => {
       const parts = pair.split(":");
@@ -150,6 +163,7 @@
     style.href = "./notification-sounds.css?v=20261215-dark";
     document.head.append(style);
     const status = root.querySelector(".ws-sound-status");
+    /** Atualiza a lista exibida. Operações: atualiza o conteúdo da tela. */
     async function render() {
       const custom = await sounds().catch(() => []);
       const list = root.querySelector(".ws-sound-rows");
@@ -195,6 +209,7 @@
     };
     await render();
   }
+  /** Procura os controles de áudio na interface. */
   function scan() {
     document.querySelectorAll("[data-ws-sound-gallery]").forEach(root => {
       if (!root.dataset.mounted) { root.dataset.mounted = "1"; void mount(root); }

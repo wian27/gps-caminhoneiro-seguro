@@ -1,4 +1,6 @@
 # gps-caminhoneiro-seguro
+
+[Guia de manutenção da interface](MANUTENCAO.md) • arquivos, exemplos e testes
 ## Catálogo de municípios
 
 [dados/municipios.json](dados/municipios.json) é uma cópia da

@@ -1,0 +1,107 @@
+/* TEMAS */
+html[data-theme="light"] { color-scheme: light; }
+    html[data-theme="dark"] { color-scheme: dark; }
+    html[data-theme="dark"] body { background:#101815; color:#e9f0ec; }
+    html[data-theme="dark"] .topbar { background:#17231d !important; color:#f1f5f2; border-color:#293a31 !important; }
+      html[data-theme="dark"] .topbar-search { background:#202d26 !important; color:#f1f5f2 !important; }
+    html[data-theme="dark"] .route-box,
+    html[data-theme="dark"] .menu,
+    html[data-theme="dark"] .panel,
+    html[data-theme="dark"] .card,
+    html[data-theme="dark"] .vehicle-peek,
+    html[data-theme="dark"] .bottom-nav,
+    html[data-theme="dark"] .suggestion-list,
+    html[data-theme="dark"] .route-option,
+    html[data-theme="dark"] .home-shortcut,
+    html[data-theme="dark"] .map-fab {
+      background:#18231d !important; color:#e8f0eb !important; border-color:#35463c !important;
+    }
+    html[data-theme="dark"] .route-box input,
+    html[data-theme="dark"] .panel input,
+    html[data-theme="dark"] .panel select,
+    html[data-theme="dark"] .panel textarea {
+      background:#222f28 !important; color:#f0f5f2 !important; border-color:#46574c !important;
+    }
+    html[data-theme="dark"] input::placeholder,
+    html[data-theme="dark"] textarea::placeholder { color:#a8b6ad !important; }
+    html[data-theme="dark"] .menu button,
+    html[data-theme="dark"] .suggestion-item {
+      background:#18231d !important; color:#e8f0eb !important; border-color:#35463c !important;
+    }
+    html[data-theme="dark"] .suggestion-meta { color:#a8b6ad; }
+    html[data-theme="dark"] .menu button:hover,
+    html[data-theme="dark"] .suggestion-item:hover { background:#26372e !important; }
+    html[data-theme="dark"] .btn.secondary,
+    html[data-theme="dark"] .close-btn,
+    html[data-theme="dark"] .bottom-nav button {
+      background:#26372e !important; color:#e8f0eb !important;
+    }
+    html[data-theme="dark"] .route-option.selected,
+    html[data-theme="dark"] .bottom-nav button.active { background:#173e31 !important; border-color:#36a77b !important; color:#eafff4 !important; }
+    html[data-theme="dark"] .small,
+    html[data-theme="dark"] .vehicle-peek-copy span { color:#b9c6be !important; }
+    html[data-theme="dark"] .admin-note { background:#3b3320; color:#ffecb5; }
+    html[data-theme="dark"] .connection-badge { background:#3b3320; color:#ffecb5; }
+    html[data-theme="dark"] .leaflet-tile { filter:invert(1) hue-rotate(180deg) brightness(.86) saturate(.72); }
+    html[data-theme="dark"] .leaflet-control-layers,
+    html[data-theme="dark"] .leaflet-popup-content-wrapper,
+    html[data-theme="dark"] .leaflet-popup-tip,
+    html[data-theme="dark"] .leaflet-control-zoom a {
+      background:#18231d !important; color:#e8f0eb !important; border-color:#405047 !important;
+    }
+    html[data-theme="dark"] .leaflet-control-attribution {
+      background:rgba(24,35,29,.82) !important; color:#d0d9d3 !important;
+    }
+
+  
+    .route-preview-dock[hidden] { display:none !important; }
+    body.route-preview-mode .route-box { max-height:none; overflow:visible; padding:6px; }
+    body.route-preview-mode .route-box > :not(.destination-search) { display:none !important; }
+    body.route-preview-mode .route-box .destination-search { margin:0; }
+    body.route-preview-mode .route-box #destinationInput { margin:0; }
+    body.route-preview-mode .home-shortcuts,
+    body.route-preview-mode .vehicle-peek { display:none !important; }
+    .route-preview-dock {
+      position:fixed; z-index:1700; left:16px; bottom:16px;
+      width:min(460px, calc(100vw - 32px)); padding:12px;
+      border:1px solid #dce5df; border-radius:18px; background:rgba(255,255,255,.98);
+      color:#20372e; box-shadow:0 5px 22px rgba(0,0,0,.22);
+    }
+    .route-preview-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .route-preview-heading strong { display:block; font-size:15px; }
+    .route-preview-heading-actions { display:flex; align-items:center; gap:7px; }
+    .route-preview-cancel {
+      display:grid; width:38px; height:38px; flex:0 0 38px; place-items:center;
+      border:0; border-radius:50%; background:#f0f3f1; color:#40534a;
+      font-size:24px; line-height:1; cursor:pointer;
+    }
+    .route-preview-cancel:hover { background:#e1e8e3; color:#173b27; }
+    .route-box-dismiss button { box-shadow:0 1px 5px rgba(20,40,32,.12); }
+    .route-preview-heading span { display:block; margin-top:3px; color:#65766d; font-size:12px; }
+    .route-preview-dock .small { margin:6px 0; }
+    #routePreviewDetails { max-height:70px; overflow:auto; }
+    .route-preview-options { display:flex; gap:8px; overflow-x:auto; padding:2px 1px 5px; }
+    .route-preview-option {
+      flex:1 0 150px; max-width:210px; min-height:58px; padding:8px 10px;
+      border:2px solid #d8e3dc; border-radius:12px; background:#fff; color:#20372e;
+      text-align:left; cursor:pointer;
+    }
+    .route-preview-option strong { display:block; margin-bottom:3px; font-size:13px; }
+    .route-preview-option span { font-size:12px; }
+    .route-preview-option.selected { border-color:#1967d2; background:#e8f0fe; }
+    .route-preview-actions { display:flex; gap:8px; margin-top:5px; }
+    .route-preview-actions > * { flex:1; }
+    .route-preview-edit { border:0; border-radius:10px; padding:8px 11px; background:#e8f0fe; color:#174ea6; font-weight:700; }
+    .route-preview-restore {
+      position:fixed; z-index:1900; top:66px; right:12px;
+      display:inline-flex; align-items:center; gap:6px; min-height:42px; padding:0 13px;
+      border:1px solid #d4e1d9; border-radius:22px; background:#fff; color:#174ea6;
+      box-shadow:0 3px 12px rgba(0,0,0,.2); font-weight:700; cursor:pointer;
+    }
+    .route-preview-restore[hidden] { display:none !important; }
+    html[data-theme="dark"] .route-preview-restore { background:#18231d; color:#8ab4f8; border-color:#405047; }
+    body.navigation-mode #routePreviewDock { display:none !important; }
+    body.navigation-mode.route-options-open #routePreviewDock { display:block !important; }
+    body.navigation-mode #routePreviewStartButton { display:none !important; }
+    body.navigation-mode #routePreviewCloseButton { display:block !important; }
+    

@@ -22,18 +22,22 @@
   let nextCleanupAt = 0;
   const CLEANUP_INTERVAL_MS = 60*60*1000;
   const CLEANUP_CACHE_KEY = 'gpsCommunityCleanup:v2';
+  /** Consulta o prazo da próxima limpeza da comunidade. Operações: lê dados locais. */
   function readCleanupDeadline(){
     try { return Number(localStorage.getItem(CLEANUP_CACHE_KEY))||0; } catch { return 0; }
   }
+  /** Registra o prazo da próxima limpeza. Operações: grava dados locais. */
   function setCleanupDeadline(deadline){
     nextCleanupAt=deadline;
     try { localStorage.setItem(CLEANUP_CACHE_KEY,String(deadline)); } catch {}
   }
+  /** Agenda a limpeza das mensagens antigas. */
   function startCommunityCleanup(){
     if(!user)return;
     void cleanupExpired();
     if(!cleanupTimer)cleanupTimer=window.setInterval(cleanupExpired,CLEANUP_INTERVAL_MS);
   }
+  /** Interrompe o agendamento da limpeza. */
   function stopCommunityCleanup(){
     if(cleanupTimer){clearInterval(cleanupTimer);cleanupTimer=null;}
   }
@@ -89,6 +93,7 @@
     @media(min-width:700px){#communityDialog{align-items:center}.community-sheet{height:min(82dvh,760px);border-radius:18px}.community-compose{padding-bottom:12px}}
   `;
 
+  /** Localiza um elemento da interface. Operações: atualiza o conteúdo da tela, registra eventos. */
   function el(tag, attrs = {}, children = []) {
     const node = document.createElement(tag);
     for (const [key, value] of Object.entries(attrs)) {
@@ -102,6 +107,7 @@
     return node;
   }
 
+  /** Configura os controles da comunidade. Operações: registra eventos, atualiza o conteúdo da tela. Elementos: #homeVoiceAssistant, #communityDialog. */
   function setup() {
     if (!window.firebase?.firestore || !window.firebase?.auth || !window['geofire-common']) return false;
     const adminButton = document.getElementById('homeVoiceAssistant');
@@ -139,6 +145,7 @@
     ]);
     sheet.append(head,filters,status,feed,composer);dialog.append(sheet);document.body.append(style,dialog);
     corner.append(button);
+    /** Ajusta o painel à área visível da tela. */
     const syncViewport = () => {
       const viewport = window.visualViewport;
       if (!viewport) return;
@@ -170,6 +177,7 @@
     return true;
   }
 
+  /** Remove itens vencidos. Elementos: #communityDialog. */
   async function cleanupExpired(){
     const uid=window.firebase.auth().currentUser?.uid;
     if(!uid||!navigator.onLine||!document.getElementById('communityDialog')?.classList.contains('open')||cleanupInProgress||Date.now()<Math.max(nextCleanupAt,readCleanupDeadline()))return;
@@ -189,6 +197,7 @@
     }finally{cleanupInProgress=false;}
   }
 
+  /** Abre a conversa da comunidade. Operações: atualiza o conteúdo da tela. Elementos: #communityDialog, #communityStatus. */
   function openDialog(){
     document.getElementById('communityDialog').classList.add('open');
     // Keep the keyboard closed until the driver taps the message field.
@@ -196,26 +205,34 @@
     if(!user) document.getElementById('communityStatus').textContent='Entre na sua conta para acessar a comunidade.';
     else {refreshSubscription(true);startCommunityCleanup();}
   }
+  /** Fecha a conversa. Elementos: #communityDialog. */
   function closeDialog(){stopCommunityCleanup();const dialog=document.getElementById('communityDialog');if(dialog.contains(document.activeElement))document.activeElement.blur();dialog.classList.remove('open');clearListeners();lastCenter=null;messages.clear();if(communityWatchId!==null){navigator.geolocation.clearWatch(communityWatchId);communityWatchId=null;}}
+  /** Cancela as escutas registradas. */
   function clearListeners(){while(listeners.length)listeners.pop()();lastCenter=null;}
+  /** Obtém a posição usada para filtrar mensagens. */
   function currentPosition(){
     if(position)return position;
     try { if(ultimaPosicaoGps?.coords)return {lat:ultimaPosicaoGps.coords.latitude,lng:ultimaPosicaoGps.coords.longitude}; } catch {}
     return null;
   }
+  /** Recupera a rota em uso. */
   function activeRoute(){try{return currentRoute||routeAlternatives?.[selectedRouteIndex]||null;}catch{return null;}}
+  /** Extrai os pontos do percurso. */
   function routePoints(route){
     const coords=route?.geometry?.coordinates;if(!Array.isArray(coords))return [];
     const flat=coords.length&&Array.isArray(coords[0]?.[0])?coords.flat():coords;
     return flat.filter(p=>Array.isArray(p)&&Number.isFinite(+p[0])&&Number.isFinite(+p[1])).map(p=>({lat:+p[1],lng:+p[0]}));
   }
+  /** Calcula a distância entre posições. */
   const distance=(a,b)=>window['geofire-common'].distanceBetween([a.lat,a.lng],[b.lat,b.lng])*1000;
+  /** Mede a distância até o segmento em metros. */
   function pointToSegmentMeters(p,a,b){
     const scaleX=Math.cos(p.lat*Math.PI/180)*111320,scaleY=110574;
     const ax=(a.lng-p.lng)*scaleX,ay=(a.lat-p.lat)*scaleY,bx=(b.lng-p.lng)*scaleX,by=(b.lat-p.lat)*scaleY;
     const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/(dx*dx+dy*dy||1)));
     return Math.hypot(ax+t*dx,ay+t*dy);
   }
+  /** Localiza o avanço mais próximo no trajeto. */
   function nearestRouteProgress(point,points){
     let traveled=0,best=Infinity,progress=0;
     for(let i=1;i<points.length;i++){
@@ -225,11 +242,13 @@
     }
     return {distance:best,progress};
   }
+  /** Verifica se a mensagem pertence ao trajeto. */
   function routeAccepts(message,point){
     const points=routePoints(activeRoute());if(points.length<2)return false;
     const start=nearestRouteProgress(point,points),target=nearestRouteProgress({lat:message.latitude,lng:message.longitude},points);
     return target.distance<=5000&&target.progress>=start.progress-2000&&target.progress<=start.progress+30000;
   }
+  /** Atualiza a assinatura de mensagens. Operações: atualiza o conteúdo da tela. Elementos: #communityDialog, #communityStatus, #communityScope. */
   function refreshSubscription(force){
     if(!user||!document.getElementById('communityDialog')?.classList.contains('open'))return;
     const center=currentPosition();if(!center){document.getElementById('communityStatus').textContent='Aguardando a localização do aparelho…';return;}
@@ -254,6 +273,7 @@
     }
     document.getElementById('communityStatus').textContent=mode==='route'?'Mensagens em tempo real: corredor de 5 km, até 30 km à frente.':'Mensagens em tempo real dentro do raio escolhido.';
   }
+  /** Verifica se a mensagem passa pelos filtros. Elementos: #communityScope, #communityRadius, #communityRoad. */
   function matches(row,center){
     if(!Number.isFinite(row.latitude)||!Number.isFinite(row.longitude))return false;
     if(distance(center,{lat:row.latitude,lng:row.longitude})>(document.getElementById('communityScope').value==='route'?35000:Number(document.getElementById('communityRadius').value||15)*1000))return false;
@@ -264,6 +284,7 @@
     if(road&&String(row.road||'').toUpperCase().replace(/\s/g,'')!==road.replace(/\s/g,''))return false;
     return true;
   }
+  /** Atualiza a lista exibida. Elementos: #communityFeed. */
   function render(){
     const feed=document.getElementById('communityFeed');if(!feed)return;
     const center=currentPosition();if(!center)return;
@@ -282,12 +303,15 @@
       feed.append(card);
     }
   }
+  /** Converte o áudio para texto Base64. */
   function blobToBase64(blob){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=reject;reader.readAsDataURL(blob);});}
+  /** Reproduz o áudio da mensagem. Operações: atualiza o conteúdo da tela. */
   async function playAudio(message,button){
     button.disabled=true;button.textContent='Carregando áudio…';
     try{const snapshot=await window.firebase.firestore().collection('road_community_audio').doc(message.audio_id).get();if(!snapshot.exists||snapshot.data().expires_at?.toMillis?.()<=Date.now())throw new Error('Áudio expirado');const data=snapshot.data();const raw=atob(data.audio_data);const bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);const blob=new Blob([bytes],{type:data.audio_mime});const audio=new Audio(URL.createObjectURL(blob));audio.onended=()=>{URL.revokeObjectURL(audio.src);button.disabled=false;button.textContent='▶ Ouvir áudio';};audio.onerror=()=>{URL.revokeObjectURL(audio.src);button.disabled=false;button.textContent='▶ Ouvir áudio';};await audio.play();button.textContent='⏹ Áudio tocando';}
     catch{button.disabled=false;button.textContent='▶ Ouvir áudio';alert('Não foi possível carregar este áudio.');}
   }
+  /** Envia uma mensagem à comunidade. Operações: atualiza o conteúdo da tela. Elementos: #communityText, #communitySend, #communityRoad. */
   async function sendMessage(){
     if(!user)return;
     const point=currentPosition();if(!point){alert('Ative a localização do aparelho para enviar mensagens na área correta.');return;}
@@ -307,6 +331,7 @@
       button.disabled=true;
     }catch(error){alert(error.message||'Não foi possível enviar. Confira sua conexão e tente novamente.');button.disabled=false;}
   }
+  /** Inicia ou encerra a gravação. Operações: registra eventos, atualiza o conteúdo da tela. Elementos: #communityRecord, #communityAudioPreview, #communitySend. */
   async function toggleRecording(){
     const button=document.getElementById('communityRecord');
     if(recorder?.state==='recording'){recorder.stop();return;}
@@ -326,6 +351,7 @@
       window.setTimeout(()=>{if(recorder?.state==='recording')recorder.stop();},MAX_AUDIO_SECONDS*1000);
     }catch{alert('Permita o acesso ao microfone para gravar o áudio.');}
   }
+  /** Registra a denúncia de mensagem. */
   async function reportMessage(item){
     if(!user)return;
     try{await window.firebase.firestore().collection('road_community_reports').add({message_id:item.id,reported_by:user.uid,message_user_id:item.user_id,created_at:window.firebase.firestore.FieldValue.serverTimestamp(),reason:'user_report'});alert('Denúncia enviada para análise.');}
@@ -334,6 +360,7 @@
 
   // IDs usados pelos handlers sem inline JavaScript.
   const originalSetup=setup;
+  /** Inicia os recursos da comunidade. */
   const boot=()=>{
     if(!originalSetup())return false;
     return true;

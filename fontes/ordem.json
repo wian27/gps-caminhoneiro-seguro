@@ -1,0 +1,48 @@
+{
+  "js/modular/app-legado.js": [
+    "fontes/js/mapa-e-gps.js",
+    "fontes/js/sessao-e-camera.js",
+    "fontes/js/avisos-e-tema.js",
+    "fontes/js/voz-e-notificacoes.js",
+    "fontes/js/radar-e-monitoramento.js",
+    "fontes/js/manobras-e-legenda.js",
+    "fontes/js/relatos.js",
+    "fontes/js/progresso-e-bases.js",
+    "fontes/js/detalhes-e-pedagios.js",
+    "fontes/js/restricoes.js",
+    "fontes/js/edicao-e-marcadores.js",
+    "fontes/js/catalogos.js",
+    "fontes/js/fila-e-acesso.js",
+    "fontes/js/filtros-admin.js",
+    "fontes/js/registros-admin.js",
+    "fontes/js/auditoria.js",
+    "fontes/js/usuarios-e-cadastro.js",
+    "fontes/js/cadastro-por-voz.js",
+    "fontes/js/rascunhos-e-envio.js",
+    "fontes/js/estradas-e-camadas.js",
+    "fontes/js/inicio-do-mapa.js",
+    "fontes/js/postos.js",
+    "fontes/js/avaliacoes-e-associacoes.js",
+    "fontes/js/paineis-e-lugares.js",
+    "fontes/js/busca-de-destino.js",
+    "fontes/js/caminhao-e-conta.js",
+    "fontes/js/viadutos-e-paradas.js",
+    "fontes/js/calculo-de-rota.js",
+    "fontes/js/viagem-e-historico.js",
+    "fontes/js/previa-e-eventos.js"
+  ],
+  "css/modular/base.css": [
+    "fontes/css/estrutura-e-menu.css",
+    "fontes/css/rotas-e-conta.css",
+    "fontes/css/navegacao.css",
+    "fontes/css/voz-e-busca.css",
+    "fontes/css/offline-e-marcadores.css",
+    "fontes/css/temas.css",
+    "fontes/css/previa-e-telas-pequenas.css",
+    "fontes/css/paineis.css",
+    "fontes/css/mapa-compacto.css"
+  ],
+  "css/modular/complementos.css": [
+    "fontes/css/edicao-admin.css"
+  ]
+}

@@ -1,0 +1,223 @@
+/* ESTRUTURA E MENU */
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #f3f5f4;
+      color: #17231c;
+    }
+
+    #map {
+      position: fixed;
+      inset: 58px 0 0 0;
+      z-index: 1;
+    }
+
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 2000;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      background: #146c43;
+      color: #fff;
+      border-bottom: 2px solid #0c4a2c;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: 17px;
+    }
+    .topbar-brand { display:flex; flex:1 1 auto; min-width:0; align-items:center; }
+    .topbar-search-slot { position:relative; width:100%; min-width:0; }
+    .topbar-search {
+      width:100%; min-width:0; min-height:44px; margin:0; padding:0 16px;
+      border:0; border-radius:18px; background:#fff; color:#20372e;
+      font:16px/1.2 Arial,Helvetica,sans-serif; box-shadow:0 2px 10px rgba(20,40,32,.16);
+    }
+    .topbar-search::placeholder { color:#68766f; opacity:1; }
+    .topbar .route-field-clear { width:32px; height:32px; padding:0; border:0; border-radius:50%; background:#edf2ef; color:#53665d; font-size:22px; box-shadow:none; }
+    .topbar .route-field-clear::before { content:none !important; display:none !important; }
+    .menu-account-initial {
+      display:grid; flex:0 0 28px; width:28px; height:28px; place-items:center;
+      border-radius:50%; background:#dff1e7; color:#146c43; font-size:15px; font-weight:800;
+    }
+    .menu-account-initial[hidden] { display:none !important; }
+    .visually-hidden {
+      position:absolute !important; width:1px; height:1px; padding:0; margin:-1px;
+      overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;
+    }
+
+    .btn,
+    .topbar button {
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+      font-weight: 700;
+      color: #fff;
+      background: #146c43;
+    }
+
+    .topbar button {
+      background: #0c4a2c;
+      border: 1px solid rgba(255,255,255,.35);
+    }
+
+    .btn.secondary {
+      background: #e8eeea;
+      color: #173b27;
+    }
+
+    .btn.danger {
+      background: #b42318;
+    }
+
+    .btn.full {
+      width: 100%;
+    }
+
+    .account-policy-link {
+      display: block;
+      margin-top: 8px;
+      text-align: center;
+      text-decoration: none;
+    }
+
+    .menu {
+      display: none;
+      position: fixed;
+      z-index: 2500;
+      top: 65px;
+      right: 12px;
+      width: 240px;
+      padding: 10px;
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: 0 8px 28px rgba(0,0,0,.22);
+    }
+
+    .menu.open {
+      display: block;
+    }
+
+    .menu button {
+      display: block;
+      width: 100%;
+      padding: 12px;
+      border: 0;
+      border-radius: 7px;
+      text-align: left;
+      background: #fff;
+      color: #173b27;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .menu button[hidden] { display: none !important; }
+
+    .menu button:hover {
+      background: #edf7f0;
+    }
+
+    .route-box-dismiss {
+      display:flex; justify-content:flex-end; margin:-4px -2px 2px;
+    }
+    .route-box-dismiss button {
+      display:grid; width:38px; height:38px; place-items:center; padding:0;
+      border:0; border-radius:50%; background:#eef3ef; color:#40534a;
+      font-size:25px; line-height:1; cursor:pointer;
+    }
+    .route-box-dismiss button:hover { background:#dfe9e3; color:#173b27; }
+
+    .route-box {
+      position: fixed;
+      z-index: 1500;
+      top: 72px;
+      left: 12px;
+      right: 12px;
+      max-width: 480px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: 0 6px 24px rgba(0,0,0,.18);
+    }
+    .route-box[hidden] { display:none !important; }
+    .route-box-dismiss {
+      display:flex; justify-content:flex-end; margin:-4px -2px 2px;
+    }
+    .route-box-dismiss button {
+      display:grid; width:38px; height:38px; place-items:center; padding:0;
+      border:0; border-radius:50%; background:#eef3ef; color:#40534a;
+      font-size:25px; line-height:1; cursor:pointer;
+    }
+    .route-box-dismiss button:hover { background:#dfe9e3; color:#173b27; }
+
+    .route-box input,
+    .panel input {
+      width: 100%;
+      margin: 5px 0 9px;
+      padding: 11px;
+      border: 1px solid #c8d3cb;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    .route-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .route-actions button {
+      flex: 1;
+    }
+
+    .stop-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .route-field-with-clear { position:relative; min-width:0; }
+    .origin-search { width:100%; }
+    .route-field-with-clear > input { padding-right:48px; }
+
+    .stop-row input {
+      margin: 0;
+    }
+
+    .stop-row .stop-search { flex:1; }
+    .stop-row .remove-stop-button {
+      display:grid; flex:0 0 38px; width:38px; min-width:38px; height:42px;
+      place-items:center; padding:0;
+      border: 0;
+      border-radius: 8px;
+      background: #b42318;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .route-alternatives {
+      display: grid;
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .route-option {
+      padding: 10px;
+      border: 2px solid #d8e3dc;
+      border-radius: 9px;
+      background: #fff;
+      color: #173b27;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    

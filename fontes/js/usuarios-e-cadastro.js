@@ -1,0 +1,274 @@
+/* USUARIOS E CADASTRO */
+/** usuarios e cadastro — aplicar ponto long press ao formulario admin. Operações: atualiza o conteúdo da tela. */
+function aplicarPontoLongPressAoFormularioAdmin(page) {
+    if (!adminMapPointDraft || !['road', 'fuel'].includes(page)) return;
+    const point = adminMapPointDraft;
+    adminMapPointDraft = null;
+    const prefix = page === 'fuel' ? 'adminFuel' : 'admin';
+    const latitude = document.getElementById(prefix + 'Lat');
+    const longitude = document.getElementById(prefix + 'Lng');
+    if (!latitude || !longitude) return;
+    latitude.value = point.lat.toFixed(6);
+    longitude.value = point.lng.toFixed(6);
+    const status = document.getElementById(page === 'fuel' ? 'adminFuelStatus' : 'adminFormStatus');
+    if (status) status.textContent = 'Ponto marcado pelo toque longo. Identificando cidade e UF…';
+    preencherCidadeUfPorCoordenadas(point.lat, point.lng, page).then(found => {
+      if (!status || found === null) return;
+      status.textContent = found
+        ? 'Ponto, cidade e UF preenchidos automaticamente. Confira antes de salvar.'
+        : 'Ponto marcado; confira cidade e UF no formulário antes de salvar.';
+    });
+  }
+
+  /** usuarios e cadastro — abrir menu cadastro no ponto. Operações: pode exibir avisos, atualiza o conteúdo da tela. Elementos: #adminMainNote. */
+  function abrirMenuCadastroNoPonto(latlng) {
+    if (!['master', 'admin'].includes(currentAdminRole)) {
+      aviso('O cadastro de pontos pelo mapa está disponível para administradores.', 'warn');
+      return;
+    }
+    adminMapPointDraft = {lat: latlng.lat, lng: latlng.lng};
+    const note = document.getElementById('adminMainNote');
+    if (note) {
+      note.hidden = false;
+      note.textContent = 'Ponto marcado no mapa (' + latlng.lat.toFixed(5) + ', ' + latlng.lng.toFixed(5) + '). Escolha o formulário de rodovia ou posto para continuar. Nada será salvo até você confirmar o cadastro.';
+    }
+    abrirPainel('adminPanel');
+    aviso('Ponto marcado. Escolha um formulário para cadastrar ou revisar este local.', 'ok', 5000);
+  }
+
+  /** usuarios e cadastro — abrir secao admin. Operações: atualiza o conteúdo da tela. Elementos: #adminWorkspace, #adminQuickLinks, #adminMainNote. */
+  function abrirSecaoAdmin(page, registrarHistorico = true, carregarDados = true) {
+    if (!temAcessoAoPainelAdmin()) return;
+    const workspace = document.getElementById('adminWorkspace');
+    if (!workspace) return;
+    if (page === 'home' && registrarHistorico && history.state?.gpsView === 'adminSubpage') {
+      history.back();
+      return;
+    }
+    if (page !== 'home' && registrarHistorico
+        && !(history.state?.gpsView === 'adminSubpage' && history.state?.adminPage === page)) {
+      history.pushState({...(history.state || {}), gpsApp:true, gpsView:'adminSubpage', adminPage:page}, '', location.href);
+    }
+    const home = page === 'home';
+    const pageInfo = {
+      road:['adminRoadSection','Cadastro de rodovia'],
+      fuel:['adminFuelSection','Postos de combustível'],
+      users:['adminUsersSection','Acessos administrativos'],
+      audit:['adminAuditSection','Auditoria por região e categoria'],
+      points:['adminRecordsSection','Gerenciar pontos']
+    };
+    const [targetId, title] = pageInfo[page] || [null,''];
+    document.getElementById('adminQuickLinks').hidden = !home;
+    document.getElementById('adminMainNote').hidden = !home;
+    document.getElementById('adminSubpageHeader').hidden = home;
+    document.getElementById('adminSubpageTitle').textContent = title;
+    Array.from(workspace.children).filter(node => node.classList?.contains('admin-section-card'))
+      .forEach(section => { section.hidden = home || section.id !== targetId; });
+    if (page === 'audit') void atualizarAuditoriasAdmin();
+    if (page === 'points') { renderizarCategoriasRegistrosAdmin(); if (carregarDados) void carregarRegistrosAdmin(false); }
+    if (page === 'users') { void carregarListaUsuariosCadastrados(); void carregarListaAdministradores(); }
+    aplicarPontoLongPressAoFormularioAdmin(page);
+  }
+
+  /** usuarios e cadastro — carregar lista usuarios cadastrados. Operações: atualiza o conteúdo da tela. Elementos: #newAdminUser. */
+  async function carregarListaUsuariosCadastrados() {
+    const select = document.getElementById('newAdminUser');
+    if (!select || currentAdminRole !== 'master') return;
+    select.replaceChildren(new Option('Carregando usuários…', ''));
+    try {
+      const snapshot = await db.collection('registered_users').limit(500).get();
+      const users = snapshot.docs.map(doc => ({uid: doc.id, ...doc.data()}))
+        .sort((a, b) => String(a.display_name || a.email || a.uid).localeCompare(String(b.display_name || b.email || b.uid), 'pt-BR'));
+      select.replaceChildren(new Option(users.length ? 'Selecione um usuário cadastrado' : 'Nenhum usuário listado ainda', ''));
+      for (const user of users) {
+        const option = document.createElement('option');
+        option.value = user.uid;
+        option.textContent = [user.display_name, user.email, 'UID: ' + user.uid].filter(Boolean).join(' · ');
+        select.append(option);
+      }
+    } catch (error) {
+      select.replaceChildren(new Option('Não foi possível carregar a lista', ''));
+      console.warn('Diretório de usuários indisponível:', error.code || error.message);
+    }
+  }
+
+  /** usuarios e cadastro — carregar lista administradores. Operações: atualiza o conteúdo da tela, registra eventos. Elementos: #adminUsersList. */
+  async function carregarListaAdministradores() {
+    const host = document.getElementById('adminUsersList');
+    host.replaceChildren();
+    if (currentAdminRole !== 'master') return;
+    try {
+      const snapshot = await db.collection('admin_users').get();
+      for (const doc of snapshot.docs) {
+        const row = doc.data();
+        const item = document.createElement('div');
+        item.className = 'card admin-record';
+        const text = document.createElement('span');
+        text.textContent = `${doc.id} · ${row.role || 'sem função'}`;
+        item.append(text);
+        const podeRemover = doc.id !== currentAdminUid && (
+          row.role === 'admin' || (currentAdminIsPrimary && row.role === 'master' && row.is_primary !== true)
+        );
+        if (podeRemover) {
+          const remove = document.createElement('button');
+          remove.className = 'btn danger';
+          remove.type = 'button';
+          remove.textContent = 'Remover';
+          remove.addEventListener('click', () => removerAdministrador(doc.id, row.role));
+          item.append(remove);
+        }
+        host.append(item);
+      }
+      if (!snapshot.size) host.textContent = 'Nenhum administrador cadastrado.';
+    } catch (error) {
+      host.textContent = 'A lista de administradores só fica disponível para o administrador principal.';
+      console.warn('Lista de administradores indisponível:', error.code);
+    }
+  }
+
+  /** usuarios e cadastro — adicionar administrador. Operações: pode exibir avisos. Elementos: #newAdminUid, #newAdminUser, #newAdminRole. */
+  async function adicionarAdministrador() {
+    if (currentAdminRole !== 'master') return;
+    const uidInput = document.getElementById('newAdminUid');
+    const userSelect = document.getElementById('newAdminUser');
+    const uid = (userSelect && userSelect.value ? userSelect.value : uidInput.value).trim();
+    const role = document.getElementById('newAdminRole').value;
+    if (!uid || uid.length > 128 || /\s/.test(uid)) { aviso('Informe um UID Firebase válido.', 'warn'); return; }
+    if (role === 'master' && !currentAdminIsPrimary) { aviso('Somente a conta master principal pode criar outras contas master.', 'error'); return; }
+    try {
+      const target = db.collection('admin_users').doc(uid);
+      if ((await target.get()).exists) { aviso('Esse UID já tem uma função administrativa.', 'warn'); return; }
+      await target.set({role, is_primary: false, created_by: currentAdminUid, created_at: firebase.firestore.FieldValue.serverTimestamp()});
+      uidInput.value = '';
+      if (userSelect) userSelect.value = '';
+      aviso(role === 'master' ? 'Conta master adicionada.' : 'Administrador adicionado.', 'ok');
+      await carregarListaAdministradores();
+    } catch (error) {
+      aviso('Não foi possível adicionar. Confirme se as regras administrativas já estão ativas.', 'error');
+      console.warn('Cadastro de administrador recusado:', error.code);
+    }
+  }
+
+  /** usuarios e cadastro — remover administrador. Operações: pode exibir avisos. */
+  async function removerAdministrador(uid, role) {
+    if (currentAdminRole !== 'master' || uid === currentAdminUid) return;
+    if (role === 'master' && !currentAdminIsPrimary) { aviso('Somente a conta principal pode remover outra conta master.', 'error'); return; }
+    if (!['admin', 'master'].includes(role)) return;
+    if (!confirm(`Remover esta conta ${role === 'master' ? 'master' : 'administradora'}? Ela perderá o acesso correspondente.`)) return;
+    try {
+      await db.collection('admin_users').doc(uid).delete();
+      await carregarListaAdministradores();
+      aviso('Acesso administrativo removido.', 'ok');
+    } catch (error) {
+      aviso('Não foi possível remover esse acesso.', 'error');
+      console.warn('Remoção de administrador recusada:', error.code);
+    }
+  }
+
+  /** usuarios e cadastro — marcar ponto admin. Operações: pode exibir avisos. */
+  function marcarPontoAdmin(target) {
+    if (!['master', 'admin'].includes(currentAdminRole)) return;
+    adminPinTarget = target;
+    fecharPaineis();
+    aviso(target === 'end' ? 'Toque no mapa para marcar o fim do trecho.' : 'Toque no mapa para marcar o ponto.');
+  }
+
+  const adminGeocodeSequence = {};
+  const ADMIN_UFS = {
+    acre:'AC',alagoas:'AL',amapa:'AP',amazonas:'AM',bahia:'BA',ceara:'CE',
+    'distrito federal':'DF','espirito santo':'ES',goias:'GO',maranhao:'MA',
+    'mato grosso':'MT','mato grosso do sul':'MS','minas gerais':'MG',para:'PA',
+    paraiba:'PB',parana:'PR',pernambuco:'PE',piaui:'PI','rio de janeiro':'RJ',
+    'rio grande do norte':'RN','rio grande do sul':'RS',rondonia:'RO',roraima:'RR',
+    'santa catarina':'SC','sao paulo':'SP',sergipe:'SE',tocantins:'TO'
+  };
+  /** usuarios e cadastro — sigla uf admin. */
+  function siglaUfAdmin(address) {
+    const values = [address.state_code,address.statecode,address['ISO3166-2-lvl4'],address['ISO3166-2-lvl6'],address.state];
+    for (const value of values) {
+      const raw = String(value || '').trim().toUpperCase().replace(/^BR[-:]/,'');
+      if (Object.values(ADMIN_UFS).includes(raw)) return raw;
+      const name = ADMIN_UFS[normalizarTextoDeBusca(value)];
+      if (name) return name;
+    }
+    return '';
+  }
+  /** usuarios e cadastro — preencher cidade uf por coordenadas. Operações: faz uma consulta de rede. */
+  async function preencherCidadeUfPorCoordenadas(latitude, longitude, target = 'road') {
+    const requestId = (adminGeocodeSequence[target] || 0) + 1;
+    adminGeocodeSequence[target] = requestId;
+    const prefix = target === 'fuel' ? 'adminFuel' : target === 'end' ? 'adminEnd' : 'admin';
+    const cityInput = document.getElementById(prefix + 'City');
+    const stateInput = document.getElementById(prefix + 'State');
+    const originalCity = cityInput.value, originalState = stateInput.value;
+    const query = new URLSearchParams({lat:String(latitude),lon:String(longitude)});
+    const providers = [
+      ['https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=10&accept-language=pt-BR&'+query, data=>[data.address || {}]],
+      ['https://photon.komoot.io/reverse?lang=pt&limit=1&'+query, data=>(data.features || []).map(item=>item.properties || {})]
+    ];
+    for (const [url, extract] of providers) {
+      try {
+        const response = await fetch(url,{signal:AbortSignal.timeout(7000)});
+        if (!response.ok) continue;
+        const addresses = extract(await response.json());
+        if (requestId !== adminGeocodeSequence[target]) return null;
+        for (const address of addresses) {
+          if (address.country_code && String(address.country_code).toLowerCase() !== 'br') continue;
+          if (address.countrycode && String(address.countrycode).toLowerCase() !== 'br') continue;
+          const uf = siglaUfAdmin(address);
+          const names = [address.city,address.town,address.municipality,address.village,address.county,address.name].filter(Boolean);
+          if (!uf || !names.length) continue;
+          const catalog = await carregarCatalogoMunicipios();
+          if (requestId !== adminGeocodeSequence[target]) return null;
+          const municipio = names.map(name=>catalog.find(item=>item.uf===uf && item.busca===normalizarTextoDeBusca(name))).find(Boolean);
+          const city = municipio?.nome || (!catalog.length ? (address.city || address.town || address.municipality || '') : '');
+          if (!city) continue;
+          const lat = Number(document.getElementById(prefix+'Lat').value), lng = Number(document.getElementById(prefix+'Lng').value);
+          if (Math.abs(lat-Number(latitude)) > .00001 || Math.abs(lng-Number(longitude)) > .00001) return null;
+          if (cityInput.value === originalCity) cityInput.value = String(city).slice(0,80);
+          if (stateInput.value === originalState) stateInput.value = uf;
+          return Boolean(cityInput.value && stateInput.value);
+        }
+      } catch (error) { console.warn('Consulta de município indisponível:', error); }
+    }
+    return false;
+  }
+  /** usuarios e cadastro — usar local exato admin. Operações: pode exibir avisos, atualiza o conteúdo da tela. */
+  function usarLocalExatoAdmin(target) {
+    if (!['master', 'admin'].includes(currentAdminRole)) {
+      aviso('Acesso administrativo necessário.', 'error');
+      return;
+    }
+    if (!navigator.geolocation) {
+      aviso('Este navegador não disponibiliza localização. Use o mapa para marcar o ponto.', 'error');
+      return;
+    }
+    const statusId = target === 'fuel' ? 'adminFuelStatus' : 'adminFormStatus';
+    const status = document.getElementById(statusId);
+    status.textContent = 'Obtendo sua localização exata…';
+    navigator.geolocation.getCurrentPosition(position => {
+      const latitude = position.coords.latitude.toFixed(6);
+      const longitude = position.coords.longitude.toFixed(6);
+      const prefix = target === 'fuel' ? 'adminFuel' : target === 'end' ? 'adminEnd' : 'admin';
+      document.getElementById(prefix + 'Lat').value = latitude;
+      document.getElementById(prefix + 'Lng').value = longitude;
+      if (map) map.setView([Number(latitude), Number(longitude)], Math.max(map.getZoom(), 16), {animate: true});
+      if (['road', 'fuel', 'end'].includes(target)) {
+        status.textContent = target === 'end'
+          ? 'Ponto final preenchido. Identificando cidade e UF…'
+          : 'Localização preenchida. Identificando cidade e UF…';
+        preencherCidadeUfPorCoordenadas(latitude, longitude, target).then(localEncontrado => {
+          if (localEncontrado === null) return;
+          status.textContent = localEncontrado
+            ? 'Localização, cidade e UF preenchidas. Confira antes de salvar.'
+            : 'Coordenadas preenchidas; não identifiquei cidade e UF automaticamente. Confira os campos antes de salvar.';
+        });
+      }
+    }, error => {
+      status.textContent = error.code === 1
+        ? 'Permita o acesso à localização nas configurações do navegador/aplicativo ou marque o ponto no mapa.'
+        : 'Não foi possível obter o GPS agora. Tente novamente ou marque o ponto no mapa.';
+    }, {enableHighAccuracy: true, timeout: 15000, maximumAge: 0});
+  }
+
+  

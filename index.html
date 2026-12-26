@@ -29,8 +29,8 @@
 </head>
 
 <body>
-  <form id="gpsLocationSearchForm" autocomplete="off" role="search" aria-label="Pesquisa de localidades" hidden></form>
-  <header class="topbar">
+  <!-- Início • Formulário • gpsLocationSearchForm --><form id="gpsLocationSearchForm" autocomplete="off" role="search" aria-label="Pesquisa de localidades" hidden></form><!-- Fim • Formulário • gpsLocationSearchForm -->
+  <!-- Início • Cabeçalho • × install_mobile admin_panel_settings settings m --><header class="topbar">
     <div class="topbar-brand">
       <div class="destination-search route-field-with-clear topbar-search-slot">
         <input type="search" id="destinationInput" name="gps_destination_location" form="gpsLocationSearchForm" data-gps-location-search="true" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" class="topbar-search" placeholder="Pesquisar destino" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" inputmode="search" enterkeyhint="search" aria-label="Pesquisar destino" aria-autocomplete="list" aria-controls="destinationSuggestions" />
@@ -47,13 +47,13 @@
         <span class="material-symbol" aria-hidden="true">menu</span><span class="visually-hidden">Menu da conta</span>
       </button>
     </div>
-  </header>
+  </header><!-- Fim • Cabeçalho • × install_mobile admin_panel_settings settings m -->
 
   <button id="restoreRoutePreviewButton" class="route-preview-restore" type="button" onclick="abrirPreviaDeRotas()" aria-label="Reabrir opções da rota" hidden>
     <span class="material-symbol" aria-hidden="true">alt_route</span>Editar rota
   </button>
 
-  <nav class="menu" id="menu">
+  <!-- Início • Menu • menu --><nav class="menu" id="menu">
     <button id="adminMenuButton" onclick="abrirPainel('adminPanel')" hidden>🛠️ Administração</button>
     <button id="themeMenuButton" type="button" onclick="alternarTema()">🌗 Tema: automático</button>
     <button onclick="abrirPainel('savedPanel')">⭐ Lugares salvos</button>
@@ -66,9 +66,9 @@
     <button id="mapLegendMenuButton" type="button" onclick="abrirPainel('mapLegendPanel')">🗺️ Legenda do mapa</button>
     <button id="installAppButton" onclick="instalarAplicativo()">📲 Instalar aplicativo</button>
     <button onclick="compartilharRota()">↗ Compartilhar rota</button>
-  </nav>
+  </nav><!-- Fim • Menu • menu -->
 
-  <section class="route-box" hidden>
+  <!-- Início • Seção • × my_location × + Adicionar parada Traçar rotas  --><section class="route-box" hidden>
     <div class="route-origin-row">
     <div class="route-field-with-clear origin-search">
       <input type="search" id="originInput" name="gps_origin_location" form="gpsLocationSearchForm" data-gps-location-search="true" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" inputmode="search" placeholder="Origem" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" aria-label="Origem da viagem" aria-autocomplete="list" aria-controls="originSuggestions" />
@@ -104,9 +104,9 @@
       ↻ Usar rota salva neste aparelho
     </button>
     <p id="offlineRouteNote" class="small" aria-live="polite"></p>
-  </section>
+  </section><!-- Fim • Seção • × my_location × + Adicionar parada Traçar rotas  -->
 
-  <section id="routePreviewDock" class="route-preview-dock" aria-label="Visualização das opções de rota" hidden>
+  <!-- Início • Seção • routePreviewDock --><section id="routePreviewDock" class="route-preview-dock" aria-label="Visualização das opções de rota" hidden>
     <div class="route-preview-heading">
       <div><strong>Visualize as rotas no mapa</strong><span id="routePreviewSummary">Rota selecionada</span></div>
       <div class="route-preview-heading-actions">
@@ -122,7 +122,7 @@
       <button id="routePreviewStartButton" class="btn full" type="button" onclick="iniciarViagem()">▶ Iniciar viagem</button>
       <button id="routePreviewCloseButton" class="btn secondary full" type="button" onclick="fecharOpcoesDeRotaNaNavegacao()">Voltar para navegação</button>
     </div>
-  </section>
+  </section><!-- Fim • Seção • routePreviewDock -->
   <div id="connectionBadge" class="connection-badge" role="status" hidden></div>
 
   <div class="home-shortcuts" aria-label="Atalhos do caminhoneiro">
@@ -131,13 +131,13 @@
     </button>
   </div>
 
-  <nav class="bottom-nav" aria-label="Navegação principal">
+  <!-- Início • Menu • explore Explorar bookmark Salvos local_gas_stati --><nav class="bottom-nav" aria-label="Navegação principal">
     <button class="active" type="button" onclick="irParaMapa(this)"><span class="material-symbol" aria-hidden="true">explore</span><span>Explorar</span></button>
     <button type="button" onclick="abrirPainel('savedPanel', this)"><span class="material-symbol" aria-hidden="true">bookmark</span><span>Salvos</span></button>
     <button type="button" onclick="abrirPainel('fuelPanel', this)"><span class="material-symbol" aria-hidden="true">local_gas_station</span><span>Postos</span></button>
     <button class="bottom-nav-alert bottom-nav-police" type="button" onclick="abrirPainel('policePanel', this)" aria-label="Consultar bases policiais"><span class="material-symbol" aria-hidden="true">local_police</span><span>Polícia</span></button>
     <button type="button" onclick="abrirPainel('truckPanel', this)"><span class="material-symbol" aria-hidden="true">local_shipping</span><span>Caminhão</span></button>
-  </nav>
+  </nav><!-- Fim • Menu • explore Explorar bookmark Salvos local_gas_stati -->
 
   <button id="homeVoiceAssistant" class="home-voice-fab" type="button" onclick="iniciarAssistenteVozAdmin()" aria-label="Assistente de voz administrativo" hidden><span class="material-symbol" aria-hidden="true">mic</span><span>Adicionar ponto</span></button>
   <button id="navigationAdminAddPoint" class="navigation-admin-add-fab" type="button" hidden onclick="iniciarAssistenteVozAdmin()" aria-label="Adicionar ponto durante a navegação" title="Adicionar ponto"><span class="material-symbol" aria-hidden="true">add_location_alt</span></button>
@@ -156,12 +156,12 @@
   <div id="notice" class="notice"></div>
 
   <div class="panel-backdrop" id="panelBackdrop">
-    <section class="panel" id="roadAlertPanel" style="display:none">
+    <!-- Início • Seção • roadAlertPanel --><section class="panel" id="roadAlertPanel" style="display:none">
       <div class="panel-header">
         <h2>Adicionar um alerta</h2>
         <button class="btn close-btn" type="button" aria-label="Fechar alertas e voltar ao mapa" title="Fechar alertas e voltar ao mapa" onclick="fecharPaineis()"><span class="material-symbol" aria-hidden="true">close</span><span>Voltar</span></button>
       </div>
-      <form id="reportForm">
+      <!-- Início • Formulário • reportForm --><form id="reportForm">
         <button id="reportVoiceButton" class="report-voice-prompt" type="button" onclick="iniciarRelatoVoz()">
           <span class="material-symbol" aria-hidden="true">auto_awesome</span>
           <span id="reportVoicePromptText">Toque para dizer qual incidente aconteceu</span>
@@ -214,38 +214,38 @@
         </div>
       </details>
       <p class="small" id="reportStatus" aria-live="polite">Escolha um alerta e toque em “Adicionar alerta”. Registre somente com o veículo parado.</p>
-      </form>
+      </form><!-- Fim • Formulário • reportForm -->
       <details class="official-road-notices">
         <summary>Comunicados oficiais</summary>
         <div id="officialRoadList"></div>
       </details>
-    </section>
-    <section class="panel" id="mapLegendPanel" style="display:none" aria-labelledby="mapLegendTitle">
+    </section><!-- Fim • Seção • roadAlertPanel -->
+    <!-- Início • Seção • mapLegendPanel --><section class="panel" id="mapLegendPanel" style="display:none" aria-labelledby="mapLegendTitle">
       <div class="panel-header"><h2 id="mapLegendTitle">Legenda do mapa</h2><button class="btn close-btn" type="button" onclick="fecharPaineis()" aria-label="Fechar legenda">✕</button></div>
       <p class="small">Conheça os símbolos e as cores usados pelo GPS. Toque em um ponto no mapa para consultar suas informações. Respeite sempre a sinalização da via.</p>
       <div id="mapLegendContent"></div>
-    </section>
-    <section class="panel" id="accountPanel" style="display:none">
+    </section><!-- Fim • Seção • mapLegendPanel -->
+    <!-- Início • Seção • accountPanel --><section class="panel" id="accountPanel" style="display:none">
       <div class="panel-header">
         <h2>Meu perfil</h2>
         <button class="btn close-btn" onclick="fecharPaineis()">✕</button>
       </div>
 
-      <div class="card">
+      <!-- Início • Card • Plano atual: gratuito Durante esta fase, todos o --><div class="card">
         <strong>Plano atual: gratuito</strong>
         <p class="small">Durante esta fase, todos os recursos estão liberados sem cobrança. Recursos que poderão ser Premium no futuro serão identificados como planejados, sem bloqueio antecipado.</p>
         <details class="small"><summary>Recursos em avaliação para Premium</summary>
           <p>Possíveis itens: mapas offline ampliados, histórico de viagens estendido e exportável, personalização avançada de alertas e gestão de vários caminhões ou frotas. Os alertas essenciais de segurança e as avaliações básicas dos postos permanecem gratuitos.</p>
         </details>
-      </div>
+      </div><!-- Fim • Card • Plano atual: gratuito Durante esta fase, todos o -->
       <div id="loggedArea" style="display:none">
-        <div class="card">
+        <!-- Início • Card • Sessão ativa no Firebase. Sair da conta Excluir  --><div class="card">
           <strong id="loggedEmail"></strong>
           <p class="small">Sessão ativa no Firebase.</p>
           <button class="btn danger full" onclick="sair()">Sair da conta</button>
           <a class="account-delete-link" href="./excluir-conta.html">Excluir minha conta e dados</a>
-        </div>
-        <div class="card" id="whatsappBusinessCard">
+        </div><!-- Fim • Card • Sessão ativa no Firebase. Sair da conta Excluir  -->
+        <!-- Início • Card • whatsappBusinessCard --><div class="card" id="whatsappBusinessCard">
           <details id="whatsappPreferenceDetails">
           <summary id="whatsappPreferenceSummary">Configurar alertas pelo WhatsApp</summary>
           <strong>Alertas de polícia pelo WhatsApp Business</strong>
@@ -259,10 +259,10 @@
           <button class="btn secondary full" type="button" onclick="limparPreferenciaWhatsAppBusiness()">Limpar número e cancelar preferência</button>
           <p class="small" id="whatsappBusinessStatus" aria-live="polite"></p>
           </details>
-        </div>
+        </div><!-- Fim • Card • whatsappBusinessCard -->
       </div>
 
-      <form id="loginArea" autocomplete="on">
+      <!-- Início • Formulário • loginArea --><form id="loginArea" autocomplete="on">
         <p class="small">Entre para usar os recursos da sua conta e enviar alertas à comunidade.</p>
         <label for="emailInput">E-mail</label>
         <input id="emailInput" name="username" type="email" autocomplete="username" placeholder="seuemail@exemplo.com" />
@@ -286,14 +286,14 @@
             <button class="btn secondary full" type="button" onclick="entrar(true)">Criar conta</button>
           </div>
         </div>
-      </form>
+      </form><!-- Fim • Formulário • loginArea -->
       <div class="account-policy-links">
         <a class="account-policy-link" href="./politica-privacidade.html">Política de privacidade</a>
       </div>
-    </section>
+    </section><!-- Fim • Seção • accountPanel -->
 
-    <section class="panel" id="catalogPointEditPanel" style="display:none" aria-label="Editar ponto importado"></section>
-  <section class="panel" id="settingsPanel" style="display:none">
+    <!-- Início • Seção • catalogPointEditPanel --><section class="panel" id="catalogPointEditPanel" style="display:none" aria-label="Editar ponto importado"></section><!-- Fim • Seção • catalogPointEditPanel -->
+  <!-- Início • Seção • settingsPanel --><section class="panel" id="settingsPanel" style="display:none">
       <div class="panel-header"><h2>Configurações</h2><button class="btn close-btn" onclick="fecharPaineis()" aria-label="Fechar">✕</button></div>
       <h3>Monitoramento de segurança</h3>
       <p class="small">Receba avisos de estrada mesmo sem traçar uma rota. Sem rota, a direção e as distâncias são estimadas pelo GPS.</p>
@@ -318,9 +318,9 @@
       <button class="btn secondary full" onclick="alternarTema(); carregarPreferenciasAlertas()">Alterar tema</button>
       <button class="btn secondary full" onclick="abrirPainel('truckPanel')">Meu caminhão</button>
       <p class="small" id="settingsSavedStatus" aria-live="polite"></p>
-    <div data-ws-sound-gallery data-categories="radar:Radares,policia:Polícia,geral:Outros avisos"></div></section>
+    <div data-ws-sound-gallery data-categories="radar:Radares,policia:Polícia,geral:Outros avisos"></div></section><!-- Fim • Seção • settingsPanel -->
 
-    <section class="panel" id="truckPanel" style="display:none">
+    <!-- Início • Seção • truckPanel --><section class="panel" id="truckPanel" style="display:none">
       <div class="panel-header">
         <h2>Meu caminhão</h2>
         <button class="btn close-btn" onclick="fecharPaineis()">✕</button>
@@ -368,9 +368,9 @@
       <input id="radarSoundEnabled" type="checkbox" checked />
 
       <button class="btn full" onclick="salvarCaminhao()">Salvar caminhão</button>
-    </section>
+    </section><!-- Fim • Seção • truckPanel -->
 
-    <section class="panel" id="historyPanel" style="display:none">
+    <!-- Início • Seção • historyPanel --><section class="panel" id="historyPanel" style="display:none">
       <div class="panel-header">
         <h2>Histórico de viagens</h2>
         <button class="btn close-btn" onclick="fecharPaineis()">✕</button>
@@ -381,71 +381,71 @@
       </button>
 
       <div id="historyList"></div>
-    </section>
+    </section><!-- Fim • Seção • historyPanel -->
 
-    <section class="panel" id="sourcesPanel" style="display:none">
+    <!-- Início • Seção • sourcesPanel --><section class="panel" id="sourcesPanel" style="display:none">
       <div class="panel-header">
         <h2>Alturas e fontes</h2>
         <button class="btn close-btn" onclick="fecharPaineis()">✕</button>
       </div>
 
-      <div class="card">
+      <!-- Início • Card • 🟢 Viaduto compatível Altura livre suficiente pa --><div class="card">
         <strong>🟢 Viaduto compatível</strong>
         <p class="small">Altura livre suficiente para o caminhão com margem.</p>
-      </div>
+      </div><!-- Fim • Card • 🟢 Viaduto compatível Altura livre suficiente pa -->
 
-      <div class="card">
+      <!-- Início • Card • 🔴 Atenção: não passar Altura livre menor que a  --><div class="card">
         <strong>🔴 Atenção: não passar</strong>
         <p class="small">Altura livre menor que a altura necessária.</p>
-      </div>
+      </div><!-- Fim • Card • 🔴 Atenção: não passar Altura livre menor que a  -->
 
-      <div class="card">
+      <!-- Início • Card • 🟡 Não confirmado Faltam dados do caminhão ou da --><div class="card">
         <strong>🟡 Não confirmado</strong>
         <p class="small">Faltam dados do caminhão ou da altura do viaduto.</p>
-      </div>
-    </section>
+      </div><!-- Fim • Card • 🟡 Não confirmado Faltam dados do caminhão ou da -->
+    </section><!-- Fim • Seção • sourcesPanel -->
 
-    <section class="panel" id="savedPanel" style="display:none">
+    <!-- Início • Seção • savedPanel --><section class="panel" id="savedPanel" style="display:none">
       <div class="panel-header">
         <h2>Lugares salvos</h2>
         <button class="btn close-btn" onclick="fecharPaineis()">✕</button>
       </div>
       <p class="small">Guarde endereços frequentes para iniciar uma rota rapidamente. Eles ficam salvos neste aparelho.</p>
-      <div class="card">
+      <!-- Início • Card • Casa Salvar Casa --><div class="card">
         <label for="savedHomeInput">Casa</label>
         <input id="savedHomeInput" placeholder="Endereço ou cidade" />
         <button class="btn full" onclick="salvarLugar('home')">Salvar Casa</button>
-      </div>
-      <div class="card">
+      </div><!-- Fim • Card • Casa Salvar Casa -->
+      <!-- Início • Card • Trabalho Salvar Trabalho --><div class="card">
         <label for="savedWorkInput">Trabalho</label>
         <input id="savedWorkInput" placeholder="Endereço ou cidade" />
         <button class="btn full" onclick="salvarLugar('work')">Salvar Trabalho</button>
-      </div>
+      </div><!-- Fim • Card • Trabalho Salvar Trabalho -->
       <div id="savedPlacesList"></div>
       <button class="btn secondary full" onclick="abrirPainel('historyPanel')">Ver viagens recentes</button>
-    </section>
+    </section><!-- Fim • Seção • savedPanel -->
 
-    <section class="panel" id="fuelPanel" style="display:none">
+    <!-- Início • Seção • fuelPanel --><section class="panel" id="fuelPanel" style="display:none">
       <div class="panel-header">
         <h2>Postos de combustível</h2>
         <button class="btn close-btn" onclick="fecharPaineis()">✕</button>
       </div>
-      <div class="card">
+      <!-- Início • Card • GRÁTIS Consulte postos cadastrados, veja avaliaç --><div class="card">
         <span class="plan-label">GRÁTIS</span>
         <p class="small">Consulte postos cadastrados, veja avaliações e deixe uma nota. É necessário entrar na conta para consultar e avaliar.</p>
-      </div>
+      </div><!-- Fim • Card • GRÁTIS Consulte postos cadastrados, veja avaliaç -->
       <p class="small">A lista mostra primeiro os postos mais próximos do centro do mapa. Até o responsável preencher o perfil, os usuários verão somente o marcador e a informação de que há um posto no local.</p>
       <button class="btn secondary full" type="button" onclick="carregarPostosCombustivel()">Atualizar postos</button>
       <p class="small" id="fuelStationStatus" aria-live="polite"></p>
       <div id="fuelStationList"></div>
       <div id="fuelStationDetail" hidden></div>
-      <div class="card">
+      <!-- Início • Card • Perfis empresariais e promoções Estamos planejan --><div class="card">
         <strong>Perfis empresariais e promoções</strong>
         <p class="small">Estamos planejando perfis verificados para donos de postos e publicação de promoções. Essa parte ainda não está ativa nem tem cobrança; as avaliações dos motoristas continuam gratuitas.</p>
-      </div>
-    </section>
+      </div><!-- Fim • Card • Perfis empresariais e promoções Estamos planejan -->
+    </section><!-- Fim • Seção • fuelPanel -->
 
-    <section class="panel" id="policePanel" style="display:none">
+    <!-- Início • Seção • policePanel --><section class="panel" id="policePanel" style="display:none">
       <div class="panel-header">
         <h2>Bases policiais</h2>
         <button class="btn close-btn" type="button" onclick="fecharPaineis()" aria-label="Fechar">✕</button>
@@ -459,19 +459,19 @@
         <span id="policeBasePageStatus" class="small" aria-live="polite"></span>
         <button id="policeBaseNext" class="btn secondary" type="button" onclick="mudarPaginaBasesPoliciais(1)">Próxima</button>
       </div>
-    </section>
+    </section><!-- Fim • Seção • policePanel -->
 
-    <section class="panel" id="adminPanel" style="display:none">
+    <!-- Início • Seção • adminPanel --><section class="panel" id="adminPanel" style="display:none">
       <div class="panel-header">
         <h2>Painel administrativo</h2>
         <button class="btn close-btn" onclick="fecharPaineis()">✕</button>
       </div>
       <p id="adminAccessStatus" class="small">Verificando acesso administrativo…</p>
       <div id="adminWorkspace" hidden>
-        <div id="pendingAdminPointsCard" class="card" hidden>
+        <!-- Início • Card • pendingAdminPointsCard --><div id="pendingAdminPointsCard" class="card" hidden>
           <p id="pendingAdminPointsSummary" class="small" aria-live="polite"></p>
           <button id="syncAdminPointsButton" class="btn secondary" type="button" onclick="sincronizarPontosAdminPendentes()">Sincronizar pontos agora</button>
-        </div>
+        </div><!-- Fim • Card • pendingAdminPointsCard -->
         <div id="adminQuickLinks" class="admin-quick-links" aria-label="Formulários e ferramentas administrativas">
           <button class="admin-quick-link" type="button" onclick="abrirSecaoAdmin('road')"><span class="material-symbol" aria-hidden="true">add_location_alt</span><span><strong>Cadastro de rodovia</strong><small>Restrições, terra, radares, pedágios e mais</small></span></button>
           <button class="admin-quick-link" type="button" onclick="abrirSecaoAdmin('fuel')"><span class="material-symbol" aria-hidden="true">local_gas_station</span><span><strong>Postos de combustível</strong><small>Cadastrar e conferir postos</small></span></button>
@@ -484,25 +484,25 @@
           <h3 id="adminSubpageTitle"></h3>
         </div>
         <p id="adminMainNote" class="admin-note">Cadastre dados com fonte confiável e confira as medidas antes de salvar. O sistema mostra avisos de segurança; a rota ainda precisa ser conferida com a sinalização local.</p>
-        <section id="adminRoadSection" class="admin-section-card" aria-labelledby="adminRoadSectionTitle">
+        <!-- Início • Seção • adminRoadSection --><section id="adminRoadSection" class="admin-section-card" aria-labelledby="adminRoadSectionTitle">
           <div class="admin-section-heading"><span class="admin-section-icon material-symbol" aria-hidden="true">add_location_alt</span><div><h3 id="adminRoadSectionTitle">Cadastro de rodovia</h3><p class="small">Viadutos, restrições, trechos sem pavimento, radares, lombadas e pedágios.</p></div></div>
-        <div id="unpavedDraftCard" class="card" hidden>
+        <!-- Início • Card • unpavedDraftCard --><div id="unpavedDraftCard" class="card" hidden>
           <h4>Rascunho: trecho sem pavimentação</h4>
           <p id="unpavedDraftSummary" class="small"></p>
           <div class="unpaved-draft-actions">
             <button id="resumeUnpavedDraftButton" class="btn" type="button" onclick="retomarRascunhoTrecho()">Retomar rascunho</button>
             <button class="btn secondary" type="button" onclick="excluirRascunhoTrecho()">Excluir rascunho</button>
           </div>
-        </div>
-        <div id="restrictionDraftCard" class="card" hidden>
+        </div><!-- Fim • Card • unpavedDraftCard -->
+        <!-- Início • Card • restrictionDraftCard --><div id="restrictionDraftCard" class="card" hidden>
           <h4>Rascunho: restrição para carreta</h4>
           <p id="restrictionDraftSummary" class="small"></p>
           <div class="unpaved-draft-actions">
             <button id="resumeRestrictionDraftButton" class="btn" type="button" onclick="retomarRascunhoRestricao()">Retomar rascunho</button>
             <button class="btn secondary" type="button" onclick="excluirRascunhoRestricao()">Excluir rascunho</button>
           </div>
-        </div>
-        <form id="adminRoadForm" class="admin-form">
+        </div><!-- Fim • Card • restrictionDraftCard -->
+        <!-- Início • Formulário • adminRoadForm --><form id="adminRoadForm" class="admin-form">
           <label for="adminRecordType">Tipo de registro</label>
           <select id="adminRecordType" required>
             <option value="">Selecione o tipo de registro</option>
@@ -632,11 +632,11 @@
           <link rel="stylesheet" href="./css/modular/complementos.css">
           <button type="button" class="btn" id="adminRadarPrf" hidden>Usar dados da PRF</button>
           <p class="small" id="adminFormStatus" aria-live="polite"></p>
-        </form>
-        </section>
-        <section id="adminFuelSection" class="admin-section-card" aria-labelledby="adminFuelSectionTitle">
+        </form><!-- Fim • Formulário • adminRoadForm -->
+        </section><!-- Fim • Seção • adminRoadSection -->
+        <!-- Início • Seção • adminFuelSection --><section id="adminFuelSection" class="admin-section-card" aria-labelledby="adminFuelSectionTitle">
         <div class="admin-section-heading"><span class="admin-section-icon material-symbol" aria-hidden="true">local_gas_station</span><div><h3 id="adminFuelSectionTitle">Postos de combustível</h3><p class="small">Marque o ponto no mapa, confira cidade e UF e confirme o cadastro.</p></div></div>
-        <form id="adminFuelStationForm" class="admin-form">
+        <!-- Início • Formulário • adminFuelStationForm --><form id="adminFuelStationForm" class="admin-form">
           <label for="adminFuelName">Nome do posto (opcional)</label>
           <input id="adminFuelName" maxlength="120" placeholder="Ex.: Posto Estradão" />
           <div class="field-grid">
@@ -653,9 +653,9 @@
           <p id="adminFuelVoiceStatus" class="small" aria-live="polite"></p>
           <button class="btn full" type="submit">Confirmar posto neste local</button>
           <p id="adminFuelStatus" class="small" aria-live="polite"></p>
-        </form>
-        </section>
-        <section id="adminUsersSection" class="admin-section-card" aria-labelledby="adminUsersSectionTitle">
+        </form><!-- Fim • Formulário • adminFuelStationForm -->
+        </section><!-- Fim • Seção • adminFuelSection -->
+        <!-- Início • Seção • adminUsersSection --><section id="adminUsersSection" class="admin-section-card" aria-labelledby="adminUsersSectionTitle">
         <div class="admin-section-heading"><span class="admin-section-icon material-symbol" aria-hidden="true">manage_accounts</span><div><h3 id="adminUsersSectionTitle">Acessos administrativos</h3><p class="small">Gerencie quem pode cadastrar e revisar informações.</p></div></div>
         <div id="adminUsersArea" hidden>
           <p id="adminUsersPolicy" class="small">Selecione uma conta cadastrada para conceder acesso administrativo.</p>
@@ -672,14 +672,14 @@
           <div id="adminUsersList"></div>
         </div>
         <p id="adminUsersNote" class="small" hidden>A gestão de contas está disponível para usuários com função master.</p>
-        </section>
-        <section id="adminAuditSection" class="admin-section-card" aria-labelledby="adminAuditSectionTitle" hidden>
+        </section><!-- Fim • Seção • adminUsersSection -->
+        <!-- Início • Seção • adminAuditSection --><section id="adminAuditSection" class="admin-section-card" aria-labelledby="adminAuditSectionTitle" hidden>
           <div class="admin-section-heading"><span class="admin-section-icon material-symbol" aria-hidden="true">history</span><div><h3 id="adminAuditSectionTitle">Auditoria por região e categoria</h3><p class="small">Selecione uma região e um estado para consultar as ações por categoria. Cada quadro tem sua própria paginação, da mais recente para a mais antiga.</p></div></div>
           <button class="btn secondary" type="button" onclick="atualizarAuditoriasAdmin()">Atualizar auditorias</button>
           <div id="adminAuditRegionFilters" class="admin-region-filters"></div>
           <div id="adminAuditCategories" class="admin-audit-categories" aria-live="polite"></div>
-        </section>
-        <section id="adminRecordsSection" class="admin-section-card" aria-labelledby="adminRecordsSectionTitle" hidden>
+        </section><!-- Fim • Seção • adminAuditSection -->
+        <!-- Início • Seção • adminRecordsSection --><section id="adminRecordsSection" class="admin-section-card" aria-labelledby="adminRecordsSectionTitle" hidden>
         <div class="admin-section-heading"><span class="admin-section-icon material-symbol" aria-hidden="true">fact_check</span><div><h3 id="adminRecordsSectionTitle">Registros do mapa</h3><p class="small">Revise os pontos cadastrados e as solicitações de alteração.</p></div></div>
         <div id="adminRecordsRegionFilters" class="admin-region-filters"></div>
         <h3 id="adminChangesHeading" hidden>Alterações aguardando aprovação</h3>
@@ -687,9 +687,9 @@
         <div id="adminChangeRequests"></div>
         <p class="small">Selecione a região e a UF. Os registros continuam separados por tipo de ponto, do mais recente para o mais antigo, com paginação própria.</p>
         <div id="adminRecordCategories" class="admin-audit-categories" aria-live="polite"></div>
-        </section>
+        </section><!-- Fim • Seção • adminRecordsSection -->
       </div>
-    </section>
+    </section><!-- Fim • Seção • adminPanel -->
   </div>
 
   <div id="navigationHud" class="navigation-hud" style="display:none">

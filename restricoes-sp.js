@@ -8,6 +8,7 @@
     timeZone:'America/Sao_Paulo', weekday:'short', year:'numeric', month:'2-digit',
     day:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23'
   });
+  /** restricoes-sp.js — pascoa. */
   function pascoa(ano) {
     const a=ano%19,b=Math.floor(ano/100),c=ano%100,d=Math.floor(b/4),e=b%4;
     const f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30;
@@ -15,12 +16,14 @@
     const n=h+l-7*m+114;
     return Date.UTC(ano,Math.floor(n/31)-1,n%31+1);
   }
+  /** restricoes-sp.js — feriado. */
   function feriado(ano,mes,dia) {
     const fixos=['01-01','01-25','04-21','05-01','07-09','09-07','10-12','11-02','11-15','11-20','12-25'];
     if (fixos.includes(String(mes).padStart(2,'0')+'-'+String(dia).padStart(2,'0'))) return true;
     const data=Date.UTC(ano,mes-1,dia), p=pascoa(ano);
     return data===p-2*86400000 || data===p+60*86400000;
   }
+  /** restricoes-sp.js — horario ativo. */
   function horarioAtivo(instante) {
     const parts=Object.fromEntries(relogio.formatToParts(new Date(instante)).map(p=>[p.type,p.value]));
     if (feriado(+parts.year,+parts.month,+parts.day)) return false;
@@ -28,17 +31,21 @@
     if (['Mon','Tue','Wed','Thu','Fri'].includes(parts.weekday)) return min>=300 && min<1260;
     return parts.weekday==='Sat' && min>=600 && min<840;
   }
+  /** restricoes-sp.js — xy. */
   function xy(p) { return [p[0]*X,p[1]*Y]; }
+  /** restricoes-sp.js — distancia. */
   function distancia(a,b) {
     const rad=Math.PI/180, dlat=(b[1]-a[1])*rad, dlon=(b[0]-a[0])*rad;
     const h=Math.sin(dlat/2)**2+Math.cos(a[1]*rad)*Math.cos(b[1]*rad)*Math.sin(dlon/2)**2;
     return 12710000*Math.asin(Math.min(1,Math.sqrt(h)));
   }
+  /** restricoes-sp.js — dist segmento. */
   function distSegmento(p,a,b) {
     const dx=b[0]-a[0],dy=b[1]-a[1],d=dx*dx+dy*dy;
     const t=d ? Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/d)) : 0;
     return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);
   }
+  /** restricoes-sp.js — dentro zona. */
   function dentroZona(p,poligono,margem=35) {
     const rings=poligono.type==='Polygon' ? [poligono.coordinates] :
       poligono.type==='MultiPolygon' ? poligono.coordinates : [];
@@ -57,13 +64,16 @@
     }
     return false;
   }
+  /** restricoes-sp.js — bounds. */
   function bounds(points) {
     let b=[Infinity,Infinity,-Infinity,-Infinity];
     for (const p of points) { b[0]=Math.min(b[0],p[0]);b[1]=Math.min(b[1],p[1]);b[2]=Math.max(b[2],p[0]);b[3]=Math.max(b[3],p[1]); }
     return b;
   }
+  /** restricoes-sp.js — perto. */
   function perto(p,b,t=0.0005) {return p[0]>=b[0]-t && p[0]<=b[2]+t && p[1]>=b[1]-t && p[1]<=b[3]+t;}
   const cache = new WeakMap();
+  /** restricoes-sp.js — preparar. */
   function preparar(d) {
     if (cache.has(d)) return cache.get(d);
     const polygons=d.zone.type==='Polygon' ? [d.zone.coordinates] : d.zone.coordinates;
@@ -79,6 +89,7 @@
     const extent=bounds([[area[0],area[1]],[area[2],area[3]],...roads.flatMap(r=>[[r.box[0],r.box[1]],[r.box[2],r.box[3]]])]);
     const result={area,extent,roads};cache.set(d,result);return result;
   }
+  /** restricoes-sp.js — proxima liberacao. */
   function proximaLiberacao(instante) {
     if (!horarioAtivo(instante)) return instante;
     const minuto=60000, base=Math.floor(instante/minuto)*minuto;
@@ -96,6 +107,7 @@
     }
     return null;
   }
+  /** restricoes-sp.js — analisar rota. */
   function analisarRota(route,d=dados,agora=Date.now()) {
     const pts=route?.geometry?.coordinates;
     if (!d || !Array.isArray(pts) || pts.length<2) return [];
@@ -105,6 +117,7 @@
     if (!total) return [];
     let percorrido=0,areaAtiva=null;
     const encontrados=new Map(), horarioPorMinuto=new Map();
+    /** restricoes-sp.js — ativo. */
     const ativo=instante=>{const minuto=Math.floor(instante/60000);if(!horarioPorMinuto.has(minuto)) horarioPorMinuto.set(minuto,horarioAtivo(instante));return horarioPorMinuto.get(minuto);};
     for(let i=1;i<pts.length;i++) {
       const a=pts[i-1],b=pts[i],len=lengths[i-1], passos=Math.max(1,Math.ceil(len/20));
@@ -137,11 +150,13 @@
       liberacao:proximaLiberacao(item.chegada),mensagem:name+' tem restrição para caminhões neste horário.'});
     return eventos;
   }
+  /** restricoes-sp.js — avaliar rota. */
   function avaliarRota(route,d=dados,agora=Date.now()) {
     const avisos=analisarRota(route,d,agora).map(evento=>evento.mensagem);
     if(avisos.length) avisos.push('Confira sinalização, limites dos trechos e eventual autorização especial (AETC).');
     return avisos;
   }
+  /** restricoes-sp.js — carregar. Operações: faz uma consulta de rede. Caminhos: ./dados/restricoes-caminhoes-sp.json. */
   function carregar() {
     if (dados) return Promise.resolve(dados);
     consulta ??= fetch('./dados/restricoes-caminhoes-sp.json',{signal:AbortSignal.timeout(10000)})
@@ -150,9 +165,11 @@
       .catch(e=>{consulta=undefined;console.warn(e);return null;});
     return consulta;
   }
+  /** Desenha o gráfico na tela selecionada. Operações: atualiza o conteúdo da tela. */
   function desenhar(map,layer,L) {
     if (!dados || !map || !layer || map.getZoom()<11) return;
     const hora='Segunda a sexta, 05h–21h; sábado, 10h–14h. Exceto feriados.';
+    /** restricoes-sp.js — popup. Operações: atualiza o conteúdo da tela. */
     function popup(nome) {
       const box=document.createElement('div'),title=document.createElement('strong'),p=document.createElement('p'),a=document.createElement('a');
       title.textContent=nome;p.textContent=hora+' Confira a sinalização e as condições da AETC.';
