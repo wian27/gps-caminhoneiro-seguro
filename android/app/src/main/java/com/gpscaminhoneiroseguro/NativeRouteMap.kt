@@ -169,7 +169,7 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
     }
 
     fun preview(routes:List<NativeRoute>) {
-        show(routes)
+        show(routes,CurveFilter.preferredIndex(routes))
         if(routes.size>1)showChoices()
     }
 

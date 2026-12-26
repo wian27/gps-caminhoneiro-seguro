@@ -346,6 +346,24 @@ class NativeTripSettingsActivity:GpsActivity() {
             contentDescription="Alterar destino, $text"
         }
         root.addView(target)
+        root.addView(action("Pesquisar empresa no Google Maps") {
+            chooser.companySearch(destination?.toString().orEmpty())
+        })
+        caption("Portaria de carga no Brasil (opcional)")
+        val gateField=EditText(this).apply {
+            hint="Latitude, longitude"
+            setSingleLine()
+            inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            importantForAutofill=View.IMPORTANT_FOR_AUTOFILL_NO
+            minHeight=dp(48)
+            setTextColor(palette.ink)
+            setHintTextColor(palette.muted)
+        }
+        root.addView(gateField)
+        root.addView(TextView(this).apply {
+            text="Confirme a entrada de caminhões com a empresa. Cole as coordenadas com ponto decimal, por exemplo -23.5505, -46.6333. Sem coordenadas, a rota vai até o ponto aproximado do município."
+            setTextColor(palette.muted)
+        })
         caption("Origem")
         val field=EditText(this).apply {
             hint="Digite a cidade de origem"
@@ -455,7 +473,14 @@ class NativeTripSettingsActivity:GpsActivity() {
             if(owner!=NativeTruckProfile.uid(this)) {
                 finish()
             } else {
-                val trip=TripItinerary(useGps,origin,stops.toList(),destination)
+                val input=gateField.text.toString()
+                val gate=TripItinerary.parseGate(input)
+                if(input.isNotBlank() && gate==null) {
+                    gateField.error="Confira a latitude e longitude no Brasil. Use o formato -23.5505, -46.6333."
+                    gateField.requestFocus()
+                    return@action
+                }
+                val trip=TripItinerary(useGps,origin,stops.toList(),destination,gate)
                 trip.problem()?.let {
                     Toast.makeText(this,it,Toast.LENGTH_LONG).show()
                     return@action

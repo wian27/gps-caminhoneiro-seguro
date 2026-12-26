@@ -1,6 +1,12 @@
-# Navegação de caminhão no Android 1.10.0
+# Navegação de caminhão no Android 1.11.0
 
 Piloto em Kotlin e MapLibre para teste controlado. A passagem de caminhão ou carreta depende da sinalização, das autorizações aplicáveis e das condições reais da via. Uma rota calculada não comprova que o veículo pode circular. Não use o piloto para dirigir.
+
+## Empresa e portaria de carga
+
+Em **Pesquisar destino**, toque em **Empresa no Google Maps**. Confirme a pesquisa para abrir o Google Maps com o texto digitado. Consulte a empresa para identificar o portão de caminhões. Volte ao GPS Seguro, escolha o município e cole a latitude e a longitude da entrada na tela de planejamento. Use graus decimais, com ponto decimal e vírgula entre os números. Confira os sinais e o município antes de autorizar o cálculo.
+
+O campo opcional vale para o planejamento atual e pode ser apagado ao mudar a ordem ou o destino. Confira novamente antes de calcular. Sem portaria, o destino é o ponto de referência do município. Com portaria, só o ponto final muda. O Valhalla pode ajustar o destino à via próxima. Uma diferença maior que 50 m gera aviso. O Google Maps serve para consulta externa e o cálculo continua no perfil de caminhão.
 
 ## Teste com veículo parado ou posição simulada
 
@@ -38,7 +44,7 @@ Informe o peso total do conjunto com a carga, em toneladas. O número de eixos c
 
 ## Alternativas e postos
 
-- O planejamento compara o cálculo padrão com uma consulta de menor distância (`shortest=true`), usando o mesmo perfil de caminhão e a mesma sequência de paradas. Entre dois pontos, cada pedido também solicita duas alternativas ao servidor. A prévia reúne todos os traçados válidos distintos recebidos, ordenados por quilometragem. A opção mais curta vem marcada e pode demorar mais. Se uma consulta falhar, a outra continua disponível quando válida. O servidor pode retornar um único caminho. No desvio, o recálculo mantém uma consulta com o rumo atual e escolhe o menor percurso que passar pelas verificações.
+- O planejamento compara o cálculo padrão com uma consulta de menor distância (`shortest=true`), usando o mesmo perfil de caminhão e a mesma sequência de paradas. Entre dois pontos, cada pedido também solicita duas alternativas ao servidor. A prévia reúne todos os traçados válidos distintos recebidos, ordenados por quilometragem. A etiqueta Mais curta indica a menor distância. Entre as opções sem aviso do roteador, a seleção inicial favorece menos curvas críticas dentro de 15% do tempo mais rápido desse grupo. Se todas tiverem aviso, compara todas. A escolha manual continua disponível. Se uma consulta falhar, a outra continua disponível quando válida. O servidor pode retornar um único caminho. No desvio, o recálculo mantém uma consulta com o rumo atual e prioriza os resultados das verificações locais e usa a sugestão de curvas para desempatar.
 - Após autorização em **Postos**, o app envia a origem, as posições de até 50 postos em um raio de 100 km e os parâmetros do caminhão ao serviço `sources_to_targets` do mesmo servidor. A lista mostra só distâncias confirmadas pela malha viária até 100 km, inclusive. Postos sem distância podem ser consultados separadamente com `route`, com o mesmo limite de 100 km. **Só listar** usa apenas o raio geográfico sem consulta de rotas.
 - O app descarta distâncias inválidas, ligações com restrição de acesso relaxada pelo servidor e pontos de chegada ou partida a mais de 300 m do local solicitado. A estimativa não garante acesso ao pátio ou passagem liberada para o veículo. Confirme as condições locais.
 
@@ -56,7 +62,7 @@ Na navegação, a seta fica fixa sobre o mapa enquanto o GPS acompanha o veícul
 
 Em **Configuração do caminhão**, o raio mínimo de giro é opcional e fica no aparelho. Toque em **Como calcular o raio de giro?**. Se a ficha do conjunto informar o diâmetro da trajetória do centro do eixo dianteiro, divida por dois. Um diâmetro de 26 m nessa referência corresponde a 13 m de raio. O exemplo não define o limite do seu veículo. Evite converter dados entre paredes ou de roda externa sem a referência correta. Em caso de dúvida, deixe o campo em branco.
 
-O aplicativo avisa sobre retornos muito fechados mesmo com o campo em branco. Com um raio informado, compara três pontos consecutivos e sinaliza curvas abaixo do mínimo ou com detalhes insuficientes. As alternativas continuam disponíveis, inclusive quando todas têm avisos.
+Sem raio mínimo, o aplicativo avisa sobre retornos e mudanças bruscas de direção de 90° ou mais. O ângulo indica a mudança de direção entre segmentos do traçado. Retornos e mudanças de pelo menos 135° entre os pontos de atenção têm maior peso. Com um raio informado, compara três pontos consecutivos e sinaliza curvas abaixo do mínimo ou com detalhes insuficientes. As alternativas continuam disponíveis, inclusive quando todas têm avisos.
 
 O traçado pode representar apenas o eixo da via. O cálculo pode sinalizar uma curva possível ou deixar passar uma incompatível. Não simula a área varrida pelo conjunto, a trajetória interna da carreta, obstáculos, acostamentos ou largura útil. Respeite a sinalização e verifique acessos com a frota.
 

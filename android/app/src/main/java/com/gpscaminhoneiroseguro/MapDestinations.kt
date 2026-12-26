@@ -37,6 +37,30 @@ internal class MapDestinations(private val screen:Activity, private val plan:()-
     private fun toast(s:String)=Toast.makeText(screen,s,Toast.LENGTH_SHORT).show()
     private val palette=screen.gpsColors
     private val green=palette.accent
+    /** Open a search only after confirmation. Never send GPS, stops or truck parameters. */
+    fun companySearch(initial:String) {
+        val input=EditText(screen).apply {
+            hint="Empresa, cidade e UF"
+            setSingleLine()
+            setText(initial)
+            setSelection(0)
+            importantForAutofill=View.IMPORTANT_FOR_AUTOFILL_NO
+        }
+        android.app.AlertDialog.Builder(screen)
+            .setTitle("Pesquisar empresa no Google Maps")
+            .setMessage("O Google receberá o texto da busca. Confirme a portaria de carga e volte ao GPS Seguro para traçar a rota de caminhão.")
+            .setView(input)
+            .setNegativeButton("Voltar",null)
+            .setPositiveButton("Pesquisar"){_,_->
+                val query=input.text.toString().trim()
+                if(query.isEmpty())return@setPositiveButton toast("Informe o nome da empresa.")
+                val url=Uri.parse("https://www.google.com/maps/search/").buildUpon()
+                    .appendQueryParameter("api","1").appendQueryParameter("query",query).build()
+                try { screen.startActivity(Intent(Intent.ACTION_VIEW,url)) }
+                catch(_:android.content.ActivityNotFoundException){ toast("Instale um navegador ou o Google Maps.") }
+            }.show()
+    }
+
     fun open(savedOnly:Boolean=false, hintText:String="Pesquisar destino",
              choose:((NativeCityIndex.City)->Unit)?=null) {
         dialog?.dismiss()
@@ -84,6 +108,12 @@ internal class MapDestinations(private val screen:Activity, private val plan:()-
         }
         option("Voltar"){}
         if(savedOnly)option("Pesquisar"){open()}
+        else if(choose==null)footer.addView(Button(screen,null,android.R.attr.borderlessButtonStyle).apply {
+            text="Empresa no Google Maps"
+            isAllCaps=false
+            setTextColor(green)
+            setOnClickListener { companySearch(field.text.toString()) }
+        },LinearLayout.LayoutParams(0,dp(60),2f))
         content.addView(footer)
         sheet.setContentView(content)
         sheet.window?.apply {

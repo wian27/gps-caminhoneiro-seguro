@@ -37,6 +37,7 @@ internal class NativeTripPreview(private val screen:Activity) {
         trip.problem()?.let { return toast(it) }
         val dialog=ActionDialog(screen,ActionTone.SAVE).setTitle("Rota de caminhão • piloto")
             .setMessage(trip.labels.joinToString(" → ")+
+                (trip.gate?.let { "\nPortaria informada em "+it.lat+", "+it.lon+". Confira o município e o acesso de caminhões. O ponto final pode ser ajustado à via próxima." }?:"")+
                 (if(trip.gps)"\n\nAo confirmar, o app busca sua posição mais recente. Se faltar precisão, você pode escolher a origem." else "")+
                 "\n\nOs avisos de curvas e restrições não impedem abrir a rota. Confira a sinalização e o espaço para a carreta."+
                 "\n\n${java.net.URL(endpoint).host} receberá as coordenadas e os dados do perfil salvo, incluindo medidas, peso total, número de eixos e tipo de carga. Vamos comparar as rotas em duas consultas. Os pontos municipais são aproximados. Uso em teste controlado.\n\n© OpenStreetMap • ODbL\nhttps://www.openstreetmap.org/fixthemap")
@@ -110,9 +111,14 @@ internal class NativeTripPreview(private val screen:Activity) {
                         id to RoadPoint(lat.toDouble(),lon.toDouble())
                     }
                 }
-                val points=trip.municipalities.map { TripStop(it.toString(),byCode.getValue(it.code)) }
+                val points=trip.routeStops(byCode)
                 val start=origin?.let { TripStop(language.myLocation,RoadPoint(it.latitude,it.longitude)) }
-                TruckRouting.preview(endpoint,listOfNotNull(start)+points,profile,language)
+                TruckRouting.preview(endpoint,listOfNotNull(start)+points,profile,language).map { route ->
+                    val gate=trip.gate?:return@map route
+                    val offset=route.path.last().metersTo(gate)
+                    if(offset<=50.0)route else route.copy(caution=listOfNotNull(route.caution,
+                        "O traçado termina a cerca de "+TruckPanelData.distance(offset)+" da portaria. Confira o acesso.").joinToString("\n"))
+                }
             }
             screen.runOnUiThread {
                 if(!active())return@runOnUiThread

@@ -174,7 +174,10 @@ internal object TruckNavigation {
                 var best=Int.MAX_VALUE
                 var chosen:NativeRoute?=null
                 val now=System.currentTimeMillis()
-                for(candidate in options) {
+                // Review conflicts first. Break ties in favour of the suggested truck route.
+                val suggested=CurveFilter.preferredIndex(options)
+                for(index in options.indices.sortedBy { it!=suggested }) {
+                    val candidate=options[index]
                     val road=if(candidate===current)cursor?.remainingForReview(current)?:current else candidate
                     val review=runCatching { TruckSafety.review(road,records,now) }.getOrNull()
                     val municipal=runCatching { sp?.warnings(road,now)?.firstOrNull() }

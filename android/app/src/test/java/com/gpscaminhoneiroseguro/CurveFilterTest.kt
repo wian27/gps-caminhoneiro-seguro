@@ -38,6 +38,20 @@ class CurveFilterTest {
         assertEquals(CurveFilter.Risk.UNRESOLVED,CurveFilter.risk(listOf(a,b,point(100.0,100.0)),truck.copy(turnRadius=13.0)))
         assertNull(CurveFilter.risk(listOf(a,b,point(200.0,0.0)),truck.copy(turnRadius=13.0)))
     }
+    @Test fun preferFewerTightTurnsWithoutRemovingChoices() {
+        val turn=route(listOf(point(0.0,0.0),point(100.0,0.0),point(100.0,100.0)))
+        val clear=route(arc(40.0))
+        val options=CurveFilter.advise(listOf(turn,clear.copy(seconds=138.0)))
+        assertTrue(options.first().caution!!.contains("90°"))
+        assertEquals(1,CurveFilter.preferredIndex(options))
+        assertEquals(0,CurveFilter.preferredIndex(CurveFilter.advise(listOf(turn,clear.copy(seconds=139.0)))))
+        assertEquals(0,CurveFilter.preferredIndex(CurveFilter.advise(listOf(turn,clear.copy(caution="Aviso")))))
+        val folded=route(listOf(point(0.0,0.0),point(100.0,0.0),point(0.0,0.0)))
+        val warned=CurveFilter.advise(listOf(folded,turn))
+        assertEquals(2,warned.size)
+        assertTrue(warned.first().caution!!.contains("180°"))
+        assertEquals(1,CurveFilter.preferredIndex(warned))
+    }
     @Test fun animationFollowsBendAndUsesShortestHeadingWithoutExtrapolation(){
         val route=route(arc(40.0))
         val a=FollowSample(route.path.first(),359.0,RouteCursor.at(route,0.0))

@@ -43,6 +43,8 @@ internal object TruckRouting {
             .put("weight",truck.weight).put("length",truck.length)
             .put("axle_count",truck.axles).put("hazmat",truck.hazardous).put("top_speed",truck.speed)
             .put("exclude_unpaved",truck.avoidDirt).put("use_truck_route",0.8)
+            .put("low_class_factor",2.0).put("use_living_streets",0.0).put("use_tracks",0.0)
+            .put("hgv_no_access_penalty",43200)
         return JSONObject().put("costing","truck")
             .put("costing_options",JSONObject().put("truck",options))
             .put("date_time",JSONObject().put("type",0)).put("language","pt-BR")
@@ -209,7 +211,7 @@ internal object TruckRouting {
             conn.connectTimeout=10000
             conn.readTimeout=20000
             conn.setRequestProperty("Content-Type","application/json")
-            conn.setRequestProperty("User-Agent","GPS-Caminhoneiro-Seguro/1.10.0 (https://github.com/wian27/gps-caminhoneiro-seguro)")
+            conn.setRequestProperty("User-Agent","GPS-Caminhoneiro-Seguro/1.11.0 (https://github.com/wian27/gps-caminhoneiro-seguro)")
             conn.setRequestProperty("X-Client-Id","gps-caminhoneiro-seguro-nativepreview")
             conn.setRequestProperty("Referer","https://github.com/wian27/gps-caminhoneiro-seguro")
             conn.setFixedLengthStreamingMode(bytes.size)
