@@ -2,6 +2,12 @@
 
 Projeto nativo inicial que abre a aplicação web e adiciona o serviço de localização para navegação minimizada.
 
+## Versão 1.5.0 (código 7)
+
+O APK abre a página oficial no WebView. O cálculo de caminhão pelo Valhalla, a consulta de empresas e a análise de conversões chegam pelo site. Para obter a atualização, reabra o aplicativo com internet. O motor de rotas depende de conexão. Confira o [guia da interface](../MANUTENCAO.md) antes de usar em produção.
+
+Os APKs de teste gerados em execuções diferentes podem ter certificados distintos. Compare o SHA-256 dos certificados com `apksigner verify --print-certs`. Se forem diferentes, o Android recusará a atualização por cima. Preserve a instalação anterior se houver dados locais pendentes.
+
 ## Identidade do app
 
 - ID permanente: `com.gpscaminhoneiroseguro`
