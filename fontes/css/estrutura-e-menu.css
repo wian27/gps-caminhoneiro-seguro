@@ -160,6 +160,11 @@
     }
     .route-box-dismiss button:hover { background:#dfe9e3; color:#173b27; }
 
+    /* Busca opcional de empresas no painel de rotas */
+    #companySearch { margin:6px 0; font-size:14px; }
+    #companySearch summary { cursor:pointer; padding:9px 2px; font-weight:600; }
+    #companySearch form { display:grid; gap:6px; padding:6px 0; }
+    #companySearch p { margin:0; line-height:1.4; }
     .route-box input,
     .panel input {
       width: 100%;

@@ -22,7 +22,7 @@
   <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore-compat.js"></script>
   <script src="./lib/geofire-common-6.0.0.min.js"></script>
   <script src="./restricoes-sp.js?v=20261215b"></script>
-  <script src="./selecao-rotas.js?v=1"></script>
+  <script src="./selecao-rotas.js?v=3"></script>
   <script src="./balancas.js?v=2"></script>
 
   <link rel="stylesheet" href="./css/modular/base.css">
@@ -56,6 +56,7 @@
   <!-- Início • Menu • menu --><nav class="menu" id="menu">
     <button id="adminMenuButton" onclick="abrirPainel('adminPanel')" hidden>🛠️ Administração</button>
     <button id="themeMenuButton" type="button" onclick="alternarTema()">🌗 Tema: automático</button>
+    <button type="button" id="companyMenuButton" onclick="abrirBuscaEmpresa()">Pesquisar empresa no Google Maps ↗</button>
     <button onclick="abrirPainel('savedPanel')">⭐ Lugares salvos</button>
     <button id="accountMenuButton" onclick="abrirPainel('accountPanel')">👤 Entrar / Criar conta</button>
     <button onclick="abrirPainel('settingsPanel')">⚙️ Configurações</button>
@@ -78,6 +79,18 @@
     </div>
     <div class="route-box-dismiss"><button type="button" onclick="sairDasRotas()" aria-label="Fechar rotas e voltar ao mapa" title="Fechar rotas">×</button></div>
     </div>
+
+    <!-- Consulta externa independente da origem e do destino da viagem -->
+    <details id="companySearch">
+      <summary>Pesquisar empresa no Google Maps ↗</summary>
+      <form action="https://www.google.com/maps/search/" method="get" target="_blank" rel="noopener noreferrer" onsubmit="return prepararBuscaEmpresa(this)">
+        <input type="hidden" name="api" value="1">
+        <label for="companyQuery">Empresa, cidade e UF</label>
+        <input id="companyQuery" name="query" required maxlength="160" pattern=".*\S.*" placeholder="Ex.: transportadora em Santos, SP">
+        <p class="small">Só a busca digitada aqui será enviada ao Google. Confirme a portaria de caminhões com a empresa e informe o acesso no campo Destino do GPS Seguro.</p>
+        <button type="submit" class="btn secondary full">Buscar no Google Maps ↗</button>
+      </form>
+    </details>
 
     <div id="stopsContainer"></div>
 
@@ -114,7 +127,7 @@
         <button type="button" class="route-preview-cancel" aria-label="Sair das rotas e voltar ao mapa" title="Sair das rotas" onclick="sairDasRotas()">×</button>
       </div>
     </div>
-    <p class="small">Toque em cada opção para ver o traçado e comparar antes de iniciar.</p>
+    <p class="small">Traçado de carro com conferência dos limites cadastrados. Confira curvas, ruas estreitas e portaria.</p>
     <div id="routePreviewDetails" class="small route-summary" aria-live="polite"></div>
     <div id="routePreviewOptions" class="route-preview-options"></div>
     <div class="route-preview-actions">
@@ -153,7 +166,7 @@
   </button>
 
   <div id="map"></div>
-  <div id="notice" class="notice"></div>
+  <div id="notice" class="notice" role="status"></div>
 
   <div class="panel-backdrop" id="panelBackdrop">
     <!-- Início • Seção • roadAlertPanel --><section class="panel" id="roadAlertPanel" style="display:none">

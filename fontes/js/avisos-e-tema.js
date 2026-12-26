@@ -5,7 +5,8 @@ function aviso(texto, tipo = 'ok', duracaoMs = 5000) {
       box.textContent = texto;
       box.className = `notice show ${tipo}`;
 
-      setTimeout(() => {
+      clearTimeout(aviso.temporizador);
+      aviso.temporizador = setTimeout(() => {
         box.classList.remove('show');
       }, duracaoMs);
     }

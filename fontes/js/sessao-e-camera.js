@@ -26,6 +26,7 @@ function salvarSessaoNavegacaoAtiva() {
       sincronizarBotaoLimparCampo(document.getElementById('originInput'));
       sincronizarBotaoLimparDestino();
       routeAlternatives = [sessao.route];
+      avaliarAlternativasRotas();
       selectedRouteIndex = 0;
       tripStartedForCurrentRoute = true;
       selecionarRota(0, true);

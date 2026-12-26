@@ -37,6 +37,7 @@ function salvarRotaOffline() {
       document.getElementById('destinationInput').value = pacote.destination || '';
       sincronizarBotaoLimparDestino();
       routeAlternatives = [pacote.route];
+      avaliarAlternativasRotas();
       selectedRouteIndex = 0;
       etapasFaladas = new Set();
       document.getElementById('startTripButton').style.display = 'block';
@@ -59,17 +60,12 @@ function salvarRotaOffline() {
 
     /** viagem e historico — iniciar viagem. Operações: pode exibir avisos, lê dados locais, grava dados locais, atualiza o conteúdo da tela. Elementos: #originInput, #navigationHud, #navigationTitle. */
     async function iniciarViagem(restaurandoSessao = false) {
-      if (currentRoute && !restaurandoSessao) {
-        const avaliacao=avaliarRestricoesOpcao(currentRoute);
-        if (avaliacao.bloqueios.length && !window.confirm('Esta rota tem restrição prevista para o horário de passagem. Volte às opções para escolher outro trajeto. Continue apenas se tiver autorização aplicável e confirmar a sinalização. Deseja continuar?')) {
-          exibirAlternativasDeRota();
-          return;
-        }
-      }
+      const rotaInicial = currentRoute;
       if (!currentRoute) {
         aviso('Primeiro escolha e calcule uma rota.', 'warn');
         return;
       }
+      if (impedirRotaIncompativel(avaliarRestricoesOpcao(currentRoute))) return;
       if (!navigator.geolocation) {
         aviso('Este aparelho não disponibiliza a localização GPS.', 'error');
         return;
@@ -80,6 +76,7 @@ function salvarRotaOffline() {
         avisoLocalizacaoComAcao(posicaoDeInicio?.error);
         return;
       }
+      if (currentRoute !== rotaInicial) return;
       const coordenadasAtuais = [posicaoDeInicio.coords.latitude, posicaoDeInicio.coords.longitude];
       mostrarPosicaoGps(posicaoDeInicio);
       reiniciarFiltroGpsNavegacao(posicaoDeInicio);
@@ -127,6 +124,14 @@ function salvarRotaOffline() {
         localStorage.setItem('gpsMinimizedNavigationDisclosure', 'accepted');
       }
 
+      // O GPS pode demorar a responder. Confira a escolha e o perfil imediatamente antes de navegar.
+      if (currentRoute !== rotaInicial) return;
+      const avaliacao = avaliarRestricoesOpcao(currentRoute);
+      if (impedirRotaIncompativel(avaliacao)) return;
+      if (avaliacao.bloqueios.length) {
+        if (!window.confirm('Restrição prevista no percurso. Continue somente com autorização aplicável e após verificar a sinalização. Deseja continuar?')) return;
+      }
+      const alertaInicio = avisoDaViagem(avaliacao);
       document.body.classList.add('navigation-mode');
       sincronizarBotaoReabrirPrevia();
       manterCamadasVisiveisNaNavegacao();
@@ -159,7 +164,7 @@ function salvarRotaOffline() {
       etapasFaladas = new Set();
       acompanharPosicao = true;
       avisoBasesFalado = false;
-      falar('Viagem iniciada. Siga a rota indicada.', true);
+      falar('Viagem iniciada. ' + (alertaInicio || 'Respeite a sinalização da via.'), true);
       exibirBasesNaNavegacao();
 
       map.invalidateSize({pan:false});
@@ -243,7 +248,8 @@ function salvarRotaOffline() {
         }
       );
 
-      aviso('Viagem iniciada. Respeite a sinalização da via.', 'ok');
+      if (alertaInicio) aviso('Viagem iniciada. ' + alertaInicio, 'warn', 12000);
+      else aviso('Viagem iniciada. Respeite a sinalização da via.', 'ok');
     }
 
     /** viagem e historico — encerrar viagem. Operações: pode exibir avisos. Elementos: #navigationHud. */

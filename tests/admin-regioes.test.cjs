@@ -2,8 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-const code = html.split('// BEGIN ADMIN REGION FILTER')[1].split('// END ADMIN REGION FILTER')[0];
+const fonte = fs.readFileSync(path.join(__dirname, '..', 'fontes', 'js', 'filtros-admin.js'), 'utf8');
+const code = fonte.split('// BEGIN ADMIN REGION FILTER')[1].split('// END ADMIN REGION FILTER')[0];
 const { adminRegioes, adminUfs, correspondeFiltroLocalAdmin: matches } = new Function(code + '\nreturn {adminRegioes, adminUfs, correspondeFiltroLocalAdmin};')();
 
 test('as cinco regiões cobrem as 27 UFs sem duplicidade', () => {
