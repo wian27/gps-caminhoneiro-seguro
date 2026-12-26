@@ -47,3 +47,29 @@ test('balança móvel avisa a 10 km, 5 km, 2 km e 500 m sem repetir',()=>{
   assert.equal(b.textoDistancia(9950),'aproximadamente 10 quilômetros');
   assert.equal(b.textoDistancia(500),'aproximadamente 500 metros');
 });
+
+test('conversões medem a mudança de rumo e ignoram partida e rotatória', () => {
+  const angulo = (antes,depois,type='turn') => r.anguloConversao({type,bearing_before:antes,bearing_after:depois});
+  assert.equal(angulo(359,1),2);
+  assert.equal(angulo(10,280),90);
+  assert.equal(angulo(90,270),180);
+  assert.equal(angulo(null,90),null);
+  assert.equal(angulo(0,210,'depart'),null);
+  assert.equal(angulo(0,210,'roundabout'),null);
+  assert.equal(r.analisarCurvas({legs:[{steps:[]}]}).incompleta,true);
+});
+
+test('prioriza menos curvas fechadas sem sobrepor limites, incertezas ou tempo máximo', () => {
+  const curva = graus => r.analisarCurvas({legs:[{steps:[{name:'Rua A',maneuver:{
+    type:'turn',bearing_before:0,bearing_after:graus
+  }}]}]});
+  const base = {duracao:100,dadosDisponiveis:true,bloqueios:[],incertezas:[],curvas:curva(135)};
+  const suave = {...base,duracao:115,curvas:curva(25)};
+  assert.equal(base.curvas.destaques[0].via,'Rua A');
+  assert.equal(base.curvas.peso,2);
+  assert.equal(r.recomendada([base,suave]),1);
+  assert.equal(r.recomendada([base,{...suave,duracao:116}]),0);
+  assert.equal(r.recomendada([base,{...suave,bloqueios:[{excedeDimensao:true}]}]),0);
+  assert.equal(r.recomendada([base,{...suave,incertezas:[{}]}]),0);
+  assert.equal(r.recomendada([base,{...suave,curvas:curva(undefined)}]),0);
+});

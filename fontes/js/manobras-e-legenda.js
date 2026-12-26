@@ -64,6 +64,9 @@ function criarTextoDaManobra(etapa) {
       const manobra = etapa?.maneuver || {};
       const tipo = String(manobra.type || '');
       const direcao = String(manobra.modifier || '');
+      if (direcao === 'uturn') return 'atenção ao retorno, confira o espaço';
+      if (direcao === 'sharp left') return 'atenção à conversão fechada à esquerda';
+      if (direcao === 'sharp right') return 'atenção à conversão fechada à direita';
       if (tipo === 'turn' && direcao === 'left') return 'vire à esquerda';
       if (tipo === 'turn' && direcao === 'right') return 'vire à direita';
       if (['continue', 'new name', 'notification', 'fork'].includes(tipo) && direcao === 'left') return 'siga à esquerda';
@@ -144,6 +147,8 @@ function criarTextoDaManobra(etapa) {
           ? 'Agora: ' + instrucaoCurta
           : instrucaoCurta.charAt(0).toUpperCase() + instrucaoCurta.slice(1) + ' em ' + kmTexto;
 
+        const angulo = globalThis.GPSSelecaoRotas?.anguloConversao?.(etapa.maneuver);
+        if (angulo >= 90) faixa.textContent += ' · ' + Math.round(angulo) + '°';
         const avisosEtapa = avisosDeManobra.get(indice) || new Set();
         avisosDeManobra.set(indice, avisosEtapa);
         const proximoAviso = distanciasAvisoManobra.find(valor => distancia <= valor && !avisosEtapa.has(valor));

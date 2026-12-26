@@ -116,7 +116,14 @@ function restrictionCoordinates(row) {
   /** Verifica os limites próximos da geometria com o perfil salvo neste aparelho. */
   function avaliarRestricoesOpcao(route, agora=Date.now()) {
     const truck=obterPerfilCaminhao(), bloqueios=[], incertezas=[];
-    for (const e of (globalThis.RestricoesCaminhoesSP?.analisarRota(route,undefined,agora) || [])) bloqueios.push(e);
+    let dadosDisponiveis = restricoesCarregadas && catalogoSPPronto;
+    try {
+      for (const e of (globalThis.RestricoesCaminhoesSP?.analisarRota(route,undefined,agora) || [])) bloqueios.push(e);
+    } catch (erro) {
+      // Se uma fonte falhar, os limites físicos das demais ainda precisam ser avaliados.
+      dadosDisponiveis = false;
+      console.warn('Catálogo de SP indisponível', erro);
+    }
     for (const row of restrictionRows) {
       if (!['official','verified','admin_verified'].includes(String(row.verification_status || '').toLowerCase()) || row.is_road_segment) continue;
       const criteria=criteriosRestricaoVeiculo(row,truck);
@@ -137,7 +144,8 @@ function restrictionCoordinates(row) {
       else if (criteria==='unknown' || missing) incertezas.push(evento);
     }
     const perfilIncompleto = !['height_m','width_m','length_m'].every(key => Number(truck[key]) > 0);
-    return {bloqueios,incertezas,perfilIncompleto,dadosDisponiveis:restricoesCarregadas && catalogoSPPronto, duracao:route.duration, avaliadoEm:agora};
+    const curvas = globalThis.GPSSelecaoRotas?.analisarCurvas?.(route);
+    return {bloqueios,incertezas,perfilIncompleto,dadosDisponiveis,curvas,duracao:route.duration,avaliadoEm:agora};
   }
   /** Impede utilizar uma alternativa com excesso de altura, largura ou comprimento detectado. */
   function impedirRotaIncompativel(avaliacao) {
@@ -152,12 +160,38 @@ function restrictionCoordinates(row) {
     const agora=Date.now();
     avaliacoesRotas=routeAlternatives.map(r=>avaliarRestricoesOpcao(r,agora));
   }
-  /** restricoes — descricao avaliacao rota. */
+  /** Destaca a conversão mais acentuada e a via de saída, quando informada. */
+  function resumoCurvas(curvas) {
+    if (!curvas?.destaques.length) return curvas?.incompleta ? 'Ângulos incompletos' : '';
+    const maior = curvas.destaques.reduce((a,b) => (b.graus ?? 0) > (a.graus ?? 0) ? b : a);
+    const total = curvas.destaques.length;
+    const titulo = total === 1 ? '1 conversão para conferir' : total + ' conversões para conferir';
+    const angulo = maior.graus == null ? '' : ' · ' + Math.round(maior.graus) + '°';
+    const via = maior.via ? ' em ' + maior.via : '';
+    return titulo + angulo + via + (curvas.incompleta ? ' · análise parcial' : '');
+  }
+
+  /** O aviso de dados parciais não exige resposta do motorista. */
+  function avisoDaViagem(avaliacao) {
+    const partes = [];
+    if (!avaliacao.dadosDisponiveis || avaliacao.perfilIncompleto || avaliacao.incertezas.length) {
+      partes.push('Não foi possível verificar todas as restrições. Confira a sinalização.');
+    }
+    if (avaliacao.curvas?.destaques.length) partes.push('Confira o espaço nas conversões fechadas.');
+    return partes.join(' ');
+  }
+
+  /** Combina os dados do veículo e as conversões sem transformar ângulo em proibição. */
   function descricaoAvaliacaoRota(indice) {
+    const curvas = resumoCurvas(avaliacoesRotas[indice]?.curvas);
+    return [descricaoLimitesRota(indice), curvas].filter(Boolean).join(' · ');
+  }
+
+  function descricaoLimitesRota(indice) {
     const a=avaliacoesRotas[indice];
     if (a?.bloqueios.some(item => item.excedeDimensao)) return 'Dimensões incompatíveis · navegação bloqueada';
-    if (!a || !a.dadosDisponiveis) return 'Restrições ainda não verificadas';
-    if (a.bloqueios.length) return 'Restrição prevista · '+a.bloqueios.map(b=>b.nome).join(', ');
+    if (a?.bloqueios.length) return 'Restrição prevista · '+a.bloqueios.map(b=>b.nome).join(', ');
+    if (!a || !a.dadosDisponiveis) return 'Verificação parcial · pode iniciar';
     if (a.perfilIncompleto) return 'Complete as dimensões do caminhão';
     if (a.incertezas.length) return 'Possível restrição · confira o perfil';
     return 'Sem bloqueio cadastrado previsto';

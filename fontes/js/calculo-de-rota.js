@@ -152,7 +152,17 @@ async function buscarEndereco(texto, campo = 'local informado') {
         if (!recalculando && document.body.classList.contains('navigation-mode')) {
           encerrarViagem(true, true);
         }
-        catalogoSPPronto = Boolean(await globalThis.RestricoesCaminhoesSP?.carregar());
+        // O cálculo da rota não depende da disponibilidade do catálogo estadual.
+        let prazoCatalogo;
+        try {
+          const catalogo = globalThis.RestricoesCaminhoesSP?.carregar();
+          catalogoSPPronto = Boolean(await Promise.race([
+            catalogo, new Promise(resolve => { prazoCatalogo = setTimeout(() => resolve(null), 4000); })
+          ]));
+        } catch (erro) {
+          catalogoSPPronto = false;
+          console.warn('Falha ao consultar restrições estaduais', erro);
+        } finally { clearTimeout(prazoCatalogo); }
         const anteriores = routeAlternatives;
         routeAlternatives = resultado.routes.slice(0, 3);
         avaliarAlternativasRotas();
@@ -248,10 +258,20 @@ async function buscarEndereco(texto, campo = 'local informado') {
         return;
       }
 
-      const rotasHtml = routeAlternatives.map((rota, indice) => {
-        const titulo = `Rota ${indice + 1}` + (indice === GPSSelecaoRotas.recomendada(avaliacoesRotas) && avaliacoesRotas[indice]?.dadosDisponiveis && !avaliacoesRotas[indice].perfilIncompleto && !avaliacoesRotas[indice].bloqueios.length && !avaliacoesRotas[indice].incertezas.length ? ' · Melhor avaliada' : '');
-        const temTerra = rotaTemTrechoDeTerra(rota);
-        const situacaoPiso = (temTerra ? ' · terra cadastrada' : '') + ' · ' + textoSeguro(descricaoAvaliacaoRota(indice)) + (informarLiberacaoRota(indice) ? ' · '+textoSeguro(informarLiberacaoRota(indice)) : '');
+      const recomendada = GPSSelecaoRotas.recomendada(avaliacoesRotas);
+      // Compartilha a mesma avaliação e o mesmo texto entre as duas prévias.
+      const opcoes = routeAlternatives.map((rota, indice) => {
+        const dados = avaliacoesRotas[indice];
+        const destacar = indice === recomendada && dados?.dadosDisponiveis &&
+          !dados.curvas?.incompleta && !dados.perfilIncompleto &&
+          !dados.bloqueios.length && !dados.incertezas.length;
+        const titulo = `Rota ${indice + 1}` + (destacar ? ' · Melhor avaliada' : '');
+        const situacaoPiso = [rotaTemTrechoDeTerra(rota) ? 'terra cadastrada' : '',
+          descricaoAvaliacaoRota(indice), informarLiberacaoRota(indice)]
+          .filter(Boolean).map(valor => ' · ' + textoSeguro(valor)).join('');
+        return {rota, titulo, situacaoPiso};
+      });
+      const rotasHtml = opcoes.map(({rota, titulo, situacaoPiso}, indice) => {
         const selecionada = indice === selectedRouteIndex ? 'selected' : '';
         return `
           <button class="route-option ${selecionada}" onclick="selecionarRota(${indice})">
@@ -263,10 +283,7 @@ async function buscarEndereco(texto, campo = 'local informado') {
       container.innerHTML = cuidado + rotasHtml;
 
       const opcoesPrevia = document.getElementById('routePreviewOptions');
-      opcoesPrevia.innerHTML = routeAlternatives.map((rota, indice) => {
-        const titulo = `Rota ${indice + 1}` + (indice === GPSSelecaoRotas.recomendada(avaliacoesRotas) && avaliacoesRotas[indice]?.dadosDisponiveis && !avaliacoesRotas[indice].perfilIncompleto && !avaliacoesRotas[indice].bloqueios.length && !avaliacoesRotas[indice].incertezas.length ? ' · Melhor avaliada' : '');
-        const temTerra = rotaTemTrechoDeTerra(rota);
-        const situacaoPiso = (temTerra ? ' · terra cadastrada' : '') + ' · ' + textoSeguro(descricaoAvaliacaoRota(indice)) + (informarLiberacaoRota(indice) ? ' · '+textoSeguro(informarLiberacaoRota(indice)) : '');
+      opcoesPrevia.innerHTML = opcoes.map(({rota, titulo, situacaoPiso}, indice) => {
         const selecionada = indice === selectedRouteIndex ? 'selected' : '';
         return `
           <button class="route-preview-option ${selecionada}" aria-pressed="${indice === selectedRouteIndex}" onclick="selecionarRota(${indice})">

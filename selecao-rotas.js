@@ -1,6 +1,37 @@
 /* Classificação das alternativas a partir das restrições cadastradas. */
 (function(root){
   'use strict';
+  const tiposDeConversao = new Set(['turn','continue','end of road','fork','on ramp','off ramp']);
+  /** Mede a mudança de rumo em graus, inclusive ao cruzar o norte (359° → 1°). */
+  function anguloConversao(manobra) {
+    if (!manobra || !tiposDeConversao.has(manobra.type)) return null;
+    const {bearing_before:antes, bearing_after:depois} = manobra;
+    if (![antes,depois].every(v => Number.isFinite(v) && v >= 0 && v <= 360)) return null;
+    return Math.abs((depois - antes + 540) % 360 - 180);
+  }
+
+  /** Examina as conversões informadas pelo OSRM. O ângulo não mede o espaço de manobra. */
+  function analisarCurvas(rota) {
+    const destaques = [];
+    let incompleta = !rota?.legs?.length;
+    for (const trecho of rota?.legs || []) {
+      if (!trecho?.steps?.length) incompleta = true;
+      for (const etapa of trecho?.steps || []) {
+        const m = etapa?.maneuver;
+        if (!m?.type) { incompleta = true; continue; }
+        if (!tiposDeConversao.has(m.type)) continue;
+        const graus = anguloConversao(m);
+        if (graus === null) incompleta = true;
+        if (graus >= 90 || m.modifier === 'uturn' || m.modifier?.startsWith('sharp ')) {
+          destaques.push({graus, retorno:m.modifier === 'uturn', via:etapa.name || etapa.ref || ''});
+        }
+      }
+    }
+    // Pesos de comparação. Retornos e conversões a partir de 135° contam em dobro.
+    const peso = destaques.reduce((total,c) => total + (c.retorno || c.graus >= 135 ? 2 : 1), 0);
+    return {destaques, incompleta, peso};
+  }
+
   /** Ordena alternativas conforme as restrições identificadas. */
   function classificar(opcoes){
     return opcoes.map((o,i)=>({...o,indice:i})).sort((a,b)=>
@@ -15,7 +46,17 @@
     if(!opcoes.length)return 0;
     const ordenadas=classificar(opcoes);
     const livres=ordenadas.filter(o=>o.dadosDisponiveis && !o.bloqueios.length && !o.incertezas.length);
-    return (livres[0]||ordenadas[0]).indice;
+    const base = livres[0] || ordenadas[0];
+    // Compare só opções equivalentes em restrições e até 15% mais demoradas.
+    // A ausência de manobras não deve ser interpretada como uma via sem curvas.
+    if (!base.curvas || base.curvas.incompleta || !(base.duracao > 0)) return base.indice;
+    const candidatas = ordenadas.filter(o =>
+      o.dadosDisponiveis === base.dadosDisponiveis &&
+      o.bloqueios.length === base.bloqueios.length &&
+      o.bloqueios.some(x=>x.excedeDimensao) === base.bloqueios.some(x=>x.excedeDimensao) &&
+      o.incertezas.length === base.incertezas.length &&
+      o.curvas && !o.curvas.incompleta && o.duracao > 0 && o.duracao * 100 <= base.duracao * 115);
+    return candidatas.reduce((melhor, o) => o.curvas.peso < melhor.curvas.peso ? o : melhor, base).indice;
   }
   /** Estima a espera associada aos bloqueios. */
   function esperaEstimada(bloqueios){
@@ -40,5 +81,5 @@
     const deslocamento=2000/111320;
     return [1,-1].map(s=>[lat+s*dx/len*deslocamento,lon-s*dy/len*deslocamento/cos]);
   }
-  root.GPSSelecaoRotas={classificar,recomendada,esperaEstimada,pontosDeDesvio};
+  root.GPSSelecaoRotas={anguloConversao,analisarCurvas,classificar,recomendada,esperaEstimada,pontosDeDesvio};
 })(globalThis);

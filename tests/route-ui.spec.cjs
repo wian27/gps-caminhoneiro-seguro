@@ -48,7 +48,7 @@ function originResult() {
   };
 }
 
-async function mockServices(page) {
+async function mockServices(page, comCurvas = false) {
   await page.route(/https:\/\/photon\.komoot\.io\/api\//, async route => {
     const query = new URL(route.request().url()).searchParams.get('q') || '';
     const result = /cubat/i.test(query) ? originResult() : cityResult();
@@ -65,7 +65,10 @@ async function mockServices(page) {
       geometry: { type: 'LineString', coordinates: [start, [((start[0] + end[0]) / 2) + offset, ((start[1] + end[1]) / 2) + offset], end] },
       distance,
       duration,
-      legs: [{ steps: [] }]
+      legs: [{ steps: comCurvas ? [{
+        name:offset ? 'Avenida' : 'Rua das Flores',
+        maneuver:{type:'turn',modifier:'right',bearing_before:350,bearing_after:offset ? 25 : 110,location:start}
+      }] : [] }]
     });
     await route.fulfill({
       status: 200,
@@ -166,12 +169,17 @@ test('iniciar viagem troca para navegação sem deixar quadros de pesquisa sobre
   });
   await mockServices(page);
   await prepareRoute(page);
-  page.once('dialog', async dialog => {
-    expect(dialog.message()).toContain('Verificação incompleta');
-    await dialog.accept();
+  const dialogos = [];
+  page.on('dialog', async dialog => {
+    dialogos.push(dialog.message());
+    await dialog.dismiss();
   });
+  await page.evaluate(() => { restricoesCarregadas = false; });
   await page.locator('#routePreviewStartButton').click();
   await expect(page.locator('body')).toHaveClass(/navigation-mode/);
+  expect(dialogos).toEqual([]);
+  await expect(page.locator('#notice')).toContainText('Não foi possível verificar todas as restrições');
+  await expect(page.locator('#notice')).toBeVisible();
   await expect(page.locator('.route-box')).toBeHidden();
   await expect(page.locator('#routePreviewDock')).toBeHidden();
   await expect(page.locator('#restoreRoutePreviewButton')).toBeHidden();
@@ -346,7 +354,6 @@ test('vehicle anchor stays in lower visible map area for phone, desktop and PiP'
   await page.setViewportSize({width:390,height:844});
   await mockServices(page);
   await prepareRoute(page);
-  page.once('dialog', dialog => dialog.accept());
   await page.locator('#routePreviewStartButton').click();
   await expect(page.locator('body')).toHaveClass(/navigation-mode/);
   for (const [width,height,pip] of [[390,844,false],[1100,740,false],[360,230,true]]) {
@@ -591,4 +598,14 @@ test('excesso de altura impede iniciar a alternativa mesmo com GPS disponível',
   await page.locator('#routePreviewStartButton').click();
   await expect(page.locator('#notice')).toContainText('Dimensões incompatíveis');
   await expect(page.locator('body')).not.toHaveClass(/navigation-mode/);
+});
+
+test('prévia identifica o ângulo e escolhe a alternativa mais suave', async ({page}) => {
+  await mockServices(page,true);
+  await prepareRoute(page);
+  const opcoes = page.locator('#routePreviewOptions .route-preview-option');
+  await expect(opcoes.first()).toContainText('120° em Rua das Flores');
+  await expect(opcoes.nth(1)).toHaveAttribute('aria-pressed','true');
+  await opcoes.first().click();
+  await expect(opcoes.first()).toHaveAttribute('aria-pressed','true');
 });

@@ -37,6 +37,7 @@ function salvarRotaOffline() {
       document.getElementById('destinationInput').value = pacote.destination || '';
       sincronizarBotaoLimparDestino();
       routeAlternatives = [pacote.route];
+      avaliarAlternativasRotas();
       selectedRouteIndex = 0;
       etapasFaladas = new Set();
       document.getElementById('startTripButton').style.display = 'block';
@@ -129,9 +130,8 @@ function salvarRotaOffline() {
       if (impedirRotaIncompativel(avaliacao)) return;
       if (avaliacao.bloqueios.length) {
         if (!window.confirm('Restrição prevista no percurso. Continue somente com autorização aplicável e após verificar a sinalização. Deseja continuar?')) return;
-      } else if (avaliacao.perfilIncompleto || !avaliacao.dadosDisponiveis || avaliacao.incertezas.length) {
-        if (!window.confirm('Verificação incompleta. Confira os dados do caminhão, a sinalização e a portaria de carga. Deseja continuar?')) return;
       }
+      const alertaInicio = avisoDaViagem(avaliacao);
       document.body.classList.add('navigation-mode');
       sincronizarBotaoReabrirPrevia();
       manterCamadasVisiveisNaNavegacao();
@@ -164,7 +164,7 @@ function salvarRotaOffline() {
       etapasFaladas = new Set();
       acompanharPosicao = true;
       avisoBasesFalado = false;
-      falar('Viagem iniciada. Siga a rota indicada.', true);
+      falar('Viagem iniciada. ' + (alertaInicio || 'Respeite a sinalização da via.'), true);
       exibirBasesNaNavegacao();
 
       map.invalidateSize({pan:false});
@@ -248,7 +248,8 @@ function salvarRotaOffline() {
         }
       );
 
-      aviso('Viagem iniciada. Respeite a sinalização da via.', 'ok');
+      if (alertaInicio) aviso('Viagem iniciada. ' + alertaInicio, 'warn', 12000);
+      else aviso('Viagem iniciada. Respeite a sinalização da via.', 'ok');
     }
 
     /** viagem e historico — encerrar viagem. Operações: pode exibir avisos. Elementos: #navigationHud. */

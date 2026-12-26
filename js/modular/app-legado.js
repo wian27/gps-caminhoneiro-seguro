@@ -505,6 +505,7 @@ function salvarSessaoNavegacaoAtiva() {
       sincronizarBotaoLimparCampo(document.getElementById('originInput'));
       sincronizarBotaoLimparDestino();
       routeAlternatives = [sessao.route];
+      avaliarAlternativasRotas();
       selectedRouteIndex = 0;
       tripStartedForCurrentRoute = true;
       selecionarRota(0, true);
@@ -627,7 +628,8 @@ function aviso(texto, tipo = 'ok', duracaoMs = 5000) {
       box.textContent = texto;
       box.className = `notice show ${tipo}`;
 
-      setTimeout(() => {
+      clearTimeout(aviso.temporizador);
+      aviso.temporizador = setTimeout(() => {
         box.classList.remove('show');
       }, duracaoMs);
     }
@@ -1502,6 +1504,9 @@ function criarTextoDaManobra(etapa) {
       const manobra = etapa?.maneuver || {};
       const tipo = String(manobra.type || '');
       const direcao = String(manobra.modifier || '');
+      if (direcao === 'uturn') return 'atenção ao retorno, confira o espaço';
+      if (direcao === 'sharp left') return 'atenção à conversão fechada à esquerda';
+      if (direcao === 'sharp right') return 'atenção à conversão fechada à direita';
       if (tipo === 'turn' && direcao === 'left') return 'vire à esquerda';
       if (tipo === 'turn' && direcao === 'right') return 'vire à direita';
       if (['continue', 'new name', 'notification', 'fork'].includes(tipo) && direcao === 'left') return 'siga à esquerda';
@@ -1582,6 +1587,8 @@ function criarTextoDaManobra(etapa) {
           ? 'Agora: ' + instrucaoCurta
           : instrucaoCurta.charAt(0).toUpperCase() + instrucaoCurta.slice(1) + ' em ' + kmTexto;
 
+        const angulo = globalThis.GPSSelecaoRotas?.anguloConversao?.(etapa.maneuver);
+        if (angulo >= 90) faixa.textContent += ' · ' + Math.round(angulo) + '°';
         const avisosEtapa = avisosDeManobra.get(indice) || new Set();
         avisosDeManobra.set(indice, avisosEtapa);
         const proximoAviso = distanciasAvisoManobra.find(valor => distancia <= valor && !avisosEtapa.has(valor));
@@ -2993,7 +3000,14 @@ function restrictionCoordinates(row) {
   /** Verifica os limites próximos da geometria com o perfil salvo neste aparelho. */
   function avaliarRestricoesOpcao(route, agora=Date.now()) {
     const truck=obterPerfilCaminhao(), bloqueios=[], incertezas=[];
-    for (const e of (globalThis.RestricoesCaminhoesSP?.analisarRota(route,undefined,agora) || [])) bloqueios.push(e);
+    let dadosDisponiveis = restricoesCarregadas && catalogoSPPronto;
+    try {
+      for (const e of (globalThis.RestricoesCaminhoesSP?.analisarRota(route,undefined,agora) || [])) bloqueios.push(e);
+    } catch (erro) {
+      // Se uma fonte falhar, os limites físicos das demais ainda precisam ser avaliados.
+      dadosDisponiveis = false;
+      console.warn('Catálogo de SP indisponível', erro);
+    }
     for (const row of restrictionRows) {
       if (!['official','verified','admin_verified'].includes(String(row.verification_status || '').toLowerCase()) || row.is_road_segment) continue;
       const criteria=criteriosRestricaoVeiculo(row,truck);
@@ -3014,7 +3028,8 @@ function restrictionCoordinates(row) {
       else if (criteria==='unknown' || missing) incertezas.push(evento);
     }
     const perfilIncompleto = !['height_m','width_m','length_m'].every(key => Number(truck[key]) > 0);
-    return {bloqueios,incertezas,perfilIncompleto,dadosDisponiveis:restricoesCarregadas && catalogoSPPronto, duracao:route.duration, avaliadoEm:agora};
+    const curvas = globalThis.GPSSelecaoRotas?.analisarCurvas?.(route);
+    return {bloqueios,incertezas,perfilIncompleto,dadosDisponiveis,curvas,duracao:route.duration,avaliadoEm:agora};
   }
   /** Impede utilizar uma alternativa com excesso de altura, largura ou comprimento detectado. */
   function impedirRotaIncompativel(avaliacao) {
@@ -3029,12 +3044,38 @@ function restrictionCoordinates(row) {
     const agora=Date.now();
     avaliacoesRotas=routeAlternatives.map(r=>avaliarRestricoesOpcao(r,agora));
   }
-  /** restricoes — descricao avaliacao rota. */
+  /** Destaca a conversão mais acentuada e a via de saída, quando informada. */
+  function resumoCurvas(curvas) {
+    if (!curvas?.destaques.length) return curvas?.incompleta ? 'Ângulos incompletos' : '';
+    const maior = curvas.destaques.reduce((a,b) => (b.graus ?? 0) > (a.graus ?? 0) ? b : a);
+    const total = curvas.destaques.length;
+    const titulo = total === 1 ? '1 conversão para conferir' : total + ' conversões para conferir';
+    const angulo = maior.graus == null ? '' : ' · ' + Math.round(maior.graus) + '°';
+    const via = maior.via ? ' em ' + maior.via : '';
+    return titulo + angulo + via + (curvas.incompleta ? ' · análise parcial' : '');
+  }
+
+  /** O aviso de dados parciais não exige resposta do motorista. */
+  function avisoDaViagem(avaliacao) {
+    const partes = [];
+    if (!avaliacao.dadosDisponiveis || avaliacao.perfilIncompleto || avaliacao.incertezas.length) {
+      partes.push('Não foi possível verificar todas as restrições. Confira a sinalização.');
+    }
+    if (avaliacao.curvas?.destaques.length) partes.push('Confira o espaço nas conversões fechadas.');
+    return partes.join(' ');
+  }
+
+  /** Combina os dados do veículo e as conversões sem transformar ângulo em proibição. */
   function descricaoAvaliacaoRota(indice) {
+    const curvas = resumoCurvas(avaliacoesRotas[indice]?.curvas);
+    return [descricaoLimitesRota(indice), curvas].filter(Boolean).join(' · ');
+  }
+
+  function descricaoLimitesRota(indice) {
     const a=avaliacoesRotas[indice];
     if (a?.bloqueios.some(item => item.excedeDimensao)) return 'Dimensões incompatíveis · navegação bloqueada';
-    if (!a || !a.dadosDisponiveis) return 'Restrições ainda não verificadas';
-    if (a.bloqueios.length) return 'Restrição prevista · '+a.bloqueios.map(b=>b.nome).join(', ');
+    if (a?.bloqueios.length) return 'Restrição prevista · '+a.bloqueios.map(b=>b.nome).join(', ');
+    if (!a || !a.dadosDisponiveis) return 'Verificação parcial · pode iniciar';
     if (a.perfilIncompleto) return 'Complete as dimensões do caminhão';
     if (a.incertezas.length) return 'Possível restrição · confira o perfil';
     return 'Sem bloqueio cadastrado previsto';
@@ -9302,7 +9343,17 @@ async function buscarEndereco(texto, campo = 'local informado') {
         if (!recalculando && document.body.classList.contains('navigation-mode')) {
           encerrarViagem(true, true);
         }
-        catalogoSPPronto = Boolean(await globalThis.RestricoesCaminhoesSP?.carregar());
+        // O cálculo da rota não depende da disponibilidade do catálogo estadual.
+        let prazoCatalogo;
+        try {
+          const catalogo = globalThis.RestricoesCaminhoesSP?.carregar();
+          catalogoSPPronto = Boolean(await Promise.race([
+            catalogo, new Promise(resolve => { prazoCatalogo = setTimeout(() => resolve(null), 4000); })
+          ]));
+        } catch (erro) {
+          catalogoSPPronto = false;
+          console.warn('Falha ao consultar restrições estaduais', erro);
+        } finally { clearTimeout(prazoCatalogo); }
         const anteriores = routeAlternatives;
         routeAlternatives = resultado.routes.slice(0, 3);
         avaliarAlternativasRotas();
@@ -9398,10 +9449,20 @@ async function buscarEndereco(texto, campo = 'local informado') {
         return;
       }
 
-      const rotasHtml = routeAlternatives.map((rota, indice) => {
-        const titulo = `Rota ${indice + 1}` + (indice === GPSSelecaoRotas.recomendada(avaliacoesRotas) && avaliacoesRotas[indice]?.dadosDisponiveis && !avaliacoesRotas[indice].perfilIncompleto && !avaliacoesRotas[indice].bloqueios.length && !avaliacoesRotas[indice].incertezas.length ? ' · Melhor avaliada' : '');
-        const temTerra = rotaTemTrechoDeTerra(rota);
-        const situacaoPiso = (temTerra ? ' · terra cadastrada' : '') + ' · ' + textoSeguro(descricaoAvaliacaoRota(indice)) + (informarLiberacaoRota(indice) ? ' · '+textoSeguro(informarLiberacaoRota(indice)) : '');
+      const recomendada = GPSSelecaoRotas.recomendada(avaliacoesRotas);
+      // Compartilha a mesma avaliação e o mesmo texto entre as duas prévias.
+      const opcoes = routeAlternatives.map((rota, indice) => {
+        const dados = avaliacoesRotas[indice];
+        const destacar = indice === recomendada && dados?.dadosDisponiveis &&
+          !dados.curvas?.incompleta && !dados.perfilIncompleto &&
+          !dados.bloqueios.length && !dados.incertezas.length;
+        const titulo = `Rota ${indice + 1}` + (destacar ? ' · Melhor avaliada' : '');
+        const situacaoPiso = [rotaTemTrechoDeTerra(rota) ? 'terra cadastrada' : '',
+          descricaoAvaliacaoRota(indice), informarLiberacaoRota(indice)]
+          .filter(Boolean).map(valor => ' · ' + textoSeguro(valor)).join('');
+        return {rota, titulo, situacaoPiso};
+      });
+      const rotasHtml = opcoes.map(({rota, titulo, situacaoPiso}, indice) => {
         const selecionada = indice === selectedRouteIndex ? 'selected' : '';
         return `
           <button class="route-option ${selecionada}" onclick="selecionarRota(${indice})">
@@ -9413,10 +9474,7 @@ async function buscarEndereco(texto, campo = 'local informado') {
       container.innerHTML = cuidado + rotasHtml;
 
       const opcoesPrevia = document.getElementById('routePreviewOptions');
-      opcoesPrevia.innerHTML = routeAlternatives.map((rota, indice) => {
-        const titulo = `Rota ${indice + 1}` + (indice === GPSSelecaoRotas.recomendada(avaliacoesRotas) && avaliacoesRotas[indice]?.dadosDisponiveis && !avaliacoesRotas[indice].perfilIncompleto && !avaliacoesRotas[indice].bloqueios.length && !avaliacoesRotas[indice].incertezas.length ? ' · Melhor avaliada' : '');
-        const temTerra = rotaTemTrechoDeTerra(rota);
-        const situacaoPiso = (temTerra ? ' · terra cadastrada' : '') + ' · ' + textoSeguro(descricaoAvaliacaoRota(indice)) + (informarLiberacaoRota(indice) ? ' · '+textoSeguro(informarLiberacaoRota(indice)) : '');
+      opcoesPrevia.innerHTML = opcoes.map(({rota, titulo, situacaoPiso}, indice) => {
         const selecionada = indice === selectedRouteIndex ? 'selected' : '';
         return `
           <button class="route-preview-option ${selecionada}" aria-pressed="${indice === selectedRouteIndex}" onclick="selecionarRota(${indice})">
@@ -9669,6 +9727,7 @@ function salvarRotaOffline() {
       document.getElementById('destinationInput').value = pacote.destination || '';
       sincronizarBotaoLimparDestino();
       routeAlternatives = [pacote.route];
+      avaliarAlternativasRotas();
       selectedRouteIndex = 0;
       etapasFaladas = new Set();
       document.getElementById('startTripButton').style.display = 'block';
@@ -9761,9 +9820,8 @@ function salvarRotaOffline() {
       if (impedirRotaIncompativel(avaliacao)) return;
       if (avaliacao.bloqueios.length) {
         if (!window.confirm('Restrição prevista no percurso. Continue somente com autorização aplicável e após verificar a sinalização. Deseja continuar?')) return;
-      } else if (avaliacao.perfilIncompleto || !avaliacao.dadosDisponiveis || avaliacao.incertezas.length) {
-        if (!window.confirm('Verificação incompleta. Confira os dados do caminhão, a sinalização e a portaria de carga. Deseja continuar?')) return;
       }
+      const alertaInicio = avisoDaViagem(avaliacao);
       document.body.classList.add('navigation-mode');
       sincronizarBotaoReabrirPrevia();
       manterCamadasVisiveisNaNavegacao();
@@ -9796,7 +9854,7 @@ function salvarRotaOffline() {
       etapasFaladas = new Set();
       acompanharPosicao = true;
       avisoBasesFalado = false;
-      falar('Viagem iniciada. Siga a rota indicada.', true);
+      falar('Viagem iniciada. ' + (alertaInicio || 'Respeite a sinalização da via.'), true);
       exibirBasesNaNavegacao();
 
       map.invalidateSize({pan:false});
@@ -9880,7 +9938,8 @@ function salvarRotaOffline() {
         }
       );
 
-      aviso('Viagem iniciada. Respeite a sinalização da via.', 'ok');
+      if (alertaInicio) aviso('Viagem iniciada. ' + alertaInicio, 'warn', 12000);
+      else aviso('Viagem iniciada. Respeite a sinalização da via.', 'ok');
     }
 
     /** viagem e historico — encerrar viagem. Operações: pode exibir avisos. Elementos: #navigationHud. */
