@@ -9696,6 +9696,7 @@ function salvarRotaOffline() {
         aviso('Primeiro escolha e calcule uma rota.', 'warn');
         return;
       }
+      if (impedirRotaIncompativel(avaliarRestricoesOpcao(currentRoute))) return;
       if (!navigator.geolocation) {
         aviso('Este aparelho não disponibiliza a localização GPS.', 'error');
         return;
