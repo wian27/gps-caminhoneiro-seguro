@@ -39,13 +39,14 @@
     <p>Usamos esses dados para autenticar a conta, mostrar mapas e rotas, calcular alertas próximos, manter o perfil do caminhão, sincronizar o histórico, exibir relatos comunitários e consultar postos e mostrar suas avaliações. Durante a viagem ou o monitoramento de segurança, a posição e o sentido do deslocamento são usados localmente para calcular avisos próximos. Sem rota definida, a direção e a distância são estimadas. Se você cadastrar o WhatsApp Business, o número e a autorização ficam guardados no Firestore para preparar uma futura função de alertas. Nenhuma mensagem automática é enviada nesta versão, e o número não é transmitido à Meta. Não usamos a localização para publicidade no código atual do app.</p>
 
     <h2>Serviços externos</h2>
-    <p>O app usa Firebase Authentication e Cloud Firestore, fornecidos pelo Google, para autenticação e sincronização. Ao digitar um local na busca, o texto da consulta é enviado ao Photon, serviço de busca baseado em dados do OpenStreetMap. Ao confirmar um endereço ou pedir uma rota, informações da consulta e/ou coordenadas necessárias podem ser enviadas ao OpenStreetMap Nominatim, OSRM e Overpass, além dos servidores de mapas do OpenStreetMap. Esses serviços também podem receber dados técnicos de conexão, como endereço IP, conforme suas próprias políticas.</p>
+    <p>Para calcular rotas e desvios, o GPS envia ao serviço Valhalla da FOSSGIS as coordenadas de origem, destino, paradas e pontos de desvio, além dos parâmetros do veículo informados (dimensões, margem incorporada à altura, PBTC, eixos e velocidade). O pedido identifica o aplicativo e não inclui a placa, o nome do motorista ou a conta. A busca opcional de empresas abre o Google Maps com a consulta enviada pelo usuário.</p>
+    <p>O app usa Firebase Authentication e Cloud Firestore, fornecidos pelo Google, para autenticação e sincronização. Ao digitar um local na busca, o texto da consulta é enviado ao Photon, serviço de busca baseado em dados do OpenStreetMap. Ao confirmar um endereço ou pedir uma rota, informações da consulta e/ou coordenadas necessárias podem ser enviadas ao OpenStreetMap Nominatim e Overpass, além dos servidores de mapas do OpenStreetMap. Esses serviços também podem receber dados técnicos de conexão, como endereço IP, conforme suas próprias políticas.</p>
     <ul>
       <li><a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener noreferrer">Privacidade e segurança do Firebase</a></li>
       <li><a href="https://photon.komoot.io/" target="_blank" rel="noopener noreferrer">Photon — busca baseada no OpenStreetMap</a></li>
       <li><a href="https://operations.osmfoundation.org/policies/nominatim/" target="_blank" rel="noopener noreferrer">Política do Nominatim</a></li>
       <li><a href="https://operations.osmfoundation.org/policies/tiles/" target="_blank" rel="noopener noreferrer">Política dos mapas OpenStreetMap</a></li>
-      <li><a href="https://project-osrm.org/" target="_blank" rel="noopener noreferrer">Projeto OSRM</a></li>
+      <li><a href="https://valhalla.openstreetmap.de/" target="_blank" rel="noopener noreferrer">Valhalla · FOSSGIS</a></li>
     </ul>
     <p>O app não vende dados pessoais. Relatos comunitários são compartilhados para exibir avisos a outros usuários. Os serviços externos tratam os dados conforme suas próprias políticas.</p>
 

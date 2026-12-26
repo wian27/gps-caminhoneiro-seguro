@@ -62,7 +62,20 @@ function obterPerfilCaminhao() {
         aviso('Informe um limite entre 1 e 200 km/h ou deixe o campo vazio.', 'warn');
         return;
       }
+      if (perfil.margin_m < 0 || !Number.isFinite(perfil.margin_m)) {
+        aviso('A margem de altura precisa ser zero ou positiva.', 'warn');
+        return;
+      }
+      try { parametrosDoCaminhao(perfil); }
+      catch {
+        aviso('Limites do motor em Meu caminhão: altura com margem e largura até 10 m, comprimento até 50 m e PBTC até 100 t.', 'warn', 10000);
+        return;
+      }
       localStorage.setItem('truckProfile', JSON.stringify(perfil));
+      if (routeAlternatives.length) {
+        avaliarAlternativasRotas();
+        if (!document.getElementById('routePreviewDock').hidden) exibirAlternativasDeRota();
+      }
       carregarPerfilCaminhao();
       if (document.body.classList.contains('navigation-mode')) iniciarServicoNativoDeNavegacao();
       else sincronizarMonitoramentoNativo(true);
@@ -84,7 +97,9 @@ function obterPerfilCaminhao() {
         }
       }
       renderizarViadutosOficiais();
-      aviso("Perfil salvo.");
+      if (currentRoute && situacaoDoMotor(currentRoute, perfil)) {
+        aviso('Perfil salvo. Recalcule o trajeto para usar os dados atuais.', 'warn', 9000);
+      } else aviso('Perfil salvo.');
     }
 
     /** Inicia a autenticação da conta. Operações: pode exibir avisos. Elementos: #emailInput, #passwordInput. */

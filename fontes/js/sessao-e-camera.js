@@ -33,7 +33,9 @@ function salvarSessaoNavegacaoAtiva() {
       await iniciarViagem(true);
       if (!document.body.classList.contains('navigation-mode')) {
         tripStartedForCurrentRoute = false;
-        aviso('A rota foi recuperada. Ative a localização para retomar a navegação.', 'warn', 8000);
+        if (!document.getElementById('notice').classList.contains('show')) {
+          aviso('A rota foi recuperada. Confira o trajeto antes de retomar.', 'warn', 8000);
+        }
       }
     }
 

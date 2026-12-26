@@ -145,7 +145,8 @@ function restrictionCoordinates(row) {
     }
     const perfilIncompleto = !['height_m','width_m','length_m'].every(key => Number(truck[key]) > 0);
     const curvas = globalThis.GPSSelecaoRotas?.analisarCurvas?.(route);
-    return {bloqueios,incertezas,perfilIncompleto,dadosDisponiveis,curvas,duracao:route.duration,avaliadoEm:agora};
+    const avisoMotor = situacaoDoMotor(route, truck);
+    return {bloqueios,incertezas,perfilIncompleto,dadosDisponiveis,curvas,avisoMotor,duracao:route.duration,avaliadoEm:agora};
   }
   /** Impede utilizar uma alternativa com excesso de altura, largura ou comprimento detectado. */
   function impedirRotaIncompativel(avaliacao) {
@@ -174,9 +175,10 @@ function restrictionCoordinates(row) {
   /** O aviso de dados parciais não exige resposta do motorista. */
   function avisoDaViagem(avaliacao) {
     const partes = [];
-    if (!avaliacao.dadosDisponiveis || avaliacao.perfilIncompleto || avaliacao.incertezas.length) {
+    if (avaliacao.avisoMotor || !avaliacao.dadosDisponiveis || avaliacao.perfilIncompleto || avaliacao.incertezas.length) {
       partes.push('Não foi possível verificar todas as restrições. Confira a sinalização.');
     }
+    if (avaliacao.avisoMotor) partes.push(avaliacao.avisoMotor);
     if (avaliacao.curvas?.destaques.length) partes.push('Confira o espaço nas conversões fechadas.');
     return partes.join(' ');
   }

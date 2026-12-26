@@ -153,7 +153,7 @@ async function loadRouteDetails(route) {
       rotuloContagem(bases, 'base policial', 'bases policiais'),
       rotuloContagem(acidentesNaRota.length, 'acidente recente', 'acidentes recentes'),
       rotuloContagem(viadutosNaRota.length, 'viaduto', 'viadutos'),
-      rotuloContagem(dirt, 'trecho sem pavimento', 'trechos sem pavimento')
+      ...(routeEdges.size ? [rotuloContagem(dirt, 'trecho sem pavimento', 'trechos sem pavimento')] : [])
     ];
     details.replaceChildren(criarSecaoResumoRota('No trajeto', [
       totais.join(' · '),

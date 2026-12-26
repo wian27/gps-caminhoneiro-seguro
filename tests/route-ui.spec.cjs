@@ -54,14 +54,15 @@ async function mockServices(page, comCurvas = false) {
     const result = /cubat/i.test(query) ? originResult() : cityResult();
     await route.fulfill({ status: 200, contentType: 'application/geo+json', body: JSON.stringify(result) });
   });
-  await page.route(/https:\/\/router\.project-osrm\.org\/route\/v1\/driving\//, async route => {
-    const url = new URL(route.request().url());
-    const match = url.pathname.match(/\/driving\/([^?]+)/);
-    const points = (match?.[1] || '').split(';').map(pair => pair.split(',').map(Number));
+  await page.route('https://valhalla1.openstreetmap.de/route', async route => {
+    const pedido = route.request().postDataJSON();
+    expect(pedido.costing).toBe('truck');
+    const points = pedido.locations.map(({lat,lon}) => [lon,lat]);
     const start = points[0] || [-46.42, -23.89];
     const end = points[points.length - 1] || [-51.19, -19.67];
     const geometry = { type: 'LineString', coordinates: [start, end] };
     const makeRoute = (distance, duration, offset) => ({
+      weight_name: "truck",
       geometry: { type: 'LineString', coordinates: [start, [((start[0] + end[0]) / 2) + offset, ((start[1] + end[1]) / 2) + offset], end] },
       distance,
       duration,

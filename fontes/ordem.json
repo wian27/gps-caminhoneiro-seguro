@@ -27,6 +27,7 @@
     "fontes/js/busca-de-destino.js",
     "fontes/js/caminhao-e-conta.js",
     "fontes/js/viadutos-e-paradas.js",
+    "fontes/js/motor-caminhao.js",
     "fontes/js/calculo-de-rota.js",
     "fontes/js/viagem-e-historico.js",
     "fontes/js/previa-e-eventos.js"

@@ -66,6 +66,9 @@ function salvarRotaOffline() {
         return;
       }
       if (impedirRotaIncompativel(avaliarRestricoesOpcao(currentRoute))) return;
+      if (!currentRoute.perfilValhalla || currentRoute.weight_name !== 'truck') {
+        if (!window.confirm('Esta rota antiga foi calculada para carro. Recalcule para caminhão assim que possível. Deseja abrir a navegação antiga mesmo assim?')) return;
+      }
       if (!navigator.geolocation) {
         aviso('Este aparelho não disponibiliza a localização GPS.', 'error');
         return;

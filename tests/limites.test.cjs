@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const ctx = vm.createContext({aviso(){}, obterPerfilCaminhao:()=>ctx.perfil});
+vm.runInContext(fs.readFileSync('fontes/js/motor-caminhao.js','utf8'),ctx);
 vm.runInContext(fs.readFileSync('fontes/js/restricoes.js','utf8'),ctx);
 ctx.estimarChegadaRestricao=()=>new Date();
 ctx.restricaoVigente=()=>true;

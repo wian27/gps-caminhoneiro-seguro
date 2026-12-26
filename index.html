@@ -100,7 +100,7 @@
 
     <div class="route-actions">
       <button class="btn" onclick="calcularRota()">
-        Traçar rotas
+        Traçar rotas para caminhão
       </button>
     </div>
 
@@ -127,7 +127,7 @@
         <button type="button" class="route-preview-cancel" aria-label="Sair das rotas e voltar ao mapa" title="Sair das rotas" onclick="sairDasRotas()">×</button>
       </div>
     </div>
-    <p class="small">Traçado de carro com conferência dos limites cadastrados. Confira curvas, ruas estreitas e portaria.</p>
+    <p class="small" id="routeEngineNotice">Confira o perfil do caminhão e a portaria.</p>
     <div id="routePreviewDetails" class="small route-summary" aria-live="polite"></div>
     <div id="routePreviewOptions" class="route-preview-options"></div>
     <div class="route-preview-actions">
@@ -341,7 +341,10 @@
 
       <p class="small">
         A margem de segurança é somada à altura do caminhão antes de comparar
-        com as alturas dos viadutos.
+        com as alturas dos viadutos e calcular o trajeto no Valhalla.
+        Campos vazios usam padrões do motor. O PBTC é a referência de peso total.
+        A carga por eixo usa o padrão do motor, sem medir a distribuição real.
+        Nem toda via possui limites mapeados.
       </p>
 
       <label>Nome ou placa</label>
