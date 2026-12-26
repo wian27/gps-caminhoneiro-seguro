@@ -88,7 +88,7 @@ async function buscarEndereco(texto, campo = 'local informado') {
 
       try {
         if (!recalculando) {
-          aviso('Procurando rotas disponíveis...', 'ok');
+          aviso('Calculando rotas para caminhão…', 'ok');
         }
 
         const camposParada = obterParadasInformadas();
@@ -119,46 +119,36 @@ async function buscarEndereco(texto, campo = 'local informado') {
           destino
         ];
 
-        const coordenadasOSRM = todosPontos
-          .map(ponto => `${ponto[1]},${ponto[0]}`)
-          .join(';');
-
-        const url =
-          `https://router.project-osrm.org/route/v1/driving/${coordenadasOSRM}` +
-          `?overview=full` +
-          `&geometries=geojson` +
-          `&steps=true&annotations=nodes` +
-          `&alternatives=2` +
-          `&continue_straight=false`;
-
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 20000);
-        let resposta;
-        try { resposta = await fetch(url, {signal: controller.signal}); }
-        catch (erro) {
-          if (erro?.name === 'AbortError') throw erroDeRota('timeout');
-          if (!navigator.onLine) throw erroDeRota('offline');
-          throw erroDeRota('route-network');
-        } finally { clearTimeout(timer); }
-        let resultado;
-        try { resultado = await resposta.json(); }
-        catch { throw erroDeRota('route-service'); }
-        if (resultado.code === 'NoRoute') throw erroDeRota('no-route');
-        if (resultado.code === 'NoSegment') throw erroDeRota('no-segment');
-        if (resultado.code && resultado.code !== 'Ok') throw erroDeRota('route-service');
-        if (!resposta.ok) throw erroDeRota('route-service');
-        if (!resultado.routes || !resultado.routes.length) throw erroDeRota('no-route');
+        const truck = parametrosDoCaminhao(obterPerfilCaminhao());
+        const resultado = await consultarCaminhao(todosPontos, truck);
 
         if (!recalculando && document.body.classList.contains('navigation-mode')) {
           encerrarViagem(true, true);
         }
-        catalogoSPPronto = Boolean(await globalThis.RestricoesCaminhoesSP?.carregar());
+        // O cálculo da rota não depende da disponibilidade do catálogo estadual.
+        let prazoCatalogo;
+        try {
+          const catalogo = globalThis.RestricoesCaminhoesSP?.carregar();
+          catalogoSPPronto = Boolean(await Promise.race([
+            catalogo, new Promise(resolve => { prazoCatalogo = setTimeout(() => resolve(null), 4000); })
+          ]));
+        } catch (erro) {
+          catalogoSPPronto = false;
+          console.warn('Falha ao consultar restrições estaduais', erro);
+        } finally { clearTimeout(prazoCatalogo); }
+        const anteriores = routeAlternatives;
         routeAlternatives = resultado.routes.slice(0, 3);
         avaliarAlternativasRotas();
         if (!paradasCoordenadas.length && avaliacoesRotas.length &&
           avaliacoesRotas.every(a=>a.dadosDisponiveis && a.bloqueios.length)) {
-          const desvios=await buscarDesvioRestricoes(routeAlternatives[0],avaliacoesRotas[0],origem,destino);
+          const desvios=await buscarDesvioRestricoes(routeAlternatives[0],avaliacoesRotas[0],origem,destino,truck);
           if (desvios.length) { routeAlternatives.push(...desvios); avaliarAlternativasRotas(); }
+        }
+        if (recalculando && document.body.classList.contains('navigation-mode') &&
+            impedirRotaIncompativel(avaliacoesRotas[GPSSelecaoRotas.recomendada(avaliacoesRotas)])) {
+          routeAlternatives = anteriores;
+          avaliarAlternativasRotas();
+          return false;
         }
         document.getElementById('navigationRoutesButton').textContent = `🛣️ Rotas (${routeAlternatives.length})`;
         selectedRouteIndex = GPSSelecaoRotas.recomendada(avaliacoesRotas);
@@ -192,36 +182,38 @@ async function buscarEndereco(texto, campo = 'local informado') {
         }
         return true;
       } catch (erro) {
-        console.error(erro);
+        if (erro.routeErrorCode === 'truck-profile') {
+          aviso('Medidas fora dos limites do motor. Revise Meu caminhão. Nenhuma rota nova foi calculada.', 'error', 10000);
+          return false;
+        }
+        if (erro.routeErrorCode === 'truck-limit') {
+          aviso('Limite do servidor de caminhões. Aguarde antes de tentar novamente.', 'warn', 10000);
+          return false;
+        }
         aviso(mensagemErroDeRota(erro), 'error');
         return false;
       }
     }
 
     /** calculo de rota — buscar desvio restricoes. Operações: agenda uma ação, faz uma consulta de rede. Caminhos: https. */
-    async function buscarDesvioRestricoes(rota,avaliacao,origem,destino) {
+    async function buscarDesvioRestricoes(rota,avaliacao,origem,destino,truck) {
       const evento=avaliacao.bloqueios[0], duracao=Number(rota.duration)*1000;
       if (!evento || !duracao) return [];
       const fracao=(evento.chegada-avaliacao.avaliadoEm)/duracao;
       const pontos=GPSSelecaoRotas.pontosDeDesvio(rota,fracao);
       const alternativas=[];
       for (const ponto of pontos) {
-        const coordenadas=[origem,ponto,destino].map(p=>p[1]+','+p[0]).join(';');
-        const controle=new AbortController(), timer=setTimeout(()=>controle.abort(),7000);
         try {
-          const resposta=await fetch('https://router.project-osrm.org/route/v1/driving/'+coordenadas+
-            '?overview=full&geometries=geojson&steps=true&annotations=nodes&continue_straight=false',
-            {signal:controle.signal});
-          if (!resposta.ok) continue;
-          const dados=await resposta.json();
-          if (dados.code!=='Ok' || !Number.isFinite(dados.waypoints?.[1]?.distance) || dados.waypoints[1].distance>800) continue;
+          const dados = await consultarCaminhao([origem,ponto,destino], truck, true);
+          if (!Number.isFinite(dados.waypoints?.[1]?.distance) || dados.waypoints[1].distance>800) continue;
           const candidata=dados.routes?.[0];
           if (!candidata?.geometry?.coordinates?.length) continue;
           const teste=avaliarRestricoesOpcao(candidata);
           if (teste.dadosDisponiveis && !teste.bloqueios.length && !teste.incertezas.length &&
             !alternativas.some(r=>JSON.stringify(r.geometry)===JSON.stringify(candidata.geometry))) alternativas.push(candidata);
-        } catch (erro) { console.warn('Desvio indisponível:',erro.name); }
-        finally { clearTimeout(timer); }
+        } catch (erro) {
+          if (erro.routeErrorCode !== 'no-route' && erro.routeErrorCode !== 'no-segment') break;
+        }
         if (alternativas.length) break;
       }
       return alternativas;
@@ -241,10 +233,20 @@ async function buscarEndereco(texto, campo = 'local informado') {
         return;
       }
 
-      const rotasHtml = routeAlternatives.map((rota, indice) => {
-        const titulo = `Rota ${indice + 1}` + (indice === GPSSelecaoRotas.recomendada(avaliacoesRotas) && avaliacoesRotas[indice]?.dadosDisponiveis && !avaliacoesRotas[indice].bloqueios.length && !avaliacoesRotas[indice].incertezas.length ? ' · Recomendada' : '');
-        const temTerra = rotaTemTrechoDeTerra(rota);
-        const situacaoPiso = (temTerra ? ' · terra cadastrada' : '') + ' · ' + textoSeguro(descricaoAvaliacaoRota(indice)) + (informarLiberacaoRota(indice) ? ' · '+textoSeguro(informarLiberacaoRota(indice)) : '');
+      const recomendada = GPSSelecaoRotas.recomendada(avaliacoesRotas);
+      // Compartilha a mesma avaliação e o mesmo texto entre as duas prévias.
+      const opcoes = routeAlternatives.map((rota, indice) => {
+        const dados = avaliacoesRotas[indice];
+        const destacar = indice === recomendada && dados?.dadosDisponiveis &&
+          !dados.avisoMotor && !dados.curvas?.incompleta && !dados.perfilIncompleto &&
+          !dados.bloqueios.length && !dados.incertezas.length;
+        const titulo = `Rota ${indice + 1}` + (destacar ? ' · Melhor avaliada' : '');
+        const situacaoPiso = [rotaTemTrechoDeTerra(rota) ? 'terra cadastrada' : '',
+          descricaoAvaliacaoRota(indice), informarLiberacaoRota(indice)]
+          .filter(Boolean).map(valor => ' · ' + textoSeguro(valor)).join('');
+        return {rota, titulo, situacaoPiso};
+      });
+      const rotasHtml = opcoes.map(({rota, titulo, situacaoPiso}, indice) => {
         const selecionada = indice === selectedRouteIndex ? 'selected' : '';
         return `
           <button class="route-option ${selecionada}" onclick="selecionarRota(${indice})">
@@ -252,13 +254,11 @@ async function buscarEndereco(texto, campo = 'local informado') {
             <span>${formatarDistancia(rota.distance)} · ${formatarDuracao(rota.duration)}${situacaoPiso}</span>
           </button>`;
       }).join('');
-      container.innerHTML = rotasHtml;
+      const cuidado = '<p class="small">Confira os limites cadastrados. Verifique curvas, ruas estreitas e acesso à portaria.</p>';
+      container.innerHTML = cuidado + rotasHtml;
 
       const opcoesPrevia = document.getElementById('routePreviewOptions');
-      opcoesPrevia.innerHTML = routeAlternatives.map((rota, indice) => {
-        const titulo = `Rota ${indice + 1}` + (indice === GPSSelecaoRotas.recomendada(avaliacoesRotas) && avaliacoesRotas[indice]?.dadosDisponiveis && !avaliacoesRotas[indice].bloqueios.length && !avaliacoesRotas[indice].incertezas.length ? ' · Recomendada' : '');
-        const temTerra = rotaTemTrechoDeTerra(rota);
-        const situacaoPiso = (temTerra ? ' · terra cadastrada' : '') + ' · ' + textoSeguro(descricaoAvaliacaoRota(indice)) + (informarLiberacaoRota(indice) ? ' · '+textoSeguro(informarLiberacaoRota(indice)) : '');
+      opcoesPrevia.innerHTML = opcoes.map(({rota, titulo, situacaoPiso}, indice) => {
         const selecionada = indice === selectedRouteIndex ? 'selected' : '';
         return `
           <button class="route-preview-option ${selecionada}" aria-pressed="${indice === selectedRouteIndex}" onclick="selecionarRota(${indice})">
@@ -267,6 +267,10 @@ async function buscarEndereco(texto, campo = 'local informado') {
           </button>`;
       }).join('');
       const rotaEscolhida = routeAlternatives[selectedRouteIndex];
+      const motor = document.getElementById('routeEngineNotice');
+      const avisoMotor = avaliacoesRotas[selectedRouteIndex]?.avisoMotor || '';
+      const origemRota = rotaEscolhida?.perfilValhalla ? 'Valhalla · Caminhão' : 'Rota salva';
+      if (motor) motor.textContent = [origemRota, avisoMotor, 'Confira sinalização, curvas e portaria.'].filter(Boolean).join(' · ');
       document.getElementById('routePreviewSummary').textContent = rotaEscolhida
         ? `Exibindo ${selectedRouteIndex === 0 ? "rota principal" : `alternativa ${selectedRouteIndex}`} · ${formatarDistancia(rotaEscolhida.distance)} · ${descricaoAvaliacaoRota(selectedRouteIndex)}. ${informarLiberacaoRota(selectedRouteIndex)}`
         : 'Toque em uma opção para ver no mapa';
@@ -383,6 +387,7 @@ async function buscarEndereco(texto, campo = 'local informado') {
     function selecionarRota(indice, preservarViagem = false) {
       if (!routeAlternatives[indice]) return;
       const emNavegacao = document.body.classList.contains('navigation-mode');
+      if (emNavegacao && impedirRotaIncompativel(avaliarRestricoesOpcao(routeAlternatives[indice]))) return;
       preservarViagem = preservarViagem || emNavegacao;
 
       const rotaAlterada = selectedRouteIndex !== indice;

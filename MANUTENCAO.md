@@ -1,5 +1,39 @@
 # GPS Caminhoneiro Seguro • manutenção da interface
 
+## Empresas e portarias de carga
+
+Abra o menu principal, selecione **Pesquisar empresa no Google Maps** e informe a empresa, a cidade e o estado. Só o envio do formulário abre uma pesquisa externa do Google Maps. O botão usa Maps URLs, sem chave ou chamada à API Places. A pesquisa pode ficar registrada na conta do Google.
+
+Com o veículo parado, confirme a portaria de caminhões com o destinatário. No GPS Seguro, informe em Destino o endereço ou as coordenadas confirmadas pela empresa (latitude, longitude). Confira o perfil do caminhão antes de traçar a rota.
+
+## Motor para caminhões
+
+O [motor de caminhão](fontes/js/motor-caminhao.js) pede ao [Valhalla](https://valhalla.github.io/valhalla/api/route/api-reference/) o perfil `truck` no cálculo, nas paradas e nos desvios. A opção `format: 'osrm'` só padroniza a resposta. Se o serviço falhar ou retornar o perfil errado, o GPS não pede uma rota para carro. Rotas antigas salvas recebem um aviso antes de abrir a navegação.
+
+1. Abra **Meu caminhão** e confira altura, margem, largura, comprimento, PBTC, eixos e velocidade. A altura enviada inclui a margem. O peso total usa o PBTC informado. A velocidade máxima é enviada a partir de 10 km/h.
+2. Toque em **Traçar rotas para caminhão**. A prévia identifica o motor e os campos ausentes. O Valhalla usa padrões para esses campos, inclusive carga por eixo quando ausente. O GPS não estima a carga individual dividindo o PBTC. Recalcule após mudar de veículo.
+3. Confira a portaria e os acessos finais. O motor favorece vias para caminhões e penaliza ruas residenciais. Ele depende da sinalização registrada no OpenStreetMap. Com paradas intermediárias pode retornar uma única opção. Sem os identificadores de nós, o resumo de pavimento ficará incompleto.
+
+### Configuração do serviço
+
+A constante `servidorRotasCaminhao` aponta para o [servidor público de demonstração](https://github.com/valhalla/valhalla#demo-server) da FOSSGIS. Para testes, a página identifica o aplicativo com X-Client-Id e espaça requisições em pelo menos 1,1 segundo. O servidor pode limitar o volume e a distância. Antes de distribuir, use uma instância própria ou contratada com dados brasileiros atualizados. Configure HTTPS, POST e CORS para Content-Type e X-Client-Id. Nunca inclua chaves privadas no JavaScript. Para publicar usando a demonstração, consulte as condições e comunique o uso aos responsáveis conforme solicitado pelo projeto Valhalla. Atualize a política de privacidade quando trocar de provedor.
+
+Execute `node montar.cjs` e `node --test tests/motor-caminhao.test.cjs` depois de editar o motor.
+
+ A [avaliação local](fontes/js/restricoes.js) compara o perfil com os limites verificados próximos da rota. O GPS impede iniciar ou trocar para uma alternativa com excesso detectado de altura, largura ou comprimento. A proximidade de 350 m pode incluir vias paralelas. A base pode ter lacunas. O sistema não calcula raio de giro nem certifica acesso. Verifique a sinalização e as condições locais.
+
+## Viagem com dados incompletos
+
+Se faltar o perfil completo, uma base estiver indisponível ou houver dúvidas sobre os limites, **Iniciar viagem** continua disponível. O aviso aparece na tela e é lido se a voz estiver ativa. A consulta de restrições estaduais aguarda até quatro segundos durante o cálculo. Uma restrição prevista continua exigindo confirmação e o excesso de dimensão detectado mantém o bloqueio. Para iniciar, o GPS ainda precisa da posição e de um trajeto válido.
+
+## Como comparar conversões
+
+[selecao-rotas.js](selecao-rotas.js) calcula a menor diferença entre os rumos de chegada e saída de cada conversão informada pelo Valhalla. De 350° para 110°, por exemplo, a mudança é de 120°. A prévia mostra a quantidade de manobras a conferir, o maior ângulo medido e o nome da via quando disponível.
+
+A comparação dá prioridade às restrições. Entre opções com avaliação equivalente e ângulos disponíveis, considera trajetos até 15% mais demorados que o mais rápido do grupo. Conversões a partir de 90° ou marcadas como fechadas contam um ponto. Retornos e mudanças de pelo menos 135° contam dois. A opção com menos pontos tem preferência. Em empate, vence a mais rápida. São critérios de comparação ajustáveis e não limites legais ou físicos. O motorista pode selecionar outra opção na prévia.
+
+A análise considera as manobras descritas pelo provedor, sem medir a largura útil do cruzamento, o efeito dos eixos da carreta ou o raio de giro. Uma curva ampla de 90° pode ser mais fácil do que uma conversão de 70° em rua estreita. Nenhum ângulo bloqueia a partida.
+
 ## Primeira alteração
 
 Para mudar “Plano atual: gratuito”, abra [index.html](index.html), procure o texto com Ctrl+F e edite o conteúdo de strong dentro do card. Para mudar a aparência de um único card, atribua uma classe específica e procure a regra geral `.card` em fontes/css antes de ajustar. Preserve as classes usadas pelo tema e os identificadores dos campos.
@@ -52,6 +86,7 @@ Para adicionar uma parte, crie o arquivo dentro de fontes/js ou fontes/css e inc
 - [busca de destino](fontes/js/busca-de-destino.js) — normalizarTextoDeBusca, normalizarTermoDePonto, termoDeBuscaAproximado, prioridadeDaSugestao
 - [caminhao e conta](fontes/js/caminhao-e-conta.js) — obterPerfilCaminhao, carregarPerfilCaminhao, salvarCaminhao, entrar
 - [viadutos e paradas](fontes/js/viadutos-e-paradas.js) — textoSeguro, iconeViaduto, carregarViadutosOficiais, renderizarViadutosOficiais
+- [motor para caminhões](fontes/js/motor-caminhao.js) — parametrosDoCaminhao, consultarCaminhao, validarRotasCaminhao
 - [calculo de rota](fontes/js/calculo-de-rota.js) — buscarEndereco, lerCoordenadas, usarLocalizacaoAtual, calcularRota
 - [viagem e historico](fontes/js/viagem-e-historico.js) — salvarRotaOffline, carregarRotaOffline, obterPosicaoAtualParaInicio, iniciarViagem
 - [previa e eventos](fontes/js/previa-e-eventos.js) — dismissMainMenu, sincronizarDetalhesPrevia, abrirPreviaDeRotas, editarRota

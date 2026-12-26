@@ -50,8 +50,10 @@ O APK de teste é gerado pelo workflow [Android test APK no GitHub Actions](http
 - [ ] Confirmar que os avisos de radar e lombada do serviço Android correspondem aos dados ativos do app e respeitam distância, limite do caminhão e configuração de áudio.
 - [ ] Declarar a localização e o serviço em primeiro plano no Play Console. A navegação é a função principal, mas o Google Play pode tratar o acesso contínuo com a tela minimizada como equivalente à localização em segundo plano e exigir formulário de declaração, justificativa, divulgação em destaque e vídeo demonstrativo.
 - [ ] Rever a política de privacidade, o aviso destacado dentro do app e a ficha da loja após os testes da versão Android.
-- [ ] Informar o uso de Firebase e de serviços OpenStreetMap/Nominatim, OSRM e Overpass para autenticação, mapas, busca e cálculo de rotas.
+- [ ] Informar o uso de Firebase e de serviços OpenStreetMap/Nominatim, Valhalla (FOSSGIS), Google Maps para pesquisa externa e Overpass para autenticação, mapas, busca e cálculo de rotas.
 - [ ] Confirmar com a equipe jurídica/privacidade se a retenção e o compartilhamento descritos na política correspondem à operação pretendida.
+
+- [ ] Antes de ampliar o uso, configurar um servidor Valhalla dimensionado para o público, revisar a política de privacidade e testar rotas longas, acessos industriais e retornos com dados brasileiros.
 
 ### 3. Ficha da loja e declarações
 

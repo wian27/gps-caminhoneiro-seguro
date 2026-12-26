@@ -379,4 +379,26 @@ function normalizarTextoDeBusca(valor) {
       stopSuggestionControllers.clear();
     }
 
-    
+
+/** Abre somente a pesquisa externa. No Android, a WebView intercepta a URL na mesma janela. */
+function prepararBuscaEmpresa(form) {
+  if (!navigator.onLine) {
+    aviso('Conecte-se à internet para pesquisar empresas no Google Maps.', 'warn');
+    return false;
+  }
+  form.elements.query.value = form.elements.query.value.trim();
+  form.target = isNativeAndroidApp() ? '_self' : '_blank';
+  return Boolean(form.elements.query.value);
+}
+
+/** Abre a consulta sem exigir que o motorista digite um destino provisório. */
+function abrirBuscaEmpresa() {
+  dismissMainMenu();
+  if (document.body.classList.contains('navigation-mode')) {
+    aviso('Encerre a navegação e pare o veículo para pesquisar uma empresa.', 'warn');
+    return;
+  }
+  expandirBuscaDeRota();
+  document.getElementById('companySearch').open = true;
+  document.getElementById('companyQuery').focus();
+}

@@ -8,7 +8,7 @@ function criarTextoDaManobra(etapa) {
 
       let instrucao = 'siga em frente';
 
-      if (tipo === 'turn') {
+      if (tipo === 'turn' || tipo === 'end of road') {
         if (direcao === 'left') instrucao = 'vire à esquerda';
         else if (direcao === 'right') instrucao = 'vire à direita';
         else if (direcao === 'slight left') instrucao = 'mantenha-se levemente à esquerda';
@@ -64,8 +64,13 @@ function criarTextoDaManobra(etapa) {
       const manobra = etapa?.maneuver || {};
       const tipo = String(manobra.type || '');
       const direcao = String(manobra.modifier || '');
-      if (tipo === 'turn' && direcao === 'left') return 'vire à esquerda';
-      if (tipo === 'turn' && direcao === 'right') return 'vire à direita';
+      if (tipo === 'roundabout' || tipo === 'rotary') return 'entre na rotatória';
+      if (tipo === 'exit roundabout' || tipo === 'exit rotary') return 'saia da rotatória';
+      if (direcao === 'uturn') return 'atenção ao retorno, confira o espaço';
+      if (direcao === 'sharp left') return 'atenção à conversão fechada à esquerda';
+      if (direcao === 'sharp right') return 'atenção à conversão fechada à direita';
+      if ((tipo === 'turn' || tipo === 'end of road') && direcao === 'left') return 'vire à esquerda';
+      if ((tipo === 'turn' || tipo === 'end of road') && direcao === 'right') return 'vire à direita';
       if (['continue', 'new name', 'notification', 'fork'].includes(tipo) && direcao === 'left') return 'siga à esquerda';
       if (['continue', 'new name', 'notification', 'fork'].includes(tipo) && direcao === 'right') return 'siga à direita';
       return '';
@@ -144,6 +149,8 @@ function criarTextoDaManobra(etapa) {
           ? 'Agora: ' + instrucaoCurta
           : instrucaoCurta.charAt(0).toUpperCase() + instrucaoCurta.slice(1) + ' em ' + kmTexto;
 
+        const angulo = globalThis.GPSSelecaoRotas?.anguloConversao?.(etapa.maneuver);
+        if (angulo >= 90) faixa.textContent += ' · ' + Math.round(angulo) + '°';
         const avisosEtapa = avisosDeManobra.get(indice) || new Set();
         avisosDeManobra.set(indice, avisosEtapa);
         const proximoAviso = distanciasAvisoManobra.find(valor => distancia <= valor && !avisosEtapa.has(valor));
