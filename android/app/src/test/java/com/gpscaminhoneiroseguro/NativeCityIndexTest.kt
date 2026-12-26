@@ -11,5 +11,16 @@ class NativeCityIndexTest {
         assertEquals(listOf("1"),NativeCityIndex.search(cities,"Paranaíba MS").map { it.code })
         assertEquals(listOf("2"),NativeCityIndex.search(cities,"GO").map { it.code })
     }
+    @Test fun consultOnlyAfterExplicitLocalMiss() {
+        val q="Empresa de carga"
+        assertTrue(NativeCityIndex.shouldConsultPlaces(true,q,0,true))
+        assertFalse(NativeCityIndex.shouldConsultPlaces(false,q,0,true))
+        assertFalse(NativeCityIndex.shouldConsultPlaces(true,q,1,true))
+        assertFalse(NativeCityIndex.shouldConsultPlaces(true,q,0,false))
+        assertFalse(NativeCityIndex.shouldConsultPlaces(true,"SP",0,true))
+        assertFalse(NativeCityIndex.shouldConsultPlaces(true,"a".repeat(201),0,true))
+        assertTrue(NativeCityIndex.matchesPoint(listOf("posto","sao","123"),"Posto São Jorge, Rua X 123"))
+        assertFalse(NativeCityIndex.matchesPoint(listOf("posto","abc"),"Posto São Jorge"))
+    }
     @Test fun shortQueryReturnsNothing() { assertTrue(NativeCityIndex.search(cities,"s").isEmpty()) }
 }

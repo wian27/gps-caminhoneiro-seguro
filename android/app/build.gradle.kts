@@ -32,11 +32,17 @@ android {
     }
 
     defaultConfig {
+        // Use a separate Android key restricted to this package, certificate and Places UI Kit.
+        val placesKey=providers.environmentVariable("NATIVE_PLACES_UI_KEY").orNull.orEmpty().trim()
+        require(placesKey.isEmpty() || placesKey.matches(Regex("[A-Za-z0-9_-]{30,90}"))) {
+            "Invalid Android Places UI Kit key format"
+        }
+        resValue("string","places_ui_key",placesKey)
         applicationId = "com.gpscaminhoneiroseguro.nativepreview"
         minSdk = 26
         targetSdk = 36
-        versionCode = 38
-        versionName = "1.11.0-native-preview"
+        versionCode = 39
+        versionName = "1.11.1-native-preview"
     }
 
     // For repeatable test APK updates, supply a dedicated test keystore through CI secrets.
@@ -74,6 +80,8 @@ android {
 }
 
 dependencies {
+    implementation("com.google.android.libraries.places:places:5.3.0")
+    implementation("androidx.fragment:fragment:1.8.9")
     implementation("androidx.core:core-ktx:1.16.0")
     implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
     implementation("com.google.firebase:firebase-auth")

@@ -11,6 +11,15 @@ object NativeCityIndex {
     }
     fun normalize(value:String):String = Normalizer.normalize(value,Normalizer.Form.NFD)
         .replace(Regex("\\p{M}+"),"").lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]+")," ").trim()
+    // A completed local search is required. Never query Google while typing or on a local failure.
+    fun shouldConsultPlaces(submitted:Boolean,query:String,localCount:Int,enabled:Boolean)=
+        submitted && enabled && localCount==0 && normalize(query).length>=3 && query.trim().length<=200
+
+    fun matchesPoint(tokens:List<String>,text:String):Boolean {
+        val words=normalize(text).split(" ")
+        return tokens.isNotEmpty() && tokens.all { token -> words.any { it.startsWith(token) } }
+    }
+
     fun search(cities:List<City>,query:String,limit:Int=25):List<City> {
         val q=normalize(query)
         if(q.length<2) return emptyList()

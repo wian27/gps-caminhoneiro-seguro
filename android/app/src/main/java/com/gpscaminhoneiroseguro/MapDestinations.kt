@@ -20,6 +20,8 @@ import kotlin.math.roundToInt
 
 /** Municipal destinations use the same IBGE codes and account partition as the truck planner. */
 internal class MapDestinations(private val screen:Activity, private val plan:()->Unit) {
+    var localPoints:()->List<RoadRecord> = { emptyList() }
+    var focusPoint:(RoadRecord)->Unit = {}
     private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
     private val cities=scope.async(Dispatchers.Default,start=CoroutineStart.LAZY) {
         val a=screen.assets.open("municipios.json").bufferedReader().use { JSONArray(it.readText()) }
@@ -54,6 +56,10 @@ internal class MapDestinations(private val screen:Activity, private val plan:()-
             .setPositiveButton("Pesquisar"){_,_->
                 val query=input.text.toString().trim()
                 if(query.isEmpty())return@setPositiveButton toast("Informe o nome da empresa.")
+                if(NativePlacesActivity.available(screen)) {
+                    NativePlacesActivity.open(screen,query)
+                    return@setPositiveButton
+                }
                 val url=Uri.parse("https://www.google.com/maps/search/").buildUpon()
                     .appendQueryParameter("api","1").appendQueryParameter("query",query).build()
                 try { screen.startActivity(Intent(Intent.ACTION_VIEW,url)) }
@@ -75,8 +81,15 @@ internal class MapDestinations(private val screen:Activity, private val plan:()-
             background=GradientDrawable().apply { setColor(palette.surface);cornerRadius=dp(20).toFloat() }
             setPadding(dp(16),dp(12),dp(16),dp(8))
         }
+        val primarySearch=!savedOnly && choose==null
+        val online=primarySearch && NativePlacesActivity.available(screen)
         val field=EditText(screen).apply {
-            hint=if(savedOnly)"Filtrar salvos" else hintText
+            hint=when {
+                savedOnly -> "Filtrar salvos"
+                primarySearch -> "Cidade, empresa ou endereço"
+                else -> hintText
+            }
+            if(primarySearch)imeOptions=android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
             setSingleLine()
             importantForAutofill=View.IMPORTANT_FOR_AUTOFILL_NO
             setTextColor(green)
@@ -107,12 +120,13 @@ internal class MapDestinations(private val screen:Activity, private val plan:()-
             },LinearLayout.LayoutParams(0,dp(52),1f))
         }
         option("Voltar"){}
+        var submit:()->Unit={}
         if(savedOnly)option("Pesquisar"){open()}
         else if(choose==null)footer.addView(Button(screen,null,android.R.attr.borderlessButtonStyle).apply {
-            text="Empresa no Google Maps"
+            text="Pesquisar"
             isAllCaps=false
             setTextColor(green)
-            setOnClickListener { companySearch(field.text.toString()) }
+            setOnClickListener { submit() }
         },LinearLayout.LayoutParams(0,dp(60),2f))
         content.addView(footer)
         sheet.setContentView(content)
@@ -135,22 +149,28 @@ internal class MapDestinations(private val screen:Activity, private val plan:()-
             sheet.dismiss()
             plan()
         }
-        fun update() {
+        var lastLookup=""
+        var lastTime=0L
+        fun update(submitted:Boolean=false) {
             selected=null
             proceed.visibility=View.GONE
             queryJob?.cancel()
             results.removeAllViews()
-            val query=field.text.toString()
+            val query=field.text.toString().trim()
+            val explicit=primarySearch && submitted
+            val tokens=NativeCityIndex.normalize(query).split(" ")
+            val points=if(explicit && NativeCityIndex.normalize(query).length>=3 && query.length<=200)localPoints() else emptyList()
             val saved=bookmarks.getStringSet("codes",emptySet()).orEmpty().toSet()
             val typing=NativeCityIndex.normalize(query).length>=2
             status.text=when {
                 savedOnly && saved.isEmpty()->"Salve um município pelo marcador ao lado do nome na pesquisa."
+                primarySearch && !typing && online->"Ao pesquisar sem resultado local, o texto será enviado ao Google Maps."
                 !typing && saved.isEmpty()->"Digite pelo menos duas letras do município ou da UF."
                 else->"Buscando municípios…"
             }
             if((savedOnly || !typing) && saved.isEmpty())return
             queryJob=scope.launch {
-                if(typing)delay(120)
+                if(typing && !explicit)delay(120)
                 val list=try {
                     val all=cities.await()
                     withContext(Dispatchers.Default) {
@@ -159,11 +179,46 @@ internal class MapDestinations(private val screen:Activity, private val plan:()-
                     }
                 } catch(e:CancellationException){throw e}
                   catch(_:Exception){status.text="Catálogo de municípios indisponível.";return@launch}
-                if(!valid())return@launch
+                val matches=withContext(Dispatchers.Default) {
+                    points.asSequence().filter { point ->
+                        NativeCityIndex.matchesPoint(tokens,listOf(point.name,point.description,
+                            point.row.optString("address"),point.uf).joinToString(" "))
+                    }.take(15).toList()
+                }
+                if(!valid() || field.text.toString().trim()!=query)return@launch
+                if(NativeCityIndex.shouldConsultPlaces(explicit,query,list.size+matches.size,online)) {
+                    val now=android.os.SystemClock.elapsedRealtime()
+                    val key=NativeCityIndex.normalize(query)
+                    if(lastLookup==key && now-lastTime<5000) {
+                        status.text="Aguarde alguns segundos antes de repetir a consulta."
+                        return@launch
+                    }
+                    if(sheet.window?.decorView?.hasWindowFocus()!=true)return@launch
+                    lastLookup=key
+                    lastTime=now
+                    status.text="Consulta no Google Maps. Escolha o município para planejar a viagem."
+                    NativePlacesActivity.open(screen,query)
+                    return@launch
+                }
                 status.text=when {
+                    matches.isNotEmpty()->"Pontos cadastrados. Toque para ver no mapa."
+                    explicit && list.isEmpty() && !online->"Nenhum resultado local. Pesquisa integrada indisponível."
+                    explicit && list.isEmpty()->"Informe de 3 a 200 caracteres."
+                    primarySearch && online && !explicit->"Ao pesquisar sem resultado local, o texto será enviado ao Google Maps."
+                    primarySearch && list.isEmpty()->"Toque em Pesquisar para conferir os pontos locais."
                     list.isEmpty()->"Nenhum município encontrado."
                     !typing || savedOnly->"Destinos salvos neste aparelho"
                     else->"Selecione o município na lista."
+                }
+                for(point in matches) {
+                    results.addView(Button(screen,null,android.R.attr.borderlessButtonStyle).apply {
+                        text=point.name+" • "+point.uf+"\n"+point.description
+                        isAllCaps=false
+                        setTextColor(green)
+                        setOnClickListener {
+                            if(valid()) { sheet.dismiss();focusPoint(point) }
+                        }
+                    },-1,-2)
                 }
                 for(city in list) {
                     val row=LinearLayout(screen).apply { gravity=Gravity.CENTER_VERTICAL }
@@ -203,6 +258,18 @@ internal class MapDestinations(private val screen:Activity, private val plan:()-
                     },dp(48),dp(48))
                     results.addView(row)
                 }
+            }
+        }
+        if(primarySearch) {
+            submit={
+                if(valid() && selected==null) {
+                    screen.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(field.windowToken,0)
+                    update(submitted=true)
+                }
+            }
+            field.setOnEditorActionListener { _,action,event ->
+                val enter=event?.keyCode==android.view.KeyEvent.KEYCODE_ENTER && event.action==android.view.KeyEvent.ACTION_UP
+                if(action==android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH || enter) { submit();true } else false
             }
         }
         field.doAfterTextChanged {

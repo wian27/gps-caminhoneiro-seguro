@@ -88,7 +88,15 @@ jobs:
       - name: Assemble native test APK on explicit request
         if: contains(github.event.head_commit.message, '[apk]')
         working-directory: android
-        run: gradle --no-daemon :app:assembleDebug
+        env:
+          NATIVE_PLACES_UI_KEY: ${{ secrets.NATIVE_PLACES_UI_KEY }}
+        run: |
+          if [ -n "$NATIVE_PLACES_UI_KEY" ]; then
+            echo "Places UI Kit configured"
+          else
+            echo "Places UI Kit unconfigured, local search only"
+          fi
+          gradle --no-daemon :app:assembleDebug
       - name: Report APK public signing fingerprints
         if: contains(github.event.head_commit.message, '[apk]')
         run: |
@@ -108,7 +116,7 @@ jobs:
         if: contains(github.event.head_commit.message, '[apk]')
         uses: actions/upload-artifact@v4
         with:
-          name: gps-seguro-native-preview-1.11.0
+          name: gps-seguro-native-preview-1.11.1
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30

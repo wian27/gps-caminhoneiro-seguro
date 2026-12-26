@@ -1,12 +1,21 @@
-# Navegação de caminhão no Android 1.11.0
+# Navegação de caminhão no Android 1.11.1
 
 Piloto em Kotlin e MapLibre para teste controlado. A passagem de caminhão ou carreta depende da sinalização, das autorizações aplicáveis e das condições reais da via. Uma rota calculada não comprova que o veículo pode circular. Não use o piloto para dirigir.
 
 ## Empresa e portaria de carga
 
-Em **Pesquisar destino**, toque em **Empresa no Google Maps**. Confirme a pesquisa para abrir o Google Maps com o texto digitado. Consulte a empresa para identificar o portão de caminhões. Volte ao GPS Seguro, escolha o município e cole a latitude e a longitude da entrada na tela de planejamento. Use graus decimais, com ponto decimal e vírgula entre os números. Confira os sinais e o município antes de autorizar o cálculo.
+Em **Pesquisar destino**, escreva a cidade, a empresa ou o endereço. Toque em **Pesquisar**. Primeiro o GPS procura municípios e pontos carregados no aparelho. Se a busca terminar sem resultado e o Places UI Kit estiver configurado, o GPS envia o texto ao Google Maps e exibe até cinco resultados no próprio aplicativo. A consulta automática requer de 3 a 200 caracteres. Digitar, filtrar favoritos ou buscar uma parada não dispara cobrança. A consulta pelo botão de empresa no planejamento é manual. Na ausência de chave, esse botão abre o Google Maps externamente após confirmação.
 
-O campo opcional vale para o planejamento atual e pode ser apagado ao mudar a ordem ou o destino. Confira novamente antes de calcular. Sem portaria, o destino é o ponto de referência do município. Com portaria, só o ponto final muda. O Valhalla pode ajustar o destino à via próxima. Uma diferença maior que 50 m gera aviso. O Google Maps serve para consulta externa e o cálculo continua no perfil de caminhão.
+Consulte a empresa para identificar o portão de caminhões. Volte ao GPS Seguro, escolha o município e cole a latitude e a longitude da entrada na tela de planejamento. Use graus decimais, com ponto decimal e vírgula entre os números. Confira os sinais e o município antes de autorizar o cálculo.
+
+O campo opcional vale para o planejamento atual e pode ser apagado ao mudar a ordem ou o destino. Confira novamente antes de calcular. Sem portaria, o destino é o ponto de referência do município. Com portaria, só o ponto final muda. O Valhalla pode ajustar o destino à via próxima. Uma diferença maior que 50 m gera aviso. Os locais retornados pelo Google servem para consulta. O aplicativo não copia a lista para o cadastro nem envia os resultados ao roteador.
+
+### Ativação no APK de teste
+
+1. No [Google Cloud](https://console.cloud.google.com/apis/library/placewidgets.googleapis.com?project=gps-caminhoneiro-seguro), confira o faturamento e ative Places UI Kit API. Configure cotas e alertas de custo. A pesquisa pode gerar cobrança por consulta.
+2. Em [Credenciais](https://console.cloud.google.com/apis/credentials?project=gps-caminhoneiro-seguro), crie uma chave exclusiva para Android. Restrinja à Places UI Kit API, ao pacote com.gpscaminhoneiroseguro.nativepreview e ao SHA-1 71:74:1A:6D:2B:98:32:40:03:63:5F:40:F3:9E:CE:7C:7F:A9:A8:66. A chave de cliente pode ser extraída do APK. As restrições são indispensáveis.
+3. Salve como segredo NATIVE_PLACES_UI_KEY no GitHub Actions. Gere uma nova compilação assinada da branch nativa. Nunca publique a chave no código ou no chat.
+4. Em teste parado, pesquise um município cadastrado e depois uma empresa ausente. Confira que somente a segunda busca usa a cota, mantém a identificação Google Maps e permite voltar ao GPS. Desconecte a internet e confirme que a pesquisa municipal segue disponível.
 
 ## Teste com veículo parado ou posição simulada
 

@@ -140,7 +140,7 @@ class NativeMapActivity : GpsActivity() {
                     val target=MasterTarget.forRecord("fuel",null,doc.id,doc.get("updated_at") as? com.google.firebase.Timestamp)?:return@mapNotNull null
                     stations.add(RoadRecord("ws-fuel",RoadPoint(p.latitude,p.longitude),doc.getString("state_code").orEmpty(),
                         doc.getString("name")?:"Posto de combustível",doc.getString("city").orEmpty(),
-                        JSONObject().put("city",doc.getString("city")),target))
+                        JSONObject().put("city",doc.getString("city")).put("address",doc.getString("osm_address")),target))
                     Feature.fromGeometry(Point.fromLngLat(p.longitude,p.latitude)).apply {
                         addStringProperty("master_key",target.key)
                         addStringProperty("name",doc.getString("name")?:"Posto de combustível")
@@ -312,7 +312,12 @@ class NativeMapActivity : GpsActivity() {
             if(smallWindow)view.setPadding(0,0,0,0) else view.setPadding(safe.left,safe.top,safe.right,safe.bottom)
             insets
         }
-        destinations=MapDestinations(this,::planTrip)
+        destinations=MapDestinations(this,::planTrip).apply {
+            localPoints={ records+fuelRecords }
+            focusPoint={ item ->
+                focusPlace(MapPlace(item.layer,item.point,item.name,item.uf,item.description,item.layer=="ws-fuel"))
+            }
+        }
         explorer=MapExplorer(this,::onMapAction)
         val routeButton=mapButton("Prévia",Color.rgb(21,76,142))
         root.addView(routeButton,LinearLayout.LayoutParams(-1,-2))
@@ -559,6 +564,22 @@ class NativeMapActivity : GpsActivity() {
             Action.POLICE -> nearby(false)
         }
     }
+    private fun focusPlace(place:MapPlace) {
+        follow=false;centerOnNextFix=false
+        if(place.verified) {
+            fuelVisible=true
+            mapPreferences.edit().putBoolean("fuel",true).apply()
+            applyFuelFilter()
+        } else if(visibleLayers[place.layer]!=true) {
+            visibleLayers[place.layer]=true
+            mapPreferences.edit().putBoolean(place.layer,true).apply()
+            applyCatalog(place.layer)
+        }
+        map?.easeCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder()
+            .target(LatLng(place.point.lat,place.point.lon)).zoom(16.0).padding(0.0,0.0,0.0,0.0).build()),450)
+        Toast.makeText(this,place.name+" • "+place.details,Toast.LENGTH_LONG).show()
+    }
+
     private fun nearby(fuel:Boolean) {
         val target=map?.cameraPosition?.target
         if(target==null || target.latitude !in -85.0..85.0) {
@@ -585,25 +606,10 @@ class NativeMapActivity : GpsActivity() {
             fuel && !fuelVisible -> "Ative os postos verificados em Camadas."
             else -> region
         }
-        fun focus(place:MapPlace) {
-            follow=false;centerOnNextFix=false
-            if(place.verified) {
-                fuelVisible=true
-                mapPreferences.edit().putBoolean("fuel",true).apply()
-                applyFuelFilter()
-            } else if(visibleLayers[place.layer]!=true) {
-                visibleLayers[place.layer]=true
-                mapPreferences.edit().putBoolean(place.layer,true).apply()
-                applyCatalog(place.layer)
-            }
-            map?.easeCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder()
-                .target(LatLng(place.point.lat,place.point.lon)).zoom(16.0).padding(0.0,0.0,0.0,0.0).build()),450)
-            Toast.makeText(this,place.name+" • "+place.details,Toast.LENGTH_LONG).show()
-        }
         if(fuel && places.isNotEmpty()) {
             if(message!=region)Toast.makeText(this,message,Toast.LENGTH_LONG).show()
             val start=trip.current?.takeIf { !TruckNavigation.active }?.stops?.firstOrNull()?.point
-            fuelSearch.open(places,center,start,region,{nearby(true)},::showFilters,::focus)
+            fuelSearch.open(places,center,start,region,{nearby(true)},::showFilters,::focusPlace)
             return
         }
         val items=MapPlace.nearest(places.asSequence(),center,region)
@@ -620,7 +626,7 @@ class NativeMapActivity : GpsActivity() {
             }
             dialog.setItems(labels.toTypedArray()){_,i->
                 val place=items[i].first
-                focus(place)
+                focusPlace(place)
             }
             if(message!=region)Toast.makeText(this,message,Toast.LENGTH_LONG).show()
         }
