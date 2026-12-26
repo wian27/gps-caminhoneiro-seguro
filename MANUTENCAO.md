@@ -1,5 +1,13 @@
 # GPS Caminhoneiro Seguro • manutenção da interface
 
+## Empresas e portarias de carga
+
+Abra o menu principal, selecione **Pesquisar empresa no Google Maps** e informe a empresa, a cidade e o estado. Só o envio do formulário abre uma pesquisa externa do Google Maps. O botão usa Maps URLs, sem chave ou chamada à API Places. A pesquisa pode ficar registrada na conta do Google.
+
+Com o veículo parado, confirme a portaria de caminhões com o destinatário. No GPS Seguro, informe em Destino o endereço ou as coordenadas confirmadas pela empresa (latitude, longitude). Confira o perfil do caminhão antes de traçar a rota.
+
+O OSRM fornece alternativas para carros. A [avaliação local](fontes/js/restricoes.js) compara o perfil com os limites verificados próximos da rota. O GPS impede iniciar ou trocar para uma alternativa com excesso detectado de altura, largura ou comprimento. A proximidade de 350 m pode incluir vias paralelas. A base pode ter lacunas. O sistema não calcula raio de giro nem certifica acesso. Verifique a sinalização e as condições locais.
+
 ## Primeira alteração
 
 Para mudar “Plano atual: gratuito”, abra [index.html](index.html), procure o texto com Ctrl+F e edite o conteúdo de strong dentro do card. Para mudar a aparência de um único card, atribua uma classe específica e procure a regra geral `.card` em fontes/css antes de ajustar. Preserve as classes usadas pelo tema e os identificadores dos campos.

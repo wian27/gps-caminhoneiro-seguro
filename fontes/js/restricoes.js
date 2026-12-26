@@ -107,18 +107,24 @@ function restrictionCoordinates(row) {
     return null;
   }
   let avaliacoesRotas = [], restricoesCarregadas = false, catalogoSPPronto = false;
-  /** restricoes — avaliar restricoes opcao. */
+  /** Preserva a margem zero e evita que um valor negativo reduza a altura do veículo. */
+  function margemAltura(truck) {
+    const valor = Number(truck.margin_m ?? 0.15);
+    return Number.isFinite(valor) && valor >= 0 ? valor : 0.15;
+  }
+
+  /** Verifica os limites próximos da geometria com o perfil salvo neste aparelho. */
   function avaliarRestricoesOpcao(route, agora=Date.now()) {
     const truck=obterPerfilCaminhao(), bloqueios=[], incertezas=[];
     for (const e of (globalThis.RestricoesCaminhoesSP?.analisarRota(route,undefined,agora) || [])) bloqueios.push(e);
     for (const row of restrictionRows) {
       if (!['official','verified','admin_verified'].includes(String(row.verification_status || '').toLowerCase()) || row.is_road_segment) continue;
       const criteria=criteriosRestricaoVeiculo(row,truck);
-      const limits=[['max_height_m',Number(truck.height_m||0)+Number(truck.margin_m||0.15)],
+      const limits=[['max_height_m',Number(truck.height_m)>0 ? Number(truck.height_m)+margemAltura(truck) : 0],
         ['max_width_m',Number(truck.width_m)||0],['max_length_m',Number(truck.length_m)||0]];
       const hasLimits=limits.some(([key])=>row[key]!=null);
       const exceeds=limits.some(([key,value])=>row[key]!=null && value>0 && value>Number(row[key]));
-      const missing=limits.some(([key,value])=>row[key]!=null && !value);
+      const missing=limits.some(([key,value])=>row[key]!=null && !(value>0));
       const scheduled=Boolean(row.blocked_hours_start && row.blocked_hours_end);
       if (criteria==='no' && !exceeds && !missing) continue;
       if (!scheduled && criteria==='unspecified' && !hasLimits) continue;
@@ -126,12 +132,21 @@ function restrictionCoordinates(row) {
       if (!Number.isFinite(chegada) || !restricaoVigente(row,new Date(chegada))) continue;
       if (scheduled && !bloqueioHorarioNaChegada(row,chegada) && !exceeds && !missing) continue;
       const nome=row.road_name || row.name || 'Trecho cadastrado';
-      const evento={nome,chegada,liberacao:scheduled && !exceeds && !missing ? proximaLiberacaoCadastrada(row,chegada) : null};
+      const evento={nome,chegada,excedeDimensao:exceeds,liberacao:scheduled && !exceeds && !missing ? proximaLiberacaoCadastrada(row,chegada) : null};
       if (exceeds || (criteria==='yes' && !missing) || (criteria==='unspecified' && scheduled && !missing)) bloqueios.push(evento);
       else if (criteria==='unknown' || missing) incertezas.push(evento);
     }
-    return {bloqueios,incertezas,dadosDisponiveis:restricoesCarregadas && catalogoSPPronto, duracao:route.duration, avaliadoEm:agora};
+    const perfilIncompleto = !['height_m','width_m','length_m'].every(key => Number(truck[key]) > 0);
+    return {bloqueios,incertezas,perfilIncompleto,dadosDisponiveis:restricoesCarregadas && catalogoSPPronto, duracao:route.duration, avaliadoEm:agora};
   }
+  /** Impede utilizar uma alternativa com excesso de altura, largura ou comprimento detectado. */
+  function impedirRotaIncompativel(avaliacao) {
+    const limite = avaliacao.bloqueios.find(item => item.excedeDimensao);
+    if (!limite) return false;
+    aviso('Dimensões incompatíveis perto de ' + limite.nome + '. Confira o perfil e escolha outra rota.', 'error', 10000);
+    return true;
+  }
+
   /** restricoes — avaliar alternativas rotas. */
   function avaliarAlternativasRotas() {
     const agora=Date.now();
@@ -140,8 +155,10 @@ function restrictionCoordinates(row) {
   /** restricoes — descricao avaliacao rota. */
   function descricaoAvaliacaoRota(indice) {
     const a=avaliacoesRotas[indice];
+    if (a?.bloqueios.some(item => item.excedeDimensao)) return 'Dimensões incompatíveis · navegação bloqueada';
     if (!a || !a.dadosDisponiveis) return 'Restrições ainda não verificadas';
     if (a.bloqueios.length) return 'Restrição prevista · '+a.bloqueios.map(b=>b.nome).join(', ');
+    if (a.perfilIncompleto) return 'Complete as dimensões do caminhão';
     if (a.incertezas.length) return 'Possível restrição · confira o perfil';
     return 'Sem bloqueio cadastrado previsto';
   }
@@ -155,7 +172,7 @@ function restrictionCoordinates(row) {
   /** restricoes — verificar restricoes da rota. Elementos: #routeDetails. */
   function verificarRestricoesDaRota(route) {
     const truck = obterPerfilCaminhao();
-    const neededHeight = Number(truck.height_m || 0) + Number(truck.margin_m || 0.15);
+    const neededHeight = Number(truck.height_m || 0) + margemAltura(truck);
     const truckWidth = Number(truck.width_m || 0);
     const truckLength = Number(truck.length_m || 0);
     const alerts = [...(globalThis.RestricoesCaminhoesSP?.avaliarRota(route) || [])];

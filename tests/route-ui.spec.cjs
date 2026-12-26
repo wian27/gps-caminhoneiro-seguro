@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const appScript = require('node:fs').readFileSync(require('node:path').join(__dirname, '../js/modular/app-legado.js'), 'utf8');
 
 function trackAppErrors(page, errors) {
   page.on('pageerror', error => {
@@ -165,6 +166,10 @@ test('iniciar viagem troca para navegação sem deixar quadros de pesquisa sobre
   });
   await mockServices(page);
   await prepareRoute(page);
+  page.once('dialog', async dialog => {
+    expect(dialog.message()).toContain('Verificação incompleta');
+    await dialog.accept();
+  });
   await page.locator('#routePreviewStartButton').click();
   await expect(page.locator('body')).toHaveClass(/navigation-mode/);
   await expect(page.locator('.route-box')).toBeHidden();
@@ -236,8 +241,7 @@ test('regras rodoviárias combinam veículo, eixos e PBTC sem presumir dados aus
   const fs = require('node:fs');
   const vm = require('node:vm');
   const path = require('node:path');
-  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const script = appScript;
   // Compila todo o JavaScript da página sem executar dependências externas.
   new vm.Script(script);
   const start = script.indexOf('  function criteriosRestricaoVeiculo(');
@@ -342,6 +346,7 @@ test('vehicle anchor stays in lower visible map area for phone, desktop and PiP'
   await page.setViewportSize({width:390,height:844});
   await mockServices(page);
   await prepareRoute(page);
+  page.once('dialog', dialog => dialog.accept());
   await page.locator('#routePreviewStartButton').click();
   await expect(page.locator('body')).toHaveClass(/navigation-mode/);
   for (const [width,height,pip] of [[390,844,false],[1100,740,false],[360,230,true]]) {
@@ -372,7 +377,7 @@ test('vehicle anchor stays in lower visible map area for phone, desktop and PiP'
 test('road point pictograms use one shared offline-safe mapping', () => {
   const fs = require('node:fs');
   const path = require('node:path');
-  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8') + '\n' + appScript;
   const start = html.indexOf('  function roadPointEmoji(');
   const end = html.indexOf('  const reportMarkerStyles', start);
   expect(start).toBeGreaterThan(-1);
@@ -405,7 +410,7 @@ test('road point pictograms use one shared offline-safe mapping', () => {
 test('areas de escape aparecem apenas na rota selecionada ou com zoom proximo', () => {
   const fs = require('node:fs');
   const path = require('node:path');
-  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8') + '\n' + appScript;
   const start = html.indexOf('  function areaDeEscapeVisivel(');
   const end = html.indexOf('  function renderizarAreasDeEscape(', start);
   expect(start).toBeGreaterThan(-1);
@@ -432,7 +437,7 @@ test('areas de escape aparecem apenas na rota selecionada ou com zoom proximo', 
 test('gerenciador localiza ponto e extremidades do trecho sem perder geometria', () => {
   const fs = require('node:fs');
   const path = require('node:path');
-  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8') + '\n' + appScript;
   const extract = (start,end) => {
     const a=html.indexOf(start), b=html.indexOf(end,a);
     expect(a).toBeGreaterThan(-1); expect(b).toBeGreaterThan(a);
@@ -517,10 +522,10 @@ test('busca GPS não aceita preenchimento de e-mail e mantém login separado', a
 
 test('auditoria da exclusão converte coordenadas importadas em GeoPoint', () => {
   const fs=require('node:fs'), path=require('node:path');
-  const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+  const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8') + '\n' + appScript;
   const cut=(a,b)=>{const start=html.indexOf(a), end=html.indexOf(b,start+1); expect(start).toBeGreaterThan(-1); expect(end).toBeGreaterThan(start);return html.slice(start,end);};
   const prefix="const currentUser={uid:'master-test',email:'test@example.com'};const firebase={firestore:{GeoPoint:class GeoPoint{constructor(latitude,longitude){this.latitude=latitude;this.longitude=longitude}},FieldValue:{serverTimestamp:()=>123}}};";
-  const audit=new Function(prefix+cut('  function pontoParaCampoAdmin(','  function dataParaCampoAdmin(')+cut('  function coordenadasRegistroAdmin(','  function limparDestaqueRegistroAdmin(')+cut('  function criarRegistroAuditoria(','  const definicoesCategoriasAuditoria')+'return criarRegistroAuditoria;')();
+  const audit=new Function(prefix+cut('  function pontoParaCampoAdmin(','  function dataParaCampoAdmin(')+cut('  function coordenadasRegistroAdmin(','  function limparDestaqueRegistroAdmin(')+cut('function criarRegistroAuditoria(','  const definicoesCategoriasAuditoria')+'return criarRegistroAuditoria;')();
   for(const record of [{location:{latitude:-19,longitude:-51}},{location:{lat:-19,lng:-51}},{latitude:-19,longitude:-51},{start_location:{lat:-19,lng:-51},end_location:{lat:-20,lng:-52}},{geometry:[[-19,-51],[-20,-52]]}]) {
     const result=audit('delete','road_restrictions','test-point',record,'police_base');
     expect(result.location.constructor.name).toBe('GeoPoint');
@@ -534,9 +539,9 @@ test('auditoria da exclusão converte coordenadas importadas em GeoPoint', () =>
 
 test('toque longo identifica radar importado e respeita correções de catálogo', () => {
   const fs=require('node:fs'), path=require('node:path');
-  const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+  const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8') + '\n' + appScript;
   const cut=(a,b)=>{let i=html.indexOf(a),j=html.indexOf(b,i+1);expect(i).toBeGreaterThan(-1);expect(j).toBeGreaterThan(i);return html.slice(i,j);};
-  const api=new Function(cut('  function restrictionCoordinates(','  function criteriosRestricaoVeiculo(')+cut('  const correcoesCatalogoMapa =','  async function carregarCorrecoesCatalogo(')+cut('  function dadosPontoEditavel(','  async function abrirEdicaoCatalogoMapa(')+'return {chavePontoCatalogo,aplicarCorrecaoCatalogo,correcoesCatalogoMapa,dadosPontoEditavel};')();
+  const api=new Function(cut('function restrictionCoordinates(','  function criteriosRestricaoVeiculo(')+cut('  const correcoesCatalogoMapa =','  async function carregarCorrecoesCatalogo(')+cut('  function dadosPontoEditavel(','  async function abrirEdicaoCatalogoMapa(')+'return {chavePontoCatalogo,aplicarCorrecaoCatalogo,correcoesCatalogoMapa,dadosPontoEditavel};')();
   const original={id:'prf:MS:BR-158:123',latitude:-19,longitude:-51,record_type:'radar',speed_limit_kmh:80};
   const row=api.aplicarCorrecaoCatalogo(original,'radar');
   expect(api.dadosPontoEditavel(row,{}).catalog).toBe(true);
@@ -573,4 +578,17 @@ test('menu com rolagem não encobre opções e legenda usa os símbolos do mapa'
   expect(count).toBeGreaterThan(40);
   await legend.getByRole('button',{name:'Fechar legenda'}).click();
   await expect(legend).toBeHidden();
+});
+
+test('excesso de altura impede iniciar a alternativa mesmo com GPS disponível', async ({page}) => {
+  await mockServices(page);
+  await prepareRoute(page);
+  await page.evaluate(() => {
+    localStorage.setItem('truckProfile', JSON.stringify({height_m:4.5,width_m:2.5,length_m:17}));
+    restrictionRows = [{name:'Viaduto de teste', verification_status:'official',
+      latitude:-23.89,longitude:-46.42,max_height_m:4}];
+  });
+  await page.locator('#routePreviewStartButton').click();
+  await expect(page.locator('#notice')).toContainText('Dimensões incompatíveis');
+  await expect(page.locator('body')).not.toHaveClass(/navigation-mode/);
 });

@@ -59,13 +59,7 @@ function salvarRotaOffline() {
 
     /** viagem e historico — iniciar viagem. Operações: pode exibir avisos, lê dados locais, grava dados locais, atualiza o conteúdo da tela. Elementos: #originInput, #navigationHud, #navigationTitle. */
     async function iniciarViagem(restaurandoSessao = false) {
-      if (currentRoute && !restaurandoSessao) {
-        const avaliacao=avaliarRestricoesOpcao(currentRoute);
-        if (avaliacao.bloqueios.length && !window.confirm('Esta rota tem restrição prevista para o horário de passagem. Volte às opções para escolher outro trajeto. Continue apenas se tiver autorização aplicável e confirmar a sinalização. Deseja continuar?')) {
-          exibirAlternativasDeRota();
-          return;
-        }
-      }
+      const rotaInicial = currentRoute;
       if (!currentRoute) {
         aviso('Primeiro escolha e calcule uma rota.', 'warn');
         return;
@@ -80,6 +74,7 @@ function salvarRotaOffline() {
         avisoLocalizacaoComAcao(posicaoDeInicio?.error);
         return;
       }
+      if (currentRoute !== rotaInicial) return;
       const coordenadasAtuais = [posicaoDeInicio.coords.latitude, posicaoDeInicio.coords.longitude];
       mostrarPosicaoGps(posicaoDeInicio);
       reiniciarFiltroGpsNavegacao(posicaoDeInicio);
@@ -127,6 +122,15 @@ function salvarRotaOffline() {
         localStorage.setItem('gpsMinimizedNavigationDisclosure', 'accepted');
       }
 
+      // O GPS pode demorar a responder. Confira a escolha e o perfil imediatamente antes de navegar.
+      if (currentRoute !== rotaInicial) return;
+      const avaliacao = avaliarRestricoesOpcao(currentRoute);
+      if (impedirRotaIncompativel(avaliacao)) return;
+      if (avaliacao.bloqueios.length) {
+        if (!window.confirm('Restrição prevista no percurso. Continue somente com autorização aplicável e após verificar a sinalização. Deseja continuar?')) return;
+      } else if (avaliacao.perfilIncompleto || !avaliacao.dadosDisponiveis || avaliacao.incertezas.length) {
+        if (!window.confirm('Verificação incompleta. Confira os dados do caminhão, a sinalização e a portaria de carga. Deseja continuar?')) return;
+      }
       document.body.classList.add('navigation-mode');
       sincronizarBotaoReabrirPrevia();
       manterCamadasVisiveisNaNavegacao();

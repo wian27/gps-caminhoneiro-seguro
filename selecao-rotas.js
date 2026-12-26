@@ -4,6 +4,7 @@
   /** Ordena alternativas conforme as restrições identificadas. */
   function classificar(opcoes){
     return opcoes.map((o,i)=>({...o,indice:i})).sort((a,b)=>
+      Number(a.bloqueios.some(x=>x.excedeDimensao))-Number(b.bloqueios.some(x=>x.excedeDimensao)) ||
       Number(!a.dadosDisponiveis)-Number(!b.dadosDisponiveis) ||
       a.bloqueios.length-b.bloqueios.length ||
       a.incertezas.length-b.incertezas.length ||

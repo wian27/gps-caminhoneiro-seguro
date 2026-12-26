@@ -153,12 +153,19 @@ async function buscarEndereco(texto, campo = 'local informado') {
           encerrarViagem(true, true);
         }
         catalogoSPPronto = Boolean(await globalThis.RestricoesCaminhoesSP?.carregar());
+        const anteriores = routeAlternatives;
         routeAlternatives = resultado.routes.slice(0, 3);
         avaliarAlternativasRotas();
         if (!paradasCoordenadas.length && avaliacoesRotas.length &&
           avaliacoesRotas.every(a=>a.dadosDisponiveis && a.bloqueios.length)) {
           const desvios=await buscarDesvioRestricoes(routeAlternatives[0],avaliacoesRotas[0],origem,destino);
           if (desvios.length) { routeAlternatives.push(...desvios); avaliarAlternativasRotas(); }
+        }
+        if (recalculando && document.body.classList.contains('navigation-mode') &&
+            impedirRotaIncompativel(avaliacoesRotas[GPSSelecaoRotas.recomendada(avaliacoesRotas)])) {
+          routeAlternatives = anteriores;
+          avaliarAlternativasRotas();
+          return false;
         }
         document.getElementById('navigationRoutesButton').textContent = `🛣️ Rotas (${routeAlternatives.length})`;
         selectedRouteIndex = GPSSelecaoRotas.recomendada(avaliacoesRotas);
@@ -242,7 +249,7 @@ async function buscarEndereco(texto, campo = 'local informado') {
       }
 
       const rotasHtml = routeAlternatives.map((rota, indice) => {
-        const titulo = `Rota ${indice + 1}` + (indice === GPSSelecaoRotas.recomendada(avaliacoesRotas) && avaliacoesRotas[indice]?.dadosDisponiveis && !avaliacoesRotas[indice].bloqueios.length && !avaliacoesRotas[indice].incertezas.length ? ' · Recomendada' : '');
+        const titulo = `Rota ${indice + 1}` + (indice === GPSSelecaoRotas.recomendada(avaliacoesRotas) && avaliacoesRotas[indice]?.dadosDisponiveis && !avaliacoesRotas[indice].perfilIncompleto && !avaliacoesRotas[indice].bloqueios.length && !avaliacoesRotas[indice].incertezas.length ? ' · Melhor avaliada' : '');
         const temTerra = rotaTemTrechoDeTerra(rota);
         const situacaoPiso = (temTerra ? ' · terra cadastrada' : '') + ' · ' + textoSeguro(descricaoAvaliacaoRota(indice)) + (informarLiberacaoRota(indice) ? ' · '+textoSeguro(informarLiberacaoRota(indice)) : '');
         const selecionada = indice === selectedRouteIndex ? 'selected' : '';
@@ -252,11 +259,12 @@ async function buscarEndereco(texto, campo = 'local informado') {
             <span>${formatarDistancia(rota.distance)} · ${formatarDuracao(rota.duration)}${situacaoPiso}</span>
           </button>`;
       }).join('');
-      container.innerHTML = rotasHtml;
+      const cuidado = '<p class="small">Traçado de carro com conferência dos limites cadastrados. Verifique curvas, ruas estreitas e acesso à portaria.</p>';
+      container.innerHTML = cuidado + rotasHtml;
 
       const opcoesPrevia = document.getElementById('routePreviewOptions');
       opcoesPrevia.innerHTML = routeAlternatives.map((rota, indice) => {
-        const titulo = `Rota ${indice + 1}` + (indice === GPSSelecaoRotas.recomendada(avaliacoesRotas) && avaliacoesRotas[indice]?.dadosDisponiveis && !avaliacoesRotas[indice].bloqueios.length && !avaliacoesRotas[indice].incertezas.length ? ' · Recomendada' : '');
+        const titulo = `Rota ${indice + 1}` + (indice === GPSSelecaoRotas.recomendada(avaliacoesRotas) && avaliacoesRotas[indice]?.dadosDisponiveis && !avaliacoesRotas[indice].perfilIncompleto && !avaliacoesRotas[indice].bloqueios.length && !avaliacoesRotas[indice].incertezas.length ? ' · Melhor avaliada' : '');
         const temTerra = rotaTemTrechoDeTerra(rota);
         const situacaoPiso = (temTerra ? ' · terra cadastrada' : '') + ' · ' + textoSeguro(descricaoAvaliacaoRota(indice)) + (informarLiberacaoRota(indice) ? ' · '+textoSeguro(informarLiberacaoRota(indice)) : '');
         const selecionada = indice === selectedRouteIndex ? 'selected' : '';
@@ -383,6 +391,7 @@ async function buscarEndereco(texto, campo = 'local informado') {
     function selecionarRota(indice, preservarViagem = false) {
       if (!routeAlternatives[indice]) return;
       const emNavegacao = document.body.classList.contains('navigation-mode');
+      if (emNavegacao && impedirRotaIncompativel(avaliarRestricoesOpcao(routeAlternatives[indice]))) return;
       preservarViagem = preservarViagem || emNavegacao;
 
       const rotaAlterada = selectedRouteIndex !== indice;
