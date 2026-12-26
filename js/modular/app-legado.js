@@ -1,3 +1,5 @@
+/* Gerado por montar.cjs. Edite fontes/ conforme MANUTENCAO.md. */
+/* MAPA E GPS */
 
     const firebaseConfig = {
       apiKey: "AIzaSyAg93-CpIcuQ3KdEg4tweJIlf3mH8eyne0",
@@ -76,11 +78,13 @@
     const MIN_ZOOM_PONTOS_MAPA = 13;
     const UID_MASTER_PRINCIPAL = 'r6RsZGKRB0gEbX3loOEyTaxgpZZ2';
 
+    /** mapa e gps — rumo da rota. */
     function rumoDaRota(coords) {
       const linha = currentRoute?.geometry?.coordinates;
       if (!linha || linha.length < 2) return null;
 
       const escalaLongitude = Math.cos(coords.latitude * Math.PI / 180) * 111320;
+      /** mapa e gps — ponto local. */
       const pontoLocal = ([lng, lat]) => [
         (((lng - coords.longitude + 540) % 360) - 180) * escalaLongitude,
         (lat - coords.latitude) * 111320
@@ -123,6 +127,7 @@
       return (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360;
     }
 
+    /** mapa e gps — rumo inicial da rota. */
     function rumoInicialDaRota(rota = currentRoute) {
       const geometry = rota?.geometry;
       const linha = geometry?.type === 'LineString' ? geometry.coordinates : geometry?.type === 'MultiLineString' ? geometry.coordinates.flat() : [];
@@ -138,6 +143,7 @@
       return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
     }
 
+    /** mapa e gps — atualizar orientacao mapa. */
     function atualizarOrientacaoMapa(coords = null) {
       if (typeof map?.setBearing !== 'function') return;
       const navegando = document.body.classList.contains('navigation-mode');
@@ -156,6 +162,7 @@
       if (diferenca > 4) map.setBearing(bearingAlvo, {animate:true, duration:0.55});
     }
 
+    /** mapa e gps — reiniciar filtro gps navegacao. */
     function reiniciarFiltroGpsNavegacao(posicao = null) {
       const coords = posicao?.coords;
       ancoraGpsNavegacao = coords && Number.isFinite(Number(coords.latitude)) && Number.isFinite(Number(coords.longitude))
@@ -165,6 +172,7 @@
       confirmacoesCandidatoGps = 0;
     }
 
+    /** mapa e gps — aceitar posicao gps navegacao. */
     function aceitarPosicaoGpsNavegacao(posicao) {
       const coords = posicao?.coords;
       const latitude = Number(coords?.latitude);
@@ -216,6 +224,7 @@
 
     const balancasAvisadas = new Map();
     let ultimoRumoBalanca = null;
+    /** mapa e gps — atualizar rumo balanca. */
     function atualizarRumoBalanca(c, agora) {
       if (!ultimoRumoBalanca || agora-ultimoRumoBalanca.hora>60000) {
         ultimoRumoBalanca={lat:c.latitude,lng:c.longitude,hora:agora,rumo:null};
@@ -233,6 +242,7 @@
       }
       return ultimoRumoBalanca.rumo;
     }
+    /** mapa e gps — verificar alertas balancas. */
     function verificarAlertasBalancas(posicao) {
       if (!alertaHabilitado('balanca') || !posicao?.coords) return;
       const c=posicao.coords;
@@ -272,6 +282,7 @@
         } else void notificarAlertaNavegacao('Balança de pesagem à frente',mensagem,'gps-weigh-'+row.id);
       }
     }
+    /** mapa e gps — mostrar posicao gps. */
     function mostrarPosicaoGps(posicao) {
       const primeiraPosicao = !ultimaPosicaoGps;
       ultimaPosicaoGps = posicao;
@@ -303,6 +314,7 @@
       return ponto;
     }
 
+    /** mapa e gps — atualizar rastro percorrido. */
     function atualizarRastroPercorrido(posicao) {
       if (!routeLayer || !currentRoute?.geometry || !document.body.classList.contains('navigation-mode')) return;
       const now = Date.now();
@@ -346,6 +358,7 @@
     }
     let acompanharPosicao = true;
 
+    /** mapa e gps — iniciar acompanhamento mapa. */
     function iniciarAcompanhamentoMapa() {
       if (!navigator.geolocation || mapWatchId !== null) return;
       mapWatchId = navigator.geolocation.watchPosition(
@@ -365,12 +378,14 @@
       );
     }
 
+    /** mapa e gps — pausar acompanhamento mapa. */
     function pausarAcompanhamentoMapa() {
       if (mapWatchId === null || !navigator.geolocation) return;
       navigator.geolocation.clearWatch(mapWatchId);
       mapWatchId = null;
     }
 
+    /** mapa e gps — pausar acompanhamento por gesto. */
     function pausarAcompanhamentoPorGesto() {
       // Durante a navegação, manter a âncora inferior do veículo sem bloquear gestos.
       if (document.body.classList.contains('navigation-mode')) {
@@ -380,6 +395,7 @@
       mapFollowEnabled = false;
     }
 
+    /** mapa e gps — manter camadas visiveis na navegacao. */
     function manterCamadasVisiveisNaNavegacao() {
       if (!map) return;
       const camadasPontos = [routeDetailsLayer, fuelStationLayer, roadsidePlaceLayer, policeLayer,
@@ -390,6 +406,7 @@
       for (const layer of camadasPontos) if (layer && !map.hasLayer(layer)) map.addLayer(layer);
     }
 
+    /** mapa e gps — restaurar camadas do mapa apos navegacao. */
     function restaurarCamadasDoMapaAposNavegacao() {
       if (!map || !navigationMapLayersBeforeStart) return;
       for (const [layer, estavaVisivel] of navigationMapLayersBeforeStart) {
@@ -398,6 +415,7 @@
       navigationMapLayersBeforeStart = null;
     }
 
+    /** mapa e gps — mostrar percurso. Operações: ajusta a área visível do mapa. Elementos: #navigationHud. */
     function mostrarPercurso() {
       if (!routeLayer) return;
       acompanharPosicao = false;
@@ -409,6 +427,7 @@
     }
 
     /** Localiza o aparelho, tentando novamente com localização de rede se o GPS demorar. */
+    /** mapa e gps — localizar minha posicao. Operações: pode exibir avisos. Elementos: #myLocationButton. */
     function localizarMinhaPosicao() {
       if (!navigator.geolocation) {
         aviso('Localização indisponível neste navegador. Confira o HTTPS e as permissões.', 'error');
@@ -420,10 +439,12 @@
       botao.disabled = true;
       botao.setAttribute('aria-busy', 'true');
       aviso('Buscando sua localização…', 'ok', 30000);
+      /** mapa e gps — finalizar. */
       const finalizar = () => {
         botao.disabled = false;
         botao.removeAttribute('aria-busy');
       };
+      /** mapa e gps — sucesso. Operações: pode exibir avisos. */
       const sucesso = posicao => {
         finalizar();
         const ponto = mostrarPosicaoGps(posicao);
@@ -432,6 +453,7 @@
         centralizarPosicao(ponto, Math.max(map.getZoom(), 16));
         aviso(posicao.coords.accuracy > 100 ? 'Localização aproximada encontrada. Aguardando maior precisão do GPS.' : 'Sua localização foi marcada no mapa.', 'ok');
       };
+      /** mapa e gps — falha. */
       const falha = erro => {
         finalizar();
         avisoLocalizacaoComAcao(erro);
@@ -444,6 +466,7 @@
       }, {enableHighAccuracy:true, maximumAge:0, timeout:15000});
     }
 
+    /** mapa e gps — recentralizar mapa. */
     function recentralizarMapa() {
       acompanharPosicao = true;
       mapFollowEnabled = true;
@@ -454,7 +477,9 @@
         localizarMinhaPosicao();
       }
     }
-    function salvarSessaoNavegacaoAtiva() {
+    /* SESSAO E CAMERA */
+/** sessao e camera — salvar sessao navegacao ativa. Operações: grava dados locais. Elementos: #originInput, #destinationInput. */
+function salvarSessaoNavegacaoAtiva() {
       if (!document.body.classList.contains('navigation-mode') || !currentRoute) return;
       try {
         localStorage.setItem('gpsActiveNavigation', JSON.stringify({
@@ -469,6 +494,7 @@
       }
     }
 
+    /** sessao e camera — restaurar sessao navegacao salva. Operações: lê dados locais, pode exibir avisos. Elementos: #originInput, #destinationInput. */
     async function restaurarSessaoNavegacaoSalva() {
       let sessao = null;
       try { sessao = JSON.parse(localStorage.getItem('gpsActiveNavigation') || 'null'); } catch {}
@@ -489,6 +515,7 @@
       }
     }
 
+    /** sessao e camera — ancora vertical veiculo. */
     function ancoraVerticalVeiculo(altura, topo, base) {
       // Reserve the largest visible area ahead, without hiding the real position behind the ETA.
       const margem = Math.min(24, altura * 0.08);
@@ -498,6 +525,7 @@
       return Math.min(fim - margem, inicio + (fim - inicio) * 0.82);
     }
 
+    /** sessao e camera — ponto ancora veiculo. Elementos: #navigationEta. */
     function pontoAncoraVeiculo() {
       const tamanho = map.getSize();
       const ret = map.getContainer().getBoundingClientRect();
@@ -505,6 +533,7 @@
       const telaX = ret.left + x;
       const navegando = document.body.classList.contains('navigation-mode');
       let topo = 0, base = tamanho.y;
+      /** sessao e camera — reservar. */
       function reservar(seletor, superior) {
         const elemento = document.querySelector(seletor);
         if (!elemento || !elemento.getClientRects().length || getComputedStyle(elemento).visibility === 'hidden') return;
@@ -522,6 +551,7 @@
       return L.point(x, ancoraVerticalVeiculo(tamanho.y, topo, base));
     }
 
+    /** sessao e camera — centralizar posicao. */
     function centralizarPosicao(posicao, zoomEscolhido = null) {
       if (!map) return;
       const zoom = Math.max(3, Math.min(zoomEscolhido ?? map.getZoom() ?? 17, 19));
@@ -538,6 +568,7 @@
     }
 
     let ajusteAncoraAgendado = false;
+    /** sessao e camera — agendar ajuste ancora veiculo. */
     function agendarAjusteAncoraVeiculo() {
       if (ajusteAncoraAgendado) return;
       ajusteAncoraAgendado = true;
@@ -552,6 +583,7 @@
     }
 
     let restauracaoMapaAgendada = false;
+    /** sessao e camera — restaurar mapa apos retorno. Operações: agenda uma ação. */
     function restaurarMapaAposRetorno() {
       if (!map || !document.body.classList.contains('navigation-mode')) return;
       if (restauracaoMapaAgendada) return;
@@ -588,7 +620,9 @@
     let ultimaMensagemVoz = '';
     let ultimoAvisoVozEm = 0;
 
-    function aviso(texto, tipo = 'ok', duracaoMs = 5000) {
+    /* AVISOS E TEMA */
+/** Mostra uma mensagem na interface. Operações: atualiza o conteúdo da tela, agenda uma ação. Elementos: #notice. */
+function aviso(texto, tipo = 'ok', duracaoMs = 5000) {
       const box = document.getElementById('notice');
       box.textContent = texto;
       box.className = `notice show ${tipo}`;
@@ -598,6 +632,7 @@
       }, duracaoMs);
     }
 
+    /** avisos e tema — aviso localizacao com acao. Operações: pode exibir avisos, atualiza o conteúdo da tela, registra eventos, insere elementos na página. Elementos: #notice. */
     function avisoLocalizacaoComAcao(erro) {
       const semPermissao = erro?.code === 1;
       const bridge = window.AndroidNavigation;
@@ -641,6 +676,7 @@
       }
     }
 
+    /** avisos e tema — solicitar localizacao ao abrir. Operações: pode exibir avisos. */
     async function solicitarLocalizacaoAoAbrir() {
       if (!navigator.geolocation) {
         aviso('Este navegador não disponibiliza localização. Ative o GPS e confira as permissões do site.', 'error', 15000);
@@ -663,11 +699,13 @@
       localizarMinhaPosicao();
     }
 
+    /** Verifica se a página está no aplicativo Android. */
     function isNativeAndroidApp() {
       try { return window.AndroidNavigation?.isNativeAndroidApp?.() === true; }
       catch { return false; }
     }
 
+    /** avisos e tema — sincronizar bloqueio de tela. Operações: registra eventos. */
     async function sincronizarBloqueioDeTela() {
       if (isNativeAndroidApp()) return;
       if (document.visibilityState !== 'visible') {
@@ -688,6 +726,7 @@
       }
     }
 
+    /** avisos e tema — idioma do telefone. */
     function idiomaDoTelefone() {
       const raw = navigator.languages?.[0] || navigator.language || 'pt-BR';
       const normalized = String(raw).toLowerCase();
@@ -696,6 +735,7 @@
       return 'en';
     }
 
+    /** avisos e tema — mensagem erro usuario. */
     function mensagemErroUsuario(error, contexto = 'login') {
       const idioma = idiomaDoTelefone();
       const mensagens = {
@@ -766,6 +806,7 @@
     let themePreference = localStorage.getItem('gpsThemePreference') || 'auto';
     const systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
+    /** avisos e tema — aplicar tema. Operações: atualiza o conteúdo da tela. Elementos: #themeMenuButton. */
     function aplicarTema() {
       const tema = themePreference === 'auto' ? (systemDarkQuery.matches ? 'dark' : 'light') : themePreference;
       document.documentElement.dataset.theme = tema;
@@ -775,6 +816,7 @@
       if (button) button.textContent = themePreference === 'auto' ? '🌗 Tema: automático' : themePreference === 'dark' ? '🌙 Tema: escuro' : '☀️ Tema: claro';
     }
 
+    /** avisos e tema — alternar tema. Operações: grava dados locais. */
     function alternarTema() {
       themePreference = themePreference === 'auto' ? 'light' : themePreference === 'light' ? 'dark' : 'auto';
       localStorage.setItem('gpsThemePreference', themePreference);
@@ -785,7 +827,9 @@
       if (themePreference === 'auto') aplicarTema();
     });
 
-    function atualizarBotaoVoz() {
+    /* VOZ E NOTIFICACOES */
+/** voz e notificacoes — atualizar botao voz. Operações: atualiza o conteúdo da tela. Elementos: #voiceButton. */
+function atualizarBotaoVoz() {
       const botao = document.getElementById('voiceButton');
 
       if (!botao) return;
@@ -799,6 +843,7 @@
       }
     }
 
+    /** voz e notificacoes — alternar voz. Operações: grava dados locais, pode exibir avisos. */
     function alternarVoz() {
       vozAtiva = !vozAtiva;
       localStorage.setItem('voiceEnabled', vozAtiva ? 'true' : 'false');
@@ -817,6 +862,7 @@
       atualizarBotaoVoz();
     }
 
+    /** Reproduz a instrução de navegação por voz. */
     function falar(texto, prioridade = false) {
       if (!vozAtiva) return;
 
@@ -851,6 +897,7 @@
       ultimoAvisoVozEm = agora;
     }
 
+    /** voz e notificacoes — preferencias alertas. Operações: lê dados locais. */
     function preferenciasAlertas() {
       const profile = obterPerfilCaminhao();
       let saved = {};
@@ -860,13 +907,16 @@
         audio:profile.radar_audio_enabled !== false,
         distance:Number(profile.radar_warning_distance_m) || 1000 };
     }
+    /** voz e notificacoes — alerta habilitado. */
     function alertaHabilitado(tipo) {
       const p = preferenciasAlertas();
       return p.enabled && p[tipo] !== false && (!document.hidden || p.background);
     }
+    /** voz e notificacoes — distancias toque radar. */
     function distanciasToqueRadar(distance) {
       return [distance, Math.round(distance * .5), Math.round(distance * .2)];
     }
+    /** voz e notificacoes — atualizar indicadores som. Operações: atualiza o conteúdo da tela. Elementos: #settingsRadarDistance. */
     function atualizarIndicadoresSom() {
       const distance = Number(document.getElementById('settingsRadarDistance').value) || 1000;
       distanciasToqueRadar(distance).forEach((d,i) => {
@@ -874,6 +924,7 @@
         document.getElementById('settingsLevelValue'+i).textContent = document.getElementById('settingsLevel'+i).value+'%';
       });
     }
+    /** voz e notificacoes — carregar preferencias alertas. Elementos: #settingsRadarDistance, #settingsVoice. */
     function carregarPreferenciasAlertas() {
       const p = preferenciasAlertas();
       for (const [id,key] of Object.entries({settingsAlerts:'enabled',settingsBackground:'background',settingsRadar:'radar',settingsBump:'speed_bump',settingsPolice:'policia',settingsRestriction:'restriction',settingsWeigh:'balanca',settingsRadarAudio:'audio'})) {
@@ -885,7 +936,9 @@
       atualizarIndicadoresSom();
       atualizarBotaoNotificacoesNavegacao();
     }
+    /** voz e notificacoes — salvar preferencias alertas. Operações: grava dados locais, atualiza o conteúdo da tela, lê dados locais. Elementos: #settingsRadarDistance, #settingsSavedStatus. */
     function salvarPreferenciasAlertas() {
+      /** voz e notificacoes — checked. */
       const checked = id => document.getElementById(id).checked;
       const p = {enabled:checked('settingsAlerts'),background:checked('settingsBackground'),
         radar:checked('settingsRadar'),speed_bump:checked('settingsBump'),policia:checked('settingsPolice'),restriction:checked('settingsRestriction'),balanca:checked('settingsWeigh'),
@@ -911,11 +964,13 @@
         radar_audio_enabled:profile.radar_audio_enabled, radar_warning_distance_m:profile.radar_warning_distance_m
       }, {merge:true}).catch(() => {});
     }
+    /** voz e notificacoes — usa alertas nativos. */
     function usaAlertasNativos() {
       return preferenciasAlertas().background && (document.body.classList.contains('navigation-mode')
         ? typeof window.AndroidNavigation?.openNotificationSettings === 'function'
         : monitoramentoNativoAtivo && window.AndroidNavigation?.notificationsEnabled?.() !== false);
     }
+    /** voz e notificacoes — atualizar botao notificacoes navegacao. Operações: atualiza o conteúdo da tela. Elementos: #navigationNotificationsButton, #settingsPermissionStatus. */
     function atualizarBotaoNotificacoesNavegacao() {
       const botao = document.getElementById('navigationNotificationsButton');
       if (botao) { botao.disabled = false; botao.textContent = '⚙️ Configurações'; }
@@ -931,6 +986,7 @@
           : 'Permita notificações no navegador. Avisos com o app fechado exigem o APK Android.';
       }
     }
+    /** voz e notificacoes — ativar notificacoes navegacao. Operações: pode exibir avisos. */
     async function ativarNotificacoesNavegacao() {
       if (typeof window.AndroidNavigation?.openNotificationSettings === 'function') {
         window.AndroidNavigation.openNotificationSettings(); return;
@@ -942,6 +998,7 @@
       atualizarBotaoNotificacoesNavegacao();
     }
 
+    /** voz e notificacoes — notificar alerta navegacao. */
     async function notificarAlertaNavegacao(titulo, corpo, tag = 'gps-navigation-alert', renotify = false) {
       if (usaAlertasNativos() || document.hidden) return;
       if (typeof window.AndroidNavigation?.showRoadAlert === 'function') {
@@ -968,7 +1025,9 @@
       }
     }
 
-    function distanciaEntrePontos(lat1, lon1, lat2, lon2) {
+    /* RADAR E MONITORAMENTO */
+/** radar e monitoramento — distancia entre pontos. */
+function distanciaEntrePontos(lat1, lon1, lat2, lon2) {
       const raioTerra = 6371000;
       const lat1Rad = lat1 * Math.PI / 180;
       const lat2Rad = lat2 * Math.PI / 180;
@@ -987,6 +1046,7 @@
 
     document.addEventListener('pointerdown', () => prepararAudioRadar(), {once:true, passive:true});
 
+    /** radar e monitoramento — preparar audio radar. */
     function prepararAudioRadar() {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) return;
@@ -998,6 +1058,7 @@
       }
     }
 
+    /** radar e monitoramento — tocar toque radar. */
     function tocarToqueRadar(level, volume) {
       if (!volume || !radarAudioContext || radarAudioContext.state !== 'running') return;
       const melodies = [[523,659,784],[659,784,988],[784,988,1175,988]];
@@ -1014,12 +1075,14 @@
         osc.start(start); osc.stop(start+.27);
       });
     }
+    /** radar e monitoramento — testar toque radar. */
     async function testarToqueRadar(level) {
       prepararAudioRadar();
       try { await radarAudioContext?.resume(); } catch {}
       tocarToqueRadar(level, Number(document.getElementById('settingsLevel'+level).value));
     }
 
+    /** radar e monitoramento — rumo entre pontos. */
     function rumoEntrePontos(lat1, lon1, lat2, lon2) {
       const lat1Rad = lat1 * Math.PI / 180;
       const lat2Rad = lat2 * Math.PI / 180;
@@ -1037,6 +1100,7 @@
     let rumoMonitoramento = null;
     const avisosSemRota = new Map();
 
+    /** radar e monitoramento — confirmar monitoramento segundo plano. Operações: lê dados locais, grava dados locais. */
     function confirmarMonitoramentoSegundoPlano() {
       if (!window.AndroidNavigation?.startSafetyMonitoring || !preferenciasAlertas().background ||
           localStorage.getItem('gpsSafetyBackgroundConsent') !== null) return;
@@ -1047,6 +1111,7 @@
         localStorage.setItem('gpsAlertSettings', JSON.stringify(p));
       }
     }
+    /** radar e monitoramento — parar monitoramento seguranca. Operações: grava dados locais, pode exibir avisos. */
     function pararMonitoramentoSeguranca() {
       const p = preferenciasAlertas(); p.enabled = false;
       localStorage.setItem('gpsAlertSettings', JSON.stringify(p));
@@ -1055,6 +1120,7 @@
       carregarPreferenciasAlertas();
       aviso('Monitoramento desativado. Reative em Configurações.');
     }
+    /** radar e monitoramento — sincronizar monitoramento nativo. Operações: lê dados locais. */
     function sincronizarMonitoramentoNativo(forcar = false) {
       if (document.body.classList.contains('navigation-mode') || !window.AndroidNavigation?.startSafetyMonitoring) return;
       const p = preferenciasAlertas();
@@ -1078,6 +1144,7 @@
       iniciarServicoNativoDeNavegacao();
       monitoramentoNativoAtivo = true;
     }
+    /** radar e monitoramento — pontos policiais monitoramento. */
     function pontosPoliciaisMonitoramento() {
       const bases = policeBaseRows
         .filter(row => ['official','verified','admin_verified'].includes(String(row.verification_status || '').toLowerCase()))
@@ -1089,6 +1156,7 @@
           type:'police_report',timestamp:horarioDoRelato(row),validUntil:horarioDoRelato(row)+PENDING_REPORT_MAX_AGE}));
       return [...bases,...relatos].filter(row => row.point?.every(Number.isFinite));
     }
+    /** radar e monitoramento — direcao monitoramento. */
     function direcaoMonitoramento(posicao) {
       const c = posicao.coords, agora = Number(posicao.timestamp) || Date.now();
       if (!Number.isFinite(c.latitude) || !Number.isFinite(c.longitude) || c.accuracy > 80) return null;
@@ -1108,6 +1176,7 @@
       if (Number.isFinite(c.heading) && Number.isFinite(c.speed) && c.speed >= 2.2) return c.heading;
       return agora-(ultimoPontoDirecao?.time || 0) <= 20000 ? rumoMonitoramento : null;
     }
+    /** radar e monitoramento — verificar policia sem rota. Operações: pode exibir avisos. */
     function verificarPoliciaSemRota(posicao, rumo) {
       const c = posicao.coords;
       if (!alertaHabilitado('policia') || rumo === null || usaAlertasNativos()) return;
@@ -1129,6 +1198,7 @@
       if (!document.hidden) { falar(titulo+'. '+mensagem); aviso(titulo+' · '+mensagem,'warn',10000); }
       void notificarAlertaNavegacao(titulo,mensagem,'gps-safety-'+proximo.id);
     }
+    /** radar e monitoramento — verificar monitoramento seguranca. */
     function verificarMonitoramentoSeguranca(posicao) {
       if (!preferenciasAlertas().enabled) return;
       confirmarMonitoramentoSegundoPlano();
@@ -1140,6 +1210,7 @@
         speed:Number.isFinite(coords.speed)?coords.speed:3,heading:rumo}});
       verificarPoliciaSemRota(posicao,rumo);
     }
+    /** radar e monitoramento — verificar alertas radar. Operações: pode exibir avisos, atualiza o conteúdo da tela. Elementos: #navigationInfo. */
     function verificarAlertasRadar(posicao) {
       const coords = posicao.coords;
       const latitude = Number(coords.latitude);
@@ -1276,6 +1347,7 @@
       }
     }
 
+    /** radar e monitoramento — iniciar servico nativo de navegacao. Operações: pode exibir avisos. */
     function iniciarServicoNativoDeNavegacao() {
       if (!window.AndroidNavigation?.startNavigation) return;
       const agora = Date.now();
@@ -1330,6 +1402,7 @@
           (row.blocked_hours_start && row.blocked_hours_end))
       ).map(row => {
         const points = localizacoesRestricao(row).filter(p => Math.abs(p[0])<=90 && Math.abs(p[1])<=180);
+        /** radar e monitoramento — time. */
         const time = value => { const n = value instanceof Date ? value.getTime() : Date.parse(value || ''); return Number.isFinite(n) ? n : 0; };
         return {id:String(row.id), name:row.road_name || row.name || 'Restrição de rodovia',
           city:[row.city,row.state_code].filter(Boolean).join('/'), km:row.km || '', endKm:row.end_km || '',
@@ -1363,7 +1436,9 @@
       }
     }
 
-    function criarTextoDaManobra(etapa) {
+    /* MANOBRAS E LEGENDA */
+/** manobras e legenda — criar texto da manobra. */
+function criarTextoDaManobra(etapa) {
       const manobra = etapa.maneuver || {};
       const tipo = manobra.type || '';
       const direcao = manobra.modifier || '';
@@ -1403,6 +1478,7 @@
       return via ? `${instrucao} em direção a ${via}` : instrucao;
     }
 
+    /** manobras e legenda — atualizar etade chegada. Operações: atualiza o conteúdo da tela. Elementos: #navigationEta. */
     function atualizarETAdeChegada() {
       const eta = document.getElementById('navigationEta');
       const duracaoRota = Number(currentRoute?.duration);
@@ -1421,6 +1497,7 @@
     let avisosDeManobra = new Map();
     const distanciasAvisoManobra = [5000, 2000, 1000, 500, 200, 0];
 
+    /** manobras e legenda — texto curto da manobra. */
     function textoCurtoDaManobra(etapa) {
       const manobra = etapa?.maneuver || {};
       const tipo = String(manobra.type || '');
@@ -1432,6 +1509,7 @@
       return '';
     }
 
+    /** manobras e legenda — distancia na rota ate manobra. */
     function distanciaNaRotaAteManobra(latitudeAtual, longitudeAtual, longitudeManobra, latitudeManobra) {
       const geometria = currentRoute?.geometry;
       const linha = geometria?.type === 'LineString'
@@ -1441,6 +1519,7 @@
           : [];
       if (linha.length < 2) return null;
 
+      /** manobras e legenda — projetar na linha. */
       const projetarNaLinha = (longitude, latitude, medidaMinima = 0) => {
         const escalaLongitude = Math.cos(latitude * Math.PI / 180) * 111320;
         let medidaAcumulada = 0;
@@ -1475,6 +1554,7 @@
       return Math.max(0, manobra.medida - posicaoAtual.medida);
     }
 
+    /** manobras e legenda — atualizar indicacao de manobra. Operações: atualiza o conteúdo da tela. Elementos: #navigationTurn. */
     function atualizarIndicacaoDeManobra(latitudeAtual, longitudeAtual) {
       const faixa = document.getElementById('navigationTurn');
       const etapas = currentRoute?.legs?.flatMap(leg => leg.steps || []) || [];
@@ -1522,6 +1602,7 @@
       faixa.textContent = 'Siga pela rota. Nenhuma conversão próxima.';
     }
 
+    /** manobras e legenda — verificar instrucoes voz. */
     function verificarInstrucoesVoz(latitudeAtual, longitudeAtual) {
       if (!currentRoute || !currentRoute.legs) return;
       atualizarIndicacaoDeManobra(latitudeAtual, longitudeAtual);
@@ -1552,10 +1633,12 @@
     neblina:"Neblina ou baixa visibilidade", animal:"Animal na pista", vento_forte:"Vento forte", outro:"Outro risco na rodovia"
   };
   // Shared pictograms for all road-point rendering paths (no webfont needed).
+  /** manobras e legenda — road point emoji. */
   function roadPointEmoji(symbol) {
     const icons = {"weigh_scale":"⚖️","toll":"🛣️","speed_camera":"📷","local_gas_station":"⛽","warning":"🚧","alt_route":"🌉","mountain_pass":"⛰️","escape_area":"🚛","local_police":"👮","restaurant":"🍴","handyman":"🛠️","tire_repair":"🛞","local_parking":"🅿️","speed":"⚠️","traffic_calming":"⚠️","dirt":"🏜️","fastfood":"🍔","cabin":"🛖","store":"🏪","electrical_services":"⚡","shopping_bag":"🛍️","support":"🛟"};
     return Object.prototype.hasOwnProperty.call(icons, symbol) ? icons[symbol] : null;
   }
+  /** manobras e legenda — road point pictogram. */
   function roadPointPictogram(symbol) {
     // Local vector drawings inspired by traffic signs; independent of fonts and network.
     const drawings = {
@@ -1571,6 +1654,7 @@
     if (!Object.prototype.hasOwnProperty.call(drawings, symbol)) return null;
     return '<svg class="road-pictogram" data-road-pictogram="' + symbol + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + drawings[symbol] + '</svg>';
   }
+  /** Monta o ícone HTML do ponto rodoviário. */
   function roadPointIconHtml(symbol) {
     const pictogram = roadPointPictogram(symbol);
     if (pictogram) return '<span class="point-emoji" aria-hidden="true">' + pictogram + '</span>';
@@ -1586,6 +1670,7 @@
     animal:["animal_crossing","#548235"], vento_forte:["air","#4b6c8b"], outro:["generic_warning_triangle","#8a6500"]
   };
 
+  /** manobras e legenda — renderizar legenda mapa. Operações: atualiza o conteúdo da tela. Elementos: #mapLegendContent. */
   function renderizarLegendaMapa() {
     const host=document.getElementById('mapLegendContent');
     if(!host || host.childElementCount) return;
@@ -1653,11 +1738,14 @@
     }
   }
 
-  function abrirAlertasRapidos() {
+  /* RELATOS */
+/** relatos — abrir alertas rapidos. */
+function abrirAlertasRapidos() {
     abrirPainel("roadAlertPanel");
     document.querySelector("#quickAlertGrid .quick-alert-option")?.focus();
   }
 
+  /** relatos — selecionar alerta rapido. Operações: atualiza o conteúdo da tela. Elementos: #reportType. */
   function selecionarAlertaRapido(kind, button) {
     const select = document.getElementById("reportType");
     if (!select || !Array.from(select.options).some(option => option.value === kind)) return;
@@ -1682,6 +1770,7 @@
       recognition.onend?.();
     }
   };
+  /** relatos — criar reconhecimento voz. */
   function criarReconhecimentoVoz() {
     try {
       if (window.AndroidNavigation?.isNativeAndroidApp?.() && window.AndroidNavigation?.startSpeechRecognition) {
@@ -1702,6 +1791,7 @@
   }
 
   let reportVoiceRecognition = null;
+  /** relatos — iniciar relato voz. Operações: atualiza o conteúdo da tela. Elementos: #reportVoiceButton, #reportVoicePromptText. */
   function iniciarRelatoVoz() {
     const button = document.getElementById("reportVoiceButton");
     const prompt = document.getElementById("reportVoicePromptText");
@@ -1766,10 +1856,12 @@
   const radarAlertStates = new Map();
   let radarAudioContext = null;
 
+  /** relatos — pending reports key. */
   function pendingReportsKey() {
     return currentUser ? PENDING_REPORTS_PREFIX + currentUser.uid : null;
   }
 
+  /** relatos — ler alertas pendentes. Operações: lê dados locais. */
   function lerAlertasPendentes() {
     const key = pendingReportsKey();
     if (!key) return [];
@@ -1777,6 +1869,7 @@
     catch { return []; }
   }
 
+  /** relatos — salvar alertas pendentes. Operações: grava dados locais. */
   function salvarAlertasPendentes(rows) {
     const key = pendingReportsKey();
     if (!key) return;
@@ -1784,6 +1877,7 @@
     renderizarAlertasPendentes();
   }
 
+  /** relatos — renderizar alertas pendentes. */
   function renderizarAlertasPendentes() {
     if (!pendingReportsLayer) return;
     pendingReportsLayer.clearLayers();
@@ -1807,6 +1901,7 @@
     }
   }
 
+  /** relatos — renderizar relatos comunitarios. */
   function renderizarRelatosComunitarios() {
     if (!communityLayer) return;
     communityLayer.clearLayers();
@@ -1827,10 +1922,12 @@
     }
   }
 
+  /** relatos — criar id local. */
   function criarIdLocal() {
     return crypto.randomUUID?.() || ("offline-" + Date.now() + "-" + Math.random().toString(36).slice(2));
   }
 
+  /** relatos — sincronizar alertas pendentes. Operações: atualiza o conteúdo da tela. */
   async function sincronizarAlertasPendentes() {
     if (!currentUser || !db || !navigator.onLine) return;
     const userId = currentUser.uid;
@@ -1874,6 +1971,7 @@
     }
   }
 
+  /** relatos — selecionar local do alerta. Operações: atualiza o conteúdo da tela. */
   function selecionarLocalDoAlerta(lat, lng, origem) {
     reportSelectedLocation = {lat:Number(lat), lng:Number(lng)};
     if (reportSelectionMarker) reportSelectionMarker.setLatLng([reportSelectedLocation.lat, reportSelectedLocation.lng]);
@@ -1883,6 +1981,7 @@
       : 'Localização selecionada. Toque em “Adicionar alerta” para publicar.';
   }
 
+  /** relatos — registrar alerta local. Operações: atualiza o conteúdo da tela. Elementos: #reportRadarSpeedLimit. */
   async function registrarAlertaLocal(kind, lat, lng) {
     const speedLimitKmh = kind === "radar"
       ? Number(document.getElementById("reportRadarSpeedLimit").value)
@@ -1905,6 +2004,7 @@
     return true;
   }
 
+  /** relatos — atualizar indicador conexao. Operações: atualiza o conteúdo da tela. Elementos: #connectionBadge. */
   function atualizarIndicadorConexao() {
     const badge = document.getElementById("connectionBadge");
     if (!badge) return;
@@ -1921,6 +2021,7 @@
   let relatosAoVivoConfirmados = false;
   let proximaConsultaRelatos = 0;
   let consultaRelatosEmCurso = null;
+  /** relatos — aplicar relatos ao vivo. */
   function aplicarRelatosAoVivo(data) {
     communityRoadReports = data.filter(row => horarioDoRelato(row) >= Date.now() - PENDING_REPORT_MAX_AGE);
     communityRadarReports = communityRoadReports.filter(row=>row.kind === 'radar');
@@ -1931,6 +2032,7 @@
       iniciarServicoNativoDeNavegacao();
     } else sincronizarMonitoramentoNativo(true);
   }
+  /** relatos — acompanhar relatos ao vivo. */
   function acompanharRelatosAoVivo(user) {
     cancelarRelatosAoVivo?.();
     cancelarRelatosAoVivo = null;
@@ -1954,12 +2056,14 @@
         console.warn('Relatos ao vivo indisponíveis:',error.code);
       });
   }
+  /** relatos — salvar cache relatos. Operações: grava dados locais. */
   function salvarCacheRelatos(rows) {
     try {
       const data = rows.map(row => ({...row, created_at:new Date(horarioDoRelato(row)).toISOString(), observed_at:row.observed_at?.toDate?.()?.toISOString() ?? row.observed_at}));
       localStorage.setItem('gpsCommunityReportsCache', JSON.stringify({savedAt:Date.now(), rows:data}));
     } catch {}
   }
+  /** relatos — refresh reports. */
   async function refreshReports() {
     if (!currentUser || !db || relatosAoVivoConfirmados || Date.now() < proximaConsultaRelatos) return;
     const uid = currentUser.uid;
@@ -1968,6 +2072,7 @@
     consultaRelatosEmCurso = {uid,promise};
     try { await promise; } finally { if (consultaRelatosEmCurso?.promise === promise) consultaRelatosEmCurso = null; }
   }
+  /** relatos — consultar relatos contingencia. Operações: lê dados locais, atualiza o conteúdo da tela. */
   async function consultarRelatosContingencia(userId) {
     let data;
     try {
@@ -1998,6 +2103,7 @@
     aplicarRelatosAoVivo(data);
   }
 
+  /** Envia o relato da comunidade. Operações: atualiza o conteúdo da tela. Elementos: #submitReportButton. */
   async function submitReport(lat, lng, kind = document.getElementById("reportType").value) {
     if (reportPending) return false;
     if (!currentUser) {
@@ -2021,6 +2127,7 @@
     }
   }
 
+  /** relatos — atualizar campo limite radar. Elementos: #reportType, #radarSpeedLimitField, #reportRadarSpeedLimit. */
   function atualizarCampoLimiteRadar() {
     const isRadar = document.getElementById("reportType").value === "radar";
     document.getElementById("radarSpeedLimitField").hidden = !isRadar;
@@ -2073,6 +2180,7 @@
       aviso("Marque o local do alerta no mapa. Depois confirme em “Adicionar alerta”.");
     }
   });
+  /** Usa a posição escolhida no mapa para o relato. */
   function reportMapClick({latlng}) {
     if (!reportPin) return;
     reportPin = false;
@@ -2090,7 +2198,9 @@
   let consultaBasesPoliciaisConcluida = false;
   let consultaBasesPoliciaisIncompleta = false;
 
-  function criarIndiceProgressoDaRota(route) {
+  /* PROGRESSO E BASES */
+/** progresso e bases — criar indice progresso da rota. */
+function criarIndiceProgressoDaRota(route) {
     const raw = route?.geometry?.coordinates || [];
     const coords = route?.geometry?.type === 'MultiLineString' ? raw.flat() : raw;
     if (coords.length < 2) return null;
@@ -2109,6 +2219,7 @@
     return segmentos.length ? {zoom, segmentos} : null;
   }
 
+  /** progresso e bases — pontos de progresso da rota. */
   function pontosDeProgressoDaRota(point, limiteMetros = 750, indice = indiceProgressoRotaPolicial) {
     if (!indice || !point || !point.every(Number.isFinite)) return [];
     const alvo = map.project(L.latLng(point[0], point[1]), indice.zoom);
@@ -2129,6 +2240,7 @@
     return opcoes;
   }
 
+  /** progresso e bases — progresso atual na rota. */
   function progressoAtualNaRota(route = currentRoute) {
     const indice = indiceProgressoRotaPolicial;
     const coordenada = navigationMarker?.getLatLng() || (ultimaPosicaoGps ? L.latLng(ultimaPosicaoGps.coords.latitude, ultimaPosicaoGps.coords.longitude) : null);
@@ -2149,6 +2261,7 @@
     return melhor?.progresso ?? 0;
   }
 
+  /** progresso e bases — primeira base policial adiante. */
   function primeiraBasePolicialAdiante(route = currentRoute) {
     if (!route || !consultaBasesPoliciaisConcluida || !basesPoliciaisNaRota.length) return null;
     const progresso = progressoAtualNaRota(route);
@@ -2169,6 +2282,7 @@
   const POLICE_REPORT_ACTIVE_MS = PENDING_REPORT_MAX_AGE;
   const POLICE_REPORT_SAME_AREA_METERS = 1500;
 
+  /** progresso e bases — horario do relato. */
   function horarioDoRelato(row) {
     const created = row?.created_at;
     if (created?.toMillis) return created.toMillis();
@@ -2178,6 +2292,7 @@
     return Number.isFinite(parsed) ? parsed : 0;
   }
 
+  /** progresso e bases — texto tempo alerta policial. */
   function textoTempoAlertaPolicial(timestamp, falado = false) {
     const minutos = Math.max(0, Math.floor((Date.now() - timestamp) / 60000));
     if (minutos === 0) return falado ? 'agora' : 'há menos de 1 min';
@@ -2185,6 +2300,7 @@
     return falado ? `há ${minutos} minutos` : `há ${minutos} min`;
   }
 
+  /** progresso e bases — obter rota com medidas. */
   function obterRotaComMedidas(route) {
     if (policeRouteMeasureCache.route === route) return policeRouteMeasureCache.points;
     const coordinates = route?.geometry?.coordinates || [];
@@ -2204,6 +2320,7 @@
     return points;
   }
 
+  /** progresso e bases — medir ponto na rota. */
   function medirPontoNaRota(latitude, longitude, routePoints) {
     if (routePoints.length < 2) return null;
     let nearest = {distanceMeters:Infinity, alongMeters:0};
@@ -2229,6 +2346,7 @@
     return nearest;
   }
 
+  /** progresso e bases — alertas policiais ativos na rota. */
   function alertasPoliciaisAtivosNaRota(route, routePoints) {
     const limiteTempo = Date.now() - POLICE_REPORT_ACTIVE_MS;
     const candidatos = communityRoadReports
@@ -2258,6 +2376,7 @@
     return maisRecentesPorArea;
   }
 
+  /** progresso e bases — verificar alertas policiais na rota. */
   function verificarAlertasPoliciaisNaRota(posicao) {
     if (!document.body.classList.contains('navigation-mode')) return;
     const routePoints = obterRotaComMedidas(currentRoute);
@@ -2296,6 +2415,7 @@
     exibirBasesNaNavegacao();
   }
 
+  /** progresso e bases — exibir bases na navegacao. Operações: atualiza o conteúdo da tela. Elementos: #navigationRouteAlert, #navigationHud. */
   function exibirBasesNaNavegacao() {
     const alerta = document.getElementById('navigationRouteAlert');
     const partes = [resumoBases];
@@ -2325,7 +2445,9 @@
       falar('Não há base policial mapeada à frente nesta rota.');
     }
   }
-  async function loadRouteDetails(route) {
+  /* DETALHES E PEDAGIOS */
+/** Reúne os pontos de interesse do trajeto selecionado. Operações: atualiza o conteúdo da tela, faz uma consulta de rede. Elementos: #routeDetails. Caminhos: https. */
+async function loadRouteDetails(route) {
     routeLookup?.abort();
     const lookup = new AbortController();
     routeLookup = lookup;
@@ -2344,6 +2466,7 @@
     resumoBases = "Buscando bases policiais próximas ao percurso…";
     avisoBasesFalado = false;
     exibirBasesNaNavegacao();
+    /** detalhes e pedagios — route nearby. */
     const routeNearby = (lat,lon,maxMeters=450) => {
       const coords=route.geometry.coordinates || [], stride=Math.max(1,Math.floor(coords.length/320)), rad=Math.PI/180;
       for (let i=0;i<coords.length;i+=stride) { const [x,y]=coords[i]; const dy=(y-lat)*111320, dx=(x-lon)*111320*Math.cos(lat*rad); if (Math.hypot(dx,dy)<=maxMeters) return true; }
@@ -2380,6 +2503,7 @@
     const axleCount=Number(truck.axles||0);
     const resumoPedagios = resumirTarifasPedagios(pedagiosNaRota, axleCount);
     let failures = 0;
+    /** detalhes e pedagios — atualizar resumo bases. */
     const atualizarResumoBases = () => {
       quantidadeBases = bases;
       if (failures && !bases) {
@@ -2514,6 +2638,7 @@
   const ZOOM_AREAS_DE_ESCAPE = 14;
   const DISTANCIA_AREA_DE_ESCAPE_ROTA_METROS = 150;
 
+  /** detalhes e pedagios — carregar areas de escape. Operações: faz uma consulta de rede. Caminhos: ./dados/areas-de-escape-antt.json. */
   function carregarAreasDeEscape() {
     catalogoAreasDeEscape ??= fetch('./dados/areas-de-escape-antt.json', {signal: AbortSignal.timeout(5000)})
       .then(resposta => {
@@ -2527,15 +2652,18 @@
     return catalogoAreasDeEscape;
   }
 
+  /** detalhes e pedagios — descrever area de escape. */
   function descreverAreaDeEscape(area) {
     return `${area.rodovia}/${area.uf}, km ${area.km.toLocaleString('pt-BR')} · sentido ${area.sentido} · ${area.municipio}`;
   }
 
+  /** detalhes e pedagios — area de escape visivel. */
   function areaDeEscapeVisivel(ponto, zoom, indiceRota) {
     return !!ponto && (zoom >= ZOOM_AREAS_DE_ESCAPE ||
       (!!indiceRota && pontosDeProgressoDaRota(ponto, DISTANCIA_AREA_DE_ESCAPE_ROTA_METROS, indiceRota).length > 0));
   }
 
+  /** detalhes e pedagios — renderizar areas de escape. Operações: atualiza o conteúdo da tela. */
   function renderizarAreasDeEscape(catalogo = catalogoAreasDeEscapeCarregado) {
     if (catalogo) catalogoAreasDeEscapeCarregado = catalogo;
     if (!catalogo || !areasDeEscapeLayer || !map) return;
@@ -2572,6 +2700,7 @@
   let catalogoPedagios;
   let pedagiosAnttDisponiveis = [];
 
+  /** detalhes e pedagios — carregar pedagios antt. Operações: faz uma consulta de rede. */
   function carregarPedagiosAntt() {
     catalogoPedagios ??= Promise.all(['./dados/pedagios-antt.json','./dados/pedagios-sp.json'].map(path =>
       fetch(path, {signal: AbortSignal.timeout(8000)}).then(resposta => {
@@ -2606,6 +2735,7 @@
     return catalogoPedagios;
   }
 
+  /** detalhes e pedagios — combinar pedagios. */
   function combinarPedagios(pracasAntt) {
     const cadastrados = roadTollRows.map(row => ({row, ponto: restrictionCoordinates(row)}))
       .filter(item => item.ponto);
@@ -2621,10 +2751,12 @@
     return pracas;
   }
 
+  /** detalhes e pedagios — rotulo contagem. */
   function rotuloContagem(total, singular, plural) {
     return `${total} ${total === 1 ? singular : plural}`;
   }
 
+  /** detalhes e pedagios — criar secao resumo rota. Operações: atualiza o conteúdo da tela. */
   function criarSecaoResumoRota(titulo, linhas) {
     const secao = document.createElement('div');
     secao.className = 'route-summary-section';
@@ -2639,6 +2771,7 @@
     return secao;
   }
 
+  /** detalhes e pedagios — resumir tarifas pedagios. */
   function resumirTarifasPedagios(pracas, eixos) {
     if (!pracas.length) return {texto: '', faltantes: []};
     if (!Number.isInteger(eixos) || eixos < 2 || eixos > 9) {
@@ -2684,6 +2817,7 @@
     source: "https://www.gov.br/dnit/pt-br/central-de-conteudos/noticias-alerta-de-servicos/dnit-alerta-para-interdicoes-programadas-na-br-464-mg-entre-delfinopolis-e-sacramento"
   }));
   let officialRoadError = false;
+  /** detalhes e pedagios — official source. */
   function officialSource(row) {
     const status = String(row.verification_status ?? "").trim().toLowerCase();
     if (!["official", "verified", "verificado", "verificada"].includes(status)) return null;
@@ -2695,11 +2829,13 @@
     }
   }
 
+  /** detalhes e pedagios — render official road alerts. Operações: atualiza o conteúdo da tela. Elementos: #officialRoadList. */
   function renderOfficialRoadAlerts() {
     const list = document.getElementById("officialRoadList");
     const height = Number(obterPerfilCaminhao().height_m) || 4.40;
     const length = Number(obterPerfilCaminhao().length_m) || null;
     const now = Date.now();
+    /** detalhes e pedagios — date. */
     const date = value => new Date(value).toLocaleString("pt-BR");
     list.replaceChildren();
     if (officialRoadError) list.append("Consulta ao banco indisponível. Confira o boletim incorporado abaixo.");
@@ -2739,13 +2875,16 @@
     if (!list.childNodes.length) list.textContent = "Nenhum comunicado verificado com link está disponível nos dados carregados.";
   }
 
-  function restrictionCoordinates(row) {
+  /* RESTRICOES */
+/** restricoes — restriction coordinates. */
+function restrictionCoordinates(row) {
     const point = row.location || row.coordinates || {};
     const latitude = Number(point.latitude ?? point.lat ?? row.latitude ?? row.lat);
     const longitude = Number(point.longitude ?? point.lng ?? row.longitude ?? row.lng);
     return Number.isFinite(latitude) && Number.isFinite(longitude) ? [latitude, longitude] : null;
   }
 
+  /** restricoes — criterios restricao veiculo. */
   function criteriosRestricaoVeiculo(row, truck) {
     const checks = [];
     if (row.restricted_vehicle_type === 'all') checks.push(true);
@@ -2757,6 +2896,7 @@
     return checks.includes(null) ? 'unknown' : 'yes';
   }
 
+  /** restricoes — descricao criterios restricao. */
   function descricaoCriteriosRestricao(row) {
     const parts = [];
     if (row.restricted_vehicle_type) parts.push(({all:'todos os caminhões',articulated:'carretas e combinações articuladas',rigid:'caminhões rígidos'})[row.restricted_vehicle_type] || row.restricted_vehicle_type);
@@ -2765,6 +2905,7 @@
     return parts.join(' + ');
   }
 
+  /** restricoes — localizacoes restricao. */
   function localizacoesRestricao(row) {
     const locations = [];
     const start = restrictionCoordinates(row);
@@ -2776,6 +2917,7 @@
     return locations.filter(point => point.every(Number.isFinite));
   }
 
+  /** restricoes — estimar chegada restricao. */
   function estimarChegadaRestricao(row, route, agora = Date.now()) {
     const points = route?.geometry?.coordinates || [];
     const candidates = localizacoesRestricao(row);
@@ -2800,6 +2942,7 @@
     return new Date(agora + Math.max(0,Number(route.duration)||0)*1000*(best.meters/Math.max(1,total)));
   }
 
+  /** restricoes — restricao vigente. */
   function restricaoVigente(row, arrival) {
     if (!arrival) return false;
     const from = row.valid_from instanceof Date ? row.valid_from.getTime() : Date.parse(row.valid_from || '');
@@ -2807,10 +2950,12 @@
     return (!Number.isFinite(from) || arrival.getTime() >= from) && (!Number.isFinite(until) || arrival.getTime() <= until);
   }
 
+  /** restricoes — horario dentro da restricao. */
   function horarioDentroDaRestricao(row, route) {
     if (!row.blocked_hours_start || !row.blocked_hours_end) return false;
     const arrival = estimarChegadaRestricao(row, route);
     if (!restricaoVigente(row, arrival)) return false;
+    /** restricoes — minutes. */
     const minutes = value => { const [h,m] = String(value).split(':').map(Number); return h*60+m; };
     const start=minutes(row.blocked_hours_start), end=minutes(row.blocked_hours_end);
     const current=arrival.getHours()*60+arrival.getMinutes();
@@ -2819,13 +2964,16 @@
   }
 
   const relogioRestricaoSP = new Intl.DateTimeFormat('en-GB', {timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  /** restricoes — bloqueio horario na chegada. */
   function bloqueioHorarioNaChegada(row, instante) {
     if (!row.blocked_hours_start || !row.blocked_hours_end) return false;
     const parts=Object.fromEntries(relogioRestricaoSP.formatToParts(new Date(instante)).map(p=>[p.type,p.value]));
+    /** restricoes — minutos. */
     const minutos=s=>{const [h,m]=String(s).split(':').map(Number);return h*60+m;};
     const a=minutos(row.blocked_hours_start), b=minutos(row.blocked_hours_end), t=Number(parts.hour)*60+Number(parts.minute);
     return Number.isFinite(a)&&Number.isFinite(b)&&(a===b ? false : a<b ? t>=a && t<b : t>=a || t<b);
   }
+  /** restricoes — proxima liberacao cadastrada. */
   function proximaLiberacaoCadastrada(row, chegada) {
     if (!row.blocked_hours_start || !row.blocked_hours_end) return null;
     const base=Math.floor(chegada/60000)*60000;
@@ -2836,6 +2984,7 @@
     return null;
   }
   let avaliacoesRotas = [], restricoesCarregadas = false, catalogoSPPronto = false;
+  /** restricoes — avaliar restricoes opcao. */
   function avaliarRestricoesOpcao(route, agora=Date.now()) {
     const truck=obterPerfilCaminhao(), bloqueios=[], incertezas=[];
     for (const e of (globalThis.RestricoesCaminhoesSP?.analisarRota(route,undefined,agora) || [])) bloqueios.push(e);
@@ -2860,10 +3009,12 @@
     }
     return {bloqueios,incertezas,dadosDisponiveis:restricoesCarregadas && catalogoSPPronto, duracao:route.duration, avaliadoEm:agora};
   }
+  /** restricoes — avaliar alternativas rotas. */
   function avaliarAlternativasRotas() {
     const agora=Date.now();
     avaliacoesRotas=routeAlternatives.map(r=>avaliarRestricoesOpcao(r,agora));
   }
+  /** restricoes — descricao avaliacao rota. */
   function descricaoAvaliacaoRota(indice) {
     const a=avaliacoesRotas[indice];
     if (!a || !a.dadosDisponiveis) return 'Restrições ainda não verificadas';
@@ -2871,12 +3022,14 @@
     if (a.incertezas.length) return 'Possível restrição · confira o perfil';
     return 'Sem bloqueio cadastrado previsto';
   }
+  /** restricoes — informar liberacao rota. */
   function informarLiberacaoRota(indice) {
     const a=avaliacoesRotas[indice];
     if (!a?.bloqueios.length) return '';
     const format=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
     return a.bloqueios.map(b=>b.nome+(Number.isFinite(b.liberacao) ? ' · liberação estimada no trecho às '+format.format(new Date(b.liberacao)) : ' · sem liberação prevista')).join(' | ');
   }
+  /** restricoes — verificar restricoes da rota. Elementos: #routeDetails. */
   function verificarRestricoesDaRota(route) {
     const truck = obterPerfilCaminhao();
     const neededHeight = Number(truck.height_m || 0) + Number(truck.margin_m || 0.15);
@@ -2918,6 +3071,7 @@
     details.append(secao);
   }
 
+  /** restricoes — montar popup restricao. Operações: atualiza o conteúdo da tela. */
   function montarPopupRestricao(row) {
     const content = document.createElement('article');
     const title = document.createElement('strong');
@@ -2952,7 +3106,9 @@
     return content;
   }
 
-  function tipoAlertaFixo(row) {
+  /* EDICAO E MARCADORES */
+/** edicao e marcadores — tipo alerta fixo. */
+function tipoAlertaFixo(row) {
     const valor = String(row.alert_type || row.hazard_type || row.record_type || row.kind || row.type || '').toLowerCase().replace(/[ -]/g, '_');
     if (['radar', 'radar_fixo', 'speed_camera', 'fixed_speed_camera'].includes(valor)) return 'radar';
     if (['speed_bump', 'speed_hump', 'lombada', 'quebra_molas'].includes(valor)) return 'speed_bump';
@@ -2960,6 +3116,7 @@
   }
 
   const correcoesCatalogoMapa = new Map();
+  /** edicao e marcadores — chave ponto catalogo. */
   function chavePontoCatalogo(row, fonte) {
     if (!row || !fonte) return null;
     const p = restrictionCoordinates(row);
@@ -2968,6 +3125,7 @@
     return encodeURIComponent(fonte + ':' + identidade);
   }
 
+  /** edicao e marcadores — aplicar correcao catalogo. */
   function aplicarCorrecaoCatalogo(row, fonte) {
     const key = chavePontoCatalogo(row, fonte);
     if (!key) return null;
@@ -2984,6 +3142,7 @@
     return result;
   }
 
+  /** edicao e marcadores — carregar correcoes catalogo. */
   async function carregarCorrecoesCatalogo(reutilizar = false) {
     if (!db) return;
     try {
@@ -2993,12 +3152,14 @@
     } catch (error) { console.warn('Correções de catálogo indisponíveis:',error.code || error.message); }
   }
 
+  /** edicao e marcadores — dados ponto editavel. */
   function dadosPontoEditavel(row, layer) {
     if (row?._gpsEditCollection && row.id) return {collection:row._gpsEditCollection,id:row.id,layer};
     if (row?._gpsCatalogKey) return {catalog:true,row,layer};
     return null;
   }
 
+  /** edicao e marcadores — abrir edicao catalogo mapa. Operações: pode exibir avisos, atualiza o conteúdo da tela, registra eventos. Elementos: #catalogPointEditPanel. */
   async function abrirEdicaoCatalogoMapa(point) {
     if (!masterPodeEditarMapa() || !db) return;
     const uid = currentUser.uid, row=point.row, key=row._gpsCatalogKey;
@@ -3020,6 +3181,7 @@
     const note=document.createElement('p'); note.className='small'; note.textContent='A alteração será aplicada no GPS Caminhoneiro Seguro. A fonte original permanece intacta. Exclua somente se confirmar que o cadastro está incorreto.';
     const form=document.createElement('form'); form.className='admin-form card';
     const fields={};
+    /** edicao e marcadores — field. Operações: atualiza o conteúdo da tela. */
     const field=(key,label,value,type='text',max=160)=>{
       const l=document.createElement('label'); l.textContent=label;
       const input=document.createElement('input'); input.type=type; input.value=value ?? ''; input.maxLength=max;
@@ -3040,6 +3202,7 @@
     const cancel=document.createElement('button'); cancel.type='button'; cancel.className='btn secondary full'; cancel.textContent='Cancelar edição'; cancel.addEventListener('click',()=>fecharPaineis());
     form.append(save,cancel,remove,status);panel.append(heading,note,form);
     let busy=false;
+    /** edicao e marcadores — persist. Operações: atualiza o conteúdo da tela, pode exibir avisos. */
     async function persist(removed) {
       if (busy || !masterPodeEditarMapa() || currentUser.uid!==uid) return;
       const latitude=Number(fields.latitude.value), longitude=Number(fields.longitude.value);
@@ -3086,9 +3249,11 @@
     abrirPainel('catalogPointEditPanel');
   }
 
+  /** edicao e marcadores — registrar ponto editavel. */
   function registrarPontoEditavel(layer, row) {
     const point = dadosPontoEditavel(row,layer);
     if (!point) return layer;
+    /** edicao e marcadores — register. */
     const register = () => {
       const element = layer.getElement?.();
       if (element) pontosEditaveisMapa.set(element, point);
@@ -3097,13 +3262,16 @@
     register();
     return layer;
   }
+  /** edicao e marcadores — ponto editavel do evento. */
   function pontoEditavelDoEvento(event) {
     const element = event.target?.closest?.('.leaflet-marker-icon, .leaflet-interactive');
     return element ? pontosEditaveisMapa.get(element) : null;
   }
+  /** edicao e marcadores — master pode editar mapa. */
   function masterPodeEditarMapa() {
     return temAcessoAoPainelAdmin() && currentAdminRole === 'master';
   }
+  /** edicao e marcadores — abrir edicao ponto mapa. Operações: pode exibir avisos. */
   async function abrirEdicaoPontoMapa(point) {
     if (!masterPodeEditarMapa() || !db || !point) return;
     if (point.catalog) return abrirEdicaoCatalogoMapa(point);
@@ -3136,6 +3304,7 @@
       console.warn('Edição de ponto do mapa:', error.code || error.message);
     }
   }
+  /** Desenha as restrições no mapa. */
   function renderRestrictionMarkers() {
     if (!restrictionLayer) return;
     restrictionLayer.clearLayers();
@@ -3168,6 +3337,7 @@
   }
 
 
+  /** Exibe os alertas fixos da rodovia. Operações: atualiza o conteúdo da tela. */
   function renderFixedRoadAlerts() {
     if (!roadAlertLayer) return;
     roadAlertLayer.clearLayers();
@@ -3209,6 +3379,7 @@
     }
   }
 
+  /** Desenha os marcadores de pedágio. Operações: atualiza o conteúdo da tela. */
   function renderTollMarkers(targetLayer = tollLayer) {
     if (!targetLayer) return;
     targetLayer.clearLayers();
@@ -3255,10 +3426,12 @@
     }
   }
 
+  /** edicao e marcadores — ponto na janela mapa. */
   function pontoNaJanelaMapa(point, bounds = map?.getBounds().pad(.25)) {
     return Boolean(point?.every(Number.isFinite) && (!bounds || bounds.contains(point)));
   }
 
+  /** edicao e marcadores — agrupar pontos fixos. */
   function agruparPontosFixos(rows, getPoint) {
     if (!map) return [];
     const bounds = map.getBounds().pad(.25);
@@ -3276,10 +3449,12 @@
       return {rows:group.rows, point:[latitude, longitude]};
     });
   }
+  /** edicao e marcadores — criar marcador grupo fixo. */
   function criarMarcadorGrupoFixo(group, label) {
     if (group.rows.length < 2) return null;
     const marker = L.marker(group.point, {icon:L.divIcon({className:'fixed-point-cluster', html:'<span>' + group.rows.length + '</span>', iconSize:[48,48], iconAnchor:[24,24]}), title:group.rows.length + ' ' + label});
     marker.on('click', () => map.setView(group.point, Math.min(16, map.getZoom() + 2), {animate:true}));
+    /** edicao e marcadores — register. */
     const register=()=>{const element=marker.getElement?.();if(element)pontosEditaveisMapa.set(element,{group,layer:marker});};
     marker.on('add',register);register();return marker;
   }
@@ -3287,7 +3462,9 @@
   const fonteRadaresPrf = 'https://www.gov.br/prf/pt-br/assuntos/fiscalizacao-de-velocidade/radares-fixos';
   let catalogoRadaresPrf;
 
-  function carregarRadaresPrf() {
+  /* CATALOGOS */
+/** catalogos — carregar radares prf. Operações: faz uma consulta de rede. */
+function carregarRadaresPrf() {
     catalogoRadaresPrf ??= Promise.all(['./dados/radares-prf.json','./dados/radares-der-sp.json'].map(path =>
       fetch(path, {signal: AbortSignal.timeout(8000)}).then(resposta => {
         if (!resposta.ok) throw new Error('Catálogo de radares indisponível');
@@ -3317,6 +3494,7 @@
     return catalogoRadaresPrf;
   }
 
+  /** catalogos — correspondencias radar prf. */
   function correspondenciasRadarPrf(registro, oficiais) {
     const ponto = restrictionCoordinates(registro);
     if (tipoAlertaFixo(registro) !== 'radar' || !ponto) return [];
@@ -3332,6 +3510,7 @@
     );
   }
 
+  /** catalogos — combinar radares prf. */
   function combinarRadaresPrf(cadastrados, oficiais) {
     const associados = new Set();
     const agora = Date.now();
@@ -3356,6 +3535,7 @@
     return [...pontos, ...oficiais.filter(row => !associados.has(row.id))];
   }
 
+  /** catalogos — oferecer dados radar prf. Elementos: #adminRadarPrf, #adminRecordType, #adminFormStatus. */
   async function oferecerDadosRadarPrf(registro) {
     const botao = document.getElementById('adminRadarPrf');
     botao.hidden = true;
@@ -3387,6 +3567,7 @@
   let catalogoBasesPoliciaisPublicas;
   let basesPoliciaisFirestore = [];
 
+  /** catalogos — carregar catalogo bases policiais publicas. Operações: faz uma consulta de rede. */
   function carregarCatalogoBasesPoliciaisPublicas() {
     catalogoBasesPoliciaisPublicas ??= Promise.all(
       ['./dados/bases-policiais-mg.json','./dados/bases-pmrv-mg-osm.json','./dados/bases-policiais-mt.json','./dados/bases-policiais-sp.json','./dados/bases-pmrv-sp-osm.json','./dados/bases-pmrv-sp-atlas.json','./dados/bases-policiais-pr.json','./dados/bases-policiais-sul.json'].map(path =>
@@ -3414,6 +3595,7 @@
     return catalogoBasesPoliciaisPublicas;
   }
 
+  /** catalogos — combinar bases policiais. */
   function combinarBasesPoliciais(cadastradas, catalogo) {
     const resultado = [...cadastradas];
     for (const row of catalogo) {
@@ -3430,6 +3612,7 @@
 
   let locaisDescansoSp = [];
   let consultaLocaisDescansoSp;
+  /** catalogos — carregar locais descanso sp. Operações: faz uma consulta de rede. */
   function carregarLocaisDescansoSp() {
     consultaLocaisDescansoSp ??= Promise.all(['./dados/locais-descanso-sp.json','./dados/locais-descanso-pr.json','./dados/locais-descanso-sul.json','./dados/bases-apoio-sul-antt.json','./dados/oficinas-caminhoes-sul.json','./dados/postos-pesagem-sul-antt.json','./dados/locais-apoio-ms.json'].map(path =>
       fetch(path, {signal: AbortSignal.timeout(8000)}).then(response => {
@@ -3445,6 +3628,7 @@
   // Cache exclusivamente de catálogos rodoviários públicos/verificados. Nunca de permissões.
   const CACHE_CATALOGO_RODOVIARIO_MS = 10*60000;
   const consultasCatalogoRodoviario = new Map();
+  /** catalogos — ler catalogo rodoviario. Operações: lê dados locais, grava dados locais. */
   async function lerCatalogoRodoviario(nome, query, reutilizar = false) {
     const key = 'gpsPublicRoadCatalog:v1:' + nome;
     if (reutilizar) {
@@ -3475,6 +3659,7 @@
     consultasCatalogoRodoviario.set(nome,promise);
     try { return await promise; } finally { if (consultasCatalogoRodoviario.get(nome)===promise) consultasCatalogoRodoviario.delete(nome); }
   }
+  /** catalogos — load official alerts. */
   async function loadOfficialAlerts(reutilizar = false) {
     void globalThis.RestricoesCaminhoesSP?.carregar().then(dados => {
       catalogoSPPronto = Boolean(dados);
@@ -3526,6 +3711,7 @@
     atualizarSugestoesAbertas();
   }
 
+  /** catalogos — render roadside place markers. Operações: atualiza o conteúdo da tela, registra eventos. */
   function renderRoadsidePlaceMarkers(targetLayer = roadsidePlaceLayer) {
     if (!targetLayer) return;
     targetLayer.clearLayers();
@@ -3592,6 +3778,7 @@
     }
   }
 
+  /** catalogos — carregar avaliacoes servico. Operações: pode exibir avisos, atualiza o conteúdo da tela. */
   async function carregarAvaliacoesServico(row, summary, list, ratingInput, commentInput) {
     if (!currentUser || !db) { aviso('Entre na sua conta para consultar e avaliar este local.', 'warn'); abrirPainel('accountPanel'); return; }
     summary.textContent = 'Carregando avaliações…'; list.replaceChildren();
@@ -3607,6 +3794,7 @@
     } catch (error) { summary.textContent='Avaliações indisponíveis no momento.'; console.warn('Avaliações de serviços indisponíveis:',error.code||error.message); }
   }
 
+  /** catalogos — salvar avaliacao servico. Operações: pode exibir avisos. */
   async function salvarAvaliacaoServico(event, row, summary, list, ratingInput, commentInput) {
     event.preventDefault();
     if (!currentUser || !db) return aviso('Entre na sua conta para avaliar este local.', 'warn');
@@ -3618,6 +3806,7 @@
     } catch (error) { aviso('Não foi possível salvar a avaliação. Tente novamente.', 'error'); console.warn('Falha ao salvar avaliação do serviço:',error.code||error.message); }
   }
 
+  /** catalogos — render admin police base markers. Operações: atualiza o conteúdo da tela. */
   function renderAdminPoliceBaseMarkers() {
     if (!policeLayer || !map) return;
     policeLayer.eachLayer(layer => {
@@ -3644,7 +3833,9 @@
     }
   }
 
-  async function registrarUsuarioNoDiretorio(user) {
+  /* FILA E ACESSO */
+/** fila e acesso — registrar usuario no diretorio. */
+async function registrarUsuarioNoDiretorio(user) {
     if (!db || !user || !user.uid) return;
     try {
       const ref = db.collection('registered_users').doc(user.uid);
@@ -3666,10 +3857,12 @@
 
   const ADMIN_POINTS_QUEUE_PREFIX = 'gpsAdminPendingPoints:';
 
+  /** fila e acesso — chave fila pontos admin. */
   function chaveFilaPontosAdmin(uid = currentUser?.uid) {
     return uid ? ADMIN_POINTS_QUEUE_PREFIX + uid : null;
   }
 
+  /** fila e acesso — ler fila pontos admin. Operações: lê dados locais. */
   function lerFilaPontosAdmin(uid = currentUser?.uid) {
     const key = chaveFilaPontosAdmin(uid);
     if (!key) return [];
@@ -3681,6 +3874,7 @@
     }
   }
 
+  /** fila e acesso — salvar fila pontos admin. Operações: grava dados locais. */
   function salvarFilaPontosAdmin(rows, uid = currentUser?.uid) {
     const key = chaveFilaPontosAdmin(uid);
     if (!key) throw new Error('Não há usuário conectado para guardar o cadastro.');
@@ -3688,6 +3882,7 @@
     atualizarResumoPontosAdminPendentes();
   }
 
+  /** fila e acesso — serializar ponto offline. */
   function serializarPontoOffline(value) {
     if (value == null || typeof value !== 'object') return value;
     if (value instanceof firebase.firestore.GeoPoint) {
@@ -3705,6 +3900,7 @@
     return result;
   }
 
+  /** fila e acesso — restaurar ponto offline. */
   function restaurarPontoOffline(value) {
     if (value == null || typeof value !== 'object') return value;
     if (value.__gpsOfflineType === 'GeoPoint') {
@@ -3720,6 +3916,7 @@
     return result;
   }
 
+  /** fila e acesso — enfileirar ponto admin. */
   function enfileirarPontoAdmin(entry) {
     const uid = currentUser?.uid;
     if (!uid) throw new Error('Entre com a conta administrativa para guardar o ponto.');
@@ -3728,6 +3925,7 @@
     salvarFilaPontosAdmin(rows, uid);
   }
 
+  /** fila e acesso — atualizar resumo pontos admin pendentes. Operações: atualiza o conteúdo da tela. Elementos: #pendingAdminPointsCard, #pendingAdminPointsSummary, #syncAdminPointsButton. */
   function atualizarResumoPontosAdminPendentes() {
     const card = document.getElementById('pendingAdminPointsCard');
     const summary = document.getElementById('pendingAdminPointsSummary');
@@ -3745,6 +3943,7 @@
   }
 
   let sincronizacaoPontosAdminEmAndamento = false;
+  /** fila e acesso — sincronizar pontos admin pendentes. Operações: pode exibir avisos, atualiza o conteúdo da tela. Elementos: #pendingAdminPointsSummary. */
   async function sincronizarPontosAdminPendentes() {
     if (!currentUser || !db || !navigator.onLine || sincronizacaoPontosAdminEmAndamento) {
       atualizarResumoPontosAdminPendentes();
@@ -3810,6 +4009,7 @@
     }
   }
 
+  /** fila e acesso — carregar acesso admin. Operações: atualiza o conteúdo da tela, grava dados locais, lê dados locais. Elementos: #deleteAdminRecordEdit, #catalogPointEditPanel, #adminMenuButton. */
   async function carregarAcessoAdmin(user) {
     currentAdminUid = user?.uid || null;
     currentAdminRole = null;
@@ -3936,7 +4136,9 @@
     }
   }
 
-  async function carregarSegmentosAdministrativos(reutilizar = false) {
+  /* FILTROS ADMIN */
+/** filtros admin — carregar segmentos administrativos. */
+async function carregarSegmentosAdministrativos(reutilizar = false) {
     if (!db) return;
     try {
       const snapshot = await lerCatalogoRodoviario('road_segments',db.collection('road_segments').where('verification_status', 'in', ['official', 'verified']).limit(500),reutilizar);
@@ -3968,12 +4170,14 @@
   const adminUfs = Object.values(adminRegioes).flat().sort();
   const adminFiltroLocal = {regiao:'', uf:''};
 
+  /** filtros admin — ufs registro admin. */
   function ufsRegistroAdmin(row) {
     return [...new Set([row?.state_code, row?.uf, row?.end_state_code]
       .map(value => String(value ?? '').trim().toUpperCase())
       .filter(uf => adminUfs.includes(uf)))];
   }
 
+  /** filtros admin — corresponde filtro local admin. */
   function correspondeFiltroLocalAdmin(row, filtro = adminFiltroLocal) {
     const ufs = ufsRegistroAdmin(row);
     if (filtro.regiao === 'sem-uf') return !ufs.length;
@@ -3983,16 +4187,20 @@
   }
   // END ADMIN REGION FILTER
 
+  /** filtros admin — aplicar filtro local categoria admin. */
   function aplicarFiltroLocalCategoriaAdmin(state) {
     state.rows = (state.allRows || []).filter(row => correspondeFiltroLocalAdmin(row));
   }
 
+  /** filtros admin — chave filtro servidor admin. */
   function chaveFiltroServidorAdmin() {
     return adminFiltroLocal.uf || adminFiltroLocal.regiao || '*';
   }
+  /** filtros admin — estados filtro servidor admin. */
   function estadosFiltroServidorAdmin() {
     return adminFiltroLocal.uf ? [adminFiltroLocal.uf] : (adminRegioes[adminFiltroLocal.regiao] || []);
   }
+  /** filtros admin — consultar documentos por uf admin. */
   async function consultarDocumentosPorUfAdmin(ref, ufs, campos = ['state_code','uf','end_state_code']) {
     if (!ufs.length) return ref.get();
     // Consultas de campo único evitam dependência de novos índices compostos.
@@ -4005,6 +4213,7 @@
 
   // As consultas são limitadas no servidor e usam o mesmo cursor de data/ID.
   // Quando há filtro regional, um trecho pode aparecer em ambas as consultas.
+  /** filtros admin — comparar docs auditoria. */
   function compararDocsAuditoria(a,b) {
     const x = a.data().created_at, y = b.data().created_at;
     const time = (y?.seconds ?? Math.floor(dataOrdenacaoRegistroAdmin(y)/1000)) - (x?.seconds ?? Math.floor(dataOrdenacaoRegistroAdmin(x)/1000));
@@ -4012,6 +4221,7 @@
     const nano = (y?.nanoseconds ?? 0) - (x?.nanoseconds ?? 0);
     return nano || (a.id === b.id ? 0 : a.id > b.id ? -1 : 1);
   }
+  /** filtros admin — consultar pagina auditoria. */
   async function consultarPaginaAuditoria(ref, types, ufs, size, cursor = null) {
     const groups = [];
     const step = ufs.length ? Math.max(1, Math.floor(30 / ufs.length)) : types.length;
@@ -4032,6 +4242,7 @@
     return {docs:page,cursor:page[page.length-1] || cursor,more:ordered.length>size};
   }
 
+  /** filtros admin — atualizar solicitacoes filtro local admin. Elementos: #adminChangeRequests. */
   function atualizarSolicitacoesFiltroLocalAdmin() {
     const host = document.getElementById('adminChangeRequests');
     if (!host) return;
@@ -4045,6 +4256,7 @@
     if (empty) empty.hidden = cards.some(card => !card.hidden);
   }
 
+  /** filtros admin — montar filtros locais admin. Operações: atualiza o conteúdo da tela, registra eventos. */
   function montarFiltrosLocaisAdmin() {
     for (const id of ['adminAuditRegionFilters','adminRecordsRegionFilters']) {
       const host = document.getElementById(id);
@@ -4088,6 +4300,7 @@
     }
   }
 
+  /** filtros admin — atualizar filtro local admin. Elementos: #adminRecordsSection, #adminAuditSection. */
   function atualizarFiltroLocalAdmin() {
     montarFiltrosLocaisAdmin();
     adminRecordCategories.forEach(state => {
@@ -4118,6 +4331,7 @@
     }
   }
 
+  /** filtros admin — data ordenacao registro admin. */
   function dataOrdenacaoRegistroAdmin(value) {
     if (!value) return 0;
     if (typeof value.toMillis === 'function') return value.toMillis();
@@ -4126,6 +4340,7 @@
     return Date.parse(value) || 0;
   }
 
+  /** filtros admin — categoria registro admin. */
   function categoriaRegistroAdmin(row) {
     const type = String(row.alert_type || row.record_type || '').toLowerCase();
     const collection = row.collection;
@@ -4140,6 +4355,7 @@
     return 'mapa';
   }
 
+  /** filtros admin — criar toolbar registros categoria admin. Operações: atualiza o conteúdo da tela, registra eventos. */
   function criarToolbarRegistrosCategoriaAdmin(state) {
     const toolbar = document.createElement('div');
     toolbar.className = 'admin-audit-category-toolbar';
@@ -4180,6 +4396,7 @@
 
   let destaqueRegistroAdmin = null;
 
+  /** filtros admin — coordenadas registro admin. */
   function coordenadasRegistroAdmin(row) {
     const geometry = row.geometry || row.path || [];
     const line = Array.isArray(geometry) ? geometry.map(pontoParaCampoAdmin).filter(Boolean) : [];
@@ -4190,11 +4407,13 @@
     return [start, ...line.slice(1,-1), end];
   }
 
+  /** filtros admin — limpar destaque registro admin. */
   function limparDestaqueRegistroAdmin() {
     if (destaqueRegistroAdmin && map?.hasLayer(destaqueRegistroAdmin)) map.removeLayer(destaqueRegistroAdmin);
     destaqueRegistroAdmin = null;
   }
 
+  /** filtros admin — localizar registro admin. Operações: pode exibir avisos, atualiza o conteúdo da tela, registra eventos, ajusta a área visível do mapa. Elementos: #adminFormStatus. */
   function localizarRegistroAdmin(row, label) {
     if (!temAcessoAoPainelAdmin() || !map) return;
     if (document.body.classList.contains('navigation-mode')) {
@@ -4219,7 +4438,9 @@
     const indexes = segment ? [0,points.length-1] : [0];
     const markers = [];
     let editing = false;
+    /** filtros admin — still allowed. */
     const stillAllowed = () => destaqueRegistroAdmin === layer && temAcessoAoPainelAdmin() && currentUser.uid === uid;
+    /** filtros admin — popup content. Operações: atualiza o conteúdo da tela, registra eventos, pode exibir avisos. Elementos: #adminFormStatus. */
     function popupContent(marker, index) {
       const box = document.createElement('div');
       const title = document.createElement('strong');
@@ -4232,6 +4453,7 @@
       }
       const actions = document.createElement('div');
       actions.className = 'admin-record-actions';
+      /** filtros admin — button. Operações: atualiza o conteúdo da tela, registra eventos. */
       const button = (text, action) => {
         const b = document.createElement('button'); b.type='button'; b.className='btn secondary'; b.textContent=text;
         b.addEventListener('click', action); actions.append(b);
@@ -4292,7 +4514,9 @@
     markers[0].openPopup();
   }
 
-  function criarCartaoRegistroAdmin(row) {
+  /* REGISTROS ADMIN */
+/** registros admin — criar cartao registro admin. Operações: atualiza o conteúdo da tela, registra eventos. */
+function criarCartaoRegistroAdmin(row) {
     const item = document.createElement('div');
     item.className = 'card admin-record';
     const copy = document.createElement('div');
@@ -4333,6 +4557,7 @@
     return item;
   }
 
+  /** registros admin — renderizar registros categoria admin. Operações: atualiza o conteúdo da tela. */
   function renderizarRegistrosCategoriaAdmin(state) {
     const start = state.page * state.pageSize;
     const rows = state.rows.slice(start, start + state.pageSize);
@@ -4354,6 +4579,7 @@
     });
   }
 
+  /** registros admin — renderizar categorias registros admin. Operações: atualiza o conteúdo da tela, registra eventos. Elementos: #adminRecordCategories. */
   function renderizarCategoriasRegistrosAdmin() {
     const host = document.getElementById('adminRecordCategories');
     montarFiltrosLocaisAdmin();
@@ -4384,6 +4610,7 @@
     });
   }
 
+  /** registros admin — carregar registros categoria admin. Elementos: #adminRecordsSection. */
   async function carregarRegistrosCategoriaAdmin(state, refresh = false) {
     if (!db || !['master','admin'].includes(currentAdminRole) || adminRecordCategories.some(category => category.loading) || (state.loaded && !refresh)) return;
     state.loading = true;
@@ -4441,6 +4668,7 @@
     }
   }
 
+  /** registros admin — carregar registros admin. Elementos: #adminRecordsSection, #adminPanel. */
   async function carregarRegistrosAdmin(invalidar = true) {
     if (!currentAdminRole || !db) return;
     renderizarCategoriasRegistrosAdmin();
@@ -4451,6 +4679,7 @@
     void carregarSolicitacoesEdicaoAdmin();
   }
 
+  /** registros admin — ponto para campo admin. */
   function pontoParaCampoAdmin(value) {
     if (!value) return null;
     const lat = value.latitude ?? value.lat ?? value[0];
@@ -4459,14 +4688,17 @@
     const coordinates = {lat:Number(lat),lng:Number(lng)};
     return Number.isFinite(coordinates.lat) && Number.isFinite(coordinates.lng) && Math.abs(coordinates.lat) <= 90 && Math.abs(coordinates.lng) <= 180 ? coordinates : null;
   }
+  /** registros admin — data para campo admin. */
   function dataParaCampoAdmin(value) {
     if (!value) return '';
     const date = typeof value.toDate === 'function' ? value.toDate() : new Date(value);
     if (!Number.isFinite(date.getTime())) return '';
+    /** registros admin — pad. */
     const pad = n => String(n).padStart(2,'0');
     return date.getFullYear()+'-'+pad(date.getMonth()+1)+'-'+pad(date.getDate())+'T'+pad(date.getHours())+':'+pad(date.getMinutes());
   }
 
+  /** registros admin — iniciar edicao registro admin. Operações: atualiza o conteúdo da tela. Elementos: #adminRecordType, #cancelAdminRecordEdit, #deleteAdminRecordEdit. */
   function iniciarEdicaoRegistroAdmin(row) {
     if (!['master', 'admin'].includes(currentAdminRole)) return;
     const type = row.collection === 'road_clearances' ? 'viaduto'
@@ -4474,6 +4706,7 @@
       : ['police_base', 'toll', 'restaurant', 'snack_bar', 'cabana', 'dealership', 'tire_shop', 'truck_workshop', 'auto_electrician', 'truck_accessories', 'road_support_base', 'parking', 'weigh_station'].includes(row.record_type) ? row.record_type
       : tipoAlertaFixo(row) || 'restriction';
     adminRecordEdit = {collection: row.collection, id: row.id, original: row, type};
+    /** registros admin — set. */
     const set = (id, value) => { const el = document.getElementById(id); if (el) el.value = value == null ? '' : String(value); };
     document.getElementById('adminRecordType').value = type;
     document.getElementById('adminRecordType').disabled = true;
@@ -4531,12 +4764,14 @@
     document.getElementById('adminRoadForm').scrollIntoView({behavior: 'smooth', block: 'start'});
   }
 
+  /** registros admin — cancelar edicao registro admin. Elementos: #adminRoadForm, #adminFormStatus. */
   function cancelarEdicaoRegistroAdmin() {
     encerrarEdicaoRegistroAdmin();
     document.getElementById('adminRoadForm').reset();
     atualizarCamposAdmin();
     setAdminFormStatus(document.getElementById('adminFormStatus'), 'Edição cancelada. Nenhuma alteração foi salva.');
   }
+  /** registros admin — encerrar edicao registro admin. Operações: atualiza o conteúdo da tela. Elementos: #adminRecordType, #cancelAdminRecordEdit, #deleteAdminRecordEdit. */
   function encerrarEdicaoRegistroAdmin() {
     adminRecordEdit = null;
     document.getElementById('adminRecordType').disabled = false;
@@ -4546,6 +4781,7 @@
     submit.textContent = 'Salvar registro verificado';
   }
 
+  /** registros admin — carregar solicitacoes edicao admin. Operações: atualiza o conteúdo da tela, registra eventos. Elementos: #adminChangesHeading, #adminChangesHelp, #adminChangeRequests. */
   async function carregarSolicitacoesEdicaoAdmin() {
     const heading = document.getElementById('adminChangesHeading');
     const help = document.getElementById('adminChangesHelp');
@@ -4599,6 +4835,7 @@
     }
   }
 
+  /** registros admin — revisar solicitacao edicao admin. Operações: pode exibir avisos. */
   async function revisarSolicitacaoEdicaoAdmin(requestId, aprovar) {
     if (currentAdminRole !== 'master' || !currentUser) { aviso('Somente masters podem revisar alterações.', 'error'); return; }
     const requestRef = db.collection('admin_update_requests').doc(requestId);
@@ -4635,6 +4872,7 @@
   const colecoesExclusaoMaster = new Set(['road_clearances','road_restrictions','road_segments','fuel_stations']);
   let exclusaoRegistroAdminEmAndamento = false;
 
+  /** registros admin — excluir registro em edicao admin. Elementos: #deleteAdminRecordEdit. */
   async function excluirRegistroEmEdicaoAdmin() {
     const edit = adminRecordEdit;
     if (!edit || !masterPodeEditarMapa()) return;
@@ -4646,6 +4884,7 @@
     } finally { button.disabled = false; }
   }
 
+  /** registros admin — excluir registro admin. Operações: pode exibir avisos. Elementos: #adminFormStatus, #adminRoadForm. */
   async function excluirRegistroAdmin(collection, id, label) {
     if (!masterPodeEditarMapa() || !db || !colecoesExclusaoMaster.has(collection) || !id || exclusaoRegistroAdminEmAndamento) return false;
     const uid = currentUser.uid;
@@ -4703,7 +4942,9 @@
     return true;
   }
 
-  function criarRegistroAuditoria(action, entityCollection, recordId, record, typeOverride) {
+  /* AUDITORIA */
+/** auditoria — criar registro auditoria. */
+function criarRegistroAuditoria(action, entityCollection, recordId, record, typeOverride) {
     const coords = coordenadasRegistroAdmin(record);
     const start = coords[0];
     if (!start) throw Object.assign(new Error('O registro de auditoria precisa conter uma localização válida.'), {code:'audit-location-invalid'});
@@ -4741,6 +4982,7 @@
     {id:'apoio', title:'Serviços de apoio', types:['cabana','dealership','tire_shop','truck_workshop','auto_electrician','truck_accessories','road_support_base','parking','weigh_station']}
   ];
 
+  /** auditoria — criar toolbar auditoria categoria. Operações: atualiza o conteúdo da tela, registra eventos. */
   function criarToolbarAuditoriaCategoria(state) {
     const toolbar = document.createElement('div');
     toolbar.className = 'admin-audit-category-toolbar';
@@ -4781,6 +5023,7 @@
     return toolbar;
   }
 
+  /** auditoria — criar cartao auditoria ponto. Operações: atualiza o conteúdo da tela. */
   function criarCartaoAuditoriaPonto(row, events) {
     const card = document.createElement('article');
     card.className = 'admin-audit-record admin-audit-point';
@@ -4819,6 +5062,7 @@
     return card;
   }
 
+  /** auditoria — renderizar auditoria categoria admin. Operações: atualiza o conteúdo da tela. */
   function renderizarAuditoriaCategoriaAdmin(state) {
     state.list.replaceChildren();
     const pageCount = Math.max(1, Math.ceil(state.rows.length / state.pageSize));
@@ -4846,6 +5090,7 @@
     });
   }
 
+  /** auditoria — carregar auditoria categoria admin. Elementos: #adminAuditSection. */
   async function carregarAuditoriaCategoriaAdmin(state, forcar = false) {
     if (state.loading || (state.loaded && !forcar)) return;
     state.loading = true;
@@ -4885,6 +5130,7 @@
       if (uid !== currentUser?.uid || key !== chaveFiltroServidorAdmin()) return;
       state.serverKey = key;
       state.allRows = snapshot.docs.map(doc => ({id:doc.id, ...doc.data()})).filter(row => state.definition.types.includes(row.record_type));
+      /** auditoria — timestamp. */
       const timestamp = value => value?.toMillis?.() ?? (value?.toDate?.().getTime() || (value ? Date.parse(value) : 0) || 0);
       state.allRows.sort((a, b) => timestamp(b.created_at) - timestamp(a.created_at));
       aplicarFiltroLocalCategoriaAdmin(state);
@@ -4900,6 +5146,7 @@
     }
   }
 
+  /** auditoria — carregar proxima pagina auditoria. Operações: pode exibir avisos. Elementos: #adminAuditSection. */
   async function carregarProximaPaginaAuditoria(state) {
     if (state.loading || !state.serverPaged || !state.hasMore || !['master','admin'].includes(currentAdminRole)) return;
     const key = chaveFiltroServidorAdmin(), uid = currentUser?.uid;
@@ -4922,6 +5169,7 @@
     }
   }
 
+  /** auditoria — renderizar categorias auditoria admin. Operações: atualiza o conteúdo da tela, registra eventos. Elementos: #adminAuditCategories. */
   function renderizarCategoriasAuditoriaAdmin() {
     const host = document.getElementById('adminAuditCategories');
     montarFiltrosLocaisAdmin();
@@ -4952,6 +5200,7 @@
     });
   }
 
+  /** auditoria — atualizar auditorias admin. */
   async function atualizarAuditoriasAdmin() {
     if (!db || !['master', 'admin'].includes(currentAdminRole)) return;
     renderizarCategoriasAuditoriaAdmin();
@@ -4961,12 +5210,15 @@
       .map(state => carregarAuditoriaCategoriaAdmin(state, true)));
   }
 
+  /** auditoria — carregar auditoria admin. */
   async function carregarAuditoriaAdmin() {
     if (!db || !['master', 'admin'].includes(currentAdminRole)) return;
     renderizarCategoriasAuditoriaAdmin();
   }
 
-  function aplicarPontoLongPressAoFormularioAdmin(page) {
+  /* USUARIOS E CADASTRO */
+/** usuarios e cadastro — aplicar ponto long press ao formulario admin. Operações: atualiza o conteúdo da tela. */
+function aplicarPontoLongPressAoFormularioAdmin(page) {
     if (!adminMapPointDraft || !['road', 'fuel'].includes(page)) return;
     const point = adminMapPointDraft;
     adminMapPointDraft = null;
@@ -4986,6 +5238,7 @@
     });
   }
 
+  /** usuarios e cadastro — abrir menu cadastro no ponto. Operações: pode exibir avisos, atualiza o conteúdo da tela. Elementos: #adminMainNote. */
   function abrirMenuCadastroNoPonto(latlng) {
     if (!['master', 'admin'].includes(currentAdminRole)) {
       aviso('O cadastro de pontos pelo mapa está disponível para administradores.', 'warn');
@@ -5001,6 +5254,7 @@
     aviso('Ponto marcado. Escolha um formulário para cadastrar ou revisar este local.', 'ok', 5000);
   }
 
+  /** usuarios e cadastro — abrir secao admin. Operações: atualiza o conteúdo da tela. Elementos: #adminWorkspace, #adminQuickLinks, #adminMainNote. */
   function abrirSecaoAdmin(page, registrarHistorico = true, carregarDados = true) {
     if (!temAcessoAoPainelAdmin()) return;
     const workspace = document.getElementById('adminWorkspace');
@@ -5034,6 +5288,7 @@
     aplicarPontoLongPressAoFormularioAdmin(page);
   }
 
+  /** usuarios e cadastro — carregar lista usuarios cadastrados. Operações: atualiza o conteúdo da tela. Elementos: #newAdminUser. */
   async function carregarListaUsuariosCadastrados() {
     const select = document.getElementById('newAdminUser');
     if (!select || currentAdminRole !== 'master') return;
@@ -5055,6 +5310,7 @@
     }
   }
 
+  /** usuarios e cadastro — carregar lista administradores. Operações: atualiza o conteúdo da tela, registra eventos. Elementos: #adminUsersList. */
   async function carregarListaAdministradores() {
     const host = document.getElementById('adminUsersList');
     host.replaceChildren();
@@ -5088,6 +5344,7 @@
     }
   }
 
+  /** usuarios e cadastro — adicionar administrador. Operações: pode exibir avisos. Elementos: #newAdminUid, #newAdminUser, #newAdminRole. */
   async function adicionarAdministrador() {
     if (currentAdminRole !== 'master') return;
     const uidInput = document.getElementById('newAdminUid');
@@ -5110,6 +5367,7 @@
     }
   }
 
+  /** usuarios e cadastro — remover administrador. Operações: pode exibir avisos. */
   async function removerAdministrador(uid, role) {
     if (currentAdminRole !== 'master' || uid === currentAdminUid) return;
     if (role === 'master' && !currentAdminIsPrimary) { aviso('Somente a conta principal pode remover outra conta master.', 'error'); return; }
@@ -5125,6 +5383,7 @@
     }
   }
 
+  /** usuarios e cadastro — marcar ponto admin. Operações: pode exibir avisos. */
   function marcarPontoAdmin(target) {
     if (!['master', 'admin'].includes(currentAdminRole)) return;
     adminPinTarget = target;
@@ -5141,6 +5400,7 @@
     'rio grande do norte':'RN','rio grande do sul':'RS',rondonia:'RO',roraima:'RR',
     'santa catarina':'SC','sao paulo':'SP',sergipe:'SE',tocantins:'TO'
   };
+  /** usuarios e cadastro — sigla uf admin. */
   function siglaUfAdmin(address) {
     const values = [address.state_code,address.statecode,address['ISO3166-2-lvl4'],address['ISO3166-2-lvl6'],address.state];
     for (const value of values) {
@@ -5151,6 +5411,7 @@
     }
     return '';
   }
+  /** usuarios e cadastro — preencher cidade uf por coordenadas. Operações: faz uma consulta de rede. */
   async function preencherCidadeUfPorCoordenadas(latitude, longitude, target = 'road') {
     const requestId = (adminGeocodeSequence[target] || 0) + 1;
     adminGeocodeSequence[target] = requestId;
@@ -5190,6 +5451,7 @@
     }
     return false;
   }
+  /** usuarios e cadastro — usar local exato admin. Operações: pode exibir avisos, atualiza o conteúdo da tela. */
   function usarLocalExatoAdmin(target) {
     if (!['master', 'admin'].includes(currentAdminRole)) {
       aviso('Acesso administrativo necessário.', 'error');
@@ -5227,7 +5489,9 @@
     }, {enableHighAccuracy: true, timeout: 15000, maximumAge: 0});
   }
 
-  function iniciarAssistenteVozAdmin() {
+  /* CADASTRO POR VOZ */
+/** cadastro por voz — iniciar assistente voz admin. Operações: atualiza o conteúdo da tela, pode exibir avisos. Elementos: #homeVoiceStatus. */
+function iniciarAssistenteVozAdmin() {
     if (!['master', 'admin'].includes(currentAdminRole)) {
       const status = document.getElementById('homeVoiceStatus');
       if (status) {
@@ -5240,9 +5504,11 @@
     iniciarPreenchimentoVozAdmin('road', {fromHome: true, autoDetectTarget: true});
   }
 
+  /** cadastro por voz — iniciar preenchimento voz admin. Operações: atualiza o conteúdo da tela, pode exibir avisos. Elementos: #adminVoiceTranscript. */
   function iniciarPreenchimentoVozAdmin(target = 'road', options = {}) {
     const fromHome = options?.fromHome === true;
     const status = document.getElementById(fromHome ? 'homeVoiceStatus' : target === 'fuel' ? 'adminFuelVoiceStatus' : 'adminVoiceStatus');
+    /** cadastro por voz — feedback. Operações: atualiza o conteúdo da tela, pode exibir avisos. */
     const feedback = (message, type = 'ok') => {
       if (status) {
         status.hidden = false;
@@ -5374,12 +5640,14 @@
     }
   }
 
+  /** cadastro por voz — extrair altura viaduto por voz. */
   function extrairAlturaViadutoPorVoz(texto) {
     const normal = normalizarTextoDeBusca(texto).replace(/\s+/g, ' ');
     const unidades = {zero:0,um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,quatorze:14,catorze:14,quinze:15,dezesseis:16,dezessete:17,dezoito:18,dezenove:19,vinte:20,trinta:30,quarenta:40,cinquenta:50,sessenta:60,setenta:70,oitenta:80,noventa:90};
     const palavras = Object.keys(unidades).sort((a,b)=>b.length-a.length).join('|');
     const inteiro = '(?:\\d{1,2}|(?:'+palavras+')(?:\\s+e\\s+(?:um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove))?)';
     const numero = '(?:\\d{1,2}(?:[,.]\\d{1,2})?|(?:'+palavras+'))';
+    /** cadastro por voz — ler. */
     const ler = s => {
       if (/^\d/.test(s)) return Number(s.replace(',','.'));
       return s.split(/\s+e\s+/).reduce((sum,p)=>sum+(unidades[p]??NaN),0);
@@ -5405,11 +5673,13 @@
     return null;
   }
 
+  /** cadastro por voz — detectar pedagio por voz. */
   function detectarPedagioPorVoz(texto) {
     const s = normalizarTextoDeBusca(texto);
     return /\b(?:pedagios?|pedajios?|pedagio[s]?|pe de agio|pra[cç]a de cobranca|free[ -]?flow|portagem)\b/.test(s);
   }
 
+  /** cadastro por voz — calcular tarifas por eixo. */
   function calcularTarifasPorEixo(valor) {
     if (valor == null || String(valor).trim() === '') return null;
     const numero = Number(String(valor).replace(',', '.'));
@@ -5419,6 +5689,7 @@
     return Object.fromEntries(Array.from({length:8}, (_,i)=>[String(i+2), centavos*(i+2)/100]));
   }
 
+  /** cadastro por voz — atualizar tarifas por eixo. Elementos: #adminTollPerAxle. */
   function atualizarTarifasPorEixo(preencher = true) {
     const base = document.getElementById('adminTollPerAxle');
     const tarifas = calcularTarifasPorEixo(base.value);
@@ -5431,6 +5702,7 @@
     // Ao apagar a tarifa fixa, os totais permanecem editáveis para revisão manual.
   }
 
+  /** cadastro por voz — preencher formulario admin por texto. Elementos: #adminFuelName, #adminRecordType, #adminRoadName. */
   function preencherFormularioAdminPorTexto(transcript, target = 'road', autoDetect = false) {
     if (target === 'fuel') {
       const name = transcript.match(/\bposto(?:\s+de\s+combust[ií]vel)?\s+(?:(?:com\s+)?(?:o\s+)?nome|chamado|chamada|denominado|denominada)\s+(.+?)(?=\s+(?:(?:e\s+)?[ée]\s+)?(?:aqui|neste local|nesse local|neste ponto|nesse ponto|nessa localiza[cç][aã]o|nesta localiza[cç][aã]o)\b|[,.;]|$)/i)?.[1]
@@ -5536,6 +5808,7 @@
     return type === 'viaduto' ? (height != null ? 'Altura reconhecida: '+height.toFixed(2).replace('.', ',')+' m. Confira a medida na sinalização.' : 'Não identifiquei a altura. Informe a medida antes de salvar.') : 'Campos sugeridos a partir da fala. Confira tipo, medidas e descrição.';
   }
 
+  /** cadastro por voz — atualizar campos admin. Operações: atualiza o conteúdo da tela. Elementos: #adminRecordType, #adminViaductFields, #adminTollFields. */
   function atualizarCamposAdmin() {
     const type = document.getElementById('adminRecordType').value;
     document.getElementById('adminViaductFields').hidden = type !== 'viaduto';
@@ -5576,11 +5849,14 @@
   ];
   let rascunhoTrechoCarregado = null;
 
-  function chaveRascunhoTrecho(type = 'dirt') {
+  /* RASCUNHOS E ENVIO */
+/** rascunhos e envio — chave rascunho trecho. */
+function chaveRascunhoTrecho(type = 'dirt') {
     if (!currentUser?.uid) return null;
     return type === 'restriction' ? 'gpsRestrictionDraft:' + currentUser.uid : 'gpsUnpavedDraft:' + currentUser.uid;
   }
 
+  /** rascunhos e envio — obter rascunho trecho. Operações: lê dados locais. */
   function obterRascunhoTrecho(type = 'dirt') {
     const key = chaveRascunhoTrecho(type);
     if (!key) return null;
@@ -5592,6 +5868,7 @@
     }
   }
 
+  /** rascunhos e envio — atualizar acoes rascunho trecho. Operações: atualiza o conteúdo da tela. Elementos: #saveUnpavedDraftButton, #unpavedDraftCard, #unpavedDraftSummary. */
   function atualizarAcoesRascunhoTrecho() {
     const saveButton = document.getElementById('saveUnpavedDraftButton');
     const dirtCard = document.getElementById('unpavedDraftCard');
@@ -5631,6 +5908,7 @@
     } else restrictionResume.hidden = true;
   }
 
+  /** rascunhos e envio — salvar rascunho trecho. Operações: pode exibir avisos, grava dados locais. Elementos: #adminRecordType, #adminFormStatus, #adminLat. */
   async function salvarRascunhoTrecho() {
     if (!['master','admin'].includes(currentAdminRole) || !currentUser) {
       aviso('Acesso administrativo necessário para salvar o rascunho.', 'error');
@@ -5691,6 +5969,7 @@
     }
   }
 
+  /** rascunhos e envio — retomar rascunho rodovia. Operações: pode exibir avisos. Elementos: #adminRoadForm, #adminRecordType, #adminFormStatus. */
   function retomarRascunhoRodovia(type) {
     const draft = obterRascunhoTrecho(type);
     if (!draft) {
@@ -5719,9 +5998,12 @@
     atualizarAcoesRascunhoTrecho();
   }
 
+  /** rascunhos e envio — retomar rascunho trecho. */
   function retomarRascunhoTrecho() { retomarRascunhoRodovia('dirt'); }
+  /** rascunhos e envio — retomar rascunho restricao. */
   function retomarRascunhoRestricao() { retomarRascunhoRodovia('restriction'); }
 
+  /** rascunhos e envio — excluir rascunho rodovia. Operações: pode exibir avisos. */
   function excluirRascunhoRodovia(type) {
     const key = chaveRascunhoTrecho(type);
     if (!key || !obterRascunhoTrecho(type)) return;
@@ -5732,9 +6014,12 @@
     aviso('Rascunho excluído deste aparelho.', 'ok');
   }
 
+  /** rascunhos e envio — excluir rascunho trecho. */
   function excluirRascunhoTrecho() { excluirRascunhoRodovia('dirt'); }
+  /** rascunhos e envio — excluir rascunho restricao. */
   function excluirRascunhoRestricao() { excluirRascunhoRodovia('restriction'); }
 
+  /** rascunhos e envio — set admin form status. Operações: atualiza o conteúdo da tela. */
   function setAdminFormStatus(element, message, type = 'info') {
     if (!element) return;
     element.textContent = message;
@@ -5746,6 +6031,7 @@
 
   const adminRoadForm = document.getElementById('adminRoadForm');
   const adminRoadStatus = document.getElementById('adminFormStatus');
+  /** rascunhos e envio — limpar sucesso ao iniciar novo registro. */
   function limparSucessoAoIniciarNovoRegistro() {
     if (adminRoadStatus?.classList.contains('admin-form-status--success')) {
       setAdminFormStatus(adminRoadStatus, '');
@@ -5934,6 +6220,7 @@
       created_at: original?.created_at || firebase.firestore.FieldValue.serverTimestamp(),
       updated_at: firebase.firestore.FieldValue.serverTimestamp()
     };
+    /** rascunhos e envio — optional number. */
     const optionalNumber = id => document.getElementById(id).value === '' ? null : Number(document.getElementById(id).value);
     let collection;
     let record = {...common};
@@ -6189,7 +6476,9 @@
   let ultimaJanelaTerraMt = '';
   const LIMITE_TERRA_MT = [[-18.2,-61.7],[-8.6,-50.3]];
 
-  function atualizarEstradasTerraMt() {
+  /* ESTRADAS E CAMADAS */
+/** estradas e camadas — atualizar estradas terra mt. Operações: faz uma consulta de rede, atualiza o conteúdo da tela. Caminhos: ./dados/estradas-terra-mt-intermat.json. */
+function atualizarEstradasTerraMt() {
     if (!map || !dirtRoadReferenceMtLayer) return;
     const visivel = map.hasLayer(dirtRoadReferenceMtLayer) && map.getZoom() >= 9 &&
       map.getBounds().intersects(L.latLngBounds(LIMITE_TERRA_MT));
@@ -6248,6 +6537,7 @@
 
   // Referência visual DAER-RS: não altera roteamento nem comprova o piso atual.
   let catalogoTerraRs = null, consultaTerraRs = null, ultimaJanelaTerraRs = '';
+  /** estradas e camadas — atualizar estradas terra rs. Operações: faz uma consulta de rede, atualiza o conteúdo da tela. Caminhos: ./dados/estradas-terra-rs-daer.json. */
   function atualizarEstradasTerraRs() {
     if (!map || !dirtRoadReferenceRsLayer) return;
     if (!map.hasLayer(dirtRoadReferenceRsLayer) || map.getZoom() < 9 ||
@@ -6290,6 +6580,7 @@
 
   // Referência visual IAT/DER-PR: não altera roteamento nem comprova o piso atual.
   let catalogoTerraPr = null, consultaTerraPr = null, ultimaJanelaTerraPr = '';
+  /** estradas e camadas — atualizar estradas terra pr. Operações: faz uma consulta de rede, atualiza o conteúdo da tela. Caminhos: ./dados/estradas-terra-pr-iat.json. */
   function atualizarEstradasTerraPr() {
     if (!map || !dirtRoadReferencePrLayer) return;
     if (!map.hasLayer(dirtRoadReferencePrLayer) || map.getZoom() < 9 ||
@@ -6332,6 +6623,7 @@
 
   // Referência visual SIE/SC: não altera roteamento nem comprova o piso atual.
   let catalogoTerraSc = null, consultaTerraSc = null, ultimaJanelaTerraSc = '';
+  /** estradas e camadas — atualizar estradas terra sc. Operações: faz uma consulta de rede, atualiza o conteúdo da tela. Caminhos: ./dados/estradas-terra-sc-sie.json. */
   function atualizarEstradasTerraSc() {
     if (!map || !dirtRoadReferenceScLayer) return;
     if (!map.hasLayer(dirtRoadReferenceScLayer) || map.getZoom() < 9 ||
@@ -6372,11 +6664,13 @@
     }
   }
 
+  /** estradas e camadas — agendar carregamento camadas mapa. Operações: agenda uma ação. */
   function agendarCarregamentoCamadasMapa() {
     clearTimeout(mapOverlayTimer);
     mapOverlayTimer = setTimeout(() => { void carregarCamadasMapa(); }, 1100);
   }
 
+  /** estradas e camadas — carregar camadas mapa. Operações: faz uma consulta de rede, atualiza o conteúdo da tela. Caminhos: https. */
   async function carregarCamadasMapa() {
     if (!map || !policeLayer || !dirtRoadLayer) return;
     if (map.getZoom() < MIN_ZOOM_PONTOS_MAPA) {
@@ -6479,7 +6773,9 @@
     }
   }
 
-    function iniciarMapa() {
+    /* INICIO DO MAPA */
+/** Configura o mapa e os eventos de interação com as camadas. Operações: agenda uma ação, atualiza o conteúdo da tela, registra eventos. Elementos: #adminFuelLat, #adminFuelLng, #adminFuelStatus. */
+function iniciarMapa() {
       map = L.map('map', {
         rotate: true,
         touchRotate: true,
@@ -6632,6 +6928,7 @@
       let longPressTimer = null;
        let longPressStart = null;
        let suppressLongPressClick = false;
+       /** inicio do mapa — cancelar toque longo. */
        const cancelarToqueLongo = () => {
          if (longPressTimer) clearTimeout(longPressTimer);
          longPressTimer = null;
@@ -6719,7 +7016,9 @@
       }
     }
 
-    function marcarPontoPostoAdmin() {
+    /* POSTOS */
+/** postos — marcar ponto posto admin. Operações: pode exibir avisos. */
+function marcarPontoPostoAdmin() {
       if (!['master', 'admin'].includes(currentAdminRole)) {
         aviso('Acesso administrativo necessário.', 'error');
         return;
@@ -6729,10 +7028,12 @@
       aviso('Toque no mapa no local do posto para marcar as coordenadas.', 'ok');
     }
 
+    /** postos — distancia metros postos. */
     function distanciaMetrosPostos(latA, lngA, latB, lngB) {
       return L.latLng(latA, lngA).distanceTo(L.latLng(latB, lngB));
     }
 
+    /** postos — metadados posto osm. */
     function metadadosPostoOSM(item) {
       const tags = item.tags || {};
       const endereco = [
@@ -6783,6 +7084,7 @@
       };
     }
 
+    /** postos — buscar postos osmproximos. Operações: agenda uma ação, faz uma consulta de rede. */
     async function buscarPostosOSMProximos(lat, lng, raioMetros = 120) {
       const latTexto = Number(lat).toFixed(6);
       const lngTexto = Number(lng).toFixed(6);
@@ -6829,10 +7131,12 @@
         .slice(0, 12);
     }
 
+    /** postos — buscar posto osmproximo. */
     async function buscarPostoOSMProximo(lat, lng) {
       return (await buscarPostosOSMProximos(lat, lng, 120))[0] || null;
     }
 
+    /** postos — persistir posto combustivel. */
     async function persistirPostoCombustivel(ref, lat, lng, name, osmData, city = '', stateCode = '') {
       const anterior = await ref.get();
       const anteriorData = anterior.exists ? anterior.data() : {};
@@ -6864,27 +7168,32 @@
     }
     let cacheConsultaPostos = {uid:null,at:0};
     let consultaPostosEmCurso = null, proximaConsultaPostos = 0;
+    /** postos — consulta postos faixa latitude. */
     function consultaPostosFaixaLatitude(south,north) {
       const GeoPoint = firebase.firestore.GeoPoint;
       return db.collection('fuel_stations').where('verification_status','==','verified').where('location','>=',new GeoPoint(Math.max(-90,south),-180))
         .where('location','<=',new GeoPoint(Math.min(90,north),180)).orderBy('location');
     }
+    /** postos — centro consulta postos. */
     function centroConsultaPostos() {
       if (!map) return null;
       if (map.getZoom() >= MIN_ZOOM_PONTOS_MAPA) return map.getCenter();
       if (ultimaPosicaoGps?.coords) return {lat:ultimaPosicaoGps.coords.latitude,lng:ultimaPosicaoGps.coords.longitude};
       return null;
     }
+    /** postos — faixa consulta postos. */
     function faixaConsultaPostos(center) {
       const base = Math.round(center.lat*2)/2;
       return {key:String(base),south:base-.8,north:base+.8};
     }
+    /** postos — aplicar postos da faixa. Operações: atualiza o conteúdo da tela. */
     function aplicarPostosDaFaixa(cache, center, status) {
       fuelStations = cache.rows.filter(row => distanciaMetrosPostos(center.lat,center.lng,row.location.latitude,row.location.longitude) <= 60000);
       status.textContent = fuelStations.length ? fuelStations.length+' posto(s) verificado(s) em até 60 km.' : 'Nenhum posto da base própria encontrado em até 60 km.';
       if (cache.partial) status.textContent += ' Consulta parcial: amplie a busca manualmente pelo catálogo de referência ou tente outra região.';
       renderFuelStationMarkers(); atualizarRotulosPostosCombustivel(); renderFuelStationList(); atualizarSugestoesAbertas();
     }
+    /** postos — carregar postos combustivel. Operações: atualiza o conteúdo da tela. Elementos: #fuelStationStatus. */
     async function carregarPostosCombustivel(reutilizar = false) {
       const status = document.getElementById('fuelStationStatus');
       if (!db) { status.textContent = 'Base de postos indisponível no momento.'; return; }
@@ -6928,13 +7237,16 @@
 
     // O catálogo automático é rodoviário: não incluir postos de bairro.
     // Endereço rodoviário e venda de diesel são indícios, não prova de acesso para carretas.
+    /** postos — endereco posto rodoviario. */
     function enderecoPostoRodoviario(address, city) {
+      /** postos — norm. */
       const norm = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
       const value = norm(address);
       return /\b(?:RODOVIA|ROD\.?|ESTRADA\s+(?:FEDERAL|ESTADUAL)|(?:BR|MT|MS|MG|SP|PR|SC|RS|ERS|RSC|MGC|LMG|AMG|CMG|L MG)\s*[- ]?\s*\d{2,4}|ANEL\s+(?:RODO(?:VIARIO)?|VIARIO)|CONTORNO\s+RODOVIARIO)\b/.test(value) ||
         (norm(city) === 'GOVERNADOR VALADARES' && /\bRIO\s*\/?\s*BAHIA\b/.test(value) && /\bKM\b/.test(value));
     }
 
+    /** postos — carregar postos anp. Operações: faz uma consulta de rede. */
     function carregarPostosAnp() {
       consultaPostosAnp ??= Promise.allSettled(
         ['./dados/postos-anp-mg.json','./dados/postos-anp-mt.json','./dados/postos-anp-sp.json','./dados/postos-anp-pr.json','./dados/postos-anp-sul.json','./dados/postos-anp-ms.json'].map(path =>
@@ -6963,6 +7275,7 @@
       return consultaPostosAnp;
     }
 
+    /** postos — render postos anp. Operações: atualiza o conteúdo da tela. */
     function renderPostosAnp() {
       if (!map || !fuelStationLayer) return;
       camadaPostosAnp ??= L.layerGroup();
@@ -6991,6 +7304,7 @@
       }
     }
 
+    /** Exibe os postos de combustível no mapa. Operações: atualiza o conteúdo da tela. */
     function renderFuelStationMarkers() {
       if (!fuelStationLayer) return;
       fuelStationLayer.clearLayers();
@@ -7031,6 +7345,7 @@
 
     }
 
+    /** postos — atualizar rotulos postos combustivel. */
     function atualizarRotulosPostosCombustivel() {
       if (!map) return;
       const mostrar = map.getZoom() >= 13;
@@ -7040,6 +7355,7 @@
       }
     }
 
+    /** Monta a lista de postos de combustível. Operações: atualiza o conteúdo da tela, registra eventos. Elementos: #fuelStationList. */
     function renderFuelStationList() {
       const list = document.getElementById('fuelStationList');
       if (!list) return;
@@ -7092,7 +7408,9 @@
       }
     }
 
-    async function abrirDetalhesPosto(stationId) {
+    /* AVALIACOES E ASSOCIACOES */
+/** avaliacoes e associacoes — abrir detalhes posto. Operações: pode exibir avisos, atualiza o conteúdo da tela, registra eventos. Elementos: #fuelStationDetail, #fuelStationList, #fuelRatingSummary. */
+async function abrirDetalhesPosto(stationId) {
       const station = fuelStations.find(row => row.id === stationId);
       if (!station) {
         aviso('Este posto não está disponível na lista atual.', 'warn');
@@ -7179,6 +7497,7 @@
       }
     }
 
+    /** avaliacoes e associacoes — salvar avaliacao posto. Operações: pode exibir avisos, atualiza o conteúdo da tela. Elementos: #fuelReviewStatus, #fuelReviewRating, #fuelReviewComment. */
     async function salvarAvaliacaoPosto(event) {
       event.preventDefault();
       const user = currentUser;
@@ -7215,12 +7534,14 @@
       }
     }
 
+    /** avaliacoes e associacoes — voltar lista postos. Elementos: #fuelStationDetail, #fuelStationList. */
     function voltarListaPostos() {
       document.getElementById('fuelStationDetail').hidden = true;
       document.getElementById('fuelStationList').hidden = false;
       selectedFuelStationId = null;
     }
 
+    /** avaliacoes e associacoes — editar associacao posto. Operações: pode exibir avisos, atualiza o conteúdo da tela, registra eventos. Elementos: #fuelStationList, #fuelStationDetail. */
     async function editarAssociacaoPosto(stationId, masterMapEditUid = null, freshStation = null) {
       if (masterMapEditUid && (!masterPodeEditarMapa() || currentUser.uid !== masterMapEditUid)) return;
       if (!['master', 'admin'].includes(currentAdminRole) || !currentUser) {
@@ -7377,9 +7698,11 @@
       }
       save.disabled = false;
 
+      /** avaliacoes e associacoes — selected candidate. */
       const selectedCandidate = () => candidates.find(row =>
         String(row.item.type) + '_' + String(row.item.id) === candidateSelect.value
       );
+      /** avaliacoes e associacoes — update preview. Operações: atualiza o conteúdo da tela. */
       const updatePreview = () => {
         const candidate = selectedCandidate();
         if (modeSelect.value === 'keep') {
@@ -7480,7 +7803,9 @@
     const CHAVE_PAINEL_ATIVO = 'gpsActivePanelSession';
     const TEMPO_RETORNO_PAINEL_MS = 5 * 60 * 1000;
 
-    function salvarPainelAtivo() {
+    /* PAINEIS E LUGARES */
+/** paineis e lugares — salvar painel ativo. Operações: grava dados locais. */
+function salvarPainelAtivo() {
       const painelAtivo = document.body.classList.contains('panel-open')
         ? [...document.querySelectorAll('.panel')].find(painel => painel.style.display === 'block')
         : null;
@@ -7498,6 +7823,7 @@
       }
     }
 
+    /** paineis e lugares — restaurar painel ativo. Operações: lê dados locais. */
     function restaurarPainelAtivo(user) {
       try {
         const salvo = JSON.parse(localStorage.getItem(CHAVE_PAINEL_ATIVO) || 'null');
@@ -7522,10 +7848,12 @@
       }
     }
 
+    /** paineis e lugares — tem acesso ao painel admin. */
     function temAcessoAoPainelAdmin() {
       return !!currentUser && currentAdminUid === currentUser.uid && ['admin', 'master'].includes(currentAdminRole);
     }
 
+    /** paineis e lugares — abrir painel. Elementos: #adminPanel, #menu, #panelBackdrop. */
     function abrirPainel(id, navButton = null, registrarHistorico = true) {
       if (id === 'catalogPointEditPanel' && (!masterPodeEditarMapa() || !document.getElementById(id)?.firstElementChild)) return;
       if (id === 'adminPanel' && !temAcessoAoPainelAdmin()) {
@@ -7574,6 +7902,7 @@
       if (id === 'policePanel') void carregarBasesPoliciais();
     }
 
+    /** paineis e lugares — distancia bases policiais metros. */
     function distanciaBasesPoliciaisMetros(a, b) {
       const rad = Math.PI / 180;
       const dLat = (b[0] - a[0]) * rad;
@@ -7584,11 +7913,13 @@
       return 12742000 * Math.asin(Math.sqrt(Math.min(1, h)));
     }
 
+    /** paineis e lugares — mudar pagina bases policiais. */
     function mudarPaginaBasesPoliciais(delta) {
       policeBasePage += delta;
       renderizarBasesPoliciais();
     }
 
+    /** paineis e lugares — renderizar bases policiais. Operações: atualiza o conteúdo da tela, registra eventos. Elementos: #policeBaseStatus, #policeBaseList, #policeBasePagination. */
     function renderizarBasesPoliciais() {
       const status = document.getElementById('policeBaseStatus');
       const list = document.getElementById('policeBaseList');
@@ -7650,6 +7981,7 @@
       document.getElementById('policeBasePageStatus').textContent = 'Página ' + policeBasePage + ' de ' + totalPages;
     }
 
+    /** paineis e lugares — carregar bases policiais. Operações: atualiza o conteúdo da tela. Elementos: #policeBaseStatus. */
     function carregarBasesPoliciais() {
       const status = document.getElementById('policeBaseStatus');
       status.textContent = 'Buscando sua localização para ordenar as bases…';
@@ -7672,6 +8004,7 @@
       );
     }
 
+    /** paineis e lugares — fechar paineis. Elementos: #panelBackdrop. */
     function fecharPaineis(peloHistorico = false) {
       document.getElementById('panelBackdrop').classList.remove('open');
       document.body.classList.remove('panel-open');
@@ -7685,6 +8018,7 @@
       else if (!peloHistorico && history.state?.gpsView === 'panel') history.back();
     }
 
+    /** paineis e lugares — ir para mapa. */
     function irParaMapa(botao) {
       fecharPaineis();
       document.querySelectorAll('.bottom-nav button').forEach(item => item.classList.remove('active'));
@@ -7692,6 +8026,7 @@
       map?.invalidateSize();
     }
 
+    /** paineis e lugares — obter lugares salvos. Operações: lê dados locais. */
     function obterLugaresSalvos() {
       try {
         return JSON.parse(localStorage.getItem('gpsSavedPlaces') || '{}');
@@ -7700,6 +8035,7 @@
       }
     }
 
+    /** paineis e lugares — carregar lugares salvos. Elementos: #savedHomeInput, #savedWorkInput, #workShortcut. */
     function carregarLugaresSalvos() {
       const lugares = obterLugaresSalvos();
       document.getElementById('savedHomeInput').value = lugares.home || '';
@@ -7708,6 +8044,7 @@
       renderizarLugaresSalvos();
     }
 
+    /** paineis e lugares — renderizar lugares salvos. Operações: atualiza o conteúdo da tela, registra eventos. Elementos: #savedPlacesList. */
     function renderizarLugaresSalvos() {
       const lugares = obterLugaresSalvos();
       const lista = document.getElementById('savedPlacesList');
@@ -7745,6 +8082,7 @@
       }
     }
 
+    /** paineis e lugares — salvar lugar. Operações: pode exibir avisos, grava dados locais. */
     function salvarLugar(tipo) {
       const campo = document.getElementById(tipo === 'home' ? 'savedHomeInput' : 'savedWorkInput');
       const endereco = campo.value.trim();
@@ -7756,6 +8094,7 @@
       aviso((tipo === 'home' ? 'Casa' : 'Trabalho') + ' salvo neste aparelho.');
     }
 
+    /** paineis e lugares — remover lugar. Operações: grava dados locais, pode exibir avisos. */
     function removerLugar(tipo) {
       const lugares = obterLugaresSalvos();
       delete lugares[tipo];
@@ -7764,6 +8103,7 @@
       aviso('Lugar removido.');
     }
 
+    /** Usa o ponto fixo como destino. Operações: pode exibir avisos, grava dados locais. Elementos: #originInput, #destinationInput, #destinationSuggestions. */
     async function routeToFixedPoint(name, latitude, longitude) {
       if (!Number.isFinite(Number(latitude)) || !Number.isFinite(Number(longitude))) return aviso('A localização deste ponto está incompleta.', 'error');
       if (document.body.classList.contains('navigation-mode')) {
@@ -7791,6 +8131,7 @@
       }, error => avisoLocalizacaoComAcao(error), opcoesGps);
     }
 
+    /** Usa o lugar salvo como destino. Operações: pode exibir avisos. Elementos: #destinationInput, #destinationSuggestions, #originInput. */
     function routeToSavedPlace(tipo) {
       const endereco = obterLugaresSalvos()[tipo];
       if (!endereco) return aviso('Salve esse endereço primeiro.', 'warn');
@@ -7806,6 +8147,7 @@
       aviso('Destino definido. Confira a origem e toque em Traçar rotas.');
     }
 
+    /** paineis e lugares — compartilhar rota. Operações: pode exibir avisos. Elementos: #originInput, #destinationInput. */
     function compartilharRota() {
       const origem = document.getElementById('originInput').value.trim();
       const destino = document.getElementById('destinationInput').value.trim();
@@ -7829,6 +8171,7 @@
       aviso('Este navegador não oferece compartilhamento ou cópia automática.', 'warn');
     }
 
+    /** paineis e lugares — instalar aplicativo. Operações: pode exibir avisos. */
     async function instalarAplicativo() {
       if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
         aviso('O aplicativo já está instalado neste aparelho.');
@@ -7847,6 +8190,7 @@
         : 'Abra o menu do navegador e escolha Instalar aplicativo ou Adicionar à tela inicial.', 'ok');
     }
 
+    /** paineis e lugares — registrar pwa. */
     function registrarPwa() {
       if (!('serviceWorker' in navigator)) return;
       navigator.serviceWorker.register('./service-worker.js', {updateViaCache: 'none'})
@@ -7854,10 +8198,13 @@
         .catch(error => console.warn('Não foi possível atualizar o modo instalável:', error));
     }
 
-    function normalizarTextoDeBusca(valor) {
+    /* BUSCA DE DESTINO */
+/** busca de destino — normalizar texto de busca. */
+function normalizarTextoDeBusca(valor) {
       return String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
     }
 
+    /** busca de destino — normalizar termo de ponto. */
     function normalizarTermoDePonto(termo) {
       const limpo = normalizarTextoDeBusca(termo).replace(/[^a-z0-9]/g, '');
       if (['poco', 'posto', 'postos'].includes(limpo)) return 'posto';
@@ -7865,6 +8212,7 @@
       return limpo;
     }
 
+    /** busca de destino — termo de busca aproximado. */
     function termoDeBuscaAproximado(termo, palavra) {
       if (palavra.includes(termo) || termo.includes(palavra)) return true;
       if (termo.length < 4 || palavra.length < 4 || Math.abs(termo.length - palavra.length) > 1) return false;
@@ -7879,7 +8227,9 @@
       return linha[palavra.length] <= 1;
     }
 
+    /** busca de destino — prioridade da sugestao. */
     function prioridadeDaSugestao(consulta, item) {
+      /** busca de destino — normalizar. */
       const normalizar = valor => normalizarTextoDeBusca(valor).replace(/[,–—-]+/g, ' ').replace(/\s+/g, ' ').trim();
       const busca = normalizar(consulta);
       const nome = normalizar(item.nomeBusca || item.name);
@@ -7889,6 +8239,7 @@
       }
       if (nome.startsWith(busca)) return 2;
       // Prefer every requested name token over a match on only the first word (e.g. PRF Paranaíba).
+      /** busca de destino — tokens. */
       const tokens = valor => valor.split(/[^a-z0-9]+/).filter(p => p && !['de','do','da','dos','das','em','no','na','nos','nas','e','para'].includes(p));
       const pedidos = tokens(busca);
       const nomeTokens = new Set(tokens(nome));
@@ -7897,6 +8248,7 @@
       return 4;
     }
 
+    /** busca de destino — buscar pontos cadastrados. */
     function buscarPontosCadastrados(consulta, incluirInfraestrutura) {
       const termos = normalizarTextoDeBusca(consulta).split(/\s+/).map(normalizarTermoDePonto).filter(termo => termo && !['de','do','da','dos','das','em','no','na','nos','nas','e','para'].includes(termo));
       if (!termos.length) return [];
@@ -7915,6 +8267,7 @@
       };
       const resultados = [];
       const vistos = new Set();
+      /** busca de destino — adicionar. */
       const adicionar = (row, tipo, ponto, titulo = '') => {
         if (!incluirInfraestrutura && ['Radar', 'Pedágio', 'Viaduto', 'Balança fixa'].includes(tipo)) return;
         if (!row || !aprovados.has(String(row.verification_status || '').toLowerCase()) || !ponto?.every(Number.isFinite)) return;
@@ -7964,6 +8317,7 @@
 
     let catalogoMunicipios;
 
+    /** busca de destino — carregar catalogo municipios. Operações: faz uma consulta de rede. Caminhos: ./dados/municipios.json. */
     function carregarCatalogoMunicipios() {
       catalogoMunicipios ??= fetch('./dados/municipios.json', {signal: AbortSignal.timeout(4000)})
         .then(resposta => {
@@ -7978,6 +8332,7 @@
       return catalogoMunicipios;
     }
 
+    /** busca de destino — buscar municipios. */
     async function buscarMunicipios(consulta) {
       const termos = normalizarTextoDeBusca(consulta).replace(/[,–—]/g, ' ').split(/\s+/);
       const catalogo = await carregarCatalogoMunicipios();
@@ -7996,21 +8351,25 @@
     let marcadorDestinoPesquisa = null;
     let sequenciaDestinoPesquisa = 0;
 
+    /** busca de destino — limpar destino pesquisa. */
     function limparDestinoPesquisa() {
       sequenciaDestinoPesquisa++;
       if (marcadorDestinoPesquisa && map?.hasLayer(marcadorDestinoPesquisa)) map.removeLayer(marcadorDestinoPesquisa);
       marcadorDestinoPesquisa = null;
     }
 
+    /** busca de destino — zoom destino pesquisa. */
     function zoomDestinoPesquisa(tipo) {
       return ['Município','Cidade'].includes(tipo) ? 12 : 16;
     }
 
+    /** busca de destino — mostrar destino pesquisa. Operações: atualiza o conteúdo da tela, ajusta a área visível do mapa, pode exibir avisos. */
     async function mostrarDestinoPesquisa(item, campo) {
       limparDestinoPesquisa();
       if (!map || document.body.classList.contains('navigation-mode')) return;
       const token = sequenciaDestinoPesquisa;
       const texto = campo.value;
+      /** busca de destino — ainda valido. */
       const aindaValido = () => token === sequenciaDestinoPesquisa && campo.value === texto &&
         !document.body.classList.contains('navigation-mode');
       try {
@@ -8045,6 +8404,7 @@
       }
     }
 
+    /** busca de destino — adicionar opcao de pesquisa. Operações: atualiza o conteúdo da tela, registra eventos. */
     function adicionarOpcaoDePesquisa(lista, campo, item, fonte, consulta) {
       const opcao = document.createElement('button');
       opcao.type = 'button';
@@ -8088,6 +8448,7 @@
       lista.insertBefore(opcao, seguinte || null);
     }
 
+    /** busca de destino — carregar sugestoes destino. Operações: faz uma consulta de rede. */
     async function carregarSugestoesDestino(consulta, inputId = 'destinationInput', listaId = 'destinationSuggestions') {
       const campo = document.getElementById(inputId);
       const lista = document.getElementById(listaId);
@@ -8172,6 +8533,7 @@
       }
     }
 
+    /** busca de destino — atualizar sugestoes abertas. */
     function atualizarSugestoesAbertas() {
       for (const [inputId, listaId] of [['originInput','originSuggestions'],['destinationInput','destinationSuggestions']]) {
         const campo = document.getElementById(inputId);
@@ -8190,6 +8552,7 @@
       }
     }
 
+    /** busca de destino — agendar sugestoes parada. Operações: agenda uma ação. */
     function agendarSugestoesParada(id, atraso = 700) {
       const campo = document.getElementById(`stopInput${id}`);
       const lista = document.getElementById(`stopSuggestions${id}`);
@@ -8208,6 +8571,7 @@
       }, atraso));
     }
 
+    /** busca de destino — cancelar sugestoes de paradas. */
     function cancelarSugestoesDeParadas() {
       for (const timer of stopSuggestionTimers.values()) clearTimeout(timer);
       for (const controller of stopSuggestionControllers.values()) controller.abort();
@@ -8215,7 +8579,9 @@
       stopSuggestionControllers.clear();
     }
 
-    function obterPerfilCaminhao() {
+    /* CAMINHAO E CONTA */
+/** caminhao e conta — obter perfil caminhao. Operações: lê dados locais. */
+function obterPerfilCaminhao() {
       try {
         return JSON.parse(localStorage.getItem('truckProfile')) || {};
       } catch {
@@ -8223,6 +8589,7 @@
       }
     }
 
+    /** caminhao e conta — carregar perfil caminhao. Operações: atualiza o conteúdo da tela. Elementos: #truckName, #truckHeight, #truckWidth. */
     function carregarPerfilCaminhao() {
       const perfil = obterPerfilCaminhao();
       document.getElementById('truckName').value = perfil.name || '';
@@ -8248,6 +8615,7 @@
       }
     }
 
+    /** Grava o perfil usado para avaliar as restrições da rota. Operações: pode exibir avisos, grava dados locais. Elementos: #truckName, #truckHeight, #truckWidth. */
     async function salvarCaminhao() {
       const perfil = {
         name: document.getElementById('truckName').value.trim(),
@@ -8300,6 +8668,7 @@
       aviso("Perfil salvo.");
     }
 
+    /** Inicia a autenticação da conta. Operações: pode exibir avisos. Elementos: #emailInput, #passwordInput. */
     async function entrar(criar = false) {
       const email = document.getElementById("emailInput").value.trim();
       const password = document.getElementById("passwordInput").value;
@@ -8315,6 +8684,7 @@
       }
     }
 
+    /** caminhao e conta — recuperar senha. Operações: pode exibir avisos. Elementos: #emailInput. */
     async function recuperarSenha() {
       const email = document.getElementById("emailInput").value.trim();
       if (!email) {
@@ -8331,6 +8701,7 @@
       }
     }
 
+    /** caminhao e conta — entrar com google. Operações: pode exibir avisos. Elementos: #emailInput. */
     async function entrarComGoogle() {
       if (isNativeAndroidApp()) {
         aviso('O login Google nativo ainda precisa ser configurado para este app Android. Por enquanto, entre com o mesmo e-mail e senha da conta.', 'warn');
@@ -8349,6 +8720,7 @@
       }
     }
 
+    /** Encerra a sessão do usuário. Operações: pode exibir avisos. */
     async function sair() {
       try {
         await firebase.auth().signOut();
@@ -8358,6 +8730,7 @@
       }
     }
 
+    /** caminhao e conta — carregar preferencia whats app business. Operações: atualiza o conteúdo da tela. Elementos: #whatsappBusinessStatus, #whatsappPreferenceDetails, #whatsappPreferenceSummary. */
     async function carregarPreferenciaWhatsAppBusiness() {
       const status = document.getElementById('whatsappBusinessStatus');
       if (!currentUser || !db) return;
@@ -8379,6 +8752,7 @@
       }
     }
 
+    /** caminhao e conta — normalizar numero whats app business. */
     function normalizarNumeroWhatsAppBusiness(valor) {
       const digitos = String(valor || '').replace(/\D/g, '');
       const nacional = (digitos.length === 12 || digitos.length === 13) && digitos.startsWith('55') ? digitos.slice(2) : digitos;
@@ -8386,6 +8760,7 @@
       return '+55' + nacional;
     }
 
+    /** caminhao e conta — salvar preferencia whats app business. Operações: atualiza o conteúdo da tela. Elementos: #whatsappBusinessStatus, #whatsappBusinessNumber, #whatsappPoliceAlertsOptIn. */
     async function salvarPreferenciaWhatsAppBusiness() {
       const status = document.getElementById('whatsappBusinessStatus');
       if (!currentUser || !db) {
@@ -8424,12 +8799,14 @@
       }
     }
 
+    /** caminhao e conta — limpar preferencia whats app business. Elementos: #whatsappBusinessNumber, #whatsappPoliceAlertsOptIn. */
     async function limparPreferenciaWhatsAppBusiness() {
       document.getElementById('whatsappBusinessNumber').value = '';
       document.getElementById('whatsappPoliceAlertsOptIn').checked = false;
       await salvarPreferenciaWhatsAppBusiness();
     }
 
+    /** caminhao e conta — atualizar conta. Operações: atualiza o conteúdo da tela. Elementos: #loggedArea, #loginArea, #menuAccountInitial. */
     function atualizarConta() {
       const logged = document.getElementById('loggedArea');
       const login = document.getElementById('loginArea');
@@ -8459,7 +8836,9 @@
       }
     }
 
-    function textoSeguro(valor) {
+    /* VIADUTOS E PARADAS */
+/** viadutos e paradas — texto seguro. */
+function textoSeguro(valor) {
       return String(valor ?? '')
         .replaceAll('&', '&amp;')
         .replaceAll('<', '&lt;')
@@ -8468,6 +8847,7 @@
         .replaceAll("'", '&#039;');
     }
 
+    /** viadutos e paradas — icone viaduto. */
     function iconeViaduto(classe) {
       return L.divIcon({
         className: '',
@@ -8478,6 +8858,7 @@
       });
     }
 
+    /** viadutos e paradas — carregar viadutos oficiais. */
     async function carregarViadutosOficiais(reutilizar = false) {
       if (!db) return;
       let data;
@@ -8497,6 +8878,7 @@
       atualizarSugestoesAbertas();
     }
 
+    /** viadutos e paradas — renderizar viadutos oficiais. */
     function renderizarViadutosOficiais() {
       if (!clearanceLayer) return;
       clearanceLayer.clearLayers();
@@ -8561,6 +8943,7 @@
       });
     }
 
+    /** viadutos e paradas — adicionar parada. Operações: atualiza o conteúdo da tela, insere elementos na página, registra eventos. Elementos: #stopsContainer. */
     function adicionarParada(valor = '') {
       quantidadeParadas++;
 
@@ -8593,6 +8976,7 @@
       campo.addEventListener('focus', () => agendarSugestoesParada(id, 250));
     }
 
+    /** viadutos e paradas — remover parada. Operações: pode exibir avisos. */
     async function removerParada(id) {
       const linha = document.getElementById(`stopRow${id}`);
 
@@ -8611,11 +8995,13 @@
       }
     }
 
+    /** viadutos e paradas — obter paradas informadas. */
     function obterParadasInformadas() {
       return Array.from(document.querySelectorAll('#stopsContainer input[id^="stopInput"]'))
         .filter(campo => campo.value.trim().length > 0);
     }
 
+    /** viadutos e paradas — criar marcador parada. */
     function criarMarcadorParada(coordenadas, numero, nome) {
       return L.marker(coordenadas, {
         icon: L.divIcon({
@@ -8643,10 +9029,12 @@
         .addTo(stopsLayer);
     }
 
+    /** viadutos e paradas — formatar distancia. */
     function formatarDistancia(metros) {
       return `${(metros / 1000).toFixed(1)} km`;
     }
 
+    /** viadutos e paradas — formatar duracao. */
     function formatarDuracao(segundos) {
       const minutos = Math.round(segundos / 60);
 
@@ -8660,6 +9048,7 @@
         : `${horas} h`;
     }
 
+    /** viadutos e paradas — erro de rota. */
     function erroDeRota(codigo, campo = '') {
       const erro = new Error(codigo);
       erro.routeErrorCode = codigo;
@@ -8667,6 +9056,7 @@
       return erro;
     }
 
+    /** viadutos e paradas — mensagem erro de rota. */
     function mensagemErroDeRota(erro) {
       const idioma = idiomaDoTelefone();
       const campos = {
@@ -8718,7 +9108,9 @@
           : 'Could not calculate the route. Check the locations and try again.');
     }
 
-    async function buscarEndereco(texto, campo = 'local informado') {
+    /* CALCULO DE ROTA */
+/** Consulta o Nominatim em português e cancela a espera depois de 15 segundos. Operações: agenda uma ação, faz uma consulta de rede. */
+async function buscarEndereco(texto, campo = 'local informado') {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 15000);
       let resposta;
@@ -8742,6 +9134,7 @@
       return [Number(resultados[0].lat), Number(resultados[0].lon)];
     }
 
+    /** calculo de rota — ler coordenadas. */
     function lerCoordenadas(texto) {
       const partes = texto.split(',').map(valor => Number(valor.trim()));
 
@@ -8750,6 +9143,7 @@
         : null;
     }
 
+    /** calculo de rota — usar localizacao atual. Operações: pode exibir avisos, grava dados locais. Elementos: #locateButton, #originInput. */
     function usarLocalizacaoAtual() {
       if (!navigator.geolocation) {
         aviso('Abra o GPS em uma página segura e permita a localização.', 'error');
@@ -8789,6 +9183,7 @@
       );
     }
 
+    /** Lê origem e destino. Se faltar um deles, abre a busca e devolve false antes de consultar o trajeto. Operações: pode exibir avisos, lê dados locais, agenda uma ação, faz uma consulta de rede, atualiza o conteúdo da tela. Elementos: #originInput, #destinationInput, #navigationRoutesButton. */
     async function calcularRota(recalculando = false) {
       revisarPreenchimentoAutomaticoGps();
       const origemTexto = document.getElementById('originInput').value.trim();
@@ -8913,6 +9308,7 @@
       }
     }
 
+    /** calculo de rota — buscar desvio restricoes. Operações: agenda uma ação, faz uma consulta de rede. Caminhos: https. */
     async function buscarDesvioRestricoes(rota,avaliacao,origem,destino) {
       const evento=avaliacao.bloqueios[0], duracao=Number(rota.duration)*1000;
       if (!evento || !duracao) return [];
@@ -8941,6 +9337,7 @@
       return alternativas;
     }
 
+    /** calculo de rota — exibir alternativas de rota. Operações: atualiza o conteúdo da tela. Elementos: #routeAlternatives, #routePreviewOptions, #routePreviewDock. */
     function exibirAlternativasDeRota() {
       const container = document.getElementById('routeAlternatives');
 
@@ -8987,6 +9384,7 @@
       sincronizarBotaoReabrirPrevia();
     }
 
+    /** calculo de rota — abrir opcoes de rota na navegacao. Operações: pode exibir avisos, atualiza o conteúdo da tela. Elementos: #routePreviewDock, #routePreviewSummary. */
     function abrirOpcoesDeRotaNaNavegacao() {
       if (routeAlternatives.length < 2) {
         aviso('O serviço de rotas encontrou apenas uma opção para este trecho.', 'warn');
@@ -8999,12 +9397,14 @@
       sincronizarBotaoReabrirPrevia();
     }
 
+    /** calculo de rota — fechar opcoes de rota na navegacao. Elementos: #routePreviewDock. */
     function fecharOpcoesDeRotaNaNavegacao() {
       document.body.classList.remove('route-options-open');
       document.getElementById('routePreviewDock').hidden = true;
       sincronizarBotaoReabrirPrevia();
     }
 
+    /** calculo de rota — recolher painel de rotas no mapa. Elementos: #routePreviewDock. */
     function recolherPainelDeRotasNoMapa() {
       const body = document.body;
       const routeBox = document.querySelector('.route-box');
@@ -9030,6 +9430,7 @@
       return true;
     }
 
+    /** calculo de rota — sair das rotas. Operações: atualiza o conteúdo da tela, pode exibir avisos. Elementos: #routePreviewDock, #destinationSuggestions, #originInput. */
     function sairDasRotas() {
       if (document.body.classList.contains('navigation-mode')) encerrarViagem(true);
 
@@ -9072,11 +9473,14 @@
       aviso('Rotas encerradas. Você voltou ao mapa.', 'ok');
     }
 
+    /** calculo de rota — rota tem trecho de terra. */
     function rotaTemTrechoDeTerra(route) {
       const samples = route?.geometry?.coordinates || [];
       const stride = Math.max(1, Math.floor(samples.length / 240));
       const points = samples.filter((_, index) => index % stride === 0);
+      /** calculo de rota — as lat lng. */
       const asLatLng = value => [Number(value.latitude ?? value.lat), Number(value.longitude ?? value.lng)];
+      /** Calcula a distância entre posições. */
       const distance = (a,b) => { const rad=Math.PI/180; const x=(a[1]-b[1])*111320*Math.cos((a[0]+b[0])*rad/2); const y=(a[0]-b[0])*111320; return Math.hypot(x,y); };
       return roadSegmentRows.some(row => {
         if (row.surface !== 'unpaved') return false;
@@ -9085,6 +9489,7 @@
       });
     }
 
+    /** calculo de rota — selecionar rota. Operações: atualiza o conteúdo da tela, ajusta a área visível do mapa, lê dados locais. Elementos: #navigationInfo, #saveOfflineRouteButton, #loadOfflineRouteButton. */
     function selecionarRota(indice, preservarViagem = false) {
       if (!routeAlternatives[indice]) return;
       const emNavegacao = document.body.classList.contains('navigation-mode');
@@ -9176,7 +9581,9 @@
       }
     }
 
-    function salvarRotaOffline() {
+    /* VIAGEM E HISTORICO */
+/** viagem e historico — salvar rota offline. Operações: pode exibir avisos, grava dados locais, atualiza o conteúdo da tela. Elementos: #originInput, #destinationInput, #loadOfflineRouteButton. */
+function salvarRotaOffline() {
       if (!currentRoute) { aviso('Calcule e escolha uma rota antes de salvar.', 'warn'); return; }
       const pacote = {
         version: 1,
@@ -9197,6 +9604,7 @@
       }
     }
 
+    /** viagem e historico — carregar rota offline. Operações: lê dados locais, pode exibir avisos, atualiza o conteúdo da tela. Elementos: #originInput, #destinationInput, #startTripButton. */
     function carregarRotaOffline() {
       let pacote;
       try { pacote = JSON.parse(localStorage.getItem('gpsOfflineRoute') || 'null'); }
@@ -9220,6 +9628,7 @@
       aviso('Rota offline carregada. Confira as condições e a sinalização no local.', 'ok');
     }
 
+    /** viagem e historico — obter posicao atual para inicio. */
     function obterPosicaoAtualParaInicio() {
       return new Promise(resolve => {
         if (!navigator.geolocation) { resolve({error:{code:2}}); return; }
@@ -9231,6 +9640,7 @@
       });
     }
 
+    /** viagem e historico — iniciar viagem. Operações: pode exibir avisos, lê dados locais, grava dados locais, atualiza o conteúdo da tela. Elementos: #originInput, #navigationHud, #navigationTitle. */
     async function iniciarViagem(restaurandoSessao = false) {
       if (currentRoute && !restaurandoSessao) {
         const avaliacao=avaliarRestricoesOpcao(currentRoute);
@@ -9338,6 +9748,7 @@
       map.invalidateSize({pan:false});
       atualizarOrientacaoMapa(posicaoDeInicio.coords);
       const pontoInicial = L.latLng(coordenadasAtuais[0], coordenadasAtuais[1]);
+      /** viagem e historico — centralizar inicio. */
       const centralizarInicio = () => {
         map.invalidateSize({pan:false});
         centralizarPosicao(pontoInicial, 17);
@@ -9418,6 +9829,7 @@
       aviso('Viagem iniciada. Respeite a sinalização da via.', 'ok');
     }
 
+    /** viagem e historico — encerrar viagem. Operações: pode exibir avisos. Elementos: #navigationHud. */
     function encerrarViagem(confirmado = false, peloHistorico = false) {
       if (!document.body.classList.contains('navigation-mode')) return;
       if (!confirmado && !window.confirm('Deseja realmente sair da navegação? A rota salva continuará neste aparelho, mas a navegação será encerrada.')) return;
@@ -9475,6 +9887,7 @@
       aviso('Viagem encerrada.', 'ok');
     }
 
+    /** viagem e historico — salvar viagem. Operações: lê dados locais, grava dados locais. */
     async function salvarViagem(origem, destino, distancia, duracao) {
       const viagem = {
         origin: origem,
@@ -9506,6 +9919,7 @@
       }
     }
 
+    /** viagem e historico — mostrar historico. Operações: lê dados locais, atualiza o conteúdo da tela. Elementos: #historyList. */
     function mostrarHistorico() {
       const historico =
         JSON.parse(localStorage.getItem('tripHistory') || '[]');
@@ -9527,6 +9941,7 @@
       `).join('');
     }
 
+    /** viagem e historico — apagar historico. Operações: pode exibir avisos. */
     function apagarHistorico() {
       if (!confirm('Apagar o histórico salvo neste navegador?')) {
         return;
@@ -9541,7 +9956,9 @@
     const mainMenu = document.getElementById('menu');
     const mainMenuButton = document.getElementById('menuButton');
 
-    function dismissMainMenu() {
+    /* PREVIA E EVENTOS */
+/** Recolhe o menu principal. */
+function dismissMainMenu() {
       if (!mainMenu.classList.contains('open')) return;
       mainMenu.classList.remove('open');
       if (history.state?.gpsView === 'menu') {
@@ -9588,6 +10005,7 @@
       aviso('GPS Caminhoneiro Seguro instalado.');
     });
 
+    /** previa e eventos — sincronizar detalhes previa. Elementos: #routeDetails, #routePreviewDetails. */
     function sincronizarDetalhesPrevia() {
       const origem = document.getElementById('routeDetails');
       const destino = document.getElementById('routePreviewDetails');
@@ -9600,6 +10018,7 @@
       childList:true, subtree:true, characterData:true
     });
 
+    /** previa e eventos — abrir previa de rotas. Elementos: #routePreviewDock. */
     function abrirPreviaDeRotas(registrarHistorico = true) {
       if (!routeAlternatives.length) return;
       if (registrarHistorico && history.state?.gpsView !== 'routePreview') {
@@ -9616,6 +10035,7 @@
       map.invalidateSize({pan:false});
     }
 
+    /** previa e eventos — editar rota. Elementos: #routePreviewDock. */
     function editarRota(registrarHistorico = true) {
       if (registrarHistorico && history.state?.gpsView !== 'routeEdit') {
         history.pushState({...(history.state || {}), gpsApp:true, gpsView:'routeEdit'}, '', location.href);
@@ -9632,6 +10052,7 @@
     }
 
     const destinationSlot = document.querySelector('.topbar-search-slot');
+    /** previa e eventos — sync compact route bounds. Elementos: #destinationInput. */
     function syncCompactRouteBounds() {
       const field = document.getElementById('destinationInput');
       if (!field || !window.matchMedia('(max-width: 600px)').matches) return;
@@ -9647,6 +10068,7 @@
     window.visualViewport?.addEventListener('resize', syncCompactRouteBounds);
     syncCompactRouteBounds();
 
+    /** previa e eventos — expandir busca de rota. Elementos: #routePreviewDock. */
     function expandirBuscaDeRota() {
       document.body.classList.remove('route-preview-mode');
       if (routeAlternatives.length) document.body.classList.add('route-edit-open');
@@ -9659,6 +10081,7 @@
       syncCompactRouteBounds();
     }
 
+    /** previa e eventos — sincronizar botao reabrir previa. Elementos: #restoreRoutePreviewButton, #routePreviewDock. */
     function sincronizarBotaoReabrirPrevia() {
       const botao = document.getElementById('restoreRoutePreviewButton');
       const routeBox = document.querySelector('.route-box');
@@ -9708,10 +10131,12 @@
     }
 
     // Os campos geográficos nunca devem receber credenciais do navegador.
+    /** previa e eventos — parece email em busca gps. */
     function pareceEmailEmBuscaGps(value) {
       return /^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(String(value || '').trim());
     }
 
+    /** previa e eventos — limpar email de busca gps. */
     function limparEmailDeBuscaGps(campo, notificar = false) {
       if (!campo?.matches?.('input[data-gps-location-search]') || !pareceEmailEmBuscaGps(campo.value)) return false;
       campo.value = '';
@@ -9721,6 +10146,7 @@
       return true;
     }
 
+    /** previa e eventos — revisar preenchimento automatico gps. */
     function revisarPreenchimentoAutomaticoGps() {
       document.querySelectorAll('input[data-gps-location-search]').forEach(campo => limparEmailDeBuscaGps(campo,true));
     }
@@ -9738,15 +10164,18 @@
       [150,600,1500].forEach(ms => setTimeout(revisarPreenchimentoAutomaticoGps,ms));
     });
 
+    /** previa e eventos — sincronizar botao limpar destino. Elementos: #destinationInput. */
     function sincronizarBotaoLimparDestino() {
       sincronizarBotaoLimparCampo(document.getElementById('destinationInput'));
     }
 
+    /** previa e eventos — sincronizar botao limpar campo. */
     function sincronizarBotaoLimparCampo(campo) {
       const botao = campo?.closest('.route-field-with-clear')?.querySelector('.route-field-clear');
       if (botao) botao.hidden = !campo.value;
     }
 
+    /** previa e eventos — limpar campo rota. */
     function limparCampoRota(inputId) {
       const campo = document.getElementById(inputId);
       if (!campo) return;
@@ -10065,6 +10494,7 @@
             if (currentUser?.uid !== user.uid || !snapshot.exists) return;
             const profile = snapshot.data();
             const localProfile = obterPerfilCaminhao();
+            /** previa e eventos — without whats app. */
             const withoutWhatsApp = obj => Object.fromEntries(Object.entries(obj).filter(([key]) => !key.startsWith('whatsapp_')));
             localStorage.setItem("truckProfile", JSON.stringify({
               ...withoutWhatsApp(localProfile),

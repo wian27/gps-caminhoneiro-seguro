@@ -1,3 +1,5 @@
+/* Gerado por montar.cjs. Edite fontes/ conforme MANUTENCAO.md. */
+/* ESTRUTURA E MENU */
 
     * { box-sizing: border-box; }
 
@@ -219,7 +221,8 @@
       text-align: left;
     }
 
-    .route-option:hover,
+    /* ROTAS E CONTA */
+.route-option:hover,
     .route-option.selected {
       border-color: #146c43;
       background: #edf8f0;
@@ -433,7 +436,8 @@
       font-size: 16px;
     }
 
-    .navigation-info {
+    /* NAVEGACAO */
+.navigation-info {
       margin-top: 5px;
       font-size: 13px;
     }
@@ -643,7 +647,8 @@
     .bottom-nav button.bottom-nav-alert,
     .bottom-nav button.bottom-nav-alert .material-symbol { color:#b3261e; }
 
-    .home-voice-fab {
+    /* VOZ E BUSCA */
+.home-voice-fab {
       position: fixed;
       left: 14px;
       bottom: calc(82px + env(safe-area-inset-bottom));
@@ -861,7 +866,8 @@
     .connection-badge[hidden] { display: none; }
     #offlineRouteNote:empty { display: none; }
     body.navigation-mode .connection-badge { top: 92px; }
-    body.offline-mode #map {
+    /* OFFLINE E MARCADORES */
+body.offline-mode #map {
       background-color: #e7ece9;
       background-image: linear-gradient(0deg, transparent 49%, rgba(70,92,80,.08) 50%, transparent 51%),
         linear-gradient(90deg, transparent 49%, rgba(70,92,80,.08) 50%, transparent 51%);
@@ -1188,7 +1194,8 @@
       body.navigation-mode .vehicle-peek { display: none; }
       body.navigation-mode .leaflet-top { top: var(--navigation-hud-bottom, 180px); }
     }
-    html[data-theme="light"] { color-scheme: light; }
+    /* TEMAS */
+html[data-theme="light"] { color-scheme: light; }
     html[data-theme="dark"] { color-scheme: dark; }
     html[data-theme="dark"] body { background:#101815; color:#e9f0ec; }
     html[data-theme="dark"] .topbar { background:#17231d !important; color:#f1f5f2; border-color:#293a31 !important; }
@@ -1293,7 +1300,8 @@
     body.navigation-mode.route-options-open #routePreviewDock { display:block !important; }
     body.navigation-mode #routePreviewStartButton { display:none !important; }
     body.navigation-mode #routePreviewCloseButton { display:block !important; }
-    #routePreviewCloseButton { display:none; }
+    /* PREVIA E TELAS PEQUENAS */
+#routePreviewCloseButton { display:none; }
     body.navigation-mode.route-options-open .route-preview-dock { bottom:calc(82px + env(safe-area-inset-bottom)); }
     html[data-theme="dark"] .route-preview-dock { background:#18231d; color:#e8f0eb; border-color:#405047; }
     html[data-theme="dark"] .route-preview-heading span { color:#b9c6be; }
@@ -1591,7 +1599,8 @@
       html[data-theme="dark"] .report-location-more { background:#18231d; color:#e8f0eb; }
 
     }
-    html[data-theme="dark"] #panelBackdrop.open #roadAlertPanel .panel-header { background:#18231d; }
+    /* PAINEIS */
+html[data-theme="dark"] #panelBackdrop.open #roadAlertPanel .panel-header { background:#18231d; }
     body.panel-open .alert-fab,
     body.panel-open .map-fab,
     body.panel-open .location-fab { display:none !important; }
@@ -1742,7 +1751,8 @@
       }
     }
 
-    /* The route sheet follows the actual search field, not the full viewport. */
+    /* MAPA COMPACTO */
+/* The route sheet follows the actual search field, not the full viewport. */
     .route-origin-row { display:flex; gap:4px; align-items:flex-start; }
     .route-origin-row .origin-search { flex:1; min-width:0; }
     .route-origin-row .route-box-dismiss { flex:none; position:static; margin:5px 0 0; padding:0; background:transparent !important; }

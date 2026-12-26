@@ -1,0 +1,184 @@
+/* MAPA COMPACTO */
+/* The route sheet follows the actual search field, not the full viewport. */
+    .route-origin-row { display:flex; gap:4px; align-items:flex-start; }
+    .route-origin-row .origin-search { flex:1; min-width:0; }
+    .route-origin-row .route-box-dismiss { flex:none; position:static; margin:5px 0 0; padding:0; background:transparent !important; }
+    .route-origin-row .route-box-dismiss button { width:30px; height:30px; font-size:21px; }
+    .origin-search #originInput { padding-right:74px; }
+    .origin-search:has(#clearOriginButton[hidden]) #originInput { padding-right:40px; }
+    .origin-search #clearOriginButton { right:39px; width:28px; height:28px; }
+    .origin-locate-button { position:absolute; right:4px; top:50%; transform:translateY(-50%); display:grid; place-items:center; width:32px; height:34px; padding:0; border:0; border-radius:9px; background:#e4efe8; color:#146c43; cursor:pointer; }
+    .origin-locate-button .material-symbol { font-size:22px; }
+    .origin-locate-button:disabled { opacity:.5; }
+    html[data-theme="dark"] .origin-locate-button { background:#30463a; color:#a7e5c3; }
+    html[data-theme="dark"] .route-origin-row .route-box-dismiss button { background:#30463a; color:#e8f0eb; }
+    .route-actions { display:grid; grid-template-columns:minmax(0,1fr); }
+    .route-actions > button { width:100%; }
+    @media (max-width:600px) {
+      body.mobile-route-expanded:not(.navigation-mode) .route-box.mobile-expanded {
+        top:var(--compact-route-top, calc(58px + env(safe-area-inset-top)));
+        left:var(--compact-route-left, 12px);
+        width:var(--compact-route-width, calc(100vw - 24px));
+        right:auto; bottom:auto; height:auto; min-height:0; max-width:none;
+        max-height:max(116px, calc(100dvh - var(--compact-route-top, 58px) - 76px - env(safe-area-inset-bottom)));
+        padding:6px 7px 8px; overflow-y:auto; overflow-x:hidden;
+        border:1px solid #dce5df; border-radius:0 0 14px 14px; background:#fff;
+        box-shadow:0 6px 18px rgba(20,40,32,.22); z-index:3000;
+      }
+      html[data-theme="dark"] body.mobile-route-expanded:not(.navigation-mode) .route-box.mobile-expanded { background:#18231d; border-color:#405047; }
+      body.mobile-route-expanded:not(.navigation-mode) .topbar { z-index:4000; }
+      body.mobile-route-expanded:not(.navigation-mode) .topbar-search { border-radius:18px 18px 0 0; }
+      body.mobile-route-expanded .route-origin-row .route-box-dismiss { margin:7px 0 0; }
+      .route-box .origin-search #originInput { min-height:44px; margin:0; padding:0 68px 0 9px; font-size:14px; }
+      .route-box .origin-search:has(#clearOriginButton[hidden]) #originInput { padding-right:37px; }
+      .route-box .origin-search #originInput::-webkit-search-cancel-button { display:none; }
+      .route-box .origin-search #clearOriginButton { right:35px; width:26px; height:26px; }
+      .route-box .origin-locate-button { right:3px; width:30px; height:34px; }
+      .route-box .stop-row { margin:5px 0; }
+      .route-box .stop-row input { min-height:42px; margin:0; padding:0 34px 0 8px; font-size:13px; }
+      .route-box .stop-row .route-field-clear { right:3px; width:28px; height:28px; }
+      .route-box .stop-row .remove-stop-button { flex-basis:32px; width:32px; min-width:32px; height:38px; }
+      .route-box .suggestion-list.open { position:relative; top:auto; max-height:min(25dvh,180px); margin-top:3px; }
+      .route-box .origin-search:has(.suggestion-list.open) > #clearOriginButton,
+      .route-box .origin-search:has(.suggestion-list.open) > #locateButton { top:22px; }
+      .route-box .stop-search:has(.suggestion-list.open) > .route-field-clear { top:21px; }
+      .route-box > .btn.secondary.full, .route-box .route-actions > .btn { min-height:40px; padding:7px 4px; font-size:13px; }
+      .route-box .route-alternatives:empty, .route-box .route-summary:empty { display:none; }
+      body.mobile-route-expanded .leaflet-top { top:calc(70px + env(safe-area-inset-top)); }
+      body.mobile-route-expanded .home-shortcuts { display:none !important; }
+      body.mobile-route-expanded #shareRouteButton { display:none !important; }
+    }
+    .settings-toggle { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid #83938940; }
+    .settings-toggle label { flex:1; margin:0; }
+    .settings-toggle input[type=checkbox] { width:22px; height:22px; flex:none; accent-color:#16834b; }
+    .settings-level { padding:10px 0; }
+    .settings-level-controls { display:flex; align-items:center; gap:8px; }
+    .settings-level-controls input[type=range] { flex:1; min-width:0; width:auto; }
+    .settings-level-controls output { min-width:42px; text-align:right; }
+    .settings-level-controls button { flex:none; }
+    @keyframes gpsLocationAutofillDetected { from { opacity: .999; } to { opacity: 1; } }
+    input[data-gps-location-search]:-webkit-autofill { animation-name:gpsLocationAutofillDetected; animation-duration:.01s; }
+    /* Keep every menu option reachable, including on short notebook screens. */
+    #menu {
+      --gps-menu-top:65px;
+      --gps-menu-bottom:calc(86px + env(safe-area-inset-bottom));
+      top:var(--gps-menu-top);
+      z-index:3300;
+      box-sizing:border-box;
+      max-width:calc(100vw - 24px);
+      max-height:calc(100vh - var(--gps-menu-top) - var(--gps-menu-bottom));
+      max-height:calc(100dvh - var(--gps-menu-top) - var(--gps-menu-bottom));
+      overflow-y:auto;
+      overflow-x:hidden;
+      overscroll-behavior:contain;
+      scrollbar-width:auto;
+      scrollbar-gutter:stable;
+      -webkit-overflow-scrolling:touch;
+    }
+    #menu button { min-height:40px; padding:10px 12px; }
+    @media (max-width:600px) { #menu { --gps-menu-top:calc(62px + env(safe-area-inset-top)); } }
+    @media (min-width:900px) and (min-height:540px) { #menu { --gps-menu-top:78px; --gps-menu-bottom:104px; } }
+    body.navigation-mode #menu { --gps-menu-bottom:12px; }
+    .map-legend-section { margin:18px 0 24px; }
+    .map-legend-section h3 { margin:0 0 10px; font-size:16px; }
+    .map-legend-row { display:grid; grid-template-columns:52px minmax(0,1fr); align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid rgba(110,130,120,.22); }
+    .map-legend-icon { display:grid; place-items:center; width:44px; min-height:44px; flex:none; }
+    .map-legend-icon > :is(.road-asset-marker,.community-report-icon,.police-base-icon,.fuel-marker,.fixed-point-cluster) { width:36px; height:36px; position:relative; }
+    .map-legend-icon .fixed-point-cluster span { width:36px; height:36px; }
+    .map-legend-row strong { display:block; font-size:14px; }
+    .map-legend-row p { margin:3px 0 0; line-height:1.4; }
+    .map-legend-icon .gps-position { width:38px; height:38px; }
+    .map-legend-stop { display:grid; place-items:center; width:32px; height:32px; border-radius:50%; background:#146c43; border:3px solid #fff; color:#fff; font-weight:800; box-shadow:0 2px 8px #0005; }
+    .map-legend-line { width:40px; border-top:5px solid #1a73e8; border-radius:2px; }
+    .map-legend-line.dirt { border-top:5px dashed #d97706; }
+    .map-legend-line.mountain { border-top:5px dashed #7e57c2; }
+    .map-legend-line.restriction { border-top:5px dashed #ba3b35; }
+    .map-legend-line.alternative { border-top:5px dashed #e88422; }
+    /* Compact Android floating windows: keep GPS control below the map layers and away from the top bar. */
+    @media (max-height:520px) {
+      body:not(.panel-open) #myLocationButton,
+      body:not(.panel-open) #recenterButton {
+        top:auto !important; bottom:calc(12px + env(safe-area-inset-bottom)) !important;
+        right:12px !important; width:44px; height:44px; z-index:1400;
+      }
+      body:not(.panel-open) #shareRouteButton,
+      body:not(.panel-open) #reportAlertButton,
+      body:not(.panel-open) .home-voice-fab,
+      body:not(.panel-open) .community-fab,
+      body:not(.panel-open) .bottom-nav { display:none !important; }
+    }
+    body.native-pip-mode:not(.panel-open) #myLocationButton,
+    body.native-pip-mode:not(.panel-open) #recenterButton {
+      top:auto !important; bottom:8px !important; right:8px !important;
+      width:40px; height:40px; z-index:1400;
+    }
+    #whatsappBusinessCard summary { cursor:pointer; font-weight:700; padding:8px 0; }
+  
+
+/* Navegação compacta: próxima manobra em destaque, opções sob demanda. */
+body.navigation-mode .navigation-hud {
+  top:calc(8px + env(safe-area-inset-top)); left:50%; right:auto;
+  width:min(560px, calc(100vw - 24px)); transform:translateX(-50%);
+  box-sizing:border-box; display:flex; flex-direction:row; align-items:center;
+  padding:10px 12px; gap:10px; border-radius:14px;
+}
+body.navigation-mode .navigation-main {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;flex:1;min-width:0}
+body.navigation-mode #navigationTitle {display:none}
+body.navigation-mode .navigation-info {margin:0;font-size:11px;line-height:1.2;color:#e3f7f2}
+body.navigation-mode .navigation-turn {margin:2px 0;font-size:18px;line-height:1.2;overflow-wrap:anywhere}
+body.navigation-mode .navigation-eta {position:static;display:block;min-height:0;margin:3px 0 0;padding:0;background:transparent;color:#e3f7f2;box-shadow:none;font-size:12px;text-align:left;border-radius:0}
+body.navigation-mode .navigation-eta::before {display:none}
+body.navigation-mode .speed-indicator {position:static;width:auto;height:auto;min-width:48px;padding:6px;display:flex;flex-direction:column;gap:2px;border-radius:10px;box-shadow:none}
+body.navigation-mode #navigationRouteAlert {margin:0;color:#fff;font-size:11px;line-height:1.25}
+body.navigation-mode #navigationRouteAlert:empty {display:none}
+.navigation-options {position:relative;flex:none;align-self:flex-start}
+.navigation-options summary {list-style:none;cursor:pointer;display:grid;place-items:center;width:44px;height:44px;border-radius:10px;background:#e8f4ee;color:#075e5e;font-size:26px;font-weight:700}
+.navigation-options summary::-webkit-details-marker {display:none}
+body.navigation-mode .navigation-options:not([open]) .navigation-actions {display:none}
+body.navigation-mode .navigation-options[open] .navigation-actions {position:absolute;top:50px;right:0;left:auto;width:min(240px,75vw);display:grid;grid-template-columns:1fr;gap:6px;padding:8px;background:#075e5e;border-radius:12px;transform:none;pointer-events:auto;box-shadow:0 4px 16px #0004}
+body.navigation-mode .navigation-options[open] .navigation-actions > button {display:block;width:100%;height:auto;min-height:44px;padding:8px;font-size:13px;line-height:1.2;border-radius:8px}
+body.navigation-mode .navigation-options[open] .navigation-actions > button::before {display:none}
+body.navigation-mode .navigation-options[open] #navigationEndButton {background:#b3261e;color:white}
+body.native-pip-mode .navigation-options {display:none}
+@media(max-height:520px){body.navigation-mode .navigation-options{display:none}}
+
+
+/* O botão de encerrar deve permanecer dentro do menu, inclusive no celular. */
+body.navigation-mode .navigation-options[open] #navigationEndButton {
+  position:static; inset:auto; transform:none; margin:0;
+  width:100%; min-width:0; height:auto; min-height:44px;
+  display:block; font-size:14px; line-height:1.25;
+  border-radius:8px; background:#b3261e; color:#fff;
+}
+body.navigation-mode .navigation-options[open] #navigationEndButton::before {display:none}
+body.navigation-mode .navigation-options[open] .navigation-actions {
+  max-height:calc(100dvh - 120px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y:auto;
+}
+
+
+/* Janela flutuante e PiP: faixa de manobra curta, sem cobrir o mapa. */
+@media (max-height:520px) {
+  body.navigation-mode .navigation-hud {
+    top:4px;left:4px;right:4px;width:auto;transform:none;
+    padding:4px 7px;gap:4px;border-radius:8px;min-height:0;
+  }
+  body.navigation-mode .navigation-main {gap:0 5px}
+  body.navigation-mode .navigation-status {min-width:0;padding:0}
+  body.navigation-mode .navigation-info,
+  body.navigation-mode #navigationTitle,
+  body.navigation-mode #navigationRouteAlert,
+  body.navigation-mode .navigation-options {display:none!important}
+  body.navigation-mode .navigation-turn {font-size:12px;line-height:1.2;margin:0;display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  body.navigation-mode .navigation-eta {font-size:10px;line-height:1.2;margin:2px 0 0;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.navigation-mode .speed-indicator {min-width:0;padding:3px 5px;gap:0}
+  body.navigation-mode .speed-indicator strong {font-size:15px}
+  body.navigation-mode .speed-indicator span {font-size:9px}
+  body.navigation-mode .leaflet-top {top:var(--navigation-hud-bottom,44px)}
+}
+body.navigation-mode.native-pip-mode .navigation-hud {
+  top:4px;left:4px;right:4px;width:auto;transform:none;padding:4px 7px;gap:4px;border-radius:8px;min-height:0;
+}
+body.navigation-mode.native-pip-mode .navigation-turn {font-size:12px;line-height:1.2;margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+body.navigation-mode.native-pip-mode .navigation-eta {font-size:10px;margin:2px 0 0;padding:0}
+body.navigation-mode.native-pip-mode .speed-indicator {min-width:0;padding:3px 5px;gap:0}
