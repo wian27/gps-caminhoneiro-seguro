@@ -27,6 +27,8 @@ window.empresasGPS = (() => {
     return [...unidades.values()];
   }
   function titulo(e) { return [e.nome,e.cidade,e.uf,e.unidade].filter(Boolean).join(' · '); }
+  // A lista de novos locais é consultável, mas sugestões aguardam autorização da regra ativa.
+  function podeSugerir(e) { return /^gps-0(0[1-9]|[1-4][0-9]|5[01])$/.test(e.id) || /^gate-[A-Za-z0-9_-]{1,128}$/.test(e.id); }
   function filtrar(rows,q) {
     // Siglas de estado devem corresponder à UF inteira. Aceita plurais e nomes por extenso.
     const termos=norm(q).replace(/\bmato grosso do sul\b/g,'ms').replace(/\bmato grosso\b/g,'mt')
@@ -61,7 +63,7 @@ window.empresasGPS = (() => {
     const rows=registros(await catalogo());
     if (signal.aborted || campo.value.trim()!==q || norm(q).length<2) return;
     for (const e of filtrar(rows,q).filter(e=>!e.gate).slice(0,4)) {
-      const b=botao(lista,titulo(e)+' • Consultar e indicar entrada',()=>{
+      const b=botao(lista,titulo(e)+(podeSugerir(e)?' • Consultar e indicar entrada':' • Consultar ficha'),()=>{
         lista.classList.remove('open'); ficha(e);
       },'suggestion-item');
       b.setAttribute('role','option');
@@ -102,6 +104,7 @@ window.empresasGPS = (() => {
     if (e.fonte) {
       const link=el(dialog,'a','Consultar fonte externa ↗'); link.href=e.fonte; link.target='_blank'; link.rel='noopener noreferrer';
     }
+    globalThis.prePerfisGPS?.montar(dialog,e,{expandido:true});
     if (e.gate) botao(dialog,'Usar portaria verificada',()=>{
       dialog.close();
       const campo=document.getElementById('destinationInput');
@@ -114,11 +117,13 @@ window.empresasGPS = (() => {
       void mostrarDestinoPesquisa({name:campo.value,value:campo.value,coordinates:e.p},campo);
     },'primary');
     else el(dialog,'p','Entrada de caminhões ainda não confirmada. A referência não serve para traçar rota.','notice');
-    botao(dialog,e.gate?'Corrigir entrada de caminhões':'Indicar entrada de caminhões',()=>editar(e));
+    if(podeSugerir(e)) botao(dialog,e.gate?'Corrigir entrada de caminhões':'Indicar entrada de caminhões',()=>editar(e));
+    else el(dialog,'p','Envio de sugestão de portaria ainda pendente de habilitação para esta unidade.','notice');
     botao(dialog,'Voltar à lista',abrir);
   }
   // O mapa só é criado ao abrir uma indicação. O GPS só é pedido por toque.
   function editar(e,doc=null) {
+    if(!doc && !podeSugerir(e)) return ficha(e);
     const v=tela(doc?'Conferir indicação':'Indicar portaria');
     el(dialog,'p',titulo(e));
     if (!doc && !currentUser) {
