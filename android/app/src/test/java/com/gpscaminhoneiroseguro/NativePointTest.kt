@@ -98,12 +98,18 @@ class NativePointTest {
     @Test fun metadataMatchesRoadCollections() {
         val fields=arrayOf("city" to "Teste","speed_limit_kmh" to "80","clearance_height_m" to "4,6","price_7" to "32,20",
             "restricted_vehicle_type" to "articulated","end_lat" to "-23,55","end_lon" to "-46,62")
-        assertEquals(21,AdminPoint.types.size)
+        assertEquals(24,AdminPoint.types.size)
+        assertEquals(setOf("farm","warehouse","mill"),AdminPoint.facilities.keys)
         for(type in AdminPoint.types.keys) {
             val item=draft(type,*fields)
             val r=item.record("id","stamp")
             assertEquals(GeoPoint(pos.lat,pos.lon),item.audit(r,"test","","")["location"])
             when(type) {
+                in AdminPoint.facilities -> {
+                    assertEquals("truck_gate",r["record_type"])
+                    assertEquals(type,r["facility_type"])
+                    assertEquals(AdminPoint.facilities[type],r["description"])
+                }
                 "dirt","mountain_pass" -> assertEquals(2,(r["geometry"] as List<*>).size)
                 "viaduto" -> assertEquals(4.6,r["clearance_height_m"])
                 "toll" -> assertEquals(mapOf("7" to 32.20),r["toll_price_by_axle"])
