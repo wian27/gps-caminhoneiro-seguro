@@ -124,7 +124,7 @@ test('registro de Nova Mutum documenta revisão sem inventar portaria nem coorde
 
 test('scripts de busca e catálogo usam URL versionada para evitar mistura de versões do PWA',()=>{
   const index=ler('index.html'),sw=ler('service-worker.js'),empresa=ler('js/empresas.js');
-  for(const asset of ['./js/modular/app-legado.js?v=102','./js/empresas.js?v=102']){
+  for(const asset of ['./js/modular/app-legado.js?v=106','./js/empresas.js?v=102']){
     assert(index.includes('src="'+asset+'"'));
     assert(sw.includes("'"+asset+"'"));
   }

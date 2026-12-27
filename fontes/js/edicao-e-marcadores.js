@@ -294,8 +294,9 @@ function tipoAlertaFixo(row) {
         row.description].filter(Boolean).join(' · ');
       popup.append(title, detail);
       const axles = Number(obterPerfilCaminhao().axles || 0);
-      let tariff = row.toll_price_by_axle?.[String(axles)];
-      if ((tariff == null || tariff === '') && row.toll_price_per_axle != null && String(row.toll_price_per_axle).trim() !== '' && Number.isFinite(Number(row.toll_price_per_axle)) && axles > 0) {
+      let tariff = tarifaPedagioPorEixo(row,axles);
+      if (tariff===null && !row.tariff_source_url && row.toll_price_per_axle != null && String(row.toll_price_per_axle).trim() !== '' &&
+          Number.isFinite(Number(row.toll_price_per_axle)) && Number(row.toll_price_per_axle)>=0 && Number.isInteger(axles) && axles>=2 && axles<=9) {
         tariff = Number(row.toll_price_per_axle) * axles;
       }
       if (tariff != null && tariff !== '' && Number.isFinite(Number(tariff))) {
@@ -305,10 +306,14 @@ function tipoAlertaFixo(row) {
         popup.append(price);
       }
       if (row.tariff_source_url) {
-        const unit = Number(row.toll_price_by_axle?.['2']) / 2;
-        if (Number.isFinite(unit)) { const line = document.createElement('p'); line.textContent = 'Tarifa cheia por eixo: ' + unit.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); popup.append(line); }
+        if (tariff===null && Number.isInteger(axles) && axles>=2 && axles<=9) {
+          const line=document.createElement('p'); line.textContent='Tarifa não confirmada para '+axles+' eixos.'; popup.append(line);
+        }
+        if (row.tariff_effective_from) {
+          const line=document.createElement('p'); line.textContent='Vigência da tabela: '+row.tariff_effective_from.split('-').reverse().join('/'); popup.append(line);
+        }
         const note = document.createElement('p'); note.textContent = (row.toll_mode === 'free_flow' ? 'Pedágio eletrônico sem cancela. ' : '') + (row.tariff_note || 'Confirme a tarifa vigente com a concessionária.'); popup.append(note);
-        const source = document.createElement('a'); source.href = row.tariff_source_url; source.target = '_blank'; source.rel = 'noopener noreferrer'; source.textContent = 'Tabela ANTT' + (row.tariff_source_updated_at ? ' · ' + row.tariff_source_updated_at.split('-').reverse().join('/') : ''); popup.append(source);
+        const source = document.createElement('a'); source.href = row.tariff_source_url; source.target = '_blank'; source.rel = 'noopener noreferrer'; source.textContent = 'Tabela '+(row.tariff_source_name||'ANTT') + (row.tariff_source_updated_at ? ' · ' + row.tariff_source_updated_at.split('-').reverse().join('/') : ''); popup.append(source);
       }
       const marker = L.marker(point, {
         icon: L.divIcon({className:'road-asset-marker road-asset-marker--toll', html:roadPointIconHtml('toll'), iconSize:[36,36], iconAnchor:[18,18]}),

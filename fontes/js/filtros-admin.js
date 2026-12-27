@@ -336,12 +336,11 @@ async function carregarSegmentosAdministrativos(reutilizar = false) {
         adminRecordEdit.masterMapEditUid = uid;
         const originalPoints = coordenadasRegistroAdmin(row);
         for (const i of indexes) {
-          const prefix = i === 0 ? 'admin' : 'adminEnd';
           const point = points[i];
-          document.getElementById(prefix+'Lat').value = point.lat;
-          document.getElementById(prefix+'Lng').value = point.lng;
           if (point.lat !== originalPoints[i]?.lat || point.lng !== originalPoints[i]?.lng) {
-            void preencherCidadeUfPorCoordenadas(point.lat,point.lng,i === 0 ? 'road' : 'end');
+            const target = i === 0 ? 'road' : 'end';
+            definirCoordenadasCadastroAdmin(target,point.lat,point.lng);
+            void preencherCidadeUfPorCoordenadas(point.lat,point.lng,target);
           }
         }
         setAdminFormStatus(document.getElementById('adminFormStatus'), 'Confira as coordenadas, cidade e UF. Nada será gravado até salvar as alterações.', 'success');

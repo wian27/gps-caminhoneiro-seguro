@@ -8,13 +8,17 @@ Com o veículo parado, confirme a entrada de caminhões com a empresa. Toque em 
 
 ### Cadastro por voz, GPS ou mapa
 
-Administradores e Master podem tocar em **Gravar voz** para ditar um ponto. Para cadastrar um posto ou portaria, use **+ Ponto** e escolha a localização atual ou a marcação no mapa. Segurar o local diretamente no mapa também abre o cadastro com a posição preenchida. Confira o município e a UF antes de publicar. O cadastro verificado fica visível aos usuários.
+Administradores e Master podem tocar em **Gravar voz** para ditar um ponto. Para cadastrar um posto ou portaria, use **+ Ponto** e escolha a localização atual ou a marcação no mapa. Segurar o local diretamente no mapa também abre o cadastro com a posição preenchida. Ao mudar coordenadas pelo mapa, GPS ou teclado, os dados antigos de município e UF são descartados e uma nova sugestão é consultada (no teclado, ao concluir a edição). Respostas antigas não podem preencher outro ponto. O catálogo do IBGE valida nome e UF, mas não confirma limites territoriais. Se a consulta falhar, preencha manualmente e confira antes de publicar. O cadastro verificado fica visível aos usuários.
 
 O módulo [portarias](fontes/js/portarias.js) usa os formulários administrativos existentes. O Android e a web gravam os postos em `fuel_stations` e as portarias como `record_type = truck_gate` no catálogo compartilhado de pontos `road_restrictions`. A separação em [catálogos](fontes/js/catalogos.js) mantém as portarias fora das restrições de tráfego.
 
 ### Inspeção de curvas
 
 Na prévia, toque em **Ver curvas em laranja**. O mapa aproxima a conversão escolhida e informa o ângulo estimado e as distâncias quando disponíveis. A cor indica uma manobra a conferir, sem comprovar a largura livre da rua. O [módulo de curvas](fontes/js/curvas-no-mapa.js) usa as posições das manobras informadas pelo motor. Ao mudar a rota, a camada anterior é removida.
+
+## Resumo de pedágios da viagem
+
+A prévia lista todos os pontos de pedágio próximos ao trajeto, na ordem aproximada de passagem, com município, UF, rodovia, km, modalidade quando cadastrada, distância aproximada e tarifa para os eixos do perfil. Tarifa ausente não equivale a zero. O total é parcial quando faltar alguma tarifa. A proximidade geométrica não confirma o sentido de cobrança nem repetidas passagens; confira a tarifa vigente e a sinalização. A lista não exige um serviço externo adicional.
 
 ## Motor para caminhões
 

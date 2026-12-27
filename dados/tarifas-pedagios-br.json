@@ -1,0 +1,2356 @@
+{
+  "versao": 1,
+  "moeda": "BRL",
+  "fontes": {
+    "antt-882-2026": {
+      "orgao": "ANTT",
+      "url": "https://anttlegis.antt.gov.br/action/ActionDatalegis.php?acao=abrirTextoAto&cod_menu=9230&cod_modulo=623&numeroAto=00000882&orgao=SUROD%2FANTT%2FMT&seqAto=000&tipo=DCS&valorAno=2026",
+      "publicado_em": "2026-07-17",
+      "vigente_desde": "2026-07-20",
+      "consultado_em": "2026-12-27",
+      "nota": "Rodagem dupla integral. O ato prevê cálculo para mais de 8 eixos; em Trairão, 2 e 3 eixos constam sem valor, não interpretar como gratuidade."
+    },
+    "antt-1093-2026": {
+      "orgao": "ANTT",
+      "url": "https://anttlegis.antt.gov.br/action/ActionDatalegis.php?acao=abrirTextoAto&cod_menu=9230&cod_modulo=623&numeroAto=00001093&orgao=SUROD%2FANTT%2FMT&seqAto=000&tipo=DCS&valorAno=2026",
+      "publicado_em": "2026-08-24",
+      "vigente_desde": "2026-09-10",
+      "consultado_em": "2026-12-27",
+      "nota": "Tarifa integral para rodagem dupla; 9 eixos calculados pelo contrato, categoria 10 + um eixo adicional.",
+      "regra_eixo_adicional_url": "https://www.gov.br/antt/pt-br/assuntos/ultimas-noticias/via-cristais-assume-concessao-da-br-040-com-investimentos-beneficios-tarifarios-e-inicio-de-obras/"
+    },
+    "antt-915-2026": {
+      "orgao": "ANTT",
+      "url": "https://www.gov.br/antt/pt-br/assuntos/rodovias/concessionarias/lista-de-concessoes/nova-381/tarifas-de-pedagio/revisoes-e-reajustes/2026/decisao-surod-no-915-de-20-de-julho-de-2026",
+      "publicado_em": "2026-07-27",
+      "vigente_desde": "2026-08-06",
+      "consultado_em": "2026-12-27",
+      "nota": "Tarifas integrais para rodagem dupla, categorias publicadas 2 a 8 eixos. 9 eixos pendente de regra confirmada.",
+      "tabela_url": "https://www.gov.br/antt/pt-br/assuntos/rodovias/concessionarias/lista-de-concessoes/nova-381/tarifas-de-pedagio/tarifas-de-pedagio"
+    },
+    "antt-517-2025": {
+      "orgao": "ANTT",
+      "url": "https://anttlegis.antt.gov.br/action/ActionDatalegis.php?acao=abrirTextoAto&cod_menu=9230&cod_modulo=623&numeroAto=00000517&orgao=DG%2FANTT%2FMT&seqAto=000&tipo=DLB&valorAno=2025",
+      "publicado_em": "2025-12-31",
+      "vigente_desde": "2026-01-12",
+      "consultado_em": "2026-12-27",
+      "nota": "Rodagem dupla. 9 eixos conforme regra contratual explícita na nota técnica 13094, subcláusula 19.2.9. Vinculação pelo código oficial P1–P7; nomes de referência podem divergir do município no catálogo.",
+      "regra_eixo_adicional_url": "https://www.gov.br/antt/pt-br/assuntos/rodovias/concessionarias/lista-de-concessoes/nova-364/revisoes-e-reajustes/2025/sei_37993831_nota_tecnica_antt_13094.pdf/@@download/file#page=8",
+      "inicio_cobranca_url": "https://www.gov.br/antt/pt-br/assuntos/ultimas-noticias/br-364-pedagio-eletronico-comeca-a-funcionar-a-partir-desta-segunda-feira-12-1-e-moderniza-a-experiencia-de-quem-passa-pela-rodovia/"
+    },
+    "antt-1152-2026": {
+      "orgao": "ANTT",
+      "url": "https://anttlegis.antt.gov.br/action/ActionDatalegis.php?acao=abrirTextoAto&cod_menu=9230&cod_modulo=623&numeroAto=00001152&orgao=SUROD%2FANTT%2FMT&seqAto=000&tipo=DCS&valorAno=2026",
+      "publicado_em": "2026-09-02",
+      "vigente_desde": "2026-09-20",
+      "consultado_em": "2026-12-27",
+      "nota": "Rodagem dupla integral, categorias 2 a 8 eixos; 9 eixos pendente."
+    },
+    "antt-967-2026": {
+      "orgao": "ANTT",
+      "url": "https://anttlegis.antt.gov.br/action/ActionDatalegis.php?acao=abrirTextoAto&cod_menu=9230&cod_modulo=623&numeroAto=00000967&orgao=SUROD%2FANTT%2FMT&seqAto=000&tipo=DCS&valorAno=2026",
+      "publicado_em": "2026-08-31",
+      "vigente_desde": "2026-09-09",
+      "consultado_em": "2026-12-27",
+      "nota": "Todos os cinco pontos têm mesma tarifa; subcláusula 19.1.9 prevê eixo adicional para veículos com mais de 8 eixos."
+    },
+    "antt-985-2026": {
+      "orgao": "ANTT",
+      "url": "https://anttlegis.antt.gov.br/action/ActionDatalegis.php?acao=abrirTextoAto&cod_menu=9230&cod_modulo=623&numeroAto=00000985&orgao=SUROD%2FANTT%2FMT&seqAto=000&tipo=DCS&valorAno=2026",
+      "publicado_em": "2026-08-21",
+      "vigente_desde": "2026-08-24",
+      "consultado_em": "2026-12-27",
+      "nota": "Rodagem dupla integral, 2 a 6 eixos. Categorias 7–9 não confirmadas; P3/P4 reservadas para revisão do vínculo individual."
+    },
+    "artesp-467-2026": {
+      "orgao": "ARTESP",
+      "url": "https://do-api-publication-pdf.doe.sp.gov.br/v1/editions/aaa2e3f8-d4f3-4c2d-a681-cb59638d200b#page=51",
+      "publicado_em": "2026-06-24",
+      "vigente_desde": "2026-07-01",
+      "consultado_em": "2026-12-27",
+      "nota": "Deliberação 467/2026, Anexo 1, coluna comercial por eixo. Valores integrais multiplicados pelo número de eixos, sem TAG ou suspensão. Vinculação pelo nome da praça, rodovia, concessionária e km; não aplicar a pórticos PaP ou praças cuja mudança precisa ser revisada."
+    }
+  },
+  "registros": [
+    {
+      "praca": {
+        "concessionaria": "VIA BRASIL",
+        "nome": "P1 - Claúdia",
+        "rodovia": "BR-163",
+        "uf": "MT",
+        "km": 897,
+        "municipio": "Cláudia",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-882-2026",
+      "identificacao_fonte": "P1",
+      "tarifas_centavos": {
+        "2": 2160,
+        "3": 3240,
+        "4": 4320,
+        "5": 5400,
+        "6": 6480,
+        "7": 7560,
+        "8": 8640,
+        "9": 9720
+      }
+    },
+    {
+      "praca": {
+        "concessionaria": "VIA BRASIL",
+        "nome": "P2 - Guarantã do Norte",
+        "rodovia": "BR-163",
+        "uf": "MT",
+        "km": 1089.45,
+        "municipio": "Terra Nova do Norte",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-882-2026",
+      "identificacao_fonte": "P2",
+      "tarifas_centavos": {
+        "2": 2160,
+        "3": 3240,
+        "4": 4320,
+        "5": 5400,
+        "6": 6480,
+        "7": 7560,
+        "8": 8640,
+        "9": 9720
+      }
+    },
+    {
+      "praca": {
+        "concessionaria": "VIA BRASIL",
+        "nome": "P3 - Trairão",
+        "rodovia": "BR-163",
+        "uf": "PA",
+        "km": 636.015,
+        "municipio": "Trairão",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-882-2026",
+      "identificacao_fonte": "P3",
+      "tarifas_centavos": {
+        "4": 31360,
+        "5": 39200,
+        "6": 47040,
+        "7": 54880,
+        "8": 62720,
+        "9": 70560
+      }
+    },
+    {
+      "praca": {
+        "concessionaria": "VIA CRISTAIS",
+        "nome": "P1 - Paracatu",
+        "rodovia": "BR-40",
+        "uf": "MG",
+        "km": 17.65,
+        "municipio": "Paracatu",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-1093-2026",
+      "identificacao_fonte": "P1",
+      "tarifas_centavos": {
+        "2": 2420,
+        "3": 3630,
+        "4": 4840,
+        "5": 6050,
+        "6": 7260,
+        "7": 8470,
+        "8": 9680,
+        "9": 10890
+      }
+    },
+    {
+      "praca": {
+        "concessionaria": "VIA CRISTAIS",
+        "nome": "P2 - Lagoa Grande",
+        "rodovia": "BR-40",
+        "uf": "MG",
+        "km": 91.295,
+        "municipio": "Lagoa Grande",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-1093-2026",
+      "identificacao_fonte": "P2",
+      "tarifas_centavos": {
+        "2": 2440,
+        "3": 3660,
+        "4": 4880,
+        "5": 6100,
+        "6": 7320,
+        "7": 8540,
+        "8": 9760,
+        "9": 10980
+      }
+    },
+    {
+      "praca": {
+        "concessionaria": "VIA CRISTAIS",
+        "nome": "P3 - João Pinheiro",
+        "rodovia": "BR-40",
+        "uf": "MG",
+        "km": 172.985,
+        "municipio": "João Pinheiro",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-1093-2026",
+      "identificacao_fonte": "P3",
+      "tarifas_centavos": {
+        "2": 2480,
+        "3": 3720,
+        "4": 4960,
+        "5": 6200,
+        "6": 7440,
+        "7": 8680,
+        "8": 9920,
+        "9": 11160
+      }
+    },
+    {
+      "praca": {
+        "concessionaria": "VIA CRISTAIS",
+        "nome": "P4 - São Gonçalo do Abaeté",
+        "rodovia": "BR-40",
+        "uf": "MG",
+        "km": 254.1,
+        "municipio": "São Gonçalo do Abaeté",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-1093-2026",
+      "identificacao_fonte": "P4",
+      "tarifas_centavos": {
+        "2": 2440,
+        "3": 3660,
+        "4": 4880,
+        "5": 6100,
+        "6": 7320,
+        "7": 8540,
+        "8": 9760,
+        "9": 10980
+      }
+    },
+    {
+      "praca": {
+        "concessionaria": "VIA CRISTAIS",
+        "nome": "P5 - Felixlândia",
+        "rodovia": "BR-40",
+        "uf": "MG",
+        "km": 328.705,
+        "municipio": "Felixlândia",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-1093-2026",
+      "identificacao_fonte": "P5",
+      "tarifas_centavos": {
+        "2": 2460,
+        "3": 3690,
+        "4": 4920,
+        "5": 6150,
+        "6": 7380,
+        "7": 8610,
+        "8": 9840,
+        "9": 11070
+      }
+    },
+    {
+      "praca": {
+        "concessionaria": "VIA CRISTAIS",
+        "nome": "P6 - Curvelo",
+        "rodovia": "BR-40",
+        "uf": "MG",
+        "km": 405.353,
+        "municipio": "Curvelo",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-1093-2026",
+      "identificacao_fonte": "P6",
+      "tarifas_centavos": {
+        "2": 2500,
+        "3": 3750,
+        "4": 5000,
+        "5": 6250,
+        "6": 7500,
+        "7": 8750,
+        "8": 10000,
+        "9": 11250
+      }
+    },
+    {
+      "praca": {
+        "concessionaria": "VIA CRISTAIS",
+        "nome": "P7 - Capim Branco",
+        "rodovia": "BR-40",
+        "uf": "MG",
+        "km": 487.341,
+        "municipio": "Capim Branco",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-1093-2026",
+      "identificacao_fonte": "P7",
+      "tarifas_centavos": {
+        "2": 3320,
+        "3": 4980,
+        "4": 6640,
+        "5": 8300,
+        "6": 9960,
+        "7": 11620,
+        "8": 13280,
+        "9": 14940
+      }
+    },
+    {
+      "praca": {
+        "concessionaria": "NOVA 381",
+        "nome": "Free Flow Caeté - P01",
+        "rodovia": "BR-381",
+        "uf": "MG",
+        "km": 411.85,
+        "municipio": "Caeté",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-915-2026",
+      "identificacao_fonte": "P1",
+      "tarifas_centavos": {
+        "2": 3240,
+        "3": 4860,
+        "4": 6480,
+        "5": 8100,
+        "6": 9720,
+        "7": 11340,
+        "8": 12960
+      },
+      "modo": "free_flow"
+    },
+    {
+      "praca": {
+        "concessionaria": "NOVA 381",
+        "nome": "Free Flow João Monlevade - P02",
+        "rodovia": "BR-381",
+        "uf": "MG",
+        "km": 342.27,
+        "municipio": "João Monlevade",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-915-2026",
+      "identificacao_fonte": "P2",
+      "tarifas_centavos": {
+        "2": 2680,
+        "3": 4020,
+        "4": 5360,
+        "5": 6700,
+        "6": 8040,
+        "7": 9380,
+        "8": 10720
+      },
+      "modo": "free_flow"
+    },
+    {
+      "praca": {
+        "concessionaria": "NOVA 381",
+        "nome": "Free Flow Jaguaraçú - P03",
+        "rodovia": "BR-381",
+        "uf": "MG",
+        "km": 280.15,
+        "municipio": "Jaguaraçu",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-915-2026",
+      "identificacao_fonte": "P3",
+      "tarifas_centavos": {
+        "2": 3140,
+        "3": 4710,
+        "4": 6280,
+        "5": 7850,
+        "6": 9420,
+        "7": 10990,
+        "8": 12560
+      },
+      "modo": "free_flow"
+    },
+    {
+      "praca": {
+        "concessionaria": "NOVA 381",
+        "nome": "Free Flow Belo Oriente - P04",
+        "rodovia": "BR-381",
+        "uf": "MG",
+        "km": 227.5,
+        "municipio": "Belo Oriente",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-915-2026",
+      "identificacao_fonte": "P4",
+      "tarifas_centavos": {
+        "2": 2520,
+        "3": 3780,
+        "4": 5040,
+        "5": 6300,
+        "6": 7560,
+        "7": 8820,
+        "8": 10080
+      },
+      "modo": "free_flow"
+    },
+    {
+      "praca": {
+        "concessionaria": "NOVA 381",
+        "nome": "Free Flow Governador Valadares - P05",
+        "rodovia": "BR-381",
+        "uf": "MG",
+        "km": 176.55,
+        "municipio": "Governador Valadares",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-915-2026",
+      "identificacao_fonte": "P5",
+      "tarifas_centavos": {
+        "2": 2640,
+        "3": 3960,
+        "4": 5280,
+        "5": 6600,
+        "6": 7920,
+        "7": 9240,
+        "8": 10560
+      },
+      "modo": "free_flow"
+    },
+    {
+      "praca": {
+        "concessionaria": "NOVA 364",
+        "nome": "Free Flow Candeias - P01",
+        "rodovia": "BR-364",
+        "uf": "RO",
+        "km": 686.9,
+        "municipio": "Candeias do Jamari",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-517-2025",
+      "identificacao_fonte": "P1 Candeias do Jamari",
+      "tarifas_centavos": {
+        "2": 1080,
+        "3": 1620,
+        "4": 2160,
+        "5": 2700,
+        "6": 3240,
+        "7": 3780,
+        "8": 4320,
+        "9": 4860
+      },
+      "modo": "free_flow"
+    },
+    {
+      "praca": {
+        "concessionaria": "NOVA 364",
+        "nome": "Free Flow Itapuã - P02",
+        "rodovia": "BR-364",
+        "uf": "RO",
+        "km": 562.3,
+        "municipio": "Alto Paraíso",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-517-2025",
+      "identificacao_fonte": "P2 Cujubim",
+      "tarifas_centavos": {
+        "2": 7400,
+        "3": 11100,
+        "4": 14800,
+        "5": 18500,
+        "6": 22200,
+        "7": 25900,
+        "8": 29600,
+        "9": 33300
+      },
+      "modo": "free_flow"
+    },
+    {
+      "praca": {
+        "concessionaria": "NOVA 364",
+        "nome": "Free Flow Jarú -  P03 ",
+        "rodovia": "BR-364",
+        "uf": "RO",
+        "km": 452.3,
+        "municipio": "Theobroma",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-517-2025",
+      "identificacao_fonte": "P3 Ariquemes",
+      "tarifas_centavos": {
+        "2": 3860,
+        "3": 5790,
+        "4": 7720,
+        "5": 9650,
+        "6": 11580,
+        "7": 13510,
+        "8": 15440,
+        "9": 17370
+      },
+      "modo": "free_flow"
+    },
+    {
+      "praca": {
+        "concessionaria": "NOVA 364",
+        "nome": "Free Flow Ouro Preto  - P04",
+        "rodovia": "BR-364",
+        "uf": "RO",
+        "km": 399.3,
+        "municipio": "Ouro Preto do Oeste",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-517-2025",
+      "identificacao_fonte": "P4 Ouro Preto do Oeste",
+      "tarifas_centavos": {
+        "2": 5000,
+        "3": 7500,
+        "4": 10000,
+        "5": 12500,
+        "6": 15000,
+        "7": 17500,
+        "8": 20000,
+        "9": 22500
+      },
+      "modo": "free_flow"
+    },
+    {
+      "praca": {
+        "concessionaria": "NOVA 364",
+        "nome": "Free Flow Pres. Médici - P05",
+        "rodovia": "BR-364",
+        "uf": "RO",
+        "km": 272.4,
+        "municipio": "Cacoal",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-517-2025",
+      "identificacao_fonte": "P5 Presidente Médici",
+      "tarifas_centavos": {
+        "2": 2500,
+        "3": 3750,
+        "4": 5000,
+        "5": 6250,
+        "6": 7500,
+        "7": 8750,
+        "8": 10000,
+        "9": 11250
+      },
+      "modo": "free_flow"
+    },
+    {
+      "praca": {
+        "concessionaria": "NOVA 364",
+        "nome": "Free Flow Pimenta Bueno1 - P06",
+        "rodovia": "BR-364",
+        "uf": "RO",
+        "km": 221.3,
+        "municipio": "Pimenta Bueno",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-517-2025",
+      "identificacao_fonte": "P6 Pimenta Bueno",
+      "tarifas_centavos": {
+        "2": 2040,
+        "3": 3060,
+        "4": 4080,
+        "5": 5100,
+        "6": 6120,
+        "7": 7140,
+        "8": 8160,
+        "9": 9180
+      },
+      "modo": "free_flow"
+    },
+    {
+      "praca": {
+        "concessionaria": "NOVA 364",
+        "nome": "Free Flow Pimenta Bueno2 - P07",
+        "rodovia": "BR-364",
+        "uf": "RO",
+        "km": 122.2,
+        "municipio": "Pimenta Bueno",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-517-2025",
+      "identificacao_fonte": "P7 Pimenta Bueno",
+      "tarifas_centavos": {
+        "2": 7080,
+        "3": 10620,
+        "4": 14160,
+        "5": 17700,
+        "6": 21240,
+        "7": 24780,
+        "8": 28320,
+        "9": 31860
+      },
+      "modo": "free_flow"
+    },
+    {
+      "praca": {
+        "concessionaria": "WAY 262",
+        "nome": "Praça 01 - Florestal",
+        "rodovia": "BR-262",
+        "uf": "MG",
+        "km": 384.78,
+        "municipio": "Florestal",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-1152-2026",
+      "identificacao_fonte": "P1 Florestal",
+      "tarifas_centavos": {
+        "2": 2200,
+        "3": 3300,
+        "4": 4400,
+        "5": 5500,
+        "6": 6600,
+        "7": 7700,
+        "8": 8800
+      }
+    },
+    {
+      "praca": {
+        "concessionaria": "WAY 262",
+        "nome": "Praça 02 - Nova Serrana - Free Flow",
+        "rodovia": "BR-262",
+        "uf": "MG",
+        "km": 452.95,
+        "municipio": "Nova Serrana",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-1152-2026",
+      "identificacao_fonte": "P2 Nova Serrana",
+      "tarifas_centavos": {
+        "2": 1880,
+        "3": 2820,
+        "4": 3760,
+        "5": 4700,
+        "6": 5640,
+        "7": 6580,
+        "8": 7520
+      },
+      "modo": "free_flow"
+    },
+    {
+      "praca": {
+        "concessionaria": "WAY 262",
+        "nome": "Praça 03 - Luz",
+        "rodovia": "BR-262",
+        "uf": "MG",
+        "km": 505.4,
+        "municipio": "Luz",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-1152-2026",
+      "identificacao_fonte": "P3 Luz",
+      "tarifas_centavos": {
+        "2": 2240,
+        "3": 3360,
+        "4": 4480,
+        "5": 5600,
+        "6": 6720,
+        "7": 7840,
+        "8": 8960
+      }
+    },
+    {
+      "praca": {
+        "concessionaria": "WAY 262",
+        "nome": "Praça 04 - Campos Altos",
+        "rodovia": "BR-262",
+        "uf": "MG",
+        "km": 591.8,
+        "municipio": "Campos Altos",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-1152-2026",
+      "identificacao_fonte": "P4 Campos Altos",
+      "tarifas_centavos": {
+        "2": 2140,
+        "3": 3210,
+        "4": 4280,
+        "5": 5350,
+        "6": 6420,
+        "7": 7490,
+        "8": 8560
+      }
+    },
+    {
+      "praca": {
+        "concessionaria": "WAY 262",
+        "nome": "Praça 05 - Ibiá - Free Flow",
+        "rodovia": "BR-262",
+        "uf": "MG",
+        "km": 665.1,
+        "municipio": "Ibiá",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-1152-2026",
+      "identificacao_fonte": "P5 Araxá (cadastro Ibiá, código P05)",
+      "tarifas_centavos": {
+        "2": 2040,
+        "3": 3060,
+        "4": 4080,
+        "5": 5100,
+        "6": 6120,
+        "7": 7140,
+        "8": 8160
+      },
+      "modo": "free_flow"
+    },
+    {
+      "praca": {
+        "concessionaria": "WAY 262",
+        "nome": "Praça 06 - Perdizes",
+        "rodovia": "BR-262",
+        "uf": "MG",
+        "km": 721.63,
+        "municipio": "Perdizes",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-1152-2026",
+      "identificacao_fonte": "P6 Perdizes",
+      "tarifas_centavos": {
+        "2": 2220,
+        "3": 3330,
+        "4": 4440,
+        "5": 5550,
+        "6": 6660,
+        "7": 7770,
+        "8": 8880
+      }
+    },
+    {
+      "praca": {
+        "concessionaria": "AUTOPISTA FLUMINENSE",
+        "nome": "Conselheiro Josino",
+        "rodovia": "BR-101",
+        "uf": "RJ",
+        "km": 40.5,
+        "municipio": "Campos dos Goytacazes",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-967-2026",
+      "identificacao_fonte": "Conjunto P1–P5; tarifa idêntica",
+      "tarifas_centavos": {
+        "2": 2160,
+        "3": 3240,
+        "4": 4320,
+        "5": 5400,
+        "6": 6480,
+        "7": 7560,
+        "8": 8640,
+        "9": 9720
+      }
+    },
+    {
+      "praca": {
+        "concessionaria": "AUTOPISTA FLUMINENSE",
+        "nome": "Serrinha",
+        "rodovia": "BR-101",
+        "uf": "RJ",
+        "km": 123.07,
+        "municipio": "Campos dos Goytacazes",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-967-2026",
+      "identificacao_fonte": "Conjunto P1–P5; tarifa idêntica",
+      "tarifas_centavos": {
+        "2": 2160,
+        "3": 3240,
+        "4": 4320,
+        "5": 5400,
+        "6": 6480,
+        "7": 7560,
+        "8": 8640,
+        "9": 9720
+      }
+    },
+    {
+      "praca": {
+        "concessionaria": "AUTOPISTA FLUMINENSE",
+        "nome": "Casimiro de Abreu",
+        "rodovia": "BR-101",
+        "uf": "RJ",
+        "km": 192.82,
+        "municipio": "Casimiro de Abreu",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-967-2026",
+      "identificacao_fonte": "Conjunto P1–P5; tarifa idêntica",
+      "tarifas_centavos": {
+        "2": 2160,
+        "3": 3240,
+        "4": 4320,
+        "5": 5400,
+        "6": 6480,
+        "7": 7560,
+        "8": 8640,
+        "9": 9720
+      }
+    },
+    {
+      "praca": {
+        "concessionaria": "AUTOPISTA FLUMINENSE",
+        "nome": "Rio Bonito",
+        "rodovia": "BR-101",
+        "uf": "RJ",
+        "km": 252.85,
+        "municipio": "Rio Bonito",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-967-2026",
+      "identificacao_fonte": "Conjunto P1–P5; tarifa idêntica",
+      "tarifas_centavos": {
+        "2": 2160,
+        "3": 3240,
+        "4": 4320,
+        "5": 5400,
+        "6": 6480,
+        "7": 7560,
+        "8": 8640,
+        "9": 9720
+      }
+    },
+    {
+      "praca": {
+        "concessionaria": "AUTOPISTA FLUMINENSE",
+        "nome": "São Gonçalo",
+        "rodovia": "BR-101",
+        "uf": "RJ",
+        "km": 299.69,
+        "municipio": "São Gonçalo",
+        "sentido": "Crescente"
+      },
+      "fonte": "antt-967-2026",
+      "identificacao_fonte": "Conjunto P1–P5; tarifa idêntica",
+      "tarifas_centavos": {
+        "2": 2160,
+        "3": 3240,
+        "4": 4320,
+        "5": 5400,
+        "6": 6480,
+        "7": 7560,
+        "8": 8640,
+        "9": 9720
+      }
+    },
+    {
+      "praca": {
+        "concessionaria": "ECOVIAS MINAS GOIÁS",
+        "nome": "IPAMERI",
+        "rodovia": "BR-50",
+        "uf": "GO",
+        "km": 144,
+        "municipio": "Ipameri",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-985-2026",
+      "identificacao_fonte": "P1",
+      "tarifas_centavos": {
+        "2": 2000,
+        "3": 3000,
+        "4": 4000,
+        "5": 5000,
+        "6": 6000
+      }
+    },
+    {
+      "praca": {
+        "concessionaria": "ECOVIAS MINAS GOIÁS",
+        "nome": "CAMPO ALEGRE",
+        "rodovia": "BR-50",
+        "uf": "GO",
+        "km": 226,
+        "municipio": "Campo Alegre de Goiás",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-985-2026",
+      "identificacao_fonte": "P2",
+      "tarifas_centavos": {
+        "2": 2160,
+        "3": 3240,
+        "4": 4320,
+        "5": 5400,
+        "6": 6480
+      }
+    },
+    {
+      "praca": {
+        "concessionaria": "ECOVIAS MINAS GOIÁS",
+        "nome": "UBERABA",
+        "rodovia": "BR-50",
+        "uf": "MG",
+        "km": 104.98,
+        "municipio": "Uberaba",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-985-2026",
+      "identificacao_fonte": "P5",
+      "tarifas_centavos": {
+        "2": 1780,
+        "3": 2670,
+        "4": 3560,
+        "5": 4450,
+        "6": 5340
+      }
+    },
+    {
+      "praca": {
+        "concessionaria": "ECOVIAS MINAS GOIÁS",
+        "nome": "DELTA",
+        "rodovia": "BR-50",
+        "uf": "MG",
+        "km": 198.2,
+        "municipio": "Delta",
+        "sentido": "Crescente/Decrescente"
+      },
+      "fonte": "antt-985-2026",
+      "identificacao_fonte": "P6",
+      "tarifas_centavos": {
+        "2": 1280,
+        "3": 1920,
+        "4": 2560,
+        "5": 3200,
+        "6": 3840
+      }
+    },
+    {
+      "praca": {
+        "concessionaria": "AutoBAn",
+        "nome": "Perus",
+        "rodovia": "SP-330",
+        "uf": "SP",
+        "km": 26.495,
+        "municipio": "São Paulo",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-330 · km 26.495 · Perus",
+      "tarifas_centavos": {
+        "2": 2900,
+        "3": 4350,
+        "4": 5800,
+        "5": 7250,
+        "6": 8700,
+        "7": 10150,
+        "8": 11600,
+        "9": 13050
+      },
+      "km_tarifario": 26.495
+    },
+    {
+      "praca": {
+        "concessionaria": "AutoBAn",
+        "nome": "Valinhos",
+        "rodovia": "SP-330",
+        "uf": "SP",
+        "km": 81,
+        "municipio": "Valinhos",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-330 · km 81 · Valinhos",
+      "tarifas_centavos": {
+        "2": 2860,
+        "3": 4290,
+        "4": 5720,
+        "5": 7150,
+        "6": 8580,
+        "7": 10010,
+        "8": 11440,
+        "9": 12870
+      },
+      "km_tarifario": 81
+    },
+    {
+      "praca": {
+        "concessionaria": "AutoBAn",
+        "nome": "Nova Odessa",
+        "rodovia": "SP-330",
+        "uf": "SP",
+        "km": 117.71,
+        "municipio": "Nova Odessa",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-330 · km 118 · Nova Odessa",
+      "tarifas_centavos": {
+        "2": 2560,
+        "3": 3840,
+        "4": 5120,
+        "5": 6400,
+        "6": 7680,
+        "7": 8960,
+        "8": 10240,
+        "9": 11520
+      },
+      "km_tarifario": 118
+    },
+    {
+      "praca": {
+        "concessionaria": "AutoBAn",
+        "nome": "Limeira (Anhanguera)",
+        "rodovia": "SP-330",
+        "uf": "SP",
+        "km": 152.46,
+        "municipio": "Cordeirópolis",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-330 · km 152 · Limeira (Anhanguera)",
+      "tarifas_centavos": {
+        "2": 1940,
+        "3": 2910,
+        "4": 3880,
+        "5": 4850,
+        "6": 5820,
+        "7": 6790,
+        "8": 7760,
+        "9": 8730
+      },
+      "km_tarifario": 152
+    },
+    {
+      "praca": {
+        "concessionaria": "AutoBAn",
+        "nome": "Caieiras",
+        "rodovia": "SP-348",
+        "uf": "SP",
+        "km": 36.2,
+        "municipio": "Caieiras",
+        "sentido": "sul"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-348 · km 36.2 · Caieiras",
+      "tarifas_centavos": {
+        "2": 2900,
+        "3": 4350,
+        "4": 5800,
+        "5": 7250,
+        "6": 8700,
+        "7": 10150,
+        "8": 11600,
+        "9": 13050
+      },
+      "km_tarifario": 36.2
+    },
+    {
+      "praca": {
+        "concessionaria": "AutoBAn",
+        "nome": "Campo Limpo",
+        "rodovia": "SP-348",
+        "uf": "SP",
+        "km": 39,
+        "municipio": "Franco da Rocha",
+        "sentido": "norte"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-348 · km 39.047 · Campo Limpo",
+      "tarifas_centavos": {
+        "2": 2900,
+        "3": 4350,
+        "4": 5800,
+        "5": 7250,
+        "6": 8700,
+        "7": 10150,
+        "8": 11600,
+        "9": 13050
+      },
+      "km_tarifario": 39.047
+    },
+    {
+      "praca": {
+        "concessionaria": "AutoBAn",
+        "nome": "Itupeva",
+        "rodovia": "SP-348",
+        "uf": "SP",
+        "km": 77.43,
+        "municipio": "Itupeva",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-348 · km 77.43 · Itupeva",
+      "tarifas_centavos": {
+        "2": 2860,
+        "3": 4290,
+        "4": 5720,
+        "5": 7150,
+        "6": 8580,
+        "7": 10010,
+        "8": 11440,
+        "9": 12870
+      },
+      "km_tarifario": 77.43
+    },
+    {
+      "praca": {
+        "concessionaria": "AutoBAn",
+        "nome": "Sumaré",
+        "rodovia": "SP-348",
+        "uf": "SP",
+        "km": 115.52,
+        "municipio": "Sumaré",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-348 · km 115.52 · Sumaré",
+      "tarifas_centavos": {
+        "2": 2560,
+        "3": 3840,
+        "4": 5120,
+        "5": 6400,
+        "6": 7680,
+        "7": 8960,
+        "8": 10240,
+        "9": 11520
+      },
+      "km_tarifario": 115.52
+    },
+    {
+      "praca": {
+        "concessionaria": "AutoBAn",
+        "nome": "Limeira (Bandeirantes)",
+        "rodovia": "SP-348",
+        "uf": "SP",
+        "km": 159.55,
+        "municipio": "Limeira",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-348 · km 159.55 · Limeira (Bandeirantes)",
+      "tarifas_centavos": {
+        "2": 1940,
+        "3": 2910,
+        "4": 3880,
+        "5": 4850,
+        "6": 5820,
+        "7": 6790,
+        "8": 7760,
+        "9": 8730
+      },
+      "km_tarifario": 159.55
+    },
+    {
+      "praca": {
+        "concessionaria": "Arteris Intervias",
+        "nome": "Mogi Mirim",
+        "rodovia": "SP-147",
+        "uf": "SP",
+        "km": 52,
+        "municipio": "Mogi Mirim",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-147 · km 52 · Mogi Mirim",
+      "tarifas_centavos": {
+        "2": 2340,
+        "3": 3510,
+        "4": 4680,
+        "5": 5850,
+        "6": 7020,
+        "7": 8190,
+        "8": 9360,
+        "9": 10530
+      },
+      "km_tarifario": 52
+    },
+    {
+      "praca": {
+        "concessionaria": "Arteris Intervias",
+        "nome": "Engenheiro Coelho",
+        "rodovia": "SP-147",
+        "uf": "SP",
+        "km": 91.3,
+        "municipio": "Limeira",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-147 · km 91.3 · Limeira",
+      "tarifas_centavos": {
+        "2": 2660,
+        "3": 3990,
+        "4": 5320,
+        "5": 6650,
+        "6": 7980,
+        "7": 9310,
+        "8": 10640,
+        "9": 11970
+      },
+      "km_tarifario": 91.3
+    },
+    {
+      "praca": {
+        "concessionaria": "Arteris Intervias",
+        "nome": "Iracemápolis",
+        "rodovia": "SP-147",
+        "uf": "SP",
+        "km": 127.2,
+        "municipio": "Iracemápolis",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-147 · km 127.2 · Iracemápolis",
+      "tarifas_centavos": {
+        "2": 1820,
+        "3": 2730,
+        "4": 3640,
+        "5": 4550,
+        "6": 5460,
+        "7": 6370,
+        "8": 7280,
+        "9": 8190
+      },
+      "km_tarifario": 127.2
+    },
+    {
+      "praca": {
+        "concessionaria": "Arteris Intervias",
+        "nome": "Araras",
+        "rodovia": "SP-191",
+        "uf": "SP",
+        "km": 27.5,
+        "municipio": "Araras",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-191 · km 27.5 · Araras",
+      "tarifas_centavos": {
+        "2": 2080,
+        "3": 3120,
+        "4": 4160,
+        "5": 5200,
+        "6": 6240,
+        "7": 7280,
+        "8": 8320,
+        "9": 9360
+      },
+      "km_tarifario": 27.5
+    },
+    {
+      "praca": {
+        "concessionaria": "Arteris Intervias",
+        "nome": "Rio Claro",
+        "rodovia": "SP-191",
+        "uf": "SP",
+        "km": 59,
+        "municipio": "Rio Claro",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-191 · km 59 · Rio Claro",
+      "tarifas_centavos": {
+        "2": 1060,
+        "3": 1590,
+        "4": 2120,
+        "5": 2650,
+        "6": 3180,
+        "7": 3710,
+        "8": 4240,
+        "9": 4770
+      },
+      "km_tarifario": 59
+    },
+    {
+      "praca": {
+        "concessionaria": "Arteris Intervias",
+        "nome": "Santa Cruz das Palmeiras",
+        "rodovia": "SP-215",
+        "uf": "SP",
+        "km": 65.55,
+        "municipio": "Santa Cruz das Palmeiras",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-215 · km 65.55 · Santa Cruz das Palmeiras",
+      "tarifas_centavos": {
+        "2": 1900,
+        "3": 2850,
+        "4": 3800,
+        "5": 4750,
+        "6": 5700,
+        "7": 6650,
+        "8": 7600,
+        "9": 8550
+      },
+      "km_tarifario": 65.55
+    },
+    {
+      "praca": {
+        "concessionaria": "Arteris Intervias",
+        "nome": "Descalvado",
+        "rodovia": "SP-215",
+        "uf": "SP",
+        "km": 104.4,
+        "municipio": "Descalvado",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-215 · km 104.4 · Descalvado",
+      "tarifas_centavos": {
+        "2": 1960,
+        "3": 2940,
+        "4": 3920,
+        "5": 4900,
+        "6": 5880,
+        "7": 6860,
+        "8": 7840,
+        "9": 8820
+      },
+      "km_tarifario": 104.4
+    },
+    {
+      "praca": {
+        "concessionaria": "Arteris Intervias",
+        "nome": "Leme",
+        "rodovia": "SP-330",
+        "uf": "SP",
+        "km": 181.76,
+        "municipio": "Leme",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-330 · km 181.76 · Leme",
+      "tarifas_centavos": {
+        "2": 2360,
+        "3": 3540,
+        "4": 4720,
+        "5": 5900,
+        "6": 7080,
+        "7": 8260,
+        "8": 9440,
+        "9": 10620
+      },
+      "km_tarifario": 181.76
+    },
+    {
+      "praca": {
+        "concessionaria": "Arteris Intervias",
+        "nome": "Pirassununga",
+        "rodovia": "SP-330",
+        "uf": "SP",
+        "km": 215,
+        "municipio": "Pirassununga",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-330 · km 215 · Pirassununga",
+      "tarifas_centavos": {
+        "2": 2360,
+        "3": 3540,
+        "4": 4720,
+        "5": 5900,
+        "6": 7080,
+        "7": 8260,
+        "8": 9440,
+        "9": 10620
+      },
+      "km_tarifario": 215
+    },
+    {
+      "praca": {
+        "concessionaria": "SPVias",
+        "nome": "Morro do Alto Norte",
+        "rodovia": "SP-127",
+        "uf": "SP",
+        "km": 128.9,
+        "municipio": "Tatuí",
+        "sentido": "norte"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-127 · km 128.9 · Morro do Alto Norte",
+      "tarifas_centavos": {
+        "2": 3340,
+        "3": 5010,
+        "4": 6680,
+        "5": 8350,
+        "6": 10020,
+        "7": 11690,
+        "8": 13360,
+        "9": 15030
+      },
+      "km_tarifario": 128.9
+    },
+    {
+      "praca": {
+        "concessionaria": "SPVias",
+        "nome": "Morro do Alto Sul",
+        "rodovia": "SP-127",
+        "uf": "SP",
+        "km": 133.9,
+        "municipio": "Itapetininga",
+        "sentido": "sul"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-127 · km 133.9 · Morro do Alto Sul",
+      "tarifas_centavos": {
+        "2": 3340,
+        "3": 5010,
+        "4": 6680,
+        "5": 8350,
+        "6": 10020,
+        "7": 11690,
+        "8": 13360,
+        "9": 15030
+      },
+      "km_tarifario": 133.9
+    },
+    {
+      "praca": {
+        "concessionaria": "SPVias",
+        "nome": "Gramadão",
+        "rodovia": "SP-127",
+        "uf": "SP",
+        "km": 196.725,
+        "municipio": "Capão Bonito",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-127 · km 196.725 · Gramadão",
+      "tarifas_centavos": {
+        "2": 3000,
+        "3": 4500,
+        "4": 6000,
+        "5": 7500,
+        "6": 9000,
+        "7": 10500,
+        "8": 12000,
+        "9": 13500
+      },
+      "km_tarifario": 196.725
+    },
+    {
+      "praca": {
+        "concessionaria": "SPVias",
+        "nome": "Avaré",
+        "rodovia": "SP-255",
+        "uf": "SP",
+        "km": 240.3,
+        "municipio": "Avaré",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-255 · km 240.3 · Avaré",
+      "tarifas_centavos": {
+        "2": 2280,
+        "3": 3420,
+        "4": 4560,
+        "5": 5700,
+        "6": 6840,
+        "7": 7980,
+        "8": 9120,
+        "9": 10260
+      },
+      "km_tarifario": 240.3
+    },
+    {
+      "praca": {
+        "concessionaria": "SPVias",
+        "nome": "Buri",
+        "rodovia": "SP-258",
+        "uf": "SP",
+        "km": 250.145,
+        "municipio": "Taquarivaí",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-258 · km 250.145 · Buri",
+      "tarifas_centavos": {
+        "2": 3240,
+        "3": 4860,
+        "4": 6480,
+        "5": 8100,
+        "6": 9720,
+        "7": 11340,
+        "8": 12960,
+        "9": 14580
+      },
+      "km_tarifario": 250.145
+    },
+    {
+      "praca": {
+        "concessionaria": "SPVias",
+        "nome": "Itararé",
+        "rodovia": "SP-258",
+        "uf": "SP",
+        "km": 326.637,
+        "municipio": "Itararé",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-258 · km 326.67 · Itararé",
+      "tarifas_centavos": {
+        "2": 2100,
+        "3": 3150,
+        "4": 4200,
+        "5": 5250,
+        "6": 6300,
+        "7": 7350,
+        "8": 8400,
+        "9": 9450
+      },
+      "km_tarifario": 326.67
+    },
+    {
+      "praca": {
+        "concessionaria": "SPVias",
+        "nome": "Alambari",
+        "rodovia": "SP-270",
+        "uf": "SP",
+        "km": 135.3,
+        "municipio": "Sarapuí",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-270 · km 135.3 · Alambari",
+      "tarifas_centavos": {
+        "2": 2560,
+        "3": 3840,
+        "4": 5120,
+        "5": 6400,
+        "6": 7680,
+        "7": 8960,
+        "8": 10240,
+        "9": 11520
+      },
+      "km_tarifario": 135.3
+    },
+    {
+      "praca": {
+        "concessionaria": "SPVias",
+        "nome": "Quadra",
+        "rodovia": "SP-280",
+        "uf": "SP",
+        "km": 158.3,
+        "municipio": "Quadra",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-280 · km 158.3 · Quadra",
+      "tarifas_centavos": {
+        "2": 4080,
+        "3": 6120,
+        "4": 8160,
+        "5": 10200,
+        "6": 12240,
+        "7": 14280,
+        "8": 16320,
+        "9": 18360
+      },
+      "km_tarifario": 158.3
+    },
+    {
+      "praca": {
+        "concessionaria": "SPVias",
+        "nome": "Itatinga",
+        "rodovia": "SP-280",
+        "uf": "SP",
+        "km": 208.4,
+        "municipio": "Itatinga",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-280 · km 208.4 · Itatinga",
+      "tarifas_centavos": {
+        "2": 4080,
+        "3": 6120,
+        "4": 8160,
+        "5": 10200,
+        "6": 12240,
+        "7": 14280,
+        "8": 16320,
+        "9": 18360
+      },
+      "km_tarifario": 208.4
+    },
+    {
+      "praca": {
+        "concessionaria": "SPVias",
+        "nome": "Iaras",
+        "rodovia": "SP-280",
+        "uf": "SP",
+        "km": 278,
+        "municipio": "Iaras",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-280 · km 278 · Iaras",
+      "tarifas_centavos": {
+        "2": 2780,
+        "3": 4170,
+        "4": 5560,
+        "5": 6950,
+        "6": 8340,
+        "7": 9730,
+        "8": 11120,
+        "9": 12510
+      },
+      "km_tarifario": 278
+    },
+    {
+      "praca": {
+        "concessionaria": "CART",
+        "nome": "Piratininga",
+        "rodovia": "SP-225",
+        "uf": "SP",
+        "km": 251.9,
+        "municipio": "Piratininga",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-225 · km 251.9 · Piratininga",
+      "tarifas_centavos": {
+        "2": 2140,
+        "3": 3210,
+        "4": 4280,
+        "5": 5350,
+        "6": 6420,
+        "7": 7490,
+        "8": 8560,
+        "9": 9630
+      },
+      "km_tarifario": 251.9
+    },
+    {
+      "praca": {
+        "concessionaria": "CART",
+        "nome": "Santa Cruz do Rio Pardo",
+        "rodovia": "SP-225",
+        "uf": "SP",
+        "km": 300.93,
+        "municipio": "Santa Cruz do Rio Pardo",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-225 · km 300.93 · Santa Cruz do Rio Pardo",
+      "tarifas_centavos": {
+        "2": 2080,
+        "3": 3120,
+        "4": 4160,
+        "5": 5200,
+        "6": 6240,
+        "7": 7280,
+        "8": 8320,
+        "9": 9360
+      },
+      "km_tarifario": 300.93
+    },
+    {
+      "praca": {
+        "concessionaria": "CART",
+        "nome": "Palmital",
+        "rodovia": "SP-270",
+        "uf": "SP",
+        "km": 413.49,
+        "municipio": "Palmital",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-270 · km 413.49 · Palmital",
+      "tarifas_centavos": {
+        "2": 2560,
+        "3": 3840,
+        "4": 5120,
+        "5": 6400,
+        "6": 7680,
+        "7": 8960,
+        "8": 10240,
+        "9": 11520
+      },
+      "km_tarifario": 413.49
+    },
+    {
+      "praca": {
+        "concessionaria": "CART",
+        "nome": "Assis",
+        "rodovia": "SP-270",
+        "uf": "SP",
+        "km": 453.59,
+        "municipio": "Assis",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-270 · km 453.59 · Assis",
+      "tarifas_centavos": {
+        "2": 2660,
+        "3": 3990,
+        "4": 5320,
+        "5": 6650,
+        "6": 7980,
+        "7": 9310,
+        "8": 10640,
+        "9": 11970
+      },
+      "km_tarifario": 453.59
+    },
+    {
+      "praca": {
+        "concessionaria": "CART",
+        "nome": "Rancharia",
+        "rodovia": "SP-270",
+        "uf": "SP",
+        "km": 512.3,
+        "municipio": "Rancharia",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-270 · km 512.3 · Rancharia",
+      "tarifas_centavos": {
+        "2": 2180,
+        "3": 3270,
+        "4": 4360,
+        "5": 5450,
+        "6": 6540,
+        "7": 7630,
+        "8": 8720,
+        "9": 9810
+      },
+      "km_tarifario": 512.3
+    },
+    {
+      "praca": {
+        "concessionaria": "CART",
+        "nome": "Regente Feijó",
+        "rodovia": "SP-270",
+        "uf": "SP",
+        "km": 541.54,
+        "municipio": "Regente Feijó",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-270 · km 541.54 · Regente Feijó",
+      "tarifas_centavos": {
+        "2": 2180,
+        "3": 3270,
+        "4": 4360,
+        "5": 5450,
+        "6": 6540,
+        "7": 7630,
+        "8": 8720,
+        "9": 9810
+      },
+      "km_tarifario": 541.54
+    },
+    {
+      "praca": {
+        "concessionaria": "CART",
+        "nome": "Caiuá",
+        "rodovia": "SP-270",
+        "uf": "SP",
+        "km": 639,
+        "municipio": "Caiuá",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-270 · km 639 · Caiuá",
+      "tarifas_centavos": {
+        "2": 2160,
+        "3": 3240,
+        "4": 4320,
+        "5": 5400,
+        "6": 6480,
+        "7": 7560,
+        "8": 8640,
+        "9": 9720
+      },
+      "km_tarifario": 639
+    },
+    {
+      "praca": {
+        "concessionaria": "CART",
+        "nome": "Ourinhos",
+        "rodovia": "SP-327",
+        "uf": "SP",
+        "km": 14.5,
+        "municipio": "Santa Cruz do Rio Pardo",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-327 · km 14.5 · Ourinhos",
+      "tarifas_centavos": {
+        "2": 2160,
+        "3": 3240,
+        "4": 4320,
+        "5": 5400,
+        "6": 6480,
+        "7": 7560,
+        "8": 8640,
+        "9": 9720
+      },
+      "km_tarifario": 14.5
+    },
+    {
+      "praca": {
+        "concessionaria": "Rodovias do Tietê",
+        "nome": "Monte Mor",
+        "rodovia": "SP-101",
+        "uf": "SP",
+        "km": 29.72,
+        "municipio": "Monte Mor",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-101 · km 29.7 · Monte Mor",
+      "tarifas_centavos": {
+        "2": 2120,
+        "3": 3180,
+        "4": 4240,
+        "5": 5300,
+        "6": 6360,
+        "7": 7420,
+        "8": 8480,
+        "9": 9540
+      },
+      "km_tarifario": 29.7
+    },
+    {
+      "praca": {
+        "concessionaria": "Rodovias do Tietê",
+        "nome": "Rafard",
+        "rodovia": "SP-101",
+        "uf": "SP",
+        "km": 55.8,
+        "municipio": "Rafard",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-101 · km 55.8 · Rafard",
+      "tarifas_centavos": {
+        "2": 1500,
+        "3": 2250,
+        "4": 3000,
+        "5": 3750,
+        "6": 4500,
+        "7": 5250,
+        "8": 6000,
+        "9": 6750
+      },
+      "km_tarifario": 55.8
+    },
+    {
+      "praca": {
+        "concessionaria": "Rodovias do Tietê",
+        "nome": "Conchas",
+        "rodovia": "SP-300",
+        "uf": "SP",
+        "km": 192.1,
+        "municipio": "Conchas",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-300 · km 192.1 · Conchas",
+      "tarifas_centavos": {
+        "2": 2040,
+        "3": 3060,
+        "4": 4080,
+        "5": 5100,
+        "6": 6120,
+        "7": 7140,
+        "8": 8160,
+        "9": 9180
+      },
+      "km_tarifario": 192.1
+    },
+    {
+      "praca": {
+        "concessionaria": "Rodovias do Tietê",
+        "nome": "Anhembi",
+        "rodovia": "SP-300",
+        "uf": "SP",
+        "km": 228.2,
+        "municipio": "Anhembi",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-300 · km 228.2 · Anhembi",
+      "tarifas_centavos": {
+        "2": 2300,
+        "3": 3450,
+        "4": 4600,
+        "5": 5750,
+        "6": 6900,
+        "7": 8050,
+        "8": 9200,
+        "9": 10350
+      },
+      "km_tarifario": 228.2
+    },
+    {
+      "praca": {
+        "concessionaria": "Rodovias do Tietê",
+        "nome": "Botucatu",
+        "rodovia": "SP-300",
+        "uf": "SP",
+        "km": 259.3,
+        "municipio": "Botucatu",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-300 · km 259.3 · Botucatu",
+      "tarifas_centavos": {
+        "2": 1600,
+        "3": 2400,
+        "4": 3200,
+        "5": 4000,
+        "6": 4800,
+        "7": 5600,
+        "8": 6400,
+        "9": 7200
+      },
+      "km_tarifario": 259.3
+    },
+    {
+      "praca": {
+        "concessionaria": "Rodovias do Tietê",
+        "nome": "Areiópolis",
+        "rodovia": "SP-300",
+        "uf": "SP",
+        "km": 285,
+        "municipio": "Areiópolis",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-300 · km 285 · Areiópolis",
+      "tarifas_centavos": {
+        "2": 1800,
+        "3": 2700,
+        "4": 3600,
+        "5": 4500,
+        "6": 5400,
+        "7": 6300,
+        "8": 7200,
+        "9": 8100
+      },
+      "km_tarifario": 285
+    },
+    {
+      "praca": {
+        "concessionaria": "Rodovias do Tietê",
+        "nome": "Agudos",
+        "rodovia": "SP-300",
+        "uf": "SP",
+        "km": 314,
+        "municipio": "Lençóis Paulista",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-300 · km 314 · Agudos",
+      "tarifas_centavos": {
+        "2": 1760,
+        "3": 2640,
+        "4": 3520,
+        "5": 4400,
+        "6": 5280,
+        "7": 6160,
+        "8": 7040,
+        "9": 7920
+      },
+      "km_tarifario": 314
+    },
+    {
+      "praca": {
+        "concessionaria": "Rodovias do Tietê",
+        "nome": "Salto",
+        "rodovia": "SP-308",
+        "uf": "SP",
+        "km": 109.3,
+        "municipio": "Elias Fausto",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-308 · km 109.3 · Salto",
+      "tarifas_centavos": {
+        "2": 1040,
+        "3": 1560,
+        "4": 2080,
+        "5": 2600,
+        "6": 3120,
+        "7": 3640,
+        "8": 4160,
+        "9": 4680
+      },
+      "km_tarifario": 109.3
+    },
+    {
+      "praca": {
+        "concessionaria": "Rodovias do Tietê",
+        "nome": "Rio das Pedras",
+        "rodovia": "SP-308",
+        "uf": "SP",
+        "km": 147.3,
+        "municipio": "Rio das Pedras",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-308 · km 147.3 · Rio das Pedras",
+      "tarifas_centavos": {
+        "2": 2300,
+        "3": 3450,
+        "4": 4600,
+        "5": 5750,
+        "6": 6900,
+        "7": 8050,
+        "8": 9200,
+        "9": 10350
+      },
+      "km_tarifario": 147.3
+    },
+    {
+      "praca": {
+        "concessionaria": "Ecovias Leste Paulista",
+        "nome": "Itaquaquecetuba",
+        "rodovia": "SP-070",
+        "uf": "SP",
+        "km": 32.9,
+        "municipio": "Itaquaquecetuba",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-070 · km 32.9 · Itaquaquecetuba",
+      "tarifas_centavos": {
+        "2": 1220,
+        "3": 1830,
+        "4": 2440,
+        "5": 3050,
+        "6": 3660,
+        "7": 4270,
+        "8": 4880,
+        "9": 5490
+      },
+      "km_tarifario": 32.9
+    },
+    {
+      "praca": {
+        "concessionaria": "Ecovias Leste Paulista",
+        "nome": "Guararema",
+        "rodovia": "SP-070",
+        "uf": "SP",
+        "km": 57.8,
+        "municipio": "Guararema",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-070 · km 57.8 · Guararema",
+      "tarifas_centavos": {
+        "2": 1140,
+        "3": 1710,
+        "4": 2280,
+        "5": 2850,
+        "6": 3420,
+        "7": 3990,
+        "8": 4560,
+        "9": 5130
+      },
+      "km_tarifario": 57.8
+    },
+    {
+      "praca": {
+        "concessionaria": "Ecovias Leste Paulista",
+        "nome": "São José dos Campos",
+        "rodovia": "SP-070",
+        "uf": "SP",
+        "km": 92.5,
+        "municipio": "São José dos Campos",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-070 · km 92.5 · São José dos Campos",
+      "tarifas_centavos": {
+        "2": 1140,
+        "3": 1710,
+        "4": 2280,
+        "5": 2850,
+        "6": 3420,
+        "7": 3990,
+        "8": 4560,
+        "9": 5130
+      },
+      "km_tarifario": 92.5
+    },
+    {
+      "praca": {
+        "concessionaria": "Ecovias Leste Paulista",
+        "nome": "Caçapava",
+        "rodovia": "SP-070",
+        "uf": "SP",
+        "km": 114,
+        "municipio": "Caçapava",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-070 · km 114 · Caçapava",
+      "tarifas_centavos": {
+        "2": 1160,
+        "3": 1740,
+        "4": 2320,
+        "5": 2900,
+        "6": 3480,
+        "7": 4060,
+        "8": 4640,
+        "9": 5220
+      },
+      "km_tarifario": 114
+    },
+    {
+      "praca": {
+        "concessionaria": "Ecovias dos Imigrantes",
+        "nome": "Santos",
+        "rodovia": "SP-055",
+        "uf": "SP",
+        "km": 250.464,
+        "municipio": "Santos",
+        "sentido": "oeste"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-055 · km 250.464 · Santos",
+      "tarifas_centavos": {
+        "2": 3840,
+        "3": 5760,
+        "4": 7680,
+        "5": 9600,
+        "6": 11520,
+        "7": 13440,
+        "8": 15360,
+        "9": 17280
+      },
+      "km_tarifario": 250.464
+    },
+    {
+      "praca": {
+        "concessionaria": "Ecovias dos Imigrantes",
+        "nome": "São Vicente",
+        "rodovia": "SP-055",
+        "uf": "SP",
+        "km": 279.95,
+        "municipio": "São Vicente",
+        "sentido": "leste"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-055 · km 279.95 · São Vicente",
+      "tarifas_centavos": {
+        "2": 2280,
+        "3": 3420,
+        "4": 4560,
+        "5": 5700,
+        "6": 6840,
+        "7": 7980,
+        "8": 9120,
+        "9": 10260
+      },
+      "km_tarifario": 279.95
+    },
+    {
+      "praca": {
+        "concessionaria": "Ecovias dos Imigrantes",
+        "nome": "Diadema (bloqueio)",
+        "rodovia": "SP-160",
+        "uf": "SP",
+        "km": 15.917,
+        "municipio": "Diadema",
+        "sentido": "sul"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-160 · km 15.917 · Diadema (bloqueio)",
+      "tarifas_centavos": {
+        "2": 640,
+        "3": 960,
+        "4": 1280,
+        "5": 1600,
+        "6": 1920,
+        "7": 2240,
+        "8": 2560,
+        "9": 2880
+      },
+      "km_tarifario": 15.917
+    },
+    {
+      "praca": {
+        "concessionaria": "Ecovias dos Imigrantes",
+        "nome": "Eldorado (bloqueio)",
+        "rodovia": "SP-160",
+        "uf": "SP",
+        "km": 20.1,
+        "municipio": "Diadema",
+        "sentido": "sul"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-160 · km 20.1 · Eldorado (bloqueio)",
+      "tarifas_centavos": {
+        "2": 1200,
+        "3": 1800,
+        "4": 2400,
+        "5": 3000,
+        "6": 3600,
+        "7": 4200,
+        "8": 4800,
+        "9": 5400
+      },
+      "km_tarifario": 20.1
+    },
+    {
+      "praca": {
+        "concessionaria": "Tamoios",
+        "nome": "Jambeiro",
+        "rodovia": "SP-099",
+        "uf": "SP",
+        "km": 16.1,
+        "municipio": "Jambeiro",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-099 · km 16.1 · Jambeiro",
+      "tarifas_centavos": {
+        "2": 1220,
+        "3": 1830,
+        "4": 2440,
+        "5": 3050,
+        "6": 3660,
+        "7": 4270,
+        "8": 4880,
+        "9": 5490
+      },
+      "km_tarifario": 16.1
+    },
+    {
+      "praca": {
+        "concessionaria": "Tamoios",
+        "nome": "Paraibuna",
+        "rodovia": "SP-099",
+        "uf": "SP",
+        "km": 59.3,
+        "municipio": "Paraibuna",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-099 · km 59.3 · Paraibuna",
+      "tarifas_centavos": {
+        "2": 2600,
+        "3": 3900,
+        "4": 5200,
+        "5": 6500,
+        "6": 7800,
+        "7": 9100,
+        "8": 10400,
+        "9": 11700
+      },
+      "km_tarifario": 59.3
+    },
+    {
+      "praca": {
+        "concessionaria": "Via Colinas",
+        "nome": "Rio Claro",
+        "rodovia": "SP-127",
+        "uf": "SP",
+        "km": 12.63,
+        "municipio": "Piracicaba",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-127 · km 12.625 · Rio Claro",
+      "tarifas_centavos": {
+        "2": 1840,
+        "3": 2760,
+        "4": 3680,
+        "5": 4600,
+        "6": 5520,
+        "7": 6440,
+        "8": 7360,
+        "9": 8280
+      },
+      "km_tarifario": 12.625
+    },
+    {
+      "praca": {
+        "concessionaria": "Via Colinas",
+        "nome": "Rio das Pedras",
+        "rodovia": "SP-127",
+        "uf": "SP",
+        "km": 58.6,
+        "municipio": "Rio das Pedras",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-127 · km 58.65 · Rio das Pedras",
+      "tarifas_centavos": {
+        "2": 2980,
+        "3": 4470,
+        "4": 5960,
+        "5": 7450,
+        "6": 8940,
+        "7": 10430,
+        "8": 11920,
+        "9": 13410
+      },
+      "km_tarifario": 58.65
+    },
+    {
+      "praca": {
+        "concessionaria": "Via Colinas",
+        "nome": "Boituva (bloqueio)",
+        "rodovia": "SP-280",
+        "uf": "SP",
+        "km": 110.8,
+        "municipio": "Boituva",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-280 · km 110.8 · Boituva (bloqueio)",
+      "tarifas_centavos": {
+        "2": 2900,
+        "3": 4350,
+        "4": 5800,
+        "5": 7250,
+        "6": 8700,
+        "7": 10150,
+        "8": 11600,
+        "9": 13050
+      },
+      "km_tarifario": 110.8
+    },
+    {
+      "praca": {
+        "concessionaria": "Via Colinas",
+        "nome": "Itupeva",
+        "rodovia": "SP-300",
+        "uf": "SP",
+        "km": 76.68,
+        "municipio": "Itupeva",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-300 · km 76.68 · Itupeva",
+      "tarifas_centavos": {
+        "2": 2220,
+        "3": 3330,
+        "4": 4440,
+        "5": 5550,
+        "6": 6660,
+        "7": 7770,
+        "8": 8880,
+        "9": 9990
+      },
+      "km_tarifario": 76.68
+    },
+    {
+      "praca": {
+        "concessionaria": "Via Colinas",
+        "nome": "Porto Feliz",
+        "rodovia": "SP-300",
+        "uf": "SP",
+        "km": 136.722,
+        "municipio": "Porto Feliz",
+        "sentido": "ambos"
+      },
+      "fonte": "artesp-467-2026",
+      "identificacao_fonte": "SP-300 · km 136.722 · Porto Feliz",
+      "tarifas_centavos": {
+        "2": 2300,
+        "3": 3450,
+        "4": 4600,
+        "5": 5750,
+        "6": 6900,
+        "7": 8050,
+        "8": 9200,
+        "9": 10350
+      },
+      "km_tarifario": 136.722
+    }
+  ]
+}

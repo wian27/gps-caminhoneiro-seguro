@@ -1,5 +1,7 @@
 import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 
+import tarifas from '../js/tarifas-pedagios.js';
+
 const fonte = 'https://dados.antt.gov.br/dataset/a7e1e12d-f8e8-40cd-bc1f-57973a4a4a6d/resource/d400debd-8058-4971-9625-8b614b08cf9c/download/dados-dos-praas-de-pedgio.json';
 const destino = new URL('../dados/pedagios-antt.json', import.meta.url);
 const temporario = new URL(`pedagios-antt.${process.pid}.tmp`, destino);
@@ -29,8 +31,12 @@ const pracas = linhas.filter(row => row.situacao === 'Ativo' && !(row.uf === 'RS
 });
 if (pracas.length < 200) throw new Error('Catálogo de praças ativas da ANTT incompleto.');
 
+const anteriores = JSON.parse(await readFile(destino,'utf8'));
+const manifesto = JSON.parse(await readFile(new URL('../dados/tarifas-pedagios-br.json',import.meta.url),'utf8'));
+const preservadas = tarifas.preservarMetadados(anteriores,pracas,manifesto);
+
 try {
-  await writeFile(temporario, `[\n${pracas.map(row => JSON.stringify(row)).join(',\n')}\n]\n`);
+  await writeFile(temporario, `[\n${preservadas.map(row => JSON.stringify(row)).join(',\n')}\n]\n`);
   await rename(temporario, destino);
 } finally {
   await rm(temporario, {force: true});

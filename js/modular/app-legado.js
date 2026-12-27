@@ -2520,9 +2520,11 @@ async function loadRouteDetails(route) {
     const catalogoEscape = carregarAreasDeEscape();
     const pedagiosAntt = await carregarPedagiosAntt();
     if (lookup.signal.aborted) return;
-    const pedagiosNaRota = combinarPedagios(pedagiosAntt).filter(row =>
-      pontosDeProgressoDaRota(restrictionCoordinates(row), 150).length > 0
-    );
+    const pedagiosNaRota = combinarPedagios(pedagiosAntt)
+      .map(row => ({row, progresso: pontosDeProgressoDaRota(restrictionCoordinates(row), 150)[0]}))
+      .filter(item => Number.isFinite(item.progresso))
+      .sort((a,b) => a.progresso - b.progresso)
+      .map(item => ({...item.row, progresso_rota_m: item.progresso}));
     let acidentesNaRota=[];
     if(currentUser&&db){try{
       const cutoff=Date.now()-PENDING_REPORT_MAX_AGE;
@@ -2643,20 +2645,20 @@ async function loadRouteDetails(route) {
         rotuloContagem(pedagiosNaRota.length, 'ponto próximo à rota', 'pontos próximos à rota'),
         resumoPedagios.texto
       ]);
-      if (resumoPedagios.faltantes.length) {
-        const tarifas = document.createElement('details');
-        const titulo = document.createElement('summary');
-        titulo.textContent = `${resumoPedagios.faltantes.length} sem tarifa para ${axleCount} eixos`;
-        const lista = document.createElement('ul');
-        for (const nome of resumoPedagios.faltantes) {
-          const praca = document.createElement('li');
-          praca.textContent = nome;
-          lista.append(praca);
-        }
-        tarifas.append(titulo, lista);
-        secao.append(tarifas);
+      const lista = document.createElement('ul');
+      for (const praca of pedagiosNaRota) {
+        const item = document.createElement('li');
+        item.textContent = descreverPedagioNaRota(praca, axleCount);
+        lista.append(item);
       }
+      secao.append(lista);
+      const nota = document.createElement('p');
+      nota.className = 'small';
+      nota.textContent = 'Estimativa de tarifa integral por proximidade ao trajeto, sem aplicar descontos ou eixos suspensos. Confirme o sentido de cobrança e a tarifa vigente. A lista pode estar incompleta.';
+      secao.append(nota);
       details.append(secao);
+    } else {
+      details.append(criarSecaoResumoRota('Pedágios', ['Nenhum ponto identificado no catálogo disponível. Isso não confirma uma rota sem cobrança.']));
     }
     if (proximas.length) details.append(criarSecaoResumoRota('Áreas de escape', proximas.map(descreverAreaDeEscape)));
     verificarRestricoesDaRota(route);
@@ -2730,18 +2732,35 @@ async function loadRouteDetails(route) {
 
   let catalogoPedagios;
   let pedagiosAnttDisponiveis = [];
+  let indiceTarifasPedagiosDisponivel = null;
 
   /** detalhes e pedagios — carregar pedagios antt. Operações: faz uma consulta de rede. */
   function carregarPedagiosAntt() {
-    catalogoPedagios ??= Promise.all(['./dados/pedagios-antt.json','./dados/pedagios-sp.json'].map(path =>
-      fetch(path, {signal: AbortSignal.timeout(8000)}).then(resposta => {
-        if (!resposta.ok) throw new Error('Catálogo de pedágios indisponível');
-        return resposta.json();
-      }).catch(() => [])))
-      .then(partes => partes.flat())
-      .then(pracas => {
+    const carregar = path => fetch(path, {signal: AbortSignal.timeout(8000)}).then(resposta => {
+      if (!resposta.ok) throw new Error('Catálogo de pedágios indisponível');
+      return resposta.json();
+    });
+    catalogoPedagios ??= Promise.all([
+      carregar('./dados/pedagios-antt.json').catch(() => null),
+      carregar('./dados/pedagios-sp.json').catch(() => null),
+      carregar('./dados/tarifas-pedagios-br.json?v=106').catch(() => null)
+    ]).then(([federais,estaduais,tarifas]) => {
+      let indiceNovo = null;
+      try { if(tarifas) indiceNovo = globalThis.TarifasPedagiosGPS.indexar(tarifas); }
+      catch(error){console.warn('Tarifas oficiais indisponíveis:',error.message);}
+      if(indiceNovo) indiceTarifasPedagiosDisponivel = indiceNovo;
+      const indice = indiceTarifasPedagiosDisponivel;
+      const pracas=[...(Array.isArray(federais)?federais:[]),...(Array.isArray(estaduais)?estaduais:[])];
+      const catalogosCompletos=Array.isArray(federais)&&Array.isArray(estaduais);
+      // Uma falha temporária não deve substituir o último conjunto de pontos completo.
+      if(!catalogosCompletos && pedagiosAnttDisponiveis.length) { catalogoPedagios=undefined; return pedagiosAnttDisponiveis; }
+      if(!catalogosCompletos||!indiceNovo) catalogoPedagios=undefined;
+      const hoje=indice?globalThis.TarifasPedagiosGPS.hojeBrasil():null;
+      
         // Validadores registram a passagem para fins de controle, não são praças tarifárias.
-        pedagiosAnttDisponiveis = pracas.filter(row => row.toll_mode !== 'validator').map(row => ({
+        pedagiosAnttDisponiveis = pracas.filter(row => row.toll_mode !== 'validator')
+          .map(row=>indice?globalThis.TarifasPedagiosGPS.aplicar(row,indice,hoje):row)
+          .map(row => ({
           name: row.nome,
           city: row.municipio,
           state_code: row.uf,
@@ -2753,6 +2772,9 @@ async function loadRouteDetails(route) {
           toll_price_by_axle: row.toll_price_by_axle,
           tariff_source_url: row.tariff_source_url,
           tariff_source_updated_at: row.tariff_source_updated_at,
+          tariff_effective_from: row.tariff_effective_from,
+          tariff_checked_at: row.tariff_checked_at,
+          tariff_source_name: row.tariff_source_name,
           tariff_note: row.tariff_note,
           toll_mode: row.toll_mode,
           verification_status: 'official'
@@ -2802,6 +2824,33 @@ async function loadRouteDetails(route) {
     return secao;
   }
 
+  /** Valor cadastrado por categoria; zero é uma tarifa válida, vazio não é. */
+  function tarifaPedagioPorEixo(praca, eixos) {
+    if (!Number.isInteger(eixos) || eixos < 2 || eixos > 9) return null;
+    const valor = praca.toll_price_by_axle?.[eixos];
+    if ((typeof valor === 'number' || typeof valor === 'string' && valor.trim()) &&
+        Number.isFinite(Number(valor)) && Number(valor) >= 0) return Number(valor);
+    return null;
+  }
+
+  /** Município e UF nunca são inferidos de nomes de rodovias ou praças. */
+  function descreverPedagioNaRota(praca, eixos) {
+    const cidade = String(praca.city || '').trim();
+    const uf = String(praca.state_code || '').trim();
+    const local = [cidade || 'Município não informado', uf].filter(Boolean).join(' – ');
+    const km = praca.km != null && String(praca.km).trim() !== '' ? 'km ' + praca.km : '';
+    const modo = praca.toll_mode === 'free_flow' ? 'Free Flow' :
+      praca.toll_mode === 'conventional' ? 'Pedágio convencional' : '';
+    const distancia = Number.isFinite(praca.progresso_rota_m) ?
+      'Aprox. ' + (praca.progresso_rota_m / 1000).toLocaleString('pt-BR', {maximumFractionDigits:1}) + ' km da origem' : '';
+    const valor = tarifaPedagioPorEixo(praca, eixos);
+    const preco = valor !== null ? valor.toLocaleString('pt-BR', {style:'currency', currency:'BRL'}) :
+      Number.isInteger(eixos) && eixos >= 2 && eixos <= 9 ? 'Tarifa não cadastrada para ' + eixos + ' eixos' : 'Configure os eixos para consultar a tarifa';
+    const vigencia = valor !== null && praca.tariff_effective_from && praca.tariff_source_name ?
+      praca.tariff_source_name + ' · desde ' + praca.tariff_effective_from.split('-').reverse().join('/') : '';
+    return [praca.name || 'Praça sem nome', local, praca.road_name, km, modo, distancia, preco, vigencia].filter(Boolean).join(' · ');
+  }
+
   /** detalhes e pedagios — resumir tarifas pedagios. */
   function resumirTarifasPedagios(pracas, eixos) {
     if (!pracas.length) return {texto: '', faltantes: []};
@@ -2812,10 +2861,9 @@ async function loadRouteDetails(route) {
     let total = 0;
     const faltantes = [];
     for (const praca of pracas) {
-      const valor = praca.toll_price_by_axle?.[eixos];
-      if ((typeof valor === 'number' || typeof valor === 'string' && valor.trim()) &&
-          Number.isFinite(Number(valor)) && Number(valor) >= 0) {
-        total += Number(valor);
+      const valor = tarifaPedagioPorEixo(praca, eixos);
+      if (valor !== null) {
+        total += valor;
       } else {
         faltantes.push(praca.name || 'Praça sem nome');
       }
@@ -2825,6 +2873,7 @@ async function loadRouteDetails(route) {
     let texto = '';
     if (!faltantes.length) texto = `Estimativa: ${moeda} (${eixos} eixos).`;
     else if (faltantes.length < pracas.length) texto = `Total parcial: ${moeda} (${eixos} eixos).`;
+    else texto = 'Nenhuma tarifa cadastrada para ' + eixos + ' eixos.';
     return {texto, faltantes};
   }
 
@@ -3488,8 +3537,9 @@ function tipoAlertaFixo(row) {
         row.description].filter(Boolean).join(' · ');
       popup.append(title, detail);
       const axles = Number(obterPerfilCaminhao().axles || 0);
-      let tariff = row.toll_price_by_axle?.[String(axles)];
-      if ((tariff == null || tariff === '') && row.toll_price_per_axle != null && String(row.toll_price_per_axle).trim() !== '' && Number.isFinite(Number(row.toll_price_per_axle)) && axles > 0) {
+      let tariff = tarifaPedagioPorEixo(row,axles);
+      if (tariff===null && !row.tariff_source_url && row.toll_price_per_axle != null && String(row.toll_price_per_axle).trim() !== '' &&
+          Number.isFinite(Number(row.toll_price_per_axle)) && Number(row.toll_price_per_axle)>=0 && Number.isInteger(axles) && axles>=2 && axles<=9) {
         tariff = Number(row.toll_price_per_axle) * axles;
       }
       if (tariff != null && tariff !== '' && Number.isFinite(Number(tariff))) {
@@ -3499,10 +3549,14 @@ function tipoAlertaFixo(row) {
         popup.append(price);
       }
       if (row.tariff_source_url) {
-        const unit = Number(row.toll_price_by_axle?.['2']) / 2;
-        if (Number.isFinite(unit)) { const line = document.createElement('p'); line.textContent = 'Tarifa cheia por eixo: ' + unit.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); popup.append(line); }
+        if (tariff===null && Number.isInteger(axles) && axles>=2 && axles<=9) {
+          const line=document.createElement('p'); line.textContent='Tarifa não confirmada para '+axles+' eixos.'; popup.append(line);
+        }
+        if (row.tariff_effective_from) {
+          const line=document.createElement('p'); line.textContent='Vigência da tabela: '+row.tariff_effective_from.split('-').reverse().join('/'); popup.append(line);
+        }
         const note = document.createElement('p'); note.textContent = (row.toll_mode === 'free_flow' ? 'Pedágio eletrônico sem cancela. ' : '') + (row.tariff_note || 'Confirme a tarifa vigente com a concessionária.'); popup.append(note);
-        const source = document.createElement('a'); source.href = row.tariff_source_url; source.target = '_blank'; source.rel = 'noopener noreferrer'; source.textContent = 'Tabela ANTT' + (row.tariff_source_updated_at ? ' · ' + row.tariff_source_updated_at.split('-').reverse().join('/') : ''); popup.append(source);
+        const source = document.createElement('a'); source.href = row.tariff_source_url; source.target = '_blank'; source.rel = 'noopener noreferrer'; source.textContent = 'Tabela '+(row.tariff_source_name||'ANTT') + (row.tariff_source_updated_at ? ' · ' + row.tariff_source_updated_at.split('-').reverse().join('/') : ''); popup.append(source);
       }
       const marker = L.marker(point, {
         icon: L.divIcon({className:'road-asset-marker road-asset-marker--toll', html:roadPointIconHtml('toll'), iconSize:[36,36], iconAnchor:[18,18]}),
@@ -4565,12 +4619,11 @@ async function carregarSegmentosAdministrativos(reutilizar = false) {
         adminRecordEdit.masterMapEditUid = uid;
         const originalPoints = coordenadasRegistroAdmin(row);
         for (const i of indexes) {
-          const prefix = i === 0 ? 'admin' : 'adminEnd';
           const point = points[i];
-          document.getElementById(prefix+'Lat').value = point.lat;
-          document.getElementById(prefix+'Lng').value = point.lng;
           if (point.lat !== originalPoints[i]?.lat || point.lng !== originalPoints[i]?.lng) {
-            void preencherCidadeUfPorCoordenadas(point.lat,point.lng,i === 0 ? 'road' : 'end');
+            const target = i === 0 ? 'road' : 'end';
+            definirCoordenadasCadastroAdmin(target,point.lat,point.lng);
+            void preencherCidadeUfPorCoordenadas(point.lat,point.lng,target);
           }
         }
         setAdminFormStatus(document.getElementById('adminFormStatus'), 'Confira as coordenadas, cidade e UF. Nada será gravado até salvar as alterações.', 'success');
@@ -5482,8 +5535,7 @@ function aplicarPontoLongPressAoFormularioAdmin(page) {
     const latitude = document.getElementById(prefix + 'Lat');
     const longitude = document.getElementById(prefix + 'Lng');
     if (!latitude || !longitude) return;
-    latitude.value = point.lat.toFixed(6);
-    longitude.value = point.lng.toFixed(6);
+    definirCoordenadasCadastroAdmin(page, point.lat, point.lng);
     const status = document.getElementById(page === 'fuel' ? 'adminFuelStatus' : 'adminFormStatus');
     if (status) status.textContent = 'Ponto marcado pelo toque longo. Identificando cidade e UF…';
     preencherCidadeUfPorCoordenadas(point.lat, point.lng, page).then(found => {
@@ -5632,6 +5684,36 @@ function aplicarPontoLongPressAoFormularioAdmin(page) {
   }
 
   const adminGeocodeSequence = {};
+  const adminGeocodeControllers = {};
+  function prefixoCadastroAdmin(target) {
+    return target === 'fuel' ? 'adminFuel' : target === 'end' ? 'adminEnd' : 'admin';
+  }
+  function invalidarGeocodificacaoAdmin(target) {
+    adminGeocodeControllers[target]?.abort();
+    adminGeocodeSequence[target] = (adminGeocodeSequence[target] || 0) + 1;
+  }
+  function limparCidadeUfAdmin(target) {
+    const prefix = prefixoCadastroAdmin(target);
+    document.getElementById(prefix + 'City').value = '';
+    document.getElementById(prefix + 'State').value = '';
+  }
+  function coordenadasCadastroAdmin(target) {
+    const prefix = prefixoCadastroAdmin(target);
+    const valores = ['Lat','Lng'].map(sufixo => document.getElementById(prefix + sufixo).value.trim());
+    if (valores.some(v => !v)) return null;
+    const [lat,lng] = valores.map(Number);
+    return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat)<=90 && Math.abs(lng)<=180 ? [lat,lng] : null;
+  }
+  function definirCoordenadasCadastroAdmin(target, latitude, longitude) {
+    const prefix = prefixoCadastroAdmin(target);
+    const anterior = coordenadasCadastroAdmin(target);
+    invalidarGeocodificacaoAdmin(target);
+    if (!anterior || Math.abs(anterior[0]-Number(latitude))>0.000001 || Math.abs(anterior[1]-Number(longitude))>0.000001) {
+      limparCidadeUfAdmin(target);
+    }
+    document.getElementById(prefix + 'Lat').value = Number(latitude).toFixed(6);
+    document.getElementById(prefix + 'Lng').value = Number(longitude).toFixed(6);
+  }
   const ADMIN_UFS = {
     acre:'AC',alagoas:'AL',amapa:'AP',amazonas:'AM',bahia:'BA',ceara:'CE',
     'distrito federal':'DF','espirito santo':'ES',goias:'GO',maranhao:'MA',
@@ -5653,43 +5735,60 @@ function aplicarPontoLongPressAoFormularioAdmin(page) {
   }
   /** usuarios e cadastro — preencher cidade uf por coordenadas. Operações: faz uma consulta de rede. */
   async function preencherCidadeUfPorCoordenadas(latitude, longitude, target = 'road') {
-    const requestId = (adminGeocodeSequence[target] || 0) + 1;
-    adminGeocodeSequence[target] = requestId;
-    const prefix = target === 'fuel' ? 'adminFuel' : target === 'end' ? 'adminEnd' : 'admin';
+    invalidarGeocodificacaoAdmin(target);
+    const requestId = adminGeocodeSequence[target];
+    const controller = new AbortController();
+    adminGeocodeControllers[target] = controller;
+    const prefix = prefixoCadastroAdmin(target);
+    const atual = () => {
+      const coords = coordenadasCadastroAdmin(target);
+      return requestId === adminGeocodeSequence[target] && !controller.signal.aborted &&
+        coords && Math.abs(coords[0]-Number(latitude))<=0.00001 && Math.abs(coords[1]-Number(longitude))<=0.00001;
+    };
+    if (!atual()) return null;
     const cityInput = document.getElementById(prefix + 'City');
     const stateInput = document.getElementById(prefix + 'State');
     const originalCity = cityInput.value, originalState = stateInput.value;
+    const catalog = await carregarCatalogoMunicipios().catch(() => []);
+    if (!atual()) return null;
+    // O catálogo valida nome e UF, não a geometria do limite municipal.
+    if (!catalog.length) return false;
     const query = new URLSearchParams({lat:String(latitude),lon:String(longitude)});
     const providers = [
       ['https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=10&accept-language=pt-BR&'+query, data=>[data.address || {}]],
       ['https://photon.komoot.io/reverse?lang=pt&limit=1&'+query, data=>(data.features || []).map(item=>item.properties || {})]
     ];
     for (const [url, extract] of providers) {
+      if (!atual()) return null;
       try {
-        const response = await fetch(url,{signal:AbortSignal.timeout(7000)});
+        const response = await fetch(url,{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(7000)])});
         if (!response.ok) continue;
         const addresses = extract(await response.json());
-        if (requestId !== adminGeocodeSequence[target]) return null;
+        if (!atual()) return null;
         for (const address of addresses) {
           if (address.country_code && String(address.country_code).toLowerCase() !== 'br') continue;
           if (address.countrycode && String(address.countrycode).toLowerCase() !== 'br') continue;
           const uf = siglaUfAdmin(address);
-          const names = [address.city,address.town,address.municipality,address.village,address.county,address.name].filter(Boolean);
+          const names = [address.municipality,address.city,address.town,address.village,address.county].filter(Boolean);
           if (!uf || !names.length) continue;
-          const catalog = await carregarCatalogoMunicipios();
-          if (requestId !== adminGeocodeSequence[target]) return null;
           const municipio = names.map(name=>catalog.find(item=>item.uf===uf && item.busca===normalizarTextoDeBusca(name))).find(Boolean);
-          const city = municipio?.nome || (!catalog.length ? (address.city || address.town || address.municipality || '') : '');
-          if (!city) continue;
-          const lat = Number(document.getElementById(prefix+'Lat').value), lng = Number(document.getElementById(prefix+'Lng').value);
-          if (Math.abs(lat-Number(latitude)) > .00001 || Math.abs(lng-Number(longitude)) > .00001) return null;
-          if (cityInput.value === originalCity) cityInput.value = String(city).slice(0,80);
-          if (stateInput.value === originalState) stateInput.value = uf;
-          return Boolean(cityInput.value && stateInput.value);
+          if (!municipio) continue;
+          if (!atual()) return null;
+          // Cidade e UF formam um par. Não sobrescreva uma revisão manual concorrente
+          // nem combine um município digitado com uma UF incompatível.
+          if (cityInput.value !== originalCity || stateInput.value !== originalState) return false;
+          if (originalCity.trim() && normalizarTextoDeBusca(originalCity) !== municipio.busca ||
+              originalState.trim() && originalState.trim().toUpperCase() !== uf) return false;
+          cityInput.value = String(municipio.nome).slice(0,80);
+          stateInput.value = uf;
+          return true;
         }
-      } catch (error) { console.warn('Consulta de município indisponível:', error); }
+      } catch (error) {
+        if (!atual()) return null;
+        console.warn('Consulta de município indisponível:', error);
+      }
     }
-    return false;
+    return atual() ? false : null;
   }
   /** usuarios e cadastro — usar local exato admin. Operações: pode exibir avisos, atualiza o conteúdo da tela. */
   function usarLocalExatoAdmin(target) {
@@ -5720,9 +5819,7 @@ function aplicarPontoLongPressAoFormularioAdmin(page) {
       }
       const latitude = position.coords.latitude.toFixed(6);
       const longitude = position.coords.longitude.toFixed(6);
-      const prefix = target === 'fuel' ? 'adminFuel' : target === 'end' ? 'adminEnd' : 'admin';
-      document.getElementById(prefix + 'Lat').value = latitude;
-      document.getElementById(prefix + 'Lng').value = longitude;
+      definirCoordenadasCadastroAdmin(target, latitude, longitude);
       if (map) map.setView([Number(latitude), Number(longitude)], Math.max(map.getZoom(), 16), {animate: true});
       if (['road', 'fuel', 'end'].includes(target)) {
         status.textContent = target === 'end'
@@ -5746,7 +5843,34 @@ function aplicarPontoLongPressAoFormularioAdmin(page) {
     }, {enableHighAccuracy: true, timeout: 15000, maximumAge: 0});
   }
 
-  /* CADASTRO POR VOZ */
+  
+  // Coordenadas digitadas: invalidar a localização anterior ao editar e consultar
+  // somente ao concluir a edição do campo, não em cada tecla.
+  for (const target of ['road','end','fuel']) {
+    const prefix = prefixoCadastroAdmin(target);
+    const status = document.getElementById(target === 'fuel' ? 'adminFuelStatus' : 'adminFormStatus');
+    for (const suffix of ['Lat','Lng']) {
+      const field = document.getElementById(prefix + suffix);
+      field.addEventListener('input', () => {
+        invalidarGeocodificacaoAdmin(target);
+        limparCidadeUfAdmin(target);
+        status.textContent = 'Coordenadas alteradas; confira município e UF.';
+      });
+      field.addEventListener('change', async () => {
+        if (!temAcessoAoPainelAdmin()) return;
+        const coords = coordenadasCadastroAdmin(target);
+        if (!coords) return;
+        status.textContent = 'Identificando município e UF…';
+        const found = await preencherCidadeUfPorCoordenadas(...coords,target);
+        if (found !== null) status.textContent = found ?
+          'Município e UF sugeridos. Confira antes de salvar.' :
+          'Não foi possível confirmar município e UF automaticamente. Confira ou preencha manualmente.';
+      });
+    }
+    document.getElementById(target === 'fuel' ? 'adminFuelStationForm' : 'adminRoadForm')
+      .addEventListener('reset', () => invalidarGeocodificacaoAdmin(target));
+  }
+/* CADASTRO POR VOZ */
 /** cadastro por voz — iniciar assistente voz admin. Operações: atualiza o conteúdo da tela, pode exibir avisos. Elementos: #homeVoiceStatus. */
 function iniciarAssistenteVozAdmin() {
     if (!['master', 'admin'].includes(currentAdminRole)) {
@@ -5848,8 +5972,7 @@ function iniciarAssistenteVozAdmin() {
         const prefix = activeTarget === 'fuel' ? 'adminFuel' : 'admin';
         const latitude = position.coords.latitude;
         const longitude = position.coords.longitude;
-        document.getElementById(prefix + 'Lat').value = latitude.toFixed(6);
-        document.getElementById(prefix + 'Lng').value = longitude.toFixed(6);
+        definirCoordenadasCadastroAdmin(activeTarget === 'fuel' ? 'fuel' : 'road',latitude,longitude);
         if (map) { try { map.setView([latitude, longitude], Math.max(map.getZoom(), 16), {animate: true}); } catch {} }
         if (status) status.textContent = 'Ponto localizado. Identificando a cidade e a sigla do estado…';
         const geocodeTarget = activeTarget === 'fuel' ? 'fuel' : 'road';
@@ -7156,8 +7279,7 @@ function iniciarMapa() {
         const target = adminPinTarget;
         adminPinTarget = null;
         if (target === 'fuel') {
-          document.getElementById('adminFuelLat').value = latlng.lat.toFixed(6);
-          document.getElementById('adminFuelLng').value = latlng.lng.toFixed(6);
+          definirCoordenadasCadastroAdmin('fuel',latlng.lat,latlng.lng);
           abrirPainel('adminPanel');
           abrirSecaoAdmin('fuel');
           const status = document.getElementById('adminFuelStatus');
@@ -7189,9 +7311,7 @@ function iniciarMapa() {
           if (preview) preview.textContent = 'Ponto real marcado no mapa. Ao salvar, o marcador atual será movido para esta posição.';
           return;
         }
-        const prefix = target === 'end' ? 'adminEnd' : 'admin';
-        document.getElementById(prefix + 'Lat').value = latlng.lat.toFixed(6);
-        document.getElementById(prefix + 'Lng').value = latlng.lng.toFixed(6);
+        definirCoordenadasCadastroAdmin(target === 'end' ? 'end' : 'road',latlng.lat,latlng.lng);
         abrirPainel('adminPanel');
         abrirSecaoAdmin('road');
         const status = document.getElementById('adminFormStatus');

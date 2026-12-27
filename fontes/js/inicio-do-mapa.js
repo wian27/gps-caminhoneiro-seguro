@@ -100,8 +100,7 @@ function iniciarMapa() {
         const target = adminPinTarget;
         adminPinTarget = null;
         if (target === 'fuel') {
-          document.getElementById('adminFuelLat').value = latlng.lat.toFixed(6);
-          document.getElementById('adminFuelLng').value = latlng.lng.toFixed(6);
+          definirCoordenadasCadastroAdmin('fuel',latlng.lat,latlng.lng);
           abrirPainel('adminPanel');
           abrirSecaoAdmin('fuel');
           const status = document.getElementById('adminFuelStatus');
@@ -133,9 +132,7 @@ function iniciarMapa() {
           if (preview) preview.textContent = 'Ponto real marcado no mapa. Ao salvar, o marcador atual será movido para esta posição.';
           return;
         }
-        const prefix = target === 'end' ? 'adminEnd' : 'admin';
-        document.getElementById(prefix + 'Lat').value = latlng.lat.toFixed(6);
-        document.getElementById(prefix + 'Lng').value = latlng.lng.toFixed(6);
+        definirCoordenadasCadastroAdmin(target === 'end' ? 'end' : 'road',latlng.lat,latlng.lng);
         abrirPainel('adminPanel');
         abrirSecaoAdmin('road');
         const status = document.getElementById('adminFormStatus');
