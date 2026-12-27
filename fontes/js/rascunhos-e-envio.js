@@ -373,6 +373,11 @@ function chaveRascunhoTrecho(type = 'dirt') {
     const optionalNumber = id => document.getElementById(id).value === '' ? null : Number(document.getElementById(id).value);
     let collection;
     let record = {...common};
+    if (type === 'truck_gate' && (!name || !common.city || !Object.values(ADMIN_UFS).includes(common.state_code) ||
+        lat < -34 || lat > 6 || lng < -74 || lng > -28)) {
+      setAdminFormStatus(status, 'Informe a empresa, o município, a UF e marque a entrada no Brasil.', 'error');
+      return;
+    }
     if (type === 'viaduto') {
       const height = optionalNumber('adminHeight');
       const width = optionalNumber('adminWidth');
@@ -437,7 +442,7 @@ function chaveRascunhoTrecho(type = 'dirt') {
     } else if (type === 'police_base') {
       collection = 'road_restrictions';
       record = {...record, record_type:'police_base', location:new firebase.firestore.GeoPoint(lat, lng)};
-    } else if (['restaurant', 'snack_bar', 'cabana', 'dealership', 'tire_shop', 'truck_workshop', 'auto_electrician', 'truck_accessories', 'road_support_base', 'parking'].includes(type)) {
+    } else if (['restaurant', 'snack_bar', 'cabana', 'dealership', 'tire_shop', 'truck_workshop', 'auto_electrician', 'truck_accessories', 'road_support_base', 'parking','truck_gate'].includes(type)) {
       collection = 'road_restrictions';
       record = {...record, record_type: type, location: new firebase.firestore.GeoPoint(lat, lng)};
     } else if (type === 'toll') {

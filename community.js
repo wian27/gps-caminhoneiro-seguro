@@ -43,12 +43,12 @@
   }
 
   const css = `
-    #mapQuickActions{position:fixed;left:14px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:2100;display:flex;align-items:center;gap:8px;max-width:calc(100% - 28px)}
-    #mapQuickActions #homeVoiceAssistant{position:static;min-width:0;white-space:nowrap}
+    #mapQuickActions{position:fixed;left:14px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:2100;display:flex;align-items:center;flex-wrap:wrap;gap:8px;max-width:calc(100% - 28px)}
+    #mapQuickActions #homeAddPoint,#mapQuickActions #homeVoiceAssistant{position:static;min-width:0;white-space:nowrap}
     #communityButton{display:inline-flex;align-items:center;justify-content:center;min-height:48px;min-width:0;border:0;border-radius:24px;background:#124d35;color:#fff;padding:0 13px;font:700 13px Arial,sans-serif;white-space:nowrap;box-shadow:0 3px 12px #0004;cursor:pointer}
     body.panel-open #mapQuickActions,body.native-pip-mode #mapQuickActions,body.route-preview-mode #mapQuickActions,body.mobile-route-expanded #mapQuickActions{display:none!important}
     body.navigation-mode #mapQuickActions{left:auto;right:70px;bottom:calc(290px + env(safe-area-inset-bottom));z-index:4003}
-    @media(max-width:600px){#mapQuickActions #homeVoiceAssistant{font-size:12px;padding:0 10px;gap:4px}#communityButton{font-size:12px;padding:0 10px}}
+    @media(max-width:600px){#mapQuickActions #homeAddPoint,#mapQuickActions #homeVoiceAssistant{font-size:12px;padding:0 10px;gap:4px}#communityButton{font-size:12px;padding:0 10px}}
     @media(min-width:900px) and (min-height:540px){#mapQuickActions{left:auto;right:22px;bottom:220px}body.navigation-mode #mapQuickActions{right:80px;bottom:92px}}
     #communityDialog{position:fixed;z-index:8000;inset:0;background:#09130f88;display:none;align-items:flex-end;justify-content:center}
     #communityDialog.open{display:flex}
@@ -114,6 +114,8 @@
     if (!adminButton) return false;
     const corner = el('div', {id:'mapQuickActions'});
     adminButton.before(corner);
+    const addPoint = document.getElementById('homeAddPoint');
+    if (addPoint) corner.append(addPoint);
     corner.append(adminButton);
     const style = el('style', {text: css});
     const button = el('button', {id:'communityButton', type:'button', text:'💬 Comunidade', 'aria-label':'Abrir comunidade da estrada'});

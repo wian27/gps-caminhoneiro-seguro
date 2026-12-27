@@ -56,7 +56,7 @@ function normalizarTextoDeBusca(valor) {
       const tiposServico = {
         restaurant:'Restaurante', snack_bar:'Lanchonete', cabana:'Cabana', dealership:'Concessionária',
         tire_shop:'Borracharia', truck_workshop:'Oficina mecânica', auto_electrician:'Autoelétrico',
-        truck_accessories:'Acessórios', road_support_base:'Base de apoio', parking:'Estacionamento', weigh_station:'Balança fixa'
+        truck_accessories:'Acessórios', road_support_base:'Base de apoio', truck_gate:'Portaria de carga ou descarga', parking:'Estacionamento', weigh_station:'Balança fixa'
       };
       const icones = {
         'Base policial':'local_police', 'Posto de combustível':'local_gas_station', Pedágio:'toll', Viaduto:'alt_route',

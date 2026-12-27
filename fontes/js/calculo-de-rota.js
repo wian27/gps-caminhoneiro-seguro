@@ -348,6 +348,7 @@ async function buscarEndereco(texto, campo = 'local informado') {
       document.getElementById('routePreviewOptions').replaceChildren();
       document.getElementById('startTripButton').style.display = 'none';
 
+      limparCurvasDaRota();
       if (routeLayer && map?.hasLayer(routeLayer)) map.removeLayer(routeLayer);
       if (alternativePreviewLayer && map?.hasLayer(alternativePreviewLayer)) map.removeLayer(alternativePreviewLayer);
       routeLayer = null;
@@ -443,6 +444,7 @@ async function buscarEndereco(texto, campo = 'local informado') {
       }).addTo(map);
       limitesRotas.extend(routeLayer.getBounds());
       renderizarAreasDeEscape();
+      marcarCurvasDaRota(currentRoute);
 
       if (emNavegacao) {
         const posicaoAtual = navigationMarker?.getLatLng() || (ultimaPosicaoGps ? L.latLng(ultimaPosicaoGps.coords.latitude, ultimaPosicaoGps.coords.longitude) : limitesRotas.getCenter());

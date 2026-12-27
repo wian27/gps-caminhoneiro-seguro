@@ -22,7 +22,7 @@
   <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore-compat.js"></script>
   <script src="./lib/geofire-common-6.0.0.min.js"></script>
   <script src="./restricoes-sp.js?v=20261215b"></script>
-  <script src="./selecao-rotas.js?v=3"></script>
+  <script src="./selecao-rotas.js?v=4"></script>
   <script src="./balancas.js?v=2"></script>
 
   <link rel="stylesheet" href="./css/modular/base.css">
@@ -92,6 +92,11 @@
       </form>
     </details>
 
+    <!-- Portarias verificadas e acesso administrativo para cadastrar a entrada -->
+    <div class="gate-tools">
+      <button type="button" onclick="escolherPortaria()">Escolher portaria</button>
+      <button type="button" data-point-admin hidden onclick="abrirCadastroDireto('truck_gate')">+ Portaria de carga ou descarga</button>
+    </div>
     <div id="stopsContainer"></div>
 
     <button class="btn secondary full" style="margin:5px 0 9px" onclick="adicionarParada()">
@@ -128,10 +133,12 @@
       </div>
     </div>
     <p class="small" id="routeEngineNotice">Confira o perfil do caminhão e a portaria.</p>
+    <button id="previewBends" type="button" hidden onclick="verCurvasDaRota()">Ver curvas no mapa</button>
     <div id="routePreviewDetails" class="small route-summary" aria-live="polite"></div>
     <div id="routePreviewOptions" class="route-preview-options"></div>
     <div class="route-preview-actions">
-      <button id="routePreviewAdminAddPoint" class="btn secondary full route-preview-admin-add" type="button" onclick="iniciarAssistenteVozAdmin()" hidden>🎙️ Adicionar ponto</button>
+      <button id="routePreviewAdminAddPoint" class="btn secondary full route-preview-admin-add" type="button" onclick="iniciarAssistenteVozAdmin()" hidden>🎙️ Gravar voz</button>
+      <button class="btn secondary full route-preview-admin-add" type="button" data-point-admin hidden onclick="menuDePontos()">+ Ponto</button>
       <button id="routePreviewStartButton" class="btn full" type="button" onclick="iniciarViagem()">▶ Iniciar viagem</button>
       <button id="routePreviewCloseButton" class="btn secondary full" type="button" onclick="fecharOpcoesDeRotaNaNavegacao()">Voltar para navegação</button>
     </div>
@@ -152,8 +159,21 @@
     <button type="button" onclick="abrirPainel('truckPanel', this)"><span class="material-symbol" aria-hidden="true">local_shipping</span><span>Caminhão</span></button>
   </nav><!-- Fim • Menu • explore Explorar bookmark Salvos local_gas_stati -->
 
-  <button id="homeVoiceAssistant" class="home-voice-fab" type="button" onclick="iniciarAssistenteVozAdmin()" aria-label="Assistente de voz administrativo" hidden><span class="material-symbol" aria-hidden="true">mic</span><span>Adicionar ponto</span></button>
-  <button id="navigationAdminAddPoint" class="navigation-admin-add-fab" type="button" hidden onclick="iniciarAssistenteVozAdmin()" aria-label="Adicionar ponto durante a navegação" title="Adicionar ponto"><span class="material-symbol" aria-hidden="true">add_location_alt</span></button>
+  <!-- Ações do mapa. O microfone inicia o ditado diretamente. -->
+  <dialog class="point-dialog" id="pointActions" aria-labelledby="pointTitle">
+    <h2 id="pointTitle">Adicionar ponto</h2>
+    <div class="point-actions"></div>
+    <form method="dialog"><button class="btn secondary full">Cancelar</button></form>
+  </dialog>
+  <dialog class="point-dialog" id="gateOptions" aria-labelledby="gateTitle">
+    <h2 id="gateTitle">Portaria de carga ou descarga</h2>
+    <input type="search" aria-label="Filtrar portarias" placeholder="Empresa, cidade ou UF">
+    <div class="point-actions"></div>
+    <form method="dialog"><button class="btn secondary full">Voltar</button></form>
+  </dialog>
+  <button id="homeAddPoint" class="home-voice-fab" data-point-admin hidden type="button" onclick="menuDePontos()">+ Ponto</button>
+  <button id="homeVoiceAssistant" class="home-voice-fab" type="button" onclick="iniciarAssistenteVozAdmin()" aria-label="Gravar voz" hidden><span class="material-symbol" aria-hidden="true">mic</span><span>Gravar voz</span></button>
+  <button id="navigationAdminAddPoint" class="navigation-admin-add-fab" type="button" hidden onclick="menuDePontos()" aria-label="Adicionar ponto durante a navegação" title="Adicionar ponto"><span class="material-symbol" aria-hidden="true">add_location_alt</span></button>
 
   <button id="shareRouteButton" class="map-fab" type="button" onclick="compartilharRota()" aria-label="Compartilhar rota">
     <span class="material-symbol" aria-hidden="true">share</span>
@@ -489,6 +509,7 @@
           <button id="syncAdminPointsButton" class="btn secondary" type="button" onclick="sincronizarPontosAdminPendentes()">Sincronizar pontos agora</button>
         </div><!-- Fim • Card • pendingAdminPointsCard -->
         <div id="adminQuickLinks" class="admin-quick-links" aria-label="Formulários e ferramentas administrativas">
+          <button class="admin-quick-link" type="button" onclick="abrirCadastroDireto('truck_gate')"><span class="material-symbol" aria-hidden="true">location_on</span><span><strong>Portaria de carga ou descarga</strong><small>Usar GPS ou marcar a entrada no mapa</small></span></button>
           <button class="admin-quick-link" type="button" onclick="abrirSecaoAdmin('road')"><span class="material-symbol" aria-hidden="true">add_location_alt</span><span><strong>Cadastro de rodovia</strong><small>Restrições, terra, radares, pedágios e mais</small></span></button>
           <button class="admin-quick-link" type="button" onclick="abrirSecaoAdmin('fuel')"><span class="material-symbol" aria-hidden="true">local_gas_station</span><span><strong>Postos de combustível</strong><small>Cadastrar e conferir postos</small></span></button>
           <button class="admin-quick-link" type="button" onclick="abrirSecaoAdmin('users')"><span class="material-symbol" aria-hidden="true">manage_accounts</span><span><strong>Acessos administrativos</strong><small>Gerenciar usuários e permissões</small></span></button>
@@ -522,6 +543,7 @@
           <label for="adminRecordType">Tipo de registro</label>
           <select id="adminRecordType" required>
             <option value="">Selecione o tipo de registro</option>
+            <option value="truck_gate">Portaria de carga ou descarga</option>
             <option value="viaduto">🌉 Viaduto: altura e largura</option>
             <option value="restriction">🚛🚫 Restrição de rodovia: veículo, peso, eixos e horário</option>
             <option value="dirt">🏜️ Trecho sem pavimento</option>
@@ -550,7 +572,7 @@
             <div><label for="adminCity">Cidade</label><input id="adminCity" maxlength="80" /></div>
             <div><label for="adminState">UF</label><input id="adminState" maxlength="2" placeholder="MT" /></div>
           </div>
-          <div>
+          <div id="adminPointLocation">
             <label>Localização no mapa</label>
             <div class="admin-coordinates"><input id="adminLat" type="number" step="any" placeholder="Latitude (preenchida automaticamente)" aria-label="Latitude inicial" /><input id="adminLng" type="number" step="any" placeholder="Longitude (preenchida automaticamente)" aria-label="Longitude inicial" /></div>
             <div class="admin-location-tools">
@@ -745,5 +767,5 @@
   <button id="recenterButton" class="btn secondary" type="button" onclick="recentralizarMapa()" aria-label="Recentralizar navegação" title="Recentralizar navegação"><span class="material-symbol" aria-hidden="true">my_location</span></button>
 
   <script src="./js/modular/app-legado.js"></script>
-<script src="./notification-sounds.js?v=20261215-dark" defer></script><script src="./community.js?v=community-quota-20261215" defer></script><script src="./offline-maps.js?v=1" defer></script></body>
+<script src="./notification-sounds.js?v=20261215-dark" defer></script><script src="./community.js?v=pontos-20261226" defer></script><script src="./offline-maps.js?v=1" defer></script></body>
 </html>

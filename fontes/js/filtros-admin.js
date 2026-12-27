@@ -213,7 +213,7 @@ async function carregarSegmentosAdministrativos(reutilizar = false) {
     if (type === 'toll') return 'pedagios';
     if (type === 'restaurant' || type === 'snack_bar') return 'alimentacao';
     if (type === 'radar' || type === 'speed_bump') return 'alertas';
-    if (['cabana','dealership','tire_shop','truck_workshop','auto_electrician','truck_accessories','road_support_base','parking'].includes(type)) return 'apoio';
+    if (['cabana','dealership','tire_shop','truck_workshop','auto_electrician','truck_accessories','road_support_base','parking','truck_gate'].includes(type)) return 'apoio';
     return 'mapa';
   }
 

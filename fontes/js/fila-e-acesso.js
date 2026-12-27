@@ -196,6 +196,7 @@ async function registrarUsuarioNoDiretorio(user) {
     const previewAdminButton = document.getElementById('routePreviewAdminAddPoint');
     if (navigationAdminButton) navigationAdminButton.hidden = true;
     if (previewAdminButton) previewAdminButton.hidden = true;
+    document.querySelectorAll('[data-point-admin]').forEach(el => { el.hidden=true; });
     const homeVoiceHelp = document.getElementById('homeVoiceHelp');
     const homeVoiceStatus = document.getElementById('homeVoiceStatus');
     if (homeVoiceButton) homeVoiceButton.hidden = true;
@@ -250,8 +251,9 @@ async function registrarUsuarioNoDiretorio(user) {
         homeVoiceButton.hidden = false;
         if (navigationAdminButton) navigationAdminButton.hidden = false;
         if (previewAdminButton) previewAdminButton.hidden = false;
+        document.querySelectorAll('[data-point-admin]').forEach(el => { el.hidden=false; });
         const roleLabel = currentAdminIsPrimary ? 'Master principal' : role === 'master' ? 'Master' : 'Administrador';
-        homeVoiceButton.setAttribute('aria-label', 'Assistente de voz administrativo · ' + roleLabel);
+        homeVoiceButton.setAttribute('aria-label', 'Gravar voz · ' + roleLabel);
       }
       if (homeVoiceHelp) homeVoiceHelp.hidden = false;
       if (status) status.textContent = currentAdminIsPrimary ? 'Acesso: master principal.' : role === 'master' ? 'Acesso: master.' : 'Acesso: administrador.';
@@ -287,6 +289,7 @@ async function registrarUsuarioNoDiretorio(user) {
         if (homeVoiceHelp) homeVoiceHelp.hidden = false;
         if (navigationAdminButton) navigationAdminButton.hidden = false;
         if (previewAdminButton) previewAdminButton.hidden = false;
+        document.querySelectorAll('[data-point-admin]').forEach(el => { el.hidden=false; });
         if (workspace) workspace.hidden = false;
         const userArea = document.getElementById('adminUsersArea');
         if (userArea) userArea.hidden = cached.role !== 'master';

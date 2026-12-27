@@ -103,6 +103,7 @@ function iniciarMapa() {
           document.getElementById('adminFuelLat').value = latlng.lat.toFixed(6);
           document.getElementById('adminFuelLng').value = latlng.lng.toFixed(6);
           abrirPainel('adminPanel');
+          abrirSecaoAdmin('fuel');
           const status = document.getElementById('adminFuelStatus');
           status.textContent = 'Localização do posto marcada. Identificando cidade e UF…';
           preencherCidadeUfPorCoordenadas(latlng.lat, latlng.lng, 'fuel').then(found => {
@@ -172,17 +173,16 @@ function iniciarMapa() {
              || event.target.closest('.leaflet-control, .leaflet-popup, button, a, input, select, textarea')) return;
          const marker = event.target.closest('.leaflet-marker-icon, .leaflet-interactive');
          const selected = pontoEditavelDoEvento(event);
-         if (marker ? (!selected || !masterPodeEditarMapa()) : (!temAcessoAoPainelAdmin() || !['touch','pen'].includes(event.pointerType))) return;
+         if (!temAcessoAoPainelAdmin() || !['mouse','touch','pen'].includes(event.pointerType)) return;
          const point = map.mouseEventToLatLng(event);
          longPressStart = {x:event.clientX, y:event.clientY, latlng:point, selected};
          longPressTimer = setTimeout(() => {
            if (!longPressStart) return;
            const {selected,latlng} = longPressStart;
            cancelarToqueLongo();
-           if (selected && !masterPodeEditarMapa()) return;
+           if (!temAcessoAoPainelAdmin()) return;
            suppressLongPressClick = true;
-           if (selected) void abrirEdicaoPontoMapa(selected);
-           else abrirMenuCadastroNoPonto(latlng);
+           menuDePontos(latlng, selected);
          }, 700);
        }, {passive:true, capture:true});
        window.addEventListener('pointermove', event => {
@@ -193,19 +193,10 @@ function iniciarMapa() {
        window.addEventListener('pointercancel', cancelarToqueLongo, {passive:true});
        mapContainer.addEventListener('contextmenu', event => {
          if (adminPinTarget || reportPin || !temAcessoAoPainelAdmin()) return;
-         const marker = event.target.closest('.leaflet-marker-icon, .leaflet-interactive');
-         if (marker) {
-           const selected=pontoEditavelDoEvento(event);
-           if (masterPodeEditarMapa() && selected) {
-             event.preventDefault();
-             if (!suppressLongPressClick && event.button===2) { cancelarToqueLongo(); void abrirEdicaoPontoMapa(selected); }
-           }
-           return;
-         }
          event.preventDefault();
          if (suppressLongPressClick) return;
          cancelarToqueLongo();
-         abrirMenuCadastroNoPonto(map.mouseEventToLatLng(event));
+         menuDePontos(map.mouseEventToLatLng(event), pontoEditavelDoEvento(event));
        });
        map.on('dragstart', () => {
         cancelarToqueLongo();

@@ -135,6 +135,7 @@ function salvarRotaOffline() {
         if (!window.confirm('Restrição prevista no percurso. Continue somente com autorização aplicável e após verificar a sinalização. Deseja continuar?')) return;
       }
       const alertaInicio = avisoDaViagem(avaliacao);
+      limparCurvasDaRota();
       document.body.classList.add('navigation-mode');
       sincronizarBotaoReabrirPrevia();
       manterCamadasVisiveisNaNavegacao();
