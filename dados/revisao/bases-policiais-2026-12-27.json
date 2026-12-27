@@ -7,36 +7,13 @@
     {
       "police_agency": "PMRV",
       "state_code": "MS",
-      "city": "Chapadão do Sul",
-      "road_name": "MS-306",
-      "km": 133.5,
-      "reference_url": "https://www.pm.ms.gov.br/policia-militar-rodoviaria-inaugura-base-operacional-de-chapadao-do-sul/",
-      "status": "pending_review",
-      "location": null,
-      "reason": "Inauguração comprovada em 2021; falta coordenada oficial ou cartográfica inequívoca."
-    },
-    {
-      "police_agency": "PMRV",
-      "state_code": "MS",
-      "city": "Maracaju",
-      "road_name": "MS-162",
-      "km": 166,
-      "reference_url": "https://www.agesul.ms.gov.br/construcao-do-posto-da-policia-militar-rodoviaria-na-ms-162-chega-a-reta-final/",
-      "status": "pending_review",
-      "location": null,
-      "reason": "Inauguração oficial confirmada em 2024; falta posição cartográfica inequívoca.",
-      "additional_reference_url": "https://www.sejusp.ms.gov.br/governo-do-estado-inaugura-base-da-policia-militar-rodoviaria-em-maracaju/"
-    },
-    {
-      "police_agency": "PMRV",
-      "state_code": "MS",
       "city": "Angélica",
       "road_name": "MS-145",
       "km": null,
       "reference_url": "https://www.agesul.ms.gov.br/construcao-do-posto-da-policia-militar-rodoviaria-na-ms-162-chega-a-reta-final/",
       "status": "pending_review",
       "location": null,
-      "reason": "Inauguração oficial confirmada em 2025 no distrito de Ipezal; falta posição cartográfica inequívoca.",
+      "reason": "Inauguração oficial confirmada em 2025, no distrito de Ipezal. Resultado cartográfico de PM na rua urbana não comprova identidade com a unidade da MS-145; manter sem localização.",
       "additional_reference_url": "https://www.seilog.ms.gov.br/governo-de-ms-entrega-base-da-pm-rodoviaria-em-ipezal-reforcando-seguranca-e-infraestrutura-no-distrito/"
     },
     {
@@ -316,17 +293,6 @@
     },
     {
       "police_agency": "PMRV",
-      "state_code": "TO",
-      "city": "Araguaína",
-      "road_name": "TO-222",
-      "km": null,
-      "reference_url": "https://www.araguaina.to.gov.br/noticias/2023/astt-continua-acoes-da-operacao-ferias-segura-em-araguaina",
-      "status": "pending_review",
-      "location": null,
-      "reason": "Posto fixo citado em fonte municipal; confirmar coordenada e identidade exatas."
-    },
-    {
-      "police_agency": "PMRV",
       "state_code": "RJ",
       "city": "São Pedro da Aldeia",
       "road_name": null,
@@ -482,17 +448,6 @@
     {
       "police_agency": "PMRV",
       "state_code": "SC",
-      "city": "Campo Alegre",
-      "road_name": "SC-418",
-      "km": 38,
-      "reference_url": "https://www.pmrv.sc.gov.br/fale-conosco/",
-      "status": "pending_review",
-      "location": null,
-      "reason": "Posto 4 do diretório institucional; coordenada da edificação ainda não verificada."
-    },
-    {
-      "police_agency": "PMRV",
-      "state_code": "SC",
       "city": "Taió",
       "road_name": null,
       "km": null,
@@ -511,6 +466,29 @@
       "status": "pending_review",
       "location": null,
       "reason": "Unidade fixa identificada documentalmente em 2022; resultado cartográfico genérico não permite confirmar órgão, rodovia e edificação. Não importar até confirmar."
+    },
+    {
+      "police_agency": "PMRV",
+      "state_code": "MS",
+      "city": "Maracaju",
+      "district": "Vista Alegre",
+      "road_name": "MS-164",
+      "km": null,
+      "reference_url": "https://www.sejusp.ms.gov.br/governo-do-estado-abre-processo-de-licitacao-para-construcao-de-bases-da-policia-militar-rodoviaria/",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Antiga unidade no distrito de Vista Alegre; documento de 2022 indica a mudança de sede para nova base de Maracaju. Confirmar se o prédio antigo permanece como unidade pública distinta após 2024; não importar o marcador histórico."
+    },
+    {
+      "police_agency": "PMRV",
+      "state_code": "MS",
+      "city": "Amambai",
+      "road_name": null,
+      "km": null,
+      "reference_url": "https://www.dof.ms.gov.br/unidades-de-seguranca/",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Unidade estadual listada em diretório público do DOF; falta endereço rodoviário atual e posição cartográfica inequívoca."
     }
   ],
   "resolved_items": [
@@ -611,6 +589,63 @@
       "resolved_at": "2026-12-27",
       "record_id": "publica-pmrv-al-arapiraca",
       "resolution": "Lote 4: identificação em fonte institucional e posição secundária coerente; qualidade mapped, sem coordenada oficial."
+    },
+    {
+      "police_agency": "PMRV",
+      "state_code": "MS",
+      "city": "Chapadão do Sul",
+      "road_name": "MS-306",
+      "km": 133.5,
+      "reference_url": "https://www.pm.ms.gov.br/policia-militar-rodoviaria-inaugura-base-operacional-de-chapadao-do-sul/",
+      "status": "resolved_documentally",
+      "location": null,
+      "reason": "Inauguração comprovada em 2021; falta coordenada oficial ou cartográfica inequívoca.",
+      "resolved_at": "2026-12-27",
+      "record_id": "publica-pmrv-ms-chapadao-do-sul",
+      "resolution": "Lote 5: identificação em fontes públicas e posição em mapa secundário; qualidade mapped. Ver notas de divergências; sem coordenada oficial."
+    },
+    {
+      "police_agency": "PMRV",
+      "state_code": "MS",
+      "city": "Maracaju",
+      "road_name": "MS-162",
+      "km": 166,
+      "reference_url": "https://www.agesul.ms.gov.br/construcao-do-posto-da-policia-militar-rodoviaria-na-ms-162-chega-a-reta-final/",
+      "status": "resolved_documentally",
+      "location": null,
+      "reason": "Inauguração oficial confirmada em 2024; falta posição cartográfica inequívoca.",
+      "additional_reference_url": "https://www.sejusp.ms.gov.br/governo-do-estado-inaugura-base-da-policia-militar-rodoviaria-em-maracaju/",
+      "resolved_at": "2026-12-27",
+      "record_id": "publica-pmrv-ms-maracaju-ms162",
+      "resolution": "Lote 5: identificação em fontes públicas e posição em mapa secundário; qualidade mapped. Ver notas de divergências; sem coordenada oficial."
+    },
+    {
+      "police_agency": "PMRV",
+      "state_code": "TO",
+      "city": "Araguaína",
+      "road_name": "TO-222",
+      "km": null,
+      "reference_url": "https://www.araguaina.to.gov.br/noticias/2023/astt-continua-acoes-da-operacao-ferias-segura-em-araguaina",
+      "status": "resolved_documentally",
+      "location": null,
+      "reason": "Posto fixo citado em fonte municipal; confirmar coordenada e identidade exatas.",
+      "resolved_at": "2026-12-27",
+      "record_id": "publica-pmrv-to-araguaina-barra-da-grota",
+      "resolution": "Lote 5: identificação em fontes públicas e posição em mapa secundário; qualidade mapped. Ver notas de divergências; sem coordenada oficial."
+    },
+    {
+      "police_agency": "PMRV",
+      "state_code": "SC",
+      "city": "Campo Alegre",
+      "road_name": "SC-418",
+      "km": 38,
+      "reference_url": "https://www.pmrv.sc.gov.br/fale-conosco/",
+      "status": "resolved_documentally",
+      "location": null,
+      "reason": "Posto 4 do diretório institucional; coordenada da edificação ainda não verificada.",
+      "resolved_at": "2026-12-27",
+      "record_id": "publica-pmrv-sc-campo-alegre",
+      "resolution": "Lote 5: identificação em fontes públicas e posição em mapa secundário; qualidade mapped. Ver notas de divergências; sem coordenada oficial."
     }
   ]
 }

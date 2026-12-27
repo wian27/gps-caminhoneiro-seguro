@@ -1,0 +1,135 @@
+[
+  {
+    "id": "publica-pmrv-ms-chapadao-do-sul",
+    "record_type": "police_base",
+    "police_agency": "PMRV",
+    "name": "PM Rodoviária – Chapadão do Sul",
+    "city": "Chapadão do Sul",
+    "state_code": "MS",
+    "road_name": "MS-306",
+    "km": 133.5,
+    "location": {
+      "latitude": -18.8535359,
+      "longitude": -52.4874569
+    },
+    "verification_status": "mapped",
+    "coordinate_basis": "secondary_map",
+    "source": "PMMS e Prefeitura de Costa Rica – inauguração (2021); Google Maps (referência cartográfica)",
+    "source_url": "https://www.pm.ms.gov.br/policia-militar-rodoviaria-inaugura-base-operacional-de-chapadao-do-sul/",
+    "reference_url": "https://www.google.com/maps/place/Policia+militar+rodovi%C3%A1ria/@-18.8535359,-52.4900372,17z/data=!3m1!4b1!4m6!3m5!1s0x949d270064b6efa7:0xd7535ba38a9a000c!8m2!3d-18.8535359!4d-52.4874569!16s%2Fg%2F11myl7ycc5",
+    "source_checked_at": "2026-12-27",
+    "description": "Unidade pública inaugurada em 2021, na MS-306. Município adotado conforme comunicação oficial e endereço cartográfico; o código de localização secundário indica Indaiá do Sul/Cassilândia, de modo que o limite municipal exato requer confirmação. A prefeitura informa km 133 e a construtora km 133+500. Posição cartográfica secundária; não é coordenada oficial nem confirmação em campo. Confirme acesso e atendimento; não indica presença de agentes.",
+    "additional_reference_url": "https://www.costarica.ms.gov.br/portal/noticias/0/3/3892/prefeito-de-costa-rica-e-vice-participam-da-inauguracao-da-base-operacional-da-pmrv-na-ms-306/",
+    "road_reference_url": "https://tcltecnologia.com.br/way-306-inaugura-posto/"
+  },
+  {
+    "id": "publica-pmrv-ms-maracaju-ms162",
+    "record_type": "police_base",
+    "police_agency": "PMRV",
+    "name": "PM Rodoviária – Maracaju",
+    "city": "Maracaju",
+    "state_code": "MS",
+    "road_name": "MS-162",
+    "km": 166,
+    "location": {
+      "latitude": -21.5709594,
+      "longitude": -55.1871068
+    },
+    "verification_status": "mapped",
+    "coordinate_basis": "secondary_map",
+    "source": "SEJUSP/MS – inauguração (2024); AGESUL – endereço (2023); Google Maps (referência cartográfica)",
+    "source_url": "https://www.sejusp.ms.gov.br/governo-do-estado-inaugura-base-da-policia-militar-rodoviaria-em-maracaju/",
+    "reference_url": "https://www.google.com/maps/place/PRE+-Pol%C3%ADcia+Rodovi%C3%A1ria+Estadual/@-21.5709594,-55.1896871,17z/data=!3m1!4b1!4m6!3m5!1s0x94880b006ce96b09:0x96abf3b51cef3241!8m2!3d-21.5709594!4d-55.1871068!16s%2Fg%2F11vx6szb9m",
+    "source_checked_at": "2026-12-27",
+    "description": "Nova unidade pública de Maracaju na MS-162, com km 166 documentado pela AGESUL. O marcador secundário tem o nome e município coerentes, distinto do antigo endereço de Vista Alegre. A rodovia no cadastro é a do documento oficial, não a ficha secundária. Posição cartográfica secundária; não é coordenada oficial nem confirmação em campo. Confirme acesso e atendimento; não indica presença de agentes.",
+    "additional_reference_url": "https://www.agesul.ms.gov.br/construcao-do-posto-da-policia-militar-rodoviaria-na-ms-162-chega-a-reta-final/"
+  },
+  {
+    "id": "publica-pmrv-ms-bonito-ms382",
+    "record_type": "police_base",
+    "police_agency": "PMRV",
+    "name": "PM Rodoviária – Bonito",
+    "city": "Bonito",
+    "state_code": "MS",
+    "road_name": "MS-382",
+    "km": 180,
+    "location": {
+      "latitude": -21.0164763,
+      "longitude": -56.6457856
+    },
+    "verification_status": "mapped",
+    "coordinate_basis": "secondary_map",
+    "source": "Prefeitura de Bonito – unidade municipal (2017); Campo Grande News – inauguração de nova unidade (2025); Google Maps",
+    "source_url": "https://www.bonito.ms.gov.br/2017/05/15/demtrat-recebe-comando-local-da-policia-militar-rodoviaria/",
+    "reference_url": "https://www.google.com/maps/place/Pol%C3%ADcia+Militar+Rodovi%C3%A1ria+-+Bpmrv/@-21.0164763,-56.6483659,17z/data=!3m1!4b1!4m6!3m5!1s0x947c68b227f4349b:0x9c05b65e0c4e7b54!8m2!3d-21.0164763!4d-56.6457856!16s%2Fg%2F11nhj54h20",
+    "source_checked_at": "2026-12-27",
+    "description": "Unidade fixa na MS-382 identificada pelo mapa; notícia da inauguração de março de 2025 situa a nova base no km 180. O km tem origem na reportagem, e não em diretório oficial atual. A fonte municipal de 2017 confirma a existência do serviço, não o endereço novo. Posição cartográfica secundária; não é coordenada oficial nem confirmação em campo. Confirme acesso e atendimento; não indica presença de agentes.",
+    "additional_reference_url": "https://www.campograndenews.com.br/cidades/interior/policia-rodoviaria-estadual-inaugura-primeira-base-na-rodovia-do-ecoturismo"
+  },
+  {
+    "id": "publica-pmrv-to-araguaina-barra-da-grota",
+    "record_type": "police_base",
+    "police_agency": "PMRV",
+    "name": "PM Rodoviária – Araguaína",
+    "city": "Araguaína",
+    "state_code": "TO",
+    "road_name": "TO-222",
+    "km": null,
+    "location": {
+      "latitude": -7.2008017,
+      "longitude": -48.2831991
+    },
+    "verification_status": "mapped",
+    "coordinate_basis": "secondary_map",
+    "source": "Prefeitura de Araguaína – inauguração (2017) e referência ao posto (2025); Google Maps",
+    "source_url": "https://araguaina.to.gov.br/noticias/2017/termo-de-cooperac-ao-t-ecnica-entre-prefeitura-e-naturatins-beneficiar-a-a-toda-a-regi-ao-do-entorno-de-aragua-ina",
+    "reference_url": "https://www.google.com/maps/place/Pol%C3%ADcia+militar+rodovi%C3%A1ria/@-7.2008017,-48.2857794,17z/data=!3m1!4b1!4m6!3m5!1s0x92d913b40dd141bd:0x935dcb7c81b1068!8m2!3d-7.2008017!4d-48.2831991!16s%2Fg%2F11j8lr5nbn",
+    "source_checked_at": "2026-12-27",
+    "description": "Posto rodoviário estadual do setor Barra da Grota, com município, setor e rodovia corroborados. Não confundir com outro posto da PM na cidade; km não confirmado. Posição cartográfica secundária; não é coordenada oficial nem confirmação em campo. Confirme acesso e atendimento; não indica presença de agentes.",
+    "additional_reference_url": "https://araguaina.to.gov.br/noticias/2025/forcas-de-seguranca-de-araguaina-iniciam-campanha-educativa-para-o-carnaval-2025"
+  },
+  {
+    "id": "publica-pmrv-sc-campo-alegre",
+    "record_type": "police_base",
+    "police_agency": "PMRV",
+    "name": "PM Rodoviária – Campo Alegre",
+    "city": "Campo Alegre",
+    "state_code": "SC",
+    "road_name": "SC-418",
+    "km": 38,
+    "location": {
+      "latitude": -26.178341,
+      "longitude": -49.2023361
+    },
+    "verification_status": "mapped",
+    "coordinate_basis": "secondary_map",
+    "source": "PMSC – diretório oficial de unidades; Google Maps (referência cartográfica)",
+    "source_url": "https://pm.sc.gov.br/unidades/cpmr1bpmrv4cia2pel1gp-1-grupo-de-policia-militar-rodoviaria-posto-4",
+    "reference_url": "https://www.google.com/maps/place/Pol%C3%ADcia+Rodovi%C3%A1ria+Estadual/@-26.178341,-49.2049164,17z/data=!3m1!4b1!4m6!3m5!1s0x94dc2602984f4d91:0x7bddc59f2b74f828!8m2!3d-26.178341!4d-49.2023361!16s%2Fg%2F1hdzcg_zd",
+    "source_checked_at": "2026-12-27",
+    "description": "Posto 4 no bairro São Miguel; município, rodovia e km 38 constam do diretório institucional e do endereço secundário. Posição cartográfica secundária; não é coordenada oficial nem confirmação em campo. Confirme acesso e atendimento; não indica presença de agentes."
+  },
+  {
+    "id": "publica-pmrv-ba-anguera",
+    "record_type": "police_base",
+    "police_agency": "PMRV",
+    "name": "PM Rodoviária – Anguera",
+    "city": "Anguera",
+    "state_code": "BA",
+    "road_name": "BA-052",
+    "km": null,
+    "location": {
+      "latitude": -12.20465,
+      "longitude": -39.14021
+    },
+    "verification_status": "mapped",
+    "coordinate_basis": "secondary_map",
+    "source": "SEINFRA/BA – referência documental (2017); Mapcarta/OpenStreetMap",
+    "source_url": "https://www.ba.gov.br/infraestrutura/sites/site-seinfra/files/migracao_2024/arquivos/File/ba052docs/apresentacao_Audiencia_Publica.pdf#page=31",
+    "reference_url": "https://mapcarta.com/pt/N2793533100",
+    "source_checked_at": "2026-12-27",
+    "description": "Referência de unidade rodoviária fixa na BA-052, documentada historicamente e identificada no OpenStreetMap pelo mesmo órgão, município e rodovia. Não se atribui ao posto o km de outro ponto de pesquisa viária; não há confirmação atual de atendimento. Posição cartográfica secundária; não é coordenada oficial nem confirmação em campo. Confirme acesso e atendimento; não indica presença de agentes.",
+    "attribution": "© OpenStreetMap contributors (ODbL), via Mapcarta",
+    "attribution_url": "https://www.openstreetmap.org/copyright"
+  }
+]

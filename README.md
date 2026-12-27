@@ -229,3 +229,29 @@ cobertura, sem publicar candidatos não reconciliados.
 
 Cache web v110. O carregamento e a deduplicação do lote foram cobertos
 por teste automatizado. Não altera Firestore, Android nativo nem tarifas.
+
+### Mato Grosso do Sul e ampliação estadual — lote 5 (27/12/2026)
+
+[Catálogo lote 5](dados/bases-pmrv-br-lote5.json): 6 referências fixas
+(MS: 3, BA: 1, TO: 1 e SC: 1). Total bruto: 254 registros estáticos
+em 27 UFs, sem Firestore e antes da deduplicação. As coordenadas do
+lote são secundárias, com status `mapped`; não comprovam presença de
+agentes, acesso ou atendimento. Divergência de limite municipal em
+Chapadão do Sul e a origem jornalística do km 180 de Bonito são
+explicitadas. A referência histórica da BA-052 não autoriza pressupor
+atendimento atual. Mantida atribuição OpenStreetMap/ODbL quando usada.
+
+Fila documental: 44 pendências sem coordenadas e 11
+itens resolvidos documentalmente (4 no lote 5). Ipezal e Paranaíba
+continuam aguardando posição inequívoca; Vista Alegre fica fora do
+mapa até confirmar a situação após a transferência de sede, e Amambai
+aguarda endereço e localização. Nenhum dado de operação móvel é incluído.
+
+O relatório de cobertura agora inclui contagens por órgão, reconhecendo
+também a sigla BPRv e a nomenclatura Polícia Rodoviária Militar; nomes
+genéricos continuam sem classificação automática. Assim fica possível
+priorizar as UFs sem referência PMRV, sem confundir cobertura conjunta
+PRF/PMRV com cobertura especificamente estadual.
+
+Cache web v111; mantém catálogos modulares, fila separada e testes.
+Não altera Firestore, Android nativo, tarifas nem regras de rota.

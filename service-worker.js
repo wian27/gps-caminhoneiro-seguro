@@ -1,9 +1,9 @@
-const CACHE_NAME = 'gps-caminhoneiro-shell-v110-bases-br';
+const CACHE_NAME = 'gps-caminhoneiro-shell-v111-bases-br';
 const VENDOR_CACHE = 'gps-caminhoneiro-vendor-v1';
 const APP_SHELL = [
   './index.html', './js/portaria-rota.js', './js/empresas.js?v=102', './dados/empresas.json?v=102', './css/empresas.css',
   './js/pre-perfis.js', './dados/pre-perfis-locais.json',
-  './js/modular/app-legado.js?v=110', './css/modular/base.css', './css/modular/complementos.css',
+  './js/modular/app-legado.js?v=111', './css/modular/base.css', './css/modular/complementos.css',
   './notification-sounds.js?v=20261215-dark',
   './notification-sounds.css?v=20261215-dark',
   './offline-maps.js?v=1',
@@ -46,6 +46,7 @@ const APP_SHELL = [
   './dados/bases-policiais-br-lote2.json',
   './dados/bases-policiais-br-lote3.json',
   './dados/bases-pmrv-br-lote4.json',
+  './dados/bases-pmrv-br-lote5.json',
   './dados/bases-pmrv-ce-osm.json',
   './dados/bases-pmrv-es.json',
   './dados/radares-der-sp.json',
