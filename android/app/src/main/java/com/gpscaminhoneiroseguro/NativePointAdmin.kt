@@ -149,6 +149,7 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
             options["Adicionar ponto"]={ choose(point) }
             options["Cadastrar posto de combustível"]={ form(uid,point,"fuel",null) }
             options["Cadastrar portaria de carga ou descarga"]={ form(uid,point,"truck_gate",null) }
+            for((key,title) in AdminPoint.facilities)options["Cadastrar $title"]={ form(uid,point,key,null) }
             options["Relatar condição na via"]=report
             AlertDialog.Builder(screen).setTitle(target?.name?:"Local selecionado")
                 .setItems(options.keys.toTypedArray()){_,i->
@@ -186,7 +187,7 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
             }
             val atTap=captured?:PointCommand.currentPoint()
             ActionDialog(screen).setTitle("Novo registro")
-                .setItems(arrayOf("Usar posição GPS atual","Escolher no mapa","Cadastrar posto de combustível","Cadastrar portaria de carga ou descarga","Cadastrar por voz","Administração web")){_,i->
+                .setItems(arrayOf("Usar posição GPS atual","Escolher no mapa","Cadastrar posto de combustível","Cadastrar portaria de carga ou descarga","Cadastrar por voz","Administração web","Fazenda","Armazém / Silo","Usina")){_,i->
                     if(!allowed || owner!=uid)return@setItems
                     when(i) {
                         0 -> {
@@ -199,6 +200,7 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
                         3 -> location("truck_gate")
                         4 -> dictate()
                         5 -> web()
+                        in 6..8 -> location(AdminPoint.facilities.keys.elementAt(i-6))
                     }
                 }.setNegativeButton("Cancelar",null).show()
             return
@@ -219,6 +221,7 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
         val coords="Latitude  ${point.lat}\nLongitude  ${point.lon}"
         fun label(text:String)=body.addView(TextView(screen).also { it.text=text })
         label("$coords\nComplete o cadastro com o veículo parado.")
+        if(type in AdminPoint.facilities)label("Confirme a entrada de caminhões, nunca o centro da propriedade.")
         val status=TextView(screen).apply { text="Consultando município e UF no aparelho…" }
         body.addView(status)
         var state:Spinner?=null
@@ -255,7 +258,7 @@ internal class NativePointAdmin(private val screen:Activity,private val button:B
                     }
                     filters=arrayOf(InputFilter.LengthFilter(AdminPoint.sizes[k]?:if(k=="name")120 else 22))
                     setText(when(k) {
-                        "name" -> seed?.details?.get(k)?:if(type=="fuel" || type=="truck_gate")"" else AdminPoint.types.getValue(type)
+                        "name" -> seed?.details?.get(k)?:if(type=="fuel" || type=="truck_gate" || type in AdminPoint.facilities)"" else AdminPoint.types.getValue(type)
                         "speed_limit_kmh" -> seed?.speed?.toString().orEmpty()
                         "clearance_height_m" -> seed?.height?.toString().orEmpty()
                         else -> seed?.details?.get(k).orEmpty()

@@ -1,5 +1,6 @@
 package com.gpscaminhoneiroseguro
 
+import kotlinx.coroutines.*
 import android.Manifest
 import com.gpscaminhoneiroseguro.MapExplorer.Action
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -510,6 +511,62 @@ class NativeMapActivity : GpsActivity() {
             canvas.drawCircle(size/2f,size/2f,dp(8).toFloat(),paint)
         }
         return image
+    }
+
+    private val imports = CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
+    private var importJob:Job?=null
+    private var importDialog:AlertDialog?=null
+
+    override fun onNewIntent(intent:Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if(resumed)receiveLocation()
+    }
+
+    // O remetente só fornece um destino. Não aceite itinerários, perfis ou comandos externos.
+    private fun receiveLocation():Boolean {
+        val incoming=intent ?: return false
+        val text=when(incoming.action) {
+            Intent.ACTION_SEND -> incoming.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+            Intent.ACTION_VIEW -> incoming.dataString
+            else -> return false
+        }.orEmpty()
+        setIntent(Intent(this,NativeMapActivity::class.java))
+        importJob?.cancel()
+        importDialog?.dismiss()
+        setupPrompt?.dismiss()
+        if(!canPlan())return true
+        val owner=NativeTruckProfile.uid(this)
+        fun ready()=resumed && !isDestroyed && !isFinishing && owner==NativeTruckProfile.uid(this) &&
+            !TruckNavigation.active && !smallWindow
+        importJob=imports.launch {
+            val point=withContext(Dispatchers.IO) { runCatching { SharedMapPoint.resolve(text) }.getOrNull() }
+            val place=point?.let { p -> withContext(Dispatchers.IO) {
+                runCatching { PointAutofill.municipality(applicationContext,p) }.getOrNull()
+            } }
+            val city=place?.let { m -> runCatching { destinations.municipalities() }.getOrNull()?.firstOrNull {
+                it.uf==m.uf && it.normalizedName==NativeCityIndex.normalize(m.city)
+            } }
+            if(!ready())return@launch
+            if(city==null || point==null) {
+                importDialog=AlertDialog.Builder(this@NativeMapActivity).setTitle("Destino não identificado")
+                    .setMessage("Não foi possível confirmar o ponto no Brasil. Para links curtos, confira a internet. No Maps, mantenha o dedo sobre a entrada e compartilhe o alfinete ou as coordenadas.")
+                    .setNegativeButton("Fechar",null).setPositiveButton("Pesquisar"){_,_->if(ready())destinations.open()}.show()
+                return@launch
+            }
+            importDialog=AlertDialog.Builder(this@NativeMapActivity).setTitle("Localização recebida")
+                .setMessage("$city\n${point.pretty()}\n\nConfirme a entrada de caminhões. O novo planejamento substituirá o rascunho e usará o perfil do caminhão.")
+                .setNegativeButton("Cancelar",null).setPositiveButton("Planejar rota"){_,_->
+                    if(ready()) {
+                        NativeTruckProfile.local(this@NativeMapActivity,"native_trip_draft").edit().clear()
+                            .putString("destination",city.code).putString("destination_label",city.toString())
+                            .putString("shared_point",point.pretty()).putString("origin_mode","gps")
+                            .putString("origin_label","Minha localização").apply()
+                        planTrip()
+                    }
+                }.show()
+        }
+        return true
     }
 
     private fun planTrip() {
@@ -1101,7 +1158,7 @@ class NativeMapActivity : GpsActivity() {
         pip.sync(TruckNavigation.active)
         val current=NativeTruckProfile.load(this)
         if(profile!=current){profile=current;applyCatalog()}
-        if(setupPrompt?.isShowing!=true && !TruckNavigation.active && trip.state==null &&
+        if(!receiveLocation() && importJob?.isActive!=true && importDialog?.isShowing!=true && setupPrompt?.isShowing!=true && !TruckNavigation.active && trip.state==null &&
             NativeGnss.currentFix()?.let { it.hasSpeed() && it.speed>=1.5f }!=true) {
             setupPrompt=TruckSetup.offer(this,current) {
                 openScreen(NativeTripSettingsActivity::class.java)
@@ -1132,6 +1189,8 @@ class NativeMapActivity : GpsActivity() {
     override fun onLowMemory(){super.onLowMemory();mapView.onLowMemory()}
     override fun onSaveInstanceState(outState:Bundle){outState.putString("pending_pmtiles",archives.pending);outState.putBoolean("online",online);super.onSaveInstanceState(outState);mapView.onSaveInstanceState(outState)}
     override fun onDestroy(){
+        imports.cancel()
+        importDialog?.dismiss()
         if(NativeGnss.onMapFix===onMapFix)NativeGnss.onMapFix=null
         if(::followCamera.isInitialized)followCamera.stop()
         fuelSearch.close();destinations.close();archives.close();catalog.close();trip.close()

@@ -6,14 +6,15 @@ internal data class TripItinerary(
     val origin:NativeCityIndex.City?,
     val stops:List<NativeCityIndex.City>,
     val destination:NativeCityIndex.City?,
-    val gate:RoadPoint?=null
+    val gate:RoadPoint?=null,
+    val shared:Boolean=false
 ) {
     val municipalities=listOfNotNull(origin)+stops+listOfNotNull(destination)
     val labels=(if(gps)listOf("Meu local") else emptyList())+municipalities.map { it.toString() }
 
     // Only the last stop changes. Keep coordinates out of labels shared with history.
     fun routeStops(byCode:Map<String,RoadPoint>)=municipalities.mapIndexed { i,city ->
-        if(i==municipalities.lastIndex && gate!=null)TripStop("Portaria • $city",gate)
+        if(i==municipalities.lastIndex && gate!=null)TripStop(if(shared)"Ponto recebido • $city" else "Portaria • $city",gate)
         else TripStop(city.toString(),byCode.getValue(city.code))
     }
 

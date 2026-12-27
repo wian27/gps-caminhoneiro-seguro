@@ -257,6 +257,7 @@ class NativeTripSettingsActivity:GpsActivity() {
                     val edit=prefs.edit().putString("origin",ordered.first().code).putString("origin_label",ordered.first().toString())
                         .putString("destination",ordered.last().code).putString("destination_label",ordered.last().toString())
                         .putString("waypoints",JSONArray(ordered.drop(1).dropLast(1).map { it.code }).toString())
+                    if(ordered.last()!=to)edit.remove("shared_point")
                     if(gpsPoint!=null) edit.remove("origin").putString("origin_mode","gps").putString("origin_label","Minha localização")
                     else edit.putString("origin_mode","city").remove("origin_lat").remove("origin_lon")
                     edit.apply()
@@ -346,7 +347,7 @@ class NativeTripSettingsActivity:GpsActivity() {
         caption("Destino")
         val target=action(destination?.toString()?:"Escolher destino") {
             chooser.open(hintText="Pesquisar destino") { city ->
-                prefs.edit().putString("destination",city.code).putString("destination_label",city.toString()).apply()
+                prefs.edit().remove("shared_point").putString("destination",city.code).putString("destination_label",city.toString()).apply()
                 recreate()
             }
         }.withIcon(R.drawable.map_navigation).apply {
@@ -366,7 +367,13 @@ class NativeTripSettingsActivity:GpsActivity() {
             visibility=View.GONE
         }
         val gateLabel=TextView(this).apply { text="Sem portaria, a rota termina na referência do município." }
+        val shared=prefs.getString("shared_point",null)
+        if(shared!=null && destination!=null) {
+            gateField.setText(shared)
+            gateLabel.text="Ponto recebido • $shared. Confira o acesso antes de iniciar."
+        }
         fun chooseGate(name:String,point:RoadPoint?) {
+            prefs.edit().remove("shared_point").apply()
             gateField.setText(point?.pretty().orEmpty())
             gateField.visibility=View.GONE
             gateLabel.text=if(point==null)"Destino aproximado do município" else "Entrada selecionada • $name"
@@ -536,7 +543,7 @@ class NativeTripSettingsActivity:GpsActivity() {
                     gateField.requestFocus()
                     return@action
                 }
-                val trip=TripItinerary(useGps,origin,stops.toList(),destination,gate)
+                val trip=TripItinerary(useGps,origin,stops.toList(),destination,gate,shared!=null && input==shared)
                 trip.problem()?.let {
                     Toast.makeText(this,it,Toast.LENGTH_LONG).show()
                     return@action

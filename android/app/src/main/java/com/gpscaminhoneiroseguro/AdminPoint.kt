@@ -21,7 +21,7 @@ internal data class AdminPoint(val type:String,val point:RoadPoint,val fields:Ma
         val pos=GeoPoint(point.lat,point.lon)
         val data=mutableMapOf<String,Any>("name" to name,"state_code" to state,"verification_status" to "verified",
             "created_by" to uid,"created_at" to stamp,"updated_at" to stamp)
-        if(type=="truck_gate") {
+        if(type=="truck_gate" || type in facilities) {
             require(value("city").isNotEmpty() && state in states){"Informe o município e a UF da portaria."}
             require(point.lat in -34.0..6.0 && point.lon in -74.0..-28.0){"Confira a localização da portaria no Brasil."}
         }
@@ -98,6 +98,13 @@ internal data class AdminPoint(val type:String,val point:RoadPoint,val fields:Ma
                 }
                 if(prices.isNotEmpty())data["toll_price_by_axle"]=prices
             }
+            in facilities -> {
+                data["record_type"]="truck_gate"
+                data["facility_type"]=type
+                val description=listOf(facilities.getValue(type),value("description")).filter { it.isNotBlank() }.joinToString(" • ")
+                require(description.length<=500){"Encurte a descrição."}
+                data["description"]=description
+            }
             else -> data["record_type"]=type
         }
         return data
@@ -105,7 +112,7 @@ internal data class AdminPoint(val type:String,val point:RoadPoint,val fields:Ma
 
     fun audit(record:Map<String,Any>,id:String,actor:String,email:String):Map<String,Any> {
         val log=mutableMapOf<String,Any>("action" to "insert","actor_uid" to record.getValue("created_by"),
-            "actor_name" to actor.take(120),"actor_email" to email.take(254),"record_type" to type,
+            "actor_name" to actor.take(120),"actor_email" to email.take(254),"record_type" to (if(type in facilities)"truck_gate" else type),
             "entity_collection" to collection,"record_id" to id,"record_name" to record.getValue("name"),
             "created_at" to record.getValue("created_at"),"location" to (record["location"]?:record.getValue("start_location")))
         for(k in listOf("road_name","city","km","state_code","end_location"))record[k]?.let { log[k]=it }
@@ -113,7 +120,9 @@ internal data class AdminPoint(val type:String,val point:RoadPoint,val fields:Ma
     }
 
     companion object {
+        val facilities=mapOf("farm" to "Fazenda","warehouse" to "Armazém / Silo","mill" to "Usina")
         val types=linkedMapOf("fuel" to "Posto de combustível","truck_gate" to "Portaria de carga ou descarga",
+            *facilities.toList().toTypedArray(),
             "radar" to "Radar fixo","speed_bump" to "Lombada","viaduto" to "Viaduto",
             "restriction" to "Restrição rodoviária","toll" to "Pedágio","dirt" to "Trecho sem pavimento",
             "mountain_pass" to "Trecho de serra","police_base" to "Base policial","weigh_station" to "Balança fixa",
