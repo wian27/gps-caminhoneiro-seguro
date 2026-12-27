@@ -12,7 +12,7 @@ window.empresasGPS = (() => {
   const rota=globalThis.PortariaRotaGPS;
   const portariasConferidas=new Map();
   function catalogo() {
-    return cache ??= fetch('./dados/empresas.json').then(r => {
+    return cache ??= fetch('./dados/empresas.json?v=102').then(r => {
       if (!r.ok) throw Error();
       return r.json();
     }).catch(() => { cache = null; return []; });
@@ -99,7 +99,16 @@ window.empresasGPS = (() => {
   async function sugerir(lista,campo,q,signal) {
     const rows=registros(await catalogo());
     if (signal.aborted || campo.value.trim()!==q || norm(q).length<2) return;
-    const prioridade=e=>prioridadeDaSugestao(q,{name:e.nome,detail:titulo(e),regiaoBusca:e.cidade+' '+e.uf});
+    const prioridade=e=>{
+      const base=prioridadeDaSugestao(q,{name:e.nome,detail:titulo(e),regiaoBusca:e.cidade+' '+e.uf});
+      // Nome + cidade: um termo identificável no nome não deve perder para um
+      // ponto que só corresponde a termos vagos da descrição.
+      const tokens=norm(q).split(/[^a-z0-9]+/).filter(Boolean);
+      const nome=norm(e.nome).split(/[^a-z0-9]+/);
+      const regiao=norm(e.cidade+' '+e.uf).split(/[^a-z0-9]+/);
+      if(tokens.some(t=>t.length>=4&&nome.includes(t))&&tokens.every(t=>nome.includes(t)||regiao.includes(t))) return Math.min(base,2);
+      return base;
+    };
     for (const e of filtrar(rows,q).filter(e=>!e.gate).sort((a,b)=>prioridade(a)-prioridade(b)).slice(0,4)) {
       const b=botao(lista,titulo(e)+(rota.cadastrado(e)?' • Navegar por referência':' • Consultar ficha'),()=>{
         lista.classList.remove('open'); ficha(e);

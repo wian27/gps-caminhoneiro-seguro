@@ -51,7 +51,7 @@ test('endpoint e hooks de navegação são consistentes entre fonte e bundle',()
   assert(bundle.includes(src));
   assert(src.indexOf('empresasGPS?.observarChegada(posicao)')<src.indexOf('aceitarPosicaoGpsNavegacao(posicao)'));
   assert(src.includes('empresasGPS?.encerrarChegada()'));
-  assert(ler('index.html').indexOf('src="./js/portaria-rota.js"')<ler('index.html').indexOf('src="./js/empresas.js"'));
+  assert(ler('index.html').indexOf('src="./js/portaria-rota.js"')<ler('index.html').indexOf('src="./js/empresas.js?v=102"'));
   assert(ler('service-worker.js').includes("'./js/portaria-rota.js'"));
 });
 test('fluxo real da ficha: destino provisório, chegada, indicação local sem acesso ao Firestore',async()=>{
