@@ -84,7 +84,7 @@ class NativeTripSettingsActivity:GpsActivity() {
         fun requireLogin() {
             if(NativeTruckProfile.uid(this)!=null) { recreate();return }
             ActionDialog(this,ActionTone.SAVE).setTitle("Você não está logado")
-                .setMessage("Faça login para salvar seu veículo no aparelho ou na web. Ao voltar, confira os dados e toque em Salvar.")
+                .setMessage("Faça login para sincronizar seu veículo com a web. Você pode salvar no aparelho sem uma conta.")
                 .setPositiveButton("Fazer login"){_,_->
                     startActivity(Intent(this,NativeAccountActivity::class.java).putExtra("returnToVehicle",true))
                 }.setNegativeButton("Cancelar",null).show()
@@ -118,9 +118,17 @@ class NativeTripSettingsActivity:GpsActivity() {
             text="O GPS avisa sobre curvas apertadas sem bloquear a rota. Sem o raio, avisa sobre retornos muito fechados. A medida fica neste aparelho."
         })
         val margin=edit("Margem de segurança (m)",decimal,(saved?.margin?:0.15).toString())
-        val weight=edit("Peso total do conjunto (PBTC em t)",decimal,saved?.weight?.toString().orEmpty()).apply {
-            hint="Caminhão, carreta e carga"
+        val weight=edit("Peso total do conjunto (PBTC)",decimal,saved?.weight?.toString().orEmpty()).apply {
+            hint="Ex.: 74 t ou 74000 kg"
         }
+        val weightUnit=Spinner(this).apply {
+            adapter=ArrayAdapter(this@NativeTripSettingsActivity,android.R.layout.simple_spinner_dropdown_item,
+                listOf("Toneladas (t)","Quilogramas (kg)"))
+            root.addView(this)
+        }
+        root.addView(TextView(this).apply {
+            text="Escolha a unidade e digite sem separador de milhar: 74 t = 74000 kg. O motor usa toneladas."
+        })
         val axles=edit("Número de eixos",InputType.TYPE_CLASS_NUMBER,saved?.axles?.toString()?:"")
         val cargo=Spinner(this).apply {
             adapter=ArrayAdapter(this@NativeTripSettingsActivity,android.R.layout.simple_spinner_dropdown_item,
@@ -135,7 +143,7 @@ class NativeTripSettingsActivity:GpsActivity() {
         root.addView(TextView(this).apply { text="Usada apenas para estimar a chegada, não como limite de velocidade." })
         val dirt=CheckBox(this).apply { text="Evitar estradas sem pavimento";isChecked=saved?.avoidDirt?:true };root.addView(dirt)
         fun saveProfile():NativeTruckProfile? {
-            if(NativeTruckProfile.uid(this)==null) { requireLogin();return null }
+            // An offline/local profile is available to a guest. Only web sync requires login.
             if(owner!=NativeTruckProfile.uid(this)) { recreate();return null }
             if(kinds.selectedItemPosition==0) {
                 root.post { (root.parent as? ScrollView)?.smoothScrollTo(0,0) }
@@ -149,7 +157,26 @@ class NativeTripSettingsActivity:GpsActivity() {
                 radius.requestFocus()
                 return null
             }
-            val p=NativeTruckProfile(kinds.selectedItem.toString(),number(height),number(width),number(weight),
+            val parsedWeight=PbtcInput.parse(weight.text.toString(),weightUnit.selectedItemPosition==1)
+            if(parsedWeight.suggestedKg!=null) {
+                val t=parsedWeight.suggestedKg
+                AlertDialog.Builder(this).setTitle("Confirmar unidade do PBTC")
+                    .setMessage("Você digitou ${weight.text} no campo em toneladas. Confirma que são quilogramas e que o PBTC real é $t t?")
+                    .setNegativeButton("Corrigir",null)
+                    .setPositiveButton("Confirmar kg"){_,_->
+                        weight.setText(t.toString())
+                        weightUnit.setSelection(0)
+                        weight.error=null
+                        Toast.makeText(this,"Peso convertido. Confira e toque em Salvar.",Toast.LENGTH_LONG).show()
+                    }.show()
+                return null
+            }
+            if(parsedWeight.tonnes==null) {
+                weight.error=parsedWeight.error
+                weight.requestFocus()
+                return null
+            }
+            val p=NativeTruckProfile(kinds.selectedItem.toString(),number(height),number(width),parsedWeight.tonnes,
                 axles.text.toString().toIntOrNull()?:0,speed.text.toString().toIntOrNull()?:0,dirt.isChecked,
                 name.text.toString().trim(),if(length.text.isBlank()) null else number(length),number(margin),
                 when(cargo.selectedItemPosition){1->false;2->true;else->null},turnRadius)
@@ -159,10 +186,22 @@ class NativeTripSettingsActivity:GpsActivity() {
                 average.error="Informe uma média entre 1 e 120 km/h"
                 return null
             }
-            if(!NativeTruckProfile.save(this,p)) {
-                Toast.makeText(this,"Confira dimensões, margem (0 a 2 m), peso, eixos e velocidade.",Toast.LENGTH_LONG).show()
+            val invalid=p.invalidField()
+            if(invalid!=null) {
+                val field=mapOf("name" to name,"height" to height,"width" to width,"length" to length,
+                    "radius" to radius,"margin" to margin,"weight" to weight,"axles" to axles,"speed" to speed)[invalid]
+                field?.error=p.validationProblem()
+                field?.requestFocus()
+                Toast.makeText(this,p.validationProblem(),Toast.LENGTH_LONG).show()
                 return null
             }
+            if(!NativeTruckProfile.save(this,p)) {
+                Toast.makeText(this,"Não foi possível gravar no aparelho. Tente novamente.",Toast.LENGTH_LONG).show()
+                return null
+            }
+            // The stored and synchronized weight is always tonnes, not the display unit.
+            weightUnit.setSelection(0)
+            weight.setText(p.weight.toString())
             NativeTruckProfile.local(this,"native_trip_eta").edit().putString("average",avg).apply()
             return p
         }
@@ -184,6 +223,7 @@ class NativeTripSettingsActivity:GpsActivity() {
         })
         val sync=NativeProfileSync(this,root,{ fields ->
             cargo.setSelection(0)
+            weightUnit.setSelection(0)
             radius.text.clear()
             name.setText(fields["name"] as? String ?: "")
             val type=when(fields["vehicle_type"]) {
@@ -206,7 +246,7 @@ class NativeTripSettingsActivity:GpsActivity() {
                 val email=if(current==null)null else runCatching {
                     com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.email
                 }.getOrNull()
-                account.text=if(current==null)"Você não está logado. Faça login para salvar seu veículo."
+                account.text=if(current==null)"Perfil local • faça login apenas para sincronizar com a web."
                     else "Você está logado"+(email?.let { " • $it" }?:"")
                 account.setTextColor(if(current==null)palette.warning else palette.accent)
             }
@@ -549,9 +589,10 @@ class NativeTripSettingsActivity:GpsActivity() {
                     return@action
                 }
                 val profile=NativeTruckProfile.load(this)
-                if(profile==null || profile.routingProblem()!=null) {
-                    AlertDialog.Builder(this).setTitle("Complete o perfil do caminhão")
-                        .setMessage("As medidas e a carga são necessárias para calcular rotas de caminhão. Sua origem, destino e paradas ficarão salvos.")
+                val problem=profile?.routingProblem()
+                if(profile==null || problem!=null) {
+                    AlertDialog.Builder(this).setTitle("Confira o perfil do caminhão")
+                        .setMessage((problem ?: "Ainda não há um perfil válido salvo neste aparelho. Informe o PBTC real, as medidas e a carga.")+" Sua origem, destino e paradas ficarão salvos.")
                         .setNegativeButton("Voltar",null)
                         .setPositiveButton("Configurar caminhão"){_,_->
                             startActivity(Intent(this,NativeTripSettingsActivity::class.java))
