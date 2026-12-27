@@ -1,0 +1,51 @@
+name: Publicar GPS Seguro Nativo 1.13.2 (teste)
+on:
+  push:
+    branches: [release/native-preview-1.13.2]
+    paths:
+      - .github/workflows/publish-native-preview-1.13.2.yml
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: native-preview-v1.13.2
+      APK: GPS-Caminhoneiro-Seguro-Nativo-1.13.2.apk
+    steps:
+      - name: Download the existing signed APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: gps-seguro-native-preview-1.13.2
+          github-token: ${{ github.token }}
+          repository: wian27/gps-caminhoneiro-seguro
+          run-id: 52127280644
+          path: dist
+      - name: Verify exact signed APK bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(stat -c%s dist/app-debug.apk)" = 78049166
+          echo "ef8b6fac77ff0d844118d3eac5d0e440fac523e52c7fe98e76cf2e1e7d667a6d  dist/app-debug.apk" | sha256sum -c -
+          unzip -tq dist/app-debug.apk
+          mv dist/app-debug.apk "dist/$APK"
+      - name: Upload APK as a draft prerelease and verify asset
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" "dist/$APK" \
+            --target 643373a6c0b60f3fb68726e907424b21400bc3d0 \
+            --title "GPS Caminhoneiro Seguro Nativo 1.13.2 — testes" \
+            --notes "Versão de testes, não publicada na Play Store. APK nativo assinado: login Google e botão para mostrar/ocultar senha. Instale sobre a versão nativa de testes anterior, sem desinstalá-la. Valide o login antes de usar. SHA-256: ef8b6fac77ff0d844118d3eac5d0e440fac523e52c7fe98e76cf2e1e7d667a6d" \
+            --draft --prerelease --latest=false
+          gh release view "$TAG" --json isDraft,isPrerelease,assets | jq -e --arg name "$APK" '.isDraft and .isPrerelease and (.assets | any(.name == $name and .size == 78049166))'
+      - name: Publish verified prerelease
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release edit "$TAG" --draft=false --prerelease --latest=false
+          gh release view "$TAG" --json url,isDraft,isPrerelease,assets | jq -e --arg name "$APK" '(.isDraft | not) and .isPrerelease and (.assets | any(.name == $name and .size == 78049166))'
