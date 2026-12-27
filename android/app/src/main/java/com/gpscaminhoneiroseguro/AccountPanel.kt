@@ -58,7 +58,24 @@ internal class AccountPanel(private val screen:GpsActivity) {
     val status=label("",15,colors.warning)
     val email=input("Seu e-mail",InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS)
     val password=input("Sua senha",InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
-    private val reveal=CheckBox(screen).apply { text="Mostrar senha";setTextColor(colors.muted) }
+    private var senhaVisivel=false
+    private val reveal=ImageButton(screen).apply {
+        background=null
+        contentDescription="Mostrar senha"
+        setPadding(dp(12),dp(12),dp(12),dp(12))
+        scaleType=ImageView.ScaleType.FIT_CENTER
+    }
+    private fun definirSenhaVisivel(show:Boolean) {
+        val start=password.selectionStart.coerceIn(0,password.length())
+        val end=password.selectionEnd.coerceIn(0,password.length())
+        senhaVisivel=show
+        password.transformationMethod=if(show)null else PasswordTransformationMethod.getInstance()
+        password.setSelection(start,end)
+        reveal.contentDescription=if(show)"Ocultar senha" else "Mostrar senha"
+        reveal.setImageDrawable(TruckIcons.Icon(
+            "M2 12Q6 5 12 5Q18 5 22 12Q18 19 12 19Q6 19 2 12Z M9 12A3 3 0 1 0 15 12A3 3 0 1 0 9 12"+
+                (if(show)" M3 3L21 21" else ""),colors.muted))
+    }
     val login=action("Entrar com e-mail",true)
     val google=action("Entrar com Google")
     val register=action("Criar conta com e-mail")
@@ -102,12 +119,14 @@ internal class AccountPanel(private val screen:GpsActivity) {
         form.row(label("E-mail",15,colors.ink,true),20)
         form.row(email,6)
         form.row(label("Senha",15,colors.ink,true),14)
-        form.row(password,6)
-        form.row(reveal)
-        reveal.setOnCheckedChangeListener { _,show->
-            password.transformationMethod=if(show)null else PasswordTransformationMethod.getInstance()
-            password.setSelection(password.length())
-        }
+        password.setPadding(dp(14),dp(10),dp(56),dp(10))
+        password.isSaveEnabled=false
+        form.row(FrameLayout(screen).apply {
+            addView(password,FrameLayout.LayoutParams(-1,-2))
+            addView(reveal,FrameLayout.LayoutParams(dp(48),dp(48),Gravity.END or Gravity.CENTER_VERTICAL))
+        },6)
+        definirSenhaVisivel(false)
+        reveal.setOnClickListener { definirSenhaVisivel(!senhaVisivel) }
         form.row(login,4)
         form.row(google,8)
         form.row(reset,12)
@@ -135,8 +154,9 @@ internal class AccountPanel(private val screen:GpsActivity) {
         form.visibility=if(connected)View.GONE else View.VISIBLE
         account.visibility=if(connected)View.VISIBLE else View.GONE
         if(connected) {
-            password.text.clear();email.text.clear();reveal.isChecked=false
+            password.text.clear();email.text.clear();definirSenhaVisivel(false)
         }
+        if(busy) definirSenhaVisivel(false)
         for(control in listOf(email,password,login,register,reset,google,reveal,logout,verify,reload))control.isEnabled=!busy
         google.visibility=if(googleAvailable)View.VISIBLE else View.GONE
         verify.visibility=if(connected && !verified)View.VISIBLE else View.GONE

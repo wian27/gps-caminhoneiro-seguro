@@ -14,7 +14,7 @@ import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.ClearCredentialException
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.auth.GoogleAuthProvider
 import android.view.View
@@ -211,8 +211,7 @@ class NativeAccountActivity:GpsActivity() {
             if(signingIn||a.currentUser!=null||googleClient.isBlank())return@setOnClickListener
             signingIn=true;refresh();status.text="Escolha sua conta Google…"
             val request=GetCredentialRequest.Builder().addCredentialOption(
-                GetGoogleIdOption.Builder().setServerClientId(googleClient)
-                    .setFilterByAuthorizedAccounts(false).setAutoSelectEnabled(false).build()
+                GetSignInWithGoogleOption.Builder(googleClient).build()
             ).build()
             val signal=CancellationSignal()
             googleRequest=signal
@@ -238,6 +237,7 @@ class NativeAccountActivity:GpsActivity() {
                             }
                         }
                         override fun onError(e:GetCredentialException) {
+                            if(isDestroyed||signal.isCanceled)return
                             failed(if(e is GetCredentialCancellationException)"Login Google cancelado." else "Login Google indisponível. Confira Google Play Services, conexão e configuração do APK.")
                         }
                     })
