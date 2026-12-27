@@ -8906,7 +8906,15 @@ function obterPerfilCaminhao() {
       document.getElementById('truckVehicleType').value = perfil.vehicle_type || '';
       document.getElementById('truckPbtc').value = perfil.pbtc_t ?? '';
       const unidadePeso = document.getElementById('truckPbtcUnit');
-      if (unidadePeso) unidadePeso.value = 't';
+      if (unidadePeso) {
+        unidadePeso.value = 't';
+        const unidadeSection = document.getElementById('truckPbtcUnitSection');
+        if (unidadeSection) unidadeSection.hidden = false;
+        const label = document.getElementById('truckPbtcLabel');
+        if (label) label.textContent = 'PBTC do conjunto — opcional';
+        const help = document.getElementById('truckPbtcHelp');
+        if (help) help.textContent = 'Escolha a unidade e digite sem separador de milhar: 74 t = 74000 kg. O motor usa toneladas.';
+      }
       document.getElementById('truckMargin').value = perfil.margin_m ?? 0.15;
       document.getElementById('truckSpeedLimit').value = perfil.speed_limit_kmh ?? '';
       document.getElementById('radarWarningDistance').value = String(perfil.radar_warning_distance_m || 1000);

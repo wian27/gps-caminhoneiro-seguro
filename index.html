@@ -386,10 +386,10 @@
       <label for="truckAxles">Quantidade de eixos do veículo carregado</label>
       <input id="truckAxles" type="number" min="2" max="9" step="1" placeholder="Ex.: 6" />
       <label for="truckVehicleType">Tipo de veículo</label><select id="truckVehicleType"><option value="">Não informado</option><option value="articulated">Carreta / combinação articulada</option><option value="rigid">Caminhão rígido</option></select>
-      <label for="truckPbtc">PBTC do conjunto — opcional</label>
-      <label for="truckPbtcUnit">Unidade do peso</label><select id="truckPbtcUnit"><option value="t">Toneladas (t)</option><option value="kg">Quilogramas (kg)</option></select>
-      <input id="truckPbtc" type="number" min="0.01" step="any" placeholder="Ex.: 74 t ou 74000 kg" aria-describedby="truckPbtcHelp" />
-      <p id="truckPbtcHelp" class="small">Escolha a unidade e digite sem separador de milhar: 74 t = 74000 kg. O motor usa toneladas.</p>
+      <label for="truckPbtc" id="truckPbtcLabel">PBTC do conjunto (t) — opcional</label>
+      <div id="truckPbtcUnitSection" hidden><label for="truckPbtcUnit">Unidade do peso</label><select id="truckPbtcUnit"><option value="t">Toneladas (t)</option><option value="kg">Quilogramas (kg)</option></select></div>
+      <input id="truckPbtc" type="number" min="0.01" step="any" placeholder="Ex.: 74" aria-describedby="truckPbtcHelp" />
+      <p id="truckPbtcHelp" class="small">Informe o PBTC em toneladas: 74000 kg = 74 t.</p>
       <p class="small">Usado para estimar pedágios com as tarifas cadastradas por configuração de eixos.</p>
 
       <label>Margem de segurança em metros</label>
@@ -777,7 +777,7 @@
   <button id="recenterButton" class="btn secondary" type="button" onclick="recentralizarMapa()" aria-label="Recentralizar navegação" title="Recentralizar navegação"><span class="material-symbol" aria-hidden="true">my_location</span></button>
 
   <script src="./js/pre-perfis.js"></script>
-  <script src="./js/modular/app-legado.js?v=104"></script>
+  <script src="./js/modular/app-legado.js?v=102"></script>
   <script src="./js/portaria-rota.js"></script>
   <script src="./js/empresas.js?v=102"></script>
 <script src="./notification-sounds.js?v=20261215-dark" defer></script><script src="./community.js?v=pontos-20261226" defer></script><script src="./offline-maps.js?v=1" defer></script></body>
