@@ -175,3 +175,35 @@ constam dos registros. A referência PMRJ não confirma operação atual.
 A fila documental agora contém 37 itens (14 anteriores, 23 novos) e
 continua fora do aplicativo. O cache web v108 inclui o lote novo;
 a sincronização nativa e os registros Firestore não foram alterados.
+
+### Cobertura inicial nacional e expansão PM Rodoviária — lote 3 (27/12/2026)
+
+[Catálogo lote 3](dados/bases-policiais-br-lote3.json): 20 novos registros,
+14 unidades públicas fixas da PRF nos estados anteriormente ausentes
+(AP: 1, PB: 6, PE: 7) e 6 postos da Polícia Militar Rodoviária de Santa
+Catarina (Gaspar, Lebon Régis, Aurora, Bom Jesus, São Lourenço do Oeste e
+Chapecó). Total bruto: 241 registros estáticos em todas as 27 UFs, antes
+da deduplicação dinâmica e sem contabilizar Firestore. Cobertura inicial
+por UF **não significa** cadastro de todos os postos.
+
+- PRF: coordenadas documentais de 2020 com endereços verificados no
+  diretório institucional atualizado em 2026. O ano da referência
+  (`coordinate_reference_year`) e diferenças de km constam dos registros.
+  Macapá tem corroboração pelo edital de 2022; para Ouricuri, há nota
+  de reforma e ampliação da unidade no mesmo endereço. Não constituem
+  vistoria física nem confirmação de acesso ou atendimento.
+- PMRV/SC: pontos cartográficos secundários (`mapped`) confrontados
+  com o diretório oficial da PM catarinense. Fonte cartográfica:
+  © OpenStreetMap contributors ([ODbL](https://www.openstreetmap.org/copyright)),
+  via Mapcarta. Os documentos oficiais confirmam o endereço, não
+  necessariamente a coordenada. Divergências de km são descritas.
+- Fila documental: 48 pendências sem coordenadas e 4 itens resolvidos
+  documentalmente e vinculados ao lote 3. Divergências substanciais de
+  endereço, mudança de prédio e posições não verificáveis continuam fora
+  do aplicativo. Não há dados sobre agentes, fiscalização móvel ou operações.
+- Cache web v109, carregador e testes incluem o lote. Não altera Firestore,
+  aplicativo Android nativo ou regras de navegação.
+
+Próxima frente: completar os postos estaduais restantes (prioridade
+a MS, GO, ES, AL e PE, além de SC), sempre com endereço público e
+coordenada de fonte identificável.

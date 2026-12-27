@@ -161,79 +161,35 @@
     {
       "police_agency": "PRF",
       "state_code": "AP",
-      "city": "Macapá",
-      "road_name": "BR-210",
-      "km": 8,
-      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/amapa/macapa",
-      "status": "pending_review",
-      "location": null,
-      "reason": "Endereço em diretório institucional; coordenada inequívoca não encontrada."
-    },
-    {
-      "police_agency": "PRF",
-      "state_code": "AP",
       "city": "Tartarugalzinho",
       "road_name": "BR-156",
       "km": 474,
       "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/amapa/tartarugalzinho",
       "status": "pending_review",
       "location": null,
-      "reason": "Diretório institucional e inauguração confirmados; falta coordenada inequívoca."
+      "reason": "Diretório atual km 474 e edifício novo inaugurado em 2021; anexo de 2020 cita km 446. Não reaproveitar posição antiga."
     },
     {
       "police_agency": "PRF",
       "state_code": "AP",
       "city": "Oiapoque",
       "road_name": "BR-156",
-      "km": null,
+      "km": 810,
       "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/amapa",
       "status": "pending_review",
       "location": null,
-      "reason": "Unidade listada; confirmar km e coordenada na mesma edificação."
+      "reason": "Diretório atual km 810 versus km 792 no documento de 2020. Edital de 2022 contém DMS inválido; não estimar posição."
     },
     {
       "police_agency": "PRF",
       "state_code": "PB",
       "city": "Alhandra",
       "road_name": "BR-101",
-      "km": 107,
+      "km": 107.7,
       "reference_url": "https://www.gov.br/prf/pt-br/noticias/estaduais/paraiba/2024/marco/prf-na-pb-promove-acao-de-saude-para-motoristas-de-carga-em-alhandra-pb",
       "status": "pending_review",
       "location": null,
-      "reason": "Endereço confirmado; falta coordenada inequívoca do posto."
-    },
-    {
-      "police_agency": "PRF",
-      "state_code": "PB",
-      "city": "Sobrado",
-      "road_name": null,
-      "km": null,
-      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/paraiba",
-      "status": "pending_review",
-      "location": null,
-      "reason": "Unidade listada; validar endereço e coordenada."
-    },
-    {
-      "police_agency": "PRF",
-      "state_code": "PB",
-      "city": "Mamanguape",
-      "road_name": null,
-      "km": null,
-      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/paraiba",
-      "status": "pending_review",
-      "location": null,
-      "reason": "Unidade listada; validar endereço e coordenada."
-    },
-    {
-      "police_agency": "PRF",
-      "state_code": "PE",
-      "city": "Caruaru",
-      "road_name": "BR-104",
-      "km": 57,
-      "reference_url": "https://www.gov.br/prf/pt-br/noticias/estaduais/pernambuco/2023/julho/prf-inaugura-nova-delegacia-e-unidade-operacional-em-caruaru/",
-      "status": "pending_review",
-      "location": null,
-      "reason": "Inauguração confirmada; coordenada de diretório secundário requer verificação da nova edificação."
+      "reason": "Endereço atual km 107,7; unidade inaugurada em 2020 após documento histórico. Confirmar coordenada da edificação atual."
     },
     {
       "police_agency": "PMRV",
@@ -410,6 +366,229 @@
       "status": "pending_review",
       "location": null,
       "reason": "Posto histórico e referência secundária; reorganização de 2026 exige verificar o endereço atual."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "PB",
+      "city": "Queimadas",
+      "road_name": "BR-104",
+      "km": 142.5,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/paraiba/queimadas",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Km histórico 104 diverge do atual 142,5; confirmar posição atual e referência de quilometragem."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "PB",
+      "city": "Pombal",
+      "road_name": "BR-230",
+      "km": 408,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/paraiba/pombal",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Km histórico 406 diverge do atual 408; confirmar vínculo da posição de 2020 com a edificação atual."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "PB",
+      "city": "Cajazeiras",
+      "road_name": "BR-230",
+      "km": 513,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/paraiba/cajazeiras",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Km histórico 511,7; confirmar vínculo da posição de 2020 com a edificação atual."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "PE",
+      "city": "Água Preta",
+      "road_name": "BR-101",
+      "km": 167,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/pernambuco/agua-preta",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Endereço atual, sem posição documental inequívoca."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "PE",
+      "city": "Igarassu",
+      "road_name": "BR-101",
+      "km": 29,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/pernambuco/igarassu",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Km histórico 33; confirmar posição atual."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "PE",
+      "city": "São Caitano",
+      "road_name": "BR-232",
+      "km": 145,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/pernambuco/sao-caitano",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Km histórico 148; confirmar posição atual."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "PE",
+      "city": "Floresta",
+      "road_name": "BR-316",
+      "km": 303,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/pernambuco/floresta",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Km histórico 317; confirmar posição atual."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "PE",
+      "city": "Serra Talhada",
+      "road_name": "BR-232",
+      "km": 405,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/pernambuco/serra-talhada",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Km histórico 413; confirmar posição atual."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "PE",
+      "city": "Sertânia",
+      "road_name": "BR-232",
+      "km": 278,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/pernambuco/cruzeiro-do-nordeste",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Unidade Cruzeiro do Nordeste; km histórico 285; confirmar posição atual."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "PE",
+      "city": "Salgueiro",
+      "road_name": "BR-116",
+      "km": 26,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/pernambuco/salgueiro",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Documento histórico cita BR-232 km 518; confirmar posição atual."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "PE",
+      "city": "Belém de São Francisco",
+      "road_name": "BR-116",
+      "km": 82,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/pernambuco/trevo-de-ibo",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Trevo de Ibó; referência histórica BR-428 km 0; confirmar que é a mesma edificação."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "PE",
+      "city": "Afrânio",
+      "road_name": "BR-407",
+      "km": 42,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/pernambuco/rajada",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Posto Rajada; referência histórica e secundária diferem em centenas de metros. Confirmar edificação atual e município."
+    },
+    {
+      "police_agency": "PMRV",
+      "state_code": "GO",
+      "city": "Santa Tereza de Goiás",
+      "road_name": "GO-241",
+      "km": 348,
+      "reference_url": "https://siscop.pm.go.gov.br/index.php?class=articulacaoDashboard",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Diretório institucional informa km 348 e mapa colaborativo km 9. Não importar até reconciliar a identificação do posto fixo."
+    },
+    {
+      "police_agency": "PMRV",
+      "state_code": "SC",
+      "city": "Campo Alegre",
+      "road_name": "SC-418",
+      "km": 38,
+      "reference_url": "https://www.pmrv.sc.gov.br/fale-conosco/",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Posto 4 do diretório institucional; coordenada da edificação ainda não verificada."
+    },
+    {
+      "police_agency": "PMRV",
+      "state_code": "SC",
+      "city": "Taió",
+      "road_name": null,
+      "km": null,
+      "reference_url": "https://www.pmrv.sc.gov.br/fale-conosco/",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Unidade listada; mapa secundário não recuperado com coordenadas inequívocas na revisão."
+    }
+  ],
+  "resolved_items": [
+    {
+      "police_agency": "PRF",
+      "state_code": "AP",
+      "city": "Macapá",
+      "road_name": "BR-210",
+      "km": 8,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/amapa/macapa",
+      "status": "resolved_documentally",
+      "location": null,
+      "reason": "Endereço em diretório institucional; coordenada inequívoca não encontrada.",
+      "resolved_at": "2026-12-27",
+      "record_id": "publica-prf-ap-macapa",
+      "resolution": "Registro incluído no lote 3 com coordenada documental histórica e endereço atual; ver nota de origem."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "PB",
+      "city": "Sobrado",
+      "road_name": null,
+      "km": null,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/paraiba",
+      "status": "resolved_documentally",
+      "location": null,
+      "reason": "Unidade listada; validar endereço e coordenada.",
+      "resolved_at": "2026-12-27",
+      "record_id": "publica-prf-pb-sobrado",
+      "resolution": "Registro incluído no lote 3 com coordenada documental histórica e endereço atual; ver nota de origem."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "PB",
+      "city": "Mamanguape",
+      "road_name": null,
+      "km": null,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/paraiba",
+      "status": "resolved_documentally",
+      "location": null,
+      "reason": "Unidade listada; validar endereço e coordenada.",
+      "resolved_at": "2026-12-27",
+      "record_id": "publica-prf-pb-mamanguape",
+      "resolution": "Registro incluído no lote 3 com coordenada documental histórica e endereço atual; ver nota de origem."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "PE",
+      "city": "Caruaru",
+      "road_name": "BR-104",
+      "km": 57,
+      "reference_url": "https://www.gov.br/prf/pt-br/noticias/estaduais/pernambuco/2023/julho/prf-inaugura-nova-delegacia-e-unidade-operacional-em-caruaru/",
+      "status": "resolved_documentally",
+      "location": null,
+      "reason": "Inauguração confirmada; coordenada de diretório secundário requer verificação da nova edificação.",
+      "resolved_at": "2026-12-27",
+      "record_id": "publica-prf-pe-caruaru",
+      "resolution": "Registro incluído no lote 3 com coordenada documental histórica e endereço atual; ver nota de origem."
     }
   ]
 }

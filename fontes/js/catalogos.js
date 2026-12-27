@@ -107,7 +107,7 @@ function carregarRadaresPrf() {
   /** catalogos — carregar catalogo bases policiais publicas. Operações: faz uma consulta de rede. */
   function carregarCatalogoBasesPoliciaisPublicas() {
     catalogoBasesPoliciaisPublicas ??= Promise.all(
-      ['./dados/bases-policiais-mg.json','./dados/bases-pmrv-mg-osm.json','./dados/bases-policiais-mt.json','./dados/bases-policiais-sp.json','./dados/bases-pmrv-sp-osm.json','./dados/bases-pmrv-sp-atlas.json','./dados/bases-policiais-pr.json','./dados/bases-policiais-sul.json','./dados/bases-policiais-br.json','./dados/bases-policiais-br-lote2.json','./dados/bases-pmrv-ce-osm.json','./dados/bases-pmrv-es.json'].map(path =>
+      ['./dados/bases-policiais-mg.json','./dados/bases-pmrv-mg-osm.json','./dados/bases-policiais-mt.json','./dados/bases-policiais-sp.json','./dados/bases-pmrv-sp-osm.json','./dados/bases-pmrv-sp-atlas.json','./dados/bases-policiais-pr.json','./dados/bases-policiais-sul.json','./dados/bases-policiais-br.json','./dados/bases-policiais-br-lote2.json','./dados/bases-policiais-br-lote3.json','./dados/bases-pmrv-ce-osm.json','./dados/bases-pmrv-es.json'].map(path =>
         fetch(path,{signal:AbortSignal.timeout(5000)}).then(response => {
           if (!response.ok) throw new Error('HTTP '+response.status);
           return response.json();

@@ -5,10 +5,12 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
-const files=["dados/bases-pmrv-mg-osm.json","dados/bases-pmrv-sp-atlas.json","dados/bases-pmrv-sp-osm.json","dados/bases-policiais-mg.json","dados/bases-policiais-mt.json","dados/bases-policiais-pr.json","dados/bases-policiais-sp.json","dados/bases-policiais-sul.json","dados/bases-policiais-br.json","dados/bases-policiais-br-lote2.json","dados/bases-pmrv-ce-osm.json","dados/bases-pmrv-es.json"];
+const files=["dados/bases-pmrv-mg-osm.json","dados/bases-pmrv-sp-atlas.json","dados/bases-pmrv-sp-osm.json","dados/bases-policiais-mg.json","dados/bases-policiais-mt.json","dados/bases-policiais-pr.json","dados/bases-policiais-sp.json","dados/bases-policiais-sul.json","dados/bases-policiais-br.json","dados/bases-policiais-br-lote2.json","dados/bases-policiais-br-lote3.json","dados/bases-pmrv-ce-osm.json","dados/bases-pmrv-es.json"];
 const lote2='dados/bases-policiais-br-lote2.json';
 const lote2Rows=JSON.parse(read(lote2));
-const novas=files.filter(f=>f!==lote2&&/bases-policiais-br|bases-pmrv-ce|bases-pmrv-es/.test(f));
+const lote3='dados/bases-policiais-br-lote3.json';
+const lote3Rows=JSON.parse(read(lote3));
+const novas=files.filter(f=>f!==lote2&&f!==lote3&&/bases-policiais-br|bases-pmrv-ce|bases-pmrv-es/.test(f));
 const novasRows=novas.flatMap(f=>JSON.parse(read(f)));
 const todas=files.flatMap(f=>JSON.parse(read(f)));
 const catalogos=read('fontes/js/catalogos.js');
@@ -33,7 +35,7 @@ test('novas bases têm fonte, revisão, coordenadas válidas e identidade sem du
   assert.equal(novasRows.filter(r=>r.police_agency==='PRF'&&r.verification_status==='official').length,22);
   assert.equal(novasRows.filter(r=>r.police_agency==='PMRV'&&r.verification_status==='mapped').length,2);
   assert.equal(new Set(novasRows.map(r=>r.state_code)).size,6);
-  assert.equal(new Set(todas.map(r=>r.state_code)).size,24);
+  assert.equal(new Set(todas.filter(r=>!lote3Rows.some(x=>x.id===r.id)).map(r=>r.state_code)).size,24);
 });
 test('loader aceita todas as UFs, não importa pendências, invalida coordenadas fora do Brasil',async()=>{
   const obj=uf=>({...novasRows[0],id:'test-'+uf,state_code:uf});
@@ -63,9 +65,9 @@ test('reconcilia duplicatas, mas não mistura órgãos distintos em mesma posiç
 test('bundle, arquivos offline, e bloqueio da fila de revisão',()=>{
   const bundle=read('js/modular/app-legado.js'), sw=read('service-worker.js'), index=read('index.html');
   assert.ok(bundle.includes(catalogos.trim()));
-  for(const file of [...novas,lote2]){assert.ok(bundle.includes('./'+file));assert.ok(sw.includes('./'+file));}
+  for(const file of [...novas,lote2,lote3]){assert.ok(bundle.includes('./'+file));assert.ok(sw.includes('./'+file));}
   assert.ok(!bundle.includes('bases-policiais-2026-12-27.json'));assert.ok(!sw.includes('bases-policiais-2026-12-27.json'));
-  assert.ok(index.includes('app-legado.js?v=108')&&sw.includes('app-legado.js?v=108'));
+  assert.ok(index.includes('app-legado.js?v=109')&&sw.includes('app-legado.js?v=109'));
   for(const p of JSON.parse(read('dados/revisao/bases-policiais-2026-12-27.json')).items){assert.equal(p.status,'pending_review');assert.equal(p.location,null);}
 });
 
@@ -74,7 +76,7 @@ test('lote 2 tem 35 registros de 12 UFs novas com origem e qualidade explícitas
   assert.deepEqual([...new Set(lote2Rows.map(r=>r.state_code))].sort(),['AC','AL','AM','MA','PA','PI','RJ','RN','RO','RR','SE','TO']);
   assert.equal(lote2Rows.filter(r=>r.police_agency==='PRF'&&r.verification_status==='official').length,33);
   assert.equal(lote2Rows.filter(r=>r.police_agency==='PMRV'&&r.verification_status==='mapped').length,2);
-  assert.equal(todas.length,221);
+  assert.equal(todas.length-lote3Rows.length,221);
   for(const r of lote2Rows){
     assert.equal(r.record_type,'police_base');
     assert.ok(r.city&&r.state_code&&r.name&&r.road_name);
@@ -100,7 +102,7 @@ test('lote 2 tem 35 registros de 12 UFs novas com origem e qualidade explícitas
   const aguaboa=lote2Rows.find(r=>r.state_code==='RR');assert.ok(aguaboa.location.latitude>0);
   assert.match(aguaboa.description,/pátio público aparece desativado/);
   const pendencias=JSON.parse(read('dados/revisao/bases-policiais-2026-12-27.json')).items;
-  assert.equal(pendencias.length,37);
+  assert.equal(pendencias.length,48);
   for(const r of pendencias)assert.equal(r.location,null);
 });
 test('carregamento de todos os catálogos reais inclui lote 2 e não inclui fila documental',async()=>{
@@ -115,4 +117,50 @@ test('carregamento de todos os catálogos reais inclui lote 2 e não inclui fila
   const ids=new Set(rows.map(r=>r.id));
   for(const r of lote2Rows)assert.ok(ids.has(r.id),r.id);
   assert.equal(rows.filter(r=>lote2Rows.some(x=>x.id===r.id)).length,35);
+});
+
+test('lote 3 completa cobertura inicial nas 27 UFs e amplia PM Rodoviária',()=>{
+  assert.equal(lote3Rows.length,20);
+  assert.equal(todas.length,241);
+  assert.equal(new Set(todas.map(r=>r.state_code)).size,27);
+  const novosPorUF=Object.fromEntries(['AP','PB','PE','SC'].map(uf=>[uf,lote3Rows.filter(r=>r.state_code===uf).length]));
+  assert.deepEqual(novosPorUF,{AP:1,PB:6,PE:7,SC:6});
+  assert.equal(lote3Rows.filter(r=>r.police_agency==='PRF'&&r.verification_status==='official').length,14);
+  assert.equal(lote3Rows.filter(r=>r.police_agency==='PMRV'&&r.verification_status==='mapped').length,6);
+  for(const r of lote3Rows){
+    assert.equal(r.record_type,'police_base');
+    assert.equal(r.source_checked_at,'2026-12-27');
+    assert.ok(r.city&&r.state_code&&r.road_name&&r.name&&r.source&&r.description);
+    assert.ok(Number.isFinite(r.km)&&r.km>=0);
+    assert.ok(r.location.latitude>=-34&&r.location.latitude<=6);
+    assert.ok(r.location.longitude>=-74&&r.location.longitude<=-28);
+    assert.equal(todas.filter(x=>x.id===r.id).length,1);
+    assert.equal(new URL(r.source_url).protocol,'https:');
+    assert.equal(new URL(r.reference_url).protocol,'https:');
+    if(r.police_agency==='PRF'){
+      assert.equal(r.coordinate_basis,'official_facility');
+      assert.equal(r.coordinate_reference_year,2020);
+      assert.match(r.description,/2020/);
+      assert.match(r.description,/não indica presença de agentes/);
+    }else{
+      assert.equal(r.coordinate_basis,'secondary_map');
+      assert.match(r.description,/não é coordenada oficial/);
+      assert.match(r.attribution,/OpenStreetMap/);
+    }
+  }
+  assert.ok(lote3Rows.find(r=>r.state_code==='AP').location.latitude>0);
+  const q=JSON.parse(read('dados/revisao/bases-policiais-2026-12-27.json'));
+  assert.equal(q.resolved_items.length,4);
+  for(const p of q.resolved_items){assert.equal(p.status,'resolved_documentally');assert.ok(lote3Rows.some(r=>r.id===p.record_id));}
+  assert.ok(!q.items.some(p=>q.resolved_items.some(x=>p.city===x.city&&p.state_code===x.state_code&&p.police_agency===x.police_agency)));
+});
+test('lote 3 carregado e preservado na deduplicação, sem candidatos em revisão',async()=>{
+  const chamados=[];
+  const context=ctx(async url=>{chamados.push(url);return{ok:true,json:async()=>JSON.parse(read(url.slice(2)))}});
+  const rows=await context.carregarCatalogoBasesPoliciaisPublicas();
+  const merged=context.combinarBasesPoliciais([],rows);
+  assert.ok(chamados.includes('./'+lote3));
+  const ids=new Set(merged.map(r=>r.id));
+  for(const r of lote3Rows)assert.ok(ids.has(r.id),r.id);
+  assert.ok(!chamados.some(x=>x.includes('/revisao/')));
 });
