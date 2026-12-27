@@ -10,10 +10,33 @@ data class NativeTruckProfile(
     val name:String="", val length:Double?=null, val margin:Double=0.15,
     val hazardous:Boolean?=null, val turnRadius:Double?=null
 ) {
-    fun valid()=kind in TYPES && height in 1.0..6.0 && width in 1.0..4.0 &&
-        weight in 1.0..150.0 && axles in 2..15 && speed in 1..200 &&
-        (turnRadius==null || (turnRadius.isFinite() && turnRadius>width/2 && turnRadius<=1000)) &&
-        name.length<=80 && (length==null || length>0 && length<=40) && margin in 0.0..2.0
+    fun invalidField():String?=when {
+        kind !in TYPES -> "kind"
+        name.length>80 -> "name"
+        height !in 1.0..6.0 -> "height"
+        width !in 1.0..4.0 -> "width"
+        length!=null && !(length>0 && length<=40) -> "length"
+        turnRadius!=null && !(turnRadius.isFinite() && turnRadius>width/2 && turnRadius<=1000) -> "radius"
+        margin !in 0.0..2.0 -> "margin"
+        weight !in 1.0..150.0 -> "weight"
+        axles !in 2..15 -> "axles"
+        speed !in 1..200 -> "speed"
+        else -> null
+    }
+    fun valid()=invalidField()==null
+    fun validationProblem():String?=when(invalidField()) {
+        "kind" -> "Escolha o tipo de caminhão."
+        "name" -> "O nome deve ter até 80 caracteres."
+        "height" -> "Informe a altura em metros, entre 1 e 6."
+        "width" -> "Informe a largura em metros, entre 1 e 4."
+        "length" -> "Informe o comprimento total em metros, até 40."
+        "radius" -> "Confira o raio de giro ou deixe em branco."
+        "margin" -> "Informe a margem entre 0 e 2 metros."
+        "weight" -> "Confira o PBTC: 74 t = 74000 kg. Escolha a unidade correta."
+        "axles" -> "Informe de 2 a 15 eixos."
+        "speed" -> "Informe o limite de referência entre 1 e 200 km/h."
+        else -> null
+    }
 
     // The total is an upper bound, never an estimate of the load on a specific axle.
     fun coversAxleLimit(limit:Double)=limit.isFinite() && limit>=weight
@@ -23,7 +46,7 @@ data class NativeTruckProfile(
 
     fun routingProblem():String?=when {
         webType.isEmpty() -> "Escolha caminhão rígido, carreta, bitrem ou rodotrem."
-        !valid() -> "Confira os dados do caminhão e o peso total do conjunto."
+        !valid() -> validationProblem()
         length==null || length<width -> "Informe o comprimento total do conjunto."
         hazardous==null -> "Informe se transporta carga perigosa."
         weight>100.0 || speed !in 10..140 -> "Este motor aceita até 100 t e velocidade de 10 a 140 km/h. Não diminua o peso para calcular."
@@ -79,5 +102,19 @@ data class NativeTruckProfile(
                 .putString("width",value.width.toString()).putString("weight",value.weight.toString())
                 .putInt("axles",value.axles).putInt("speed",value.speed).putBoolean("avoidDirt",value.avoidDirt).commit()
         }
+    }
+}
+
+/** Unit selection is explicit. A possible kg entry in the tonne field is only a suggestion. */
+internal object PbtcInput {
+    data class Result(val tonnes:Double?=null,val suggestedKg:Double?=null,val error:String?=null)
+    fun parse(raw:String,kg:Boolean):Result {
+        val n=raw.trim().replace(',','.').toDoubleOrNull()
+        if(n==null || !n.isFinite() || n<=0)return Result(error="Informe o PBTC real.")
+        val tonnes=if(kg)n/1000 else n
+        if(tonnes in 1.0..100.0)return Result(tonnes=tonnes)
+        if(!kg && n in 1000.0..100000.0)return Result(suggestedKg=n/1000)
+        if(tonnes<1)return Result(error="Confira a unidade. Para kg, digite sem separador de milhar (ex.: 74000).")
+        return Result(error="O motor aceita até 100 t. Não reduza o peso real para calcular.")
     }
 }
