@@ -1,0 +1,22 @@
+[
+  {
+    "id": "ref-pmrv-es-vila-velha-barra-jucu",
+    "record_type": "police_base",
+    "police_agency": "PMRV",
+    "name": "PM Rodoviária – Barra do Jucu",
+    "city": "Vila Velha",
+    "state_code": "ES",
+    "road_name": "ES-060",
+    "km": 13,
+    "location": {
+      "latitude": -20.410455,
+      "longitude": -40.327187
+    },
+    "verification_status": "mapped",
+    "source": "PMES (endereço) / Bendito Guia (coordenada)",
+    "source_url": "https://www.benditoguia.com.br/empresa/posto-da-policia-rodoviaria-estadual-barra-do-jucu-vila-velha-es",
+    "reference_url": "https://pm.es.gov.br/unidades-especializadas-da-pmes?contato=batalhao-de-policia-de-transito",
+    "source_checked_at": "2026-12-27",
+    "description": "Endereço institucional do Posto 06 da PMES. Coordenada de diretório público, não oficial; confirme o acesso e o funcionamento antes de se deslocar."
+  }
+]

@@ -1,0 +1,162 @@
+{
+  "reviewed_at": "2026-12-27",
+  "purpose": "Fila documental, excluída do mapa e de alertas; sem coordenadas não confirmadas.",
+  "source_national": "https://dados.antt.gov.br/dataset/prf/resource/1e409dae-301a-4b54-a873-0becba08050f",
+  "source_national_status": "Recurso identificado; download não acessível nesta revisão",
+  "items": [
+    {
+      "police_agency": "PMRV",
+      "state_code": "MS",
+      "city": "Chapadão do Sul",
+      "road_name": "MS-306",
+      "km": 133.5,
+      "reference_url": "https://www.pm.ms.gov.br/policia-militar-rodoviaria-inaugura-base-operacional-de-chapadao-do-sul/",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Inauguração comprovada em 2021; falta coordenada oficial ou cartográfica inequívoca."
+    },
+    {
+      "police_agency": "PMRV",
+      "state_code": "MS",
+      "city": "Maracaju",
+      "road_name": "MS-162",
+      "km": 166,
+      "reference_url": "https://www.agesul.ms.gov.br/construcao-do-posto-da-policia-militar-rodoviaria-na-ms-162-chega-a-reta-final/",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Obra documentada em 2023; confirmar abertura e coordenadas."
+    },
+    {
+      "police_agency": "PMRV",
+      "state_code": "MS",
+      "city": "Angélica",
+      "road_name": "MS-145",
+      "km": null,
+      "reference_url": "https://www.agesul.ms.gov.br/construcao-do-posto-da-policia-militar-rodoviaria-na-ms-162-chega-a-reta-final/",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Distrito de Ipezal: confirmar abertura e coordenadas."
+    },
+    {
+      "police_agency": "PMRV",
+      "state_code": "GO",
+      "city": "Mundo Novo",
+      "road_name": "GO-164",
+      "km": 738,
+      "reference_url": "https://diariooficial.abc.go.gov.br/portal/edicoes/download/6388#page=33",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Referência em contrato 2024; identificar coordenadas e confirmar atendimento atual."
+    },
+    {
+      "police_agency": "PMRV",
+      "state_code": "GO",
+      "city": "Araguapaz",
+      "road_name": "GO-164",
+      "km": 604,
+      "reference_url": "https://diariooficial.abc.go.gov.br/portal/edicoes/download/6388#page=33",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Referência em contrato 2024; identificar coordenadas e confirmar atendimento atual."
+    },
+    {
+      "police_agency": "PMRV",
+      "state_code": "GO",
+      "city": "Senador Canedo",
+      "road_name": "GO-020",
+      "km": 15,
+      "reference_url": "https://diariooficial.abc.go.gov.br/portal/edicoes/download/6388#page=33",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Referência em contrato 2024; identificar coordenadas e confirmar atendimento atual."
+    },
+    {
+      "police_agency": "PMRV",
+      "state_code": "GO",
+      "city": "Catalão",
+      "road_name": "GO-330",
+      "km": null,
+      "reference_url": "https://www.catalao.go.gov.br/storage/documentos/5fb4c9b4e0df65e0a1443594990de7a3.pdf#page=2",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Documento de 2023 apresenta coordenadas UTM repetidas para dois locais; não associar sem esclarecimento."
+    },
+    {
+      "police_agency": "PMRV",
+      "state_code": "ES",
+      "city": "Serra",
+      "road_name": "ES-010",
+      "km": 8.6,
+      "reference_url": "https://pm.es.gov.br/unidades-especializadas-da-pmes?contato=batalhao-de-policia-de-transito",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Posto 02 – Manguinhos. Endereço oficial, coordenada não verificada."
+    },
+    {
+      "police_agency": "PMRV",
+      "state_code": "ES",
+      "city": "Vitória",
+      "road_name": null,
+      "km": null,
+      "reference_url": "https://pm.es.gov.br/unidades-especializadas-da-pmes?contato=batalhao-de-policia-de-transito",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Posto 03 – Praça da antiga cobrança da Terceira Ponte. Endereço oficial, coordenada não verificada."
+    },
+    {
+      "police_agency": "PMRV",
+      "state_code": "ES",
+      "city": "Vitória",
+      "road_name": null,
+      "km": null,
+      "reference_url": "https://pm.es.gov.br/unidades-especializadas-da-pmes?contato=batalhao-de-policia-de-transito",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Posto 04 – Jardim Camburi. Endereço oficial, coordenada não verificada."
+    },
+    {
+      "police_agency": "PMRV",
+      "state_code": "ES",
+      "city": "Vila Velha",
+      "road_name": null,
+      "km": null,
+      "reference_url": "https://pm.es.gov.br/unidades-especializadas-da-pmes?contato=batalhao-de-policia-de-transito",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Posto 05 – Avenida Carlos Lindemberg, Alecrim. Endereço oficial, coordenada não verificada."
+    },
+    {
+      "police_agency": "PMRV",
+      "state_code": "CE",
+      "city": "Tamboril",
+      "road_name": null,
+      "km": null,
+      "reference_url": "https://www2.al.ce.gov.br/pdr/consultas.php?ano_base=&autor=&numero=&opcao=9&pagina=1&palavra=&pg=publico&situacao=REJ&tipo=",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Registro público de questionamento sobre fechamento em 2023; não exibir sem comprovação atual."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "BA",
+      "city": "Poções",
+      "road_name": "BR-116",
+      "km": 756,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/bahia",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Endereço atual diverge do km e da posição prevista no PER de 2026: não associar sem confirmação."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "BA",
+      "city": "Simões Filho",
+      "road_name": "BR-324",
+      "km": 604,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/bahia",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Endereço atual diverge do km e da posição prevista no PER de 2026: não associar sem confirmação."
+    }
+  ]
+}

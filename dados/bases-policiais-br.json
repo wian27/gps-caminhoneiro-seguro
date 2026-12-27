@@ -1,0 +1,442 @@
+[
+  {
+    "id": "publica-prf-ms-tres-lagoas",
+    "record_type": "police_base",
+    "police_agency": "PRF",
+    "name": "PRF – Três Lagoas",
+    "city": "Três Lagoas",
+    "state_code": "MS",
+    "road_name": "BR-262",
+    "km": 23.2,
+    "location": {
+      "latitude": -20.815697,
+      "longitude": -51.815006
+    },
+    "verification_status": "official",
+    "source": "SEILOG/AGEMS – termo de arrolamento 2026",
+    "source_url": "https://www.epe.segov.ms.gov.br/wp-content/uploads/2026/11/2.-Anexo-1-Termo-de-Arrolamento-de-Bens_LGPD.pdf#page=65",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/mato-grosso-do-sul/tres-lagoas",
+    "source_checked_at": "2026-12-27",
+    "description": "Unidade fixa de referência para atendimento ao usuário. Endereço consta na relação institucional da PRF; localização documental, atendimento e acesso devem ser confirmados no local."
+  },
+  {
+    "id": "publica-prf-ms-agua-clara",
+    "record_type": "police_base",
+    "police_agency": "PRF",
+    "name": "PRF – Água Clara",
+    "city": "Água Clara",
+    "state_code": "MS",
+    "road_name": "BR-262",
+    "km": 141.386,
+    "location": {
+      "latitude": -20.445903,
+      "longitude": -52.858031
+    },
+    "verification_status": "official",
+    "source": "SEILOG/AGEMS – termo de arrolamento 2026",
+    "source_url": "https://www.epe.segov.ms.gov.br/wp-content/uploads/2026/11/2.-Anexo-1-Termo-de-Arrolamento-de-Bens_LGPD.pdf#page=65",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/mato-grosso-do-sul/agua-clara",
+    "source_checked_at": "2026-12-27",
+    "description": "Unidade fixa de referência para atendimento ao usuário. Endereço consta na relação institucional da PRF; localização documental, atendimento e acesso devem ser confirmados no local."
+  },
+  {
+    "id": "publica-prf-ms-ribas-do-rio-pardo",
+    "record_type": "police_base",
+    "police_agency": "PRF",
+    "name": "PRF – Ribas do Rio Pardo",
+    "city": "Ribas do Rio Pardo",
+    "state_code": "MS",
+    "road_name": "BR-262",
+    "km": 233.88,
+    "location": {
+      "latitude": -20.46115,
+      "longitude": -53.707608
+    },
+    "verification_status": "official",
+    "source": "SEILOG/AGEMS – termo de arrolamento 2026",
+    "source_url": "https://www.epe.segov.ms.gov.br/wp-content/uploads/2026/11/2.-Anexo-1-Termo-de-Arrolamento-de-Bens_LGPD.pdf#page=66",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/mato-grosso-do-sul/unidade-operacional-ribas-do-rio-pardo",
+    "source_checked_at": "2026-12-27",
+    "description": "Unidade fixa de referência para atendimento ao usuário. Endereço consta na relação institucional da PRF; localização documental, atendimento e acesso devem ser confirmados no local."
+  },
+  {
+    "id": "publica-prf-ms-bataguassu",
+    "record_type": "police_base",
+    "police_agency": "PRF",
+    "name": "PRF – Bataguassu (Porto XV de Novembro)",
+    "city": "Bataguassu",
+    "state_code": "MS",
+    "road_name": "BR-267",
+    "km": 18.12,
+    "location": {
+      "latitude": -21.726022,
+      "longitude": -52.313375
+    },
+    "verification_status": "official",
+    "source": "SEILOG/AGEMS – termo de arrolamento 2026",
+    "source_url": "https://www.epe.segov.ms.gov.br/wp-content/uploads/2026/11/2.-Anexo-1-Termo-de-Arrolamento-de-Bens_LGPD.pdf#page=66",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/mato-grosso-do-sul/bataguassu",
+    "source_checked_at": "2026-12-27",
+    "description": "Unidade fixa de referência para atendimento ao usuário. Endereço consta na relação institucional da PRF; localização documental, atendimento e acesso devem ser confirmados no local."
+  },
+  {
+    "id": "publica-prf-ms-nova-andradina",
+    "record_type": "police_base",
+    "police_agency": "PRF",
+    "name": "PRF – Nova Andradina (Nova Casa Verde)",
+    "city": "Nova Andradina",
+    "state_code": "MS",
+    "road_name": "BR-267",
+    "km": 128.54,
+    "location": {
+      "latitude": -21.734578,
+      "longitude": -53.301617
+    },
+    "verification_status": "official",
+    "source": "SEILOG/AGEMS – termo de arrolamento 2026",
+    "source_url": "https://www.epe.segov.ms.gov.br/wp-content/uploads/2026/11/2.-Anexo-1-Termo-de-Arrolamento-de-Bens_LGPD.pdf#page=67",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/mato-grosso-do-sul/nova-andradina",
+    "source_checked_at": "2026-12-27",
+    "description": "Unidade fixa de referência para atendimento ao usuário. Endereço consta na relação institucional da PRF; localização documental, atendimento e acesso devem ser confirmados no local. Endereço institucional: km 129. O termo repete esta coordenada para outra unidade; esta associação é corroborada pelo registro histórico da PRF."
+  },
+  {
+    "id": "publica-prf-ms-nova-alvorada-do-sul",
+    "record_type": "police_base",
+    "police_agency": "PRF",
+    "name": "PRF – Nova Alvorada do Sul",
+    "city": "Nova Alvorada do Sul",
+    "state_code": "MS",
+    "road_name": "BR-267",
+    "km": 239.415,
+    "location": {
+      "latitude": -21.484822,
+      "longitude": -54.303572
+    },
+    "verification_status": "official",
+    "source": "EPE/SEGOV – cadastro georreferenciado 2025",
+    "source_url": "https://www.epe.segov.ms.gov.br/wp-content/uploads/2025/01/CD-Faixa-Dominio-Crescente-4.pdf#page=10",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/mato-grosso-do-sul/nova-alvorada-do-sul",
+    "source_checked_at": "2026-12-27",
+    "description": "Unidade fixa de referência para atendimento ao usuário. Endereço consta na relação institucional da PRF; localização documental, atendimento e acesso devem ser confirmados no local. Endereço da PRF: km 240; coordenada do cadastro de campo de 2025, pois o termo 2026 repete as coordenadas de Nova Andradina."
+  },
+  {
+    "id": "publica-prf-ms-eldorado",
+    "record_type": "police_base",
+    "police_agency": "PRF",
+    "name": "PRF – Eldorado",
+    "city": "Eldorado",
+    "state_code": "MS",
+    "road_name": "BR-163",
+    "km": 33,
+    "location": {
+      "latitude": -23.822522,
+      "longitude": -54.330519
+    },
+    "verification_status": "official",
+    "source": "ANTT – PER BR-163/MS",
+    "source_url": "https://www.gov.br/antt/pt-br/assuntos/rodovias/reestruturacao-de-contratos-de-concessao/copy_of_BR-msvia/processo%20competitivo/edital-e-anexos/programa-de-exploracao-da-rodovia-per-volume-ii#page=54",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/mato-grosso-do-sul/eldorado",
+    "source_checked_at": "2026-12-27",
+    "description": "Unidade fixa de referência para atendimento ao usuário. Endereço consta na relação institucional da PRF; localização documental, atendimento e acesso devem ser confirmados no local. Reforma prevista no PER."
+  },
+  {
+    "id": "publica-prf-ms-navirai",
+    "record_type": "police_base",
+    "police_agency": "PRF",
+    "name": "PRF – Naviraí",
+    "city": "Naviraí",
+    "state_code": "MS",
+    "road_name": "BR-163",
+    "km": 130.4,
+    "location": {
+      "latitude": -23.037975,
+      "longitude": -54.264331
+    },
+    "verification_status": "official",
+    "source": "ANTT – PER BR-163/MS",
+    "source_url": "https://www.gov.br/antt/pt-br/assuntos/rodovias/reestruturacao-de-contratos-de-concessao/copy_of_BR-msvia/processo%20competitivo/edital-e-anexos/programa-de-exploracao-da-rodovia-per-volume-ii#page=54",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/mato-grosso-do-sul/navirai",
+    "source_checked_at": "2026-12-27",
+    "description": "Unidade fixa de referência para atendimento ao usuário. Endereço consta na relação institucional da PRF; localização documental, atendimento e acesso devem ser confirmados no local. Reforma prevista no PER."
+  },
+  {
+    "id": "publica-prf-ms-caarapo",
+    "record_type": "police_base",
+    "police_agency": "PRF",
+    "name": "PRF – Caarapó",
+    "city": "Caarapó",
+    "state_code": "MS",
+    "road_name": "BR-163",
+    "km": 216,
+    "location": {
+      "latitude": -22.568536,
+      "longitude": -54.821922
+    },
+    "verification_status": "official",
+    "source": "ANTT – PER BR-163/MS",
+    "source_url": "https://www.gov.br/antt/pt-br/assuntos/rodovias/reestruturacao-de-contratos-de-concessao/copy_of_BR-msvia/processo%20competitivo/edital-e-anexos/programa-de-exploracao-da-rodovia-per-volume-ii#page=54",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/mato-grosso-do-sul/caarapo",
+    "source_checked_at": "2026-12-27",
+    "description": "Unidade fixa de referência para atendimento ao usuário. Endereço consta na relação institucional da PRF; localização documental, atendimento e acesso devem ser confirmados no local. Reforma prevista no PER."
+  },
+  {
+    "id": "publica-prf-ms-dourados",
+    "record_type": "police_base",
+    "police_agency": "PRF",
+    "name": "PRF – Dourados",
+    "city": "Dourados",
+    "state_code": "MS",
+    "road_name": "BR-163",
+    "km": 267.6,
+    "location": {
+      "latitude": -22.210567,
+      "longitude": -54.7132
+    },
+    "verification_status": "official",
+    "source": "ANTT – PER BR-163/MS",
+    "source_url": "https://www.gov.br/antt/pt-br/assuntos/rodovias/reestruturacao-de-contratos-de-concessao/copy_of_BR-msvia/processo%20competitivo/edital-e-anexos/programa-de-exploracao-da-rodovia-per-volume-ii#page=54",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/mato-grosso-do-sul/unidade-operacional-dourados",
+    "source_checked_at": "2026-12-27",
+    "description": "Unidade fixa de referência para atendimento ao usuário. Endereço consta na relação institucional da PRF; localização documental, atendimento e acesso devem ser confirmados no local. PER prevê demolição futura; verifique eventual mudança."
+  },
+  {
+    "id": "publica-prf-ms-rio-brilhante",
+    "record_type": "police_base",
+    "police_agency": "PRF",
+    "name": "PRF – Rio Brilhante",
+    "city": "Rio Brilhante",
+    "state_code": "MS",
+    "road_name": "BR-163",
+    "km": 323.7,
+    "location": {
+      "latitude": -21.778786,
+      "longitude": -54.526478
+    },
+    "verification_status": "official",
+    "source": "ANTT – PER BR-163/MS",
+    "source_url": "https://www.gov.br/antt/pt-br/assuntos/rodovias/reestruturacao-de-contratos-de-concessao/copy_of_BR-msvia/processo%20competitivo/edital-e-anexos/programa-de-exploracao-da-rodovia-per-volume-ii#page=54",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/mato-grosso-do-sul/rio-brilhante",
+    "source_checked_at": "2026-12-27",
+    "description": "Unidade fixa de referência para atendimento ao usuário. Endereço consta na relação institucional da PRF; localização documental, atendimento e acesso devem ser confirmados no local. PER prevê substituição no mesmo local; confirme atendimento."
+  },
+  {
+    "id": "publica-prf-ms-campo-grande",
+    "record_type": "police_base",
+    "police_agency": "PRF",
+    "name": "PRF – Campo Grande",
+    "city": "Campo Grande",
+    "state_code": "MS",
+    "road_name": "BR-163",
+    "km": 454.6,
+    "location": {
+      "latitude": -20.685194,
+      "longitude": -54.553833
+    },
+    "verification_status": "official",
+    "source": "ANTT – PER BR-163/MS",
+    "source_url": "https://www.gov.br/antt/pt-br/assuntos/rodovias/reestruturacao-de-contratos-de-concessao/copy_of_BR-msvia/processo%20competitivo/edital-e-anexos/programa-de-exploracao-da-rodovia-per-volume-ii#page=54",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/mato-grosso-do-sul/campo-grande",
+    "source_checked_at": "2026-12-27",
+    "description": "Unidade fixa de referência para atendimento ao usuário. Endereço consta na relação institucional da PRF; localização documental, atendimento e acesso devem ser confirmados no local. Reforma prevista no PER."
+  },
+  {
+    "id": "publica-prf-ms-jaraguari",
+    "record_type": "police_base",
+    "police_agency": "PRF",
+    "name": "PRF – Jaraguari",
+    "city": "Jaraguari",
+    "state_code": "MS",
+    "road_name": "BR-163",
+    "km": 530.6,
+    "location": {
+      "latitude": -20.067892,
+      "longitude": -54.424889
+    },
+    "verification_status": "official",
+    "source": "ANTT – PER BR-163/MS",
+    "source_url": "https://www.gov.br/antt/pt-br/assuntos/rodovias/reestruturacao-de-contratos-de-concessao/copy_of_BR-msvia/processo%20competitivo/edital-e-anexos/programa-de-exploracao-da-rodovia-per-volume-ii#page=54",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/mato-grosso-do-sul/jaraguari",
+    "source_checked_at": "2026-12-27",
+    "description": "Unidade fixa de referência para atendimento ao usuário. Endereço consta na relação institucional da PRF; localização documental, atendimento e acesso devem ser confirmados no local. Reforma prevista no PER."
+  },
+  {
+    "id": "publica-prf-ms-sao-gabriel-do-oeste",
+    "record_type": "police_base",
+    "police_agency": "PRF",
+    "name": "PRF – São Gabriel do Oeste",
+    "city": "São Gabriel do Oeste",
+    "state_code": "MS",
+    "road_name": "BR-163",
+    "km": 612,
+    "location": {
+      "latitude": -19.416544,
+      "longitude": -54.553525
+    },
+    "verification_status": "official",
+    "source": "ANTT – PER BR-163/MS",
+    "source_url": "https://www.gov.br/antt/pt-br/assuntos/rodovias/reestruturacao-de-contratos-de-concessao/copy_of_BR-msvia/processo%20competitivo/edital-e-anexos/programa-de-exploracao-da-rodovia-per-volume-ii#page=54",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/mato-grosso-do-sul/sao-gabriel-do-oeste",
+    "source_checked_at": "2026-12-27",
+    "description": "Unidade fixa de referência para atendimento ao usuário. Endereço consta na relação institucional da PRF; localização documental, atendimento e acesso devem ser confirmados no local. PER prevê mudança futura; endereço institucional atual é km 612."
+  },
+  {
+    "id": "publica-prf-ms-coxim",
+    "record_type": "police_base",
+    "police_agency": "PRF",
+    "name": "PRF – Coxim",
+    "city": "Coxim",
+    "state_code": "MS",
+    "road_name": "BR-163",
+    "km": 734.5,
+    "location": {
+      "latitude": -18.468306,
+      "longitude": -54.715778
+    },
+    "verification_status": "official",
+    "source": "ANTT – PER BR-163/MS",
+    "source_url": "https://www.gov.br/antt/pt-br/assuntos/rodovias/reestruturacao-de-contratos-de-concessao/copy_of_BR-msvia/processo%20competitivo/edital-e-anexos/programa-de-exploracao-da-rodovia-per-volume-ii#page=54",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/mato-grosso-do-sul/coxim",
+    "source_checked_at": "2026-12-27",
+    "description": "Unidade fixa de referência para atendimento ao usuário. Endereço consta na relação institucional da PRF; localização documental, atendimento e acesso devem ser confirmados no local. Reforma prevista no PER."
+  },
+  {
+    "id": "publica-prf-go-goiania",
+    "record_type": "police_base",
+    "police_agency": "PRF",
+    "name": "PRF – Goiânia",
+    "city": "Goiânia",
+    "state_code": "GO",
+    "road_name": "BR-060",
+    "km": 131,
+    "location": {
+      "latitude": -16.592222,
+      "longitude": -49.160833
+    },
+    "verification_status": "official",
+    "source": "ANTT – PER BR-060/153",
+    "source_url": "https://www.gov.br/antt/pt-br/assuntos/rodovias/reestruturacao-de-contratos-de-concessao/br-060-153-df-go-concebra/processo-competitivo/edital-e-anexos/programa-de-exploracao-da-rodovia-per-volume-ii#page=50",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/goias/goiania",
+    "source_checked_at": "2026-12-27",
+    "description": "Unidade fixa de referência para atendimento ao usuário. Endereço consta na relação institucional da PRF; localização documental, atendimento e acesso devem ser confirmados no local. Nome no PER: Leônidas Sisteroli. Endereço institucional: km 131,8."
+  },
+  {
+    "id": "publica-prf-go-anapolis",
+    "record_type": "police_base",
+    "police_agency": "PRF",
+    "name": "PRF – Anápolis",
+    "city": "Anápolis",
+    "state_code": "GO",
+    "road_name": "BR-060",
+    "km": 85.9,
+    "location": {
+      "latitude": -16.320278,
+      "longitude": -48.870278
+    },
+    "verification_status": "official",
+    "source": "ANTT – PER BR-060/153",
+    "source_url": "https://www.gov.br/antt/pt-br/assuntos/rodovias/reestruturacao-de-contratos-de-concessao/br-060-153-df-go-concebra/processo-competitivo/edital-e-anexos/programa-de-exploracao-da-rodovia-per-volume-ii#page=50",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/goias/anapolis",
+    "source_checked_at": "2026-12-27",
+    "description": "Unidade fixa de referência para atendimento ao usuário. Endereço consta na relação institucional da PRF; localização documental, atendimento e acesso devem ser confirmados no local."
+  },
+  {
+    "id": "publica-prf-go-hidrolandia",
+    "record_type": "police_base",
+    "police_agency": "PRF",
+    "name": "PRF – Hidrolândia",
+    "city": "Hidrolândia",
+    "state_code": "GO",
+    "road_name": "BR-153",
+    "km": 525,
+    "location": {
+      "latitude": -16.921667,
+      "longitude": -49.2525
+    },
+    "verification_status": "official",
+    "source": "ANTT – PER BR-060/153",
+    "source_url": "https://www.gov.br/antt/pt-br/assuntos/rodovias/reestruturacao-de-contratos-de-concessao/br-060-153-df-go-concebra/processo-competitivo/edital-e-anexos/programa-de-exploracao-da-rodovia-per-volume-ii#page=50",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/goias/hidrolandia",
+    "source_checked_at": "2026-12-27",
+    "description": "Unidade fixa de referência para atendimento ao usuário. Endereço consta na relação institucional da PRF; localização documental, atendimento e acesso devem ser confirmados no local. Nome no PER: Cleyton Santos."
+  },
+  {
+    "id": "publica-prf-df-recanto-das-emas",
+    "record_type": "police_base",
+    "police_agency": "PRF",
+    "name": "PRF – Recanto das Emas",
+    "city": "Brasília",
+    "state_code": "DF",
+    "road_name": "BR-060",
+    "km": 13,
+    "location": {
+      "latitude": -15.928889,
+      "longitude": -48.167222
+    },
+    "verification_status": "official",
+    "source": "ANTT – PER BR-060/153",
+    "source_url": "https://www.gov.br/antt/pt-br/assuntos/rodovias/reestruturacao-de-contratos-de-concessao/br-060-153-df-go-concebra/processo-competitivo/edital-e-anexos/programa-de-exploracao-da-rodovia-per-volume-ii#page=50",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/distrito-federal/recanto-das-emas",
+    "source_checked_at": "2026-12-27",
+    "description": "Unidade fixa de referência para atendimento ao usuário. Endereço consta na relação institucional da PRF; localização documental, atendimento e acesso devem ser confirmados no local. Região administrativa: Recanto das Emas."
+  },
+  {
+    "id": "publica-prf-ba-feira-de-santana",
+    "record_type": "police_base",
+    "police_agency": "PRF",
+    "name": "PRF – Feira de Santana",
+    "city": "Feira de Santana",
+    "state_code": "BA",
+    "road_name": "BR-116",
+    "km": 429.45,
+    "location": {
+      "latitude": -12.288531,
+      "longitude": -39.0105
+    },
+    "verification_status": "official",
+    "source": "ANTT – PER BR-116/324/BA (2026)",
+    "source_url": "https://www.gov.br/antt/pt-br/assuntos/rodovias/novos-projetos-em-rodovias/BR-116-324-BA/copy_of_arquivos-para-download/edital-e-anexos/programa-de-exploracao-da-rodovia-per-volume-ii-pos-esclarecimentos/%40%40download/file#page=78",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/bahia/feira-de-santana",
+    "source_checked_at": "2026-12-27",
+    "description": "Unidade fixa de referência para atendimento ao usuário. Endereço consta na relação institucional da PRF; localização documental, atendimento e acesso devem ser confirmados no local. PER prevê reconstrução. Confirme eventual mudança e atendimento."
+  },
+  {
+    "id": "publica-prf-ba-jequie",
+    "record_type": "police_base",
+    "police_agency": "PRF",
+    "name": "PRF – Jequié",
+    "city": "Jequié",
+    "state_code": "BA",
+    "road_name": "BR-116",
+    "km": 676.8,
+    "location": {
+      "latitude": -13.881025,
+      "longitude": -40.136461
+    },
+    "verification_status": "official",
+    "source": "ANTT – PER BR-116/324/BA (2026)",
+    "source_url": "https://www.gov.br/antt/pt-br/assuntos/rodovias/novos-projetos-em-rodovias/BR-116-324-BA/copy_of_arquivos-para-download/edital-e-anexos/programa-de-exploracao-da-rodovia-per-volume-ii-pos-esclarecimentos/%40%40download/file#page=78",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/bahia/jequie",
+    "source_checked_at": "2026-12-27",
+    "description": "Unidade fixa de referência para atendimento ao usuário. Endereço consta na relação institucional da PRF; localização documental, atendimento e acesso devem ser confirmados no local. PER prevê reconstrução. Confirme eventual mudança e atendimento."
+  },
+  {
+    "id": "publica-prf-ba-encruzilhada",
+    "record_type": "police_base",
+    "police_agency": "PRF",
+    "name": "PRF – Divisa BA/MG – Encruzilhada",
+    "city": "Encruzilhada",
+    "state_code": "BA",
+    "road_name": "BR-116",
+    "km": 932.9,
+    "location": {
+      "latitude": -15.685419,
+      "longitude": -41.325439
+    },
+    "verification_status": "official",
+    "source": "ANTT – PER BR-116/324/BA (2026)",
+    "source_url": "https://www.gov.br/antt/pt-br/assuntos/rodovias/novos-projetos-em-rodovias/BR-116-324-BA/copy_of_arquivos-para-download/edital-e-anexos/programa-de-exploracao-da-rodovia-per-volume-ii-pos-esclarecimentos/%40%40download/file#page=78",
+    "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/bahia/encruzilhada",
+    "source_checked_at": "2026-12-27",
+    "description": "Unidade fixa de referência para atendimento ao usuário. Endereço consta na relação institucional da PRF; localização documental, atendimento e acesso devem ser confirmados no local. PER prevê reconstrução. Confirme eventual mudança e atendimento."
+  }
+]

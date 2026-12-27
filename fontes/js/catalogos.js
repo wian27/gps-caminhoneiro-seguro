@@ -101,28 +101,36 @@ function carregarRadaresPrf() {
 
   let alertasFixosCadastrados = [];
   let catalogoBasesPoliciaisPublicas;
+  const basesPublicasPorArquivo = new Map();
   let basesPoliciaisFirestore = [];
 
   /** catalogos — carregar catalogo bases policiais publicas. Operações: faz uma consulta de rede. */
   function carregarCatalogoBasesPoliciaisPublicas() {
     catalogoBasesPoliciaisPublicas ??= Promise.all(
-      ['./dados/bases-policiais-mg.json','./dados/bases-pmrv-mg-osm.json','./dados/bases-policiais-mt.json','./dados/bases-policiais-sp.json','./dados/bases-pmrv-sp-osm.json','./dados/bases-pmrv-sp-atlas.json','./dados/bases-policiais-pr.json','./dados/bases-policiais-sul.json'].map(path =>
+      ['./dados/bases-policiais-mg.json','./dados/bases-pmrv-mg-osm.json','./dados/bases-policiais-mt.json','./dados/bases-policiais-sp.json','./dados/bases-pmrv-sp-osm.json','./dados/bases-pmrv-sp-atlas.json','./dados/bases-policiais-pr.json','./dados/bases-policiais-sul.json','./dados/bases-policiais-br.json','./dados/bases-pmrv-ce-osm.json','./dados/bases-pmrv-es.json'].map(path =>
         fetch(path,{signal:AbortSignal.timeout(5000)}).then(response => {
           if (!response.ok) throw new Error('HTTP '+response.status);
           return response.json();
+        }).then(rows=>{
+          if(!Array.isArray(rows))throw new Error('Catálogo inválido');
+          basesPublicasPorArquivo.set(path,rows);
+          return {rows,ok:true};
         }).catch(error => {
           console.warn('Catálogo de bases indisponível:',path,error.message);
-          return [];
+          return {rows:basesPublicasPorArquivo.get(path)||[],ok:false};
         })
       )
     ).then(parts => {
-      if (parts.some(part => !Array.isArray(part))) throw new Error('Catálogo inválido');
-      return parts.flat();
+      if (parts.some(part => !part.ok)) catalogoBasesPoliciaisPublicas = undefined;
+      return parts.flatMap(part=>part.rows);
     })
       .then(rows => {
         if (!Array.isArray(rows)) throw new Error('Catálogo inválido');
-        return rows.filter(row => row.record_type === 'police_base' && ['MG','MT','SP','PR','SC','RS'].includes(row.state_code) &&
-          ['official','mapped'].includes(row.verification_status) && row.id && restrictionCoordinates(row)?.every(Number.isFinite));
+        return rows.filter(row => row.record_type === 'police_base' && ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'].includes(row.state_code) &&
+          ['official','mapped'].includes(row.verification_status) && row.id && (()=>{
+          const p=restrictionCoordinates(row);
+          return p?.every(Number.isFinite)&&p[0]>=-34&&p[0]<=6&&p[1]>=-74&&p[1]<=-28;
+        })());
       }).catch(error => {
         console.warn('Catálogo público de bases indisponível:',error.message);
         catalogoBasesPoliciaisPublicas = undefined;
@@ -131,6 +139,14 @@ function carregarRadaresPrf() {
     return catalogoBasesPoliciaisPublicas;
   }
 
+  /** Identificação explícita do órgão: proximidade não une PRF e PMRV. */
+  function orgaoBasePolicial(row) {
+    if (['PRF','PMRV'].includes(row.police_agency)) return row.police_agency;
+    const n=String(row.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+    if (/\bPRF\b|POLICIA RODOVIARIA FEDERAL/.test(n)) return 'PRF';
+    if (/\bPMRV\b|\bPRE\b|POLICIA MILITAR RODOVIARIA|POLICIA RODOVIARIA ESTADUAL|PM RODOVIARIA/.test(n)) return 'PMRV';
+    return null;
+  }
   /** catalogos — combinar bases policiais. */
   function combinarBasesPoliciais(cadastradas, catalogo) {
     const resultado = [...cadastradas];
@@ -138,6 +154,9 @@ function carregarRadaresPrf() {
       const p = restrictionCoordinates(row);
       if (!p || resultado.some(existing => {
         if (!['official','verified','admin_verified','mapped'].includes(String(existing.verification_status || '').toLowerCase())) return false;
+        if(existing.id && row.id && existing.id===row.id)return true;
+        const a=orgaoBasePolicial(existing), b=orgaoBasePolicial(row);
+        if(a&&b&&a!==b)return false;
         const q = restrictionCoordinates(existing);
         return q && distanciaBasesPoliciaisMetros(p,q) <= 150;
       })) continue;

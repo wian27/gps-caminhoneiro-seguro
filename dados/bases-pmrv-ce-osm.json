@@ -1,0 +1,23 @@
+[
+  {
+    "id": "osm-pmrv-ce-way-440204169",
+    "record_type": "police_base",
+    "police_agency": "PMRV",
+    "name": "PM Rodoviária – Quixadá",
+    "city": "Quixadá",
+    "state_code": "CE",
+    "road_name": "CE-060",
+    "km": 154,
+    "location": {
+      "latitude": -5.00183,
+      "longitude": -39.03596
+    },
+    "verification_status": "mapped",
+    "source": "OpenStreetMap via Mapcarta (ODbL)",
+    "source_url": "https://www.openstreetmap.org/way/440204169",
+    "coordinate_reference_url": "https://mapcarta.com/pt/W440204169",
+    "reference_url": "https://www.ce.gov.br/2020/11/10/semace-realiza-blitz-da-fumaca-preta-no-interior/",
+    "source_checked_at": "2026-12-27",
+    "description": "Referência de endereço publicada pelo Governo do Ceará em 2020. Coordenada mapeada, não oficial; atendimento e localização atual não confirmados em campo. © OpenStreetMap contributors (ODbL)."
+  }
+]

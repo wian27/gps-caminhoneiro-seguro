@@ -113,3 +113,35 @@ Teste: `node --test tests/tarifas-pedagios-br.test.cjs`. Estados sem pontos
 no relatório não foram confirmados como livres de pedágio. Próximos lotes:
 concessões restantes da ANTT e cadastros/tabelas oficiais estaduais, inclusive
 pórticos de cobrança eletrônica com tarifa e sentido próprios.
+
+
+## Bases policiais rodoviárias — expansão nacional
+
+Revisão de 27/12/2026: o cadastro estático anterior cobria SP, MG, MT, PR, SC
+e RS. [Bases PRF adicionais](dados/bases-policiais-br.json) acrescentam 22
+unidades fixas (MS 15, GO 3, BA 3, DF 1). As coordenadas são documentais
+(ANTT e EPE/SEGOV/SEILOG/AGEMS-MS), confrontadas com a relação pública
+de endereços da PRF. Não representam a presença de agentes, horário
+de funcionamento ou garantia de atendimento. Documentos que preveem obras
+exigem nova verificação se o endereço mudar. Não foram incluídas novas
+implantações ainda não comprovadas nem pontos de fiscalização móvel.
+
+Para PM rodoviária, [Quixadá/CE](dados/bases-pmrv-ce-osm.json) e
+[Barra do Jucu/ES](dados/bases-pmrv-es.json) têm endereço institucional
+e localização cartográfica de fonte secundária, explicitamente classificados
+como `mapped`, não como coordenadas oficiais. © OpenStreetMap contributors
+([ODbL](https://www.openstreetmap.org/copyright)) para a camada CE.
+Esses registros não entram no resumo de bases verificadas na rota.
+
+A [fila de revisão](dados/revisao/bases-policiais-2026-12-27.json) contém
+14 referências ainda não liberadas: divergências de localização,
+planos de obras, fechamento possível ou coordenadas pendentes. Não é
+carregada pelo app. A fonte nacional [ANTT – postos PRF](https://dados.antt.gov.br/dataset/prf)
+foi identificada, mas seu arquivo não pôde ser baixado nesta revisão.
+O catálogo permanece parcial; ausência de registros em uma UF não significa
+ausência de atendimento policial. O carregador agora aceita as 27 UFs e
+preserva a distinção dos status `official` e `mapped`.
+
+Para verificar a cobertura estática execute `node scripts/verificar-bases-policiais.cjs`.
+O APK nativo, dados do Firestore e funcionamento real das unidades ainda precisam
+de verificação independente; a atualização web não altera o cadastro remoto.
