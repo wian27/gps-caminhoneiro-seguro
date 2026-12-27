@@ -24,7 +24,8 @@
       "reference_url": "https://www.agesul.ms.gov.br/construcao-do-posto-da-policia-militar-rodoviaria-na-ms-162-chega-a-reta-final/",
       "status": "pending_review",
       "location": null,
-      "reason": "Obra documentada em 2023; confirmar abertura e coordenadas."
+      "reason": "Inauguração oficial confirmada em 2024; falta posição cartográfica inequívoca.",
+      "additional_reference_url": "https://www.sejusp.ms.gov.br/governo-do-estado-inaugura-base-da-policia-militar-rodoviaria-em-maracaju/"
     },
     {
       "police_agency": "PMRV",
@@ -35,7 +36,8 @@
       "reference_url": "https://www.agesul.ms.gov.br/construcao-do-posto-da-policia-militar-rodoviaria-na-ms-162-chega-a-reta-final/",
       "status": "pending_review",
       "location": null,
-      "reason": "Distrito de Ipezal: confirmar abertura e coordenadas."
+      "reason": "Inauguração oficial confirmada em 2025 no distrito de Ipezal; falta posição cartográfica inequívoca.",
+      "additional_reference_url": "https://www.seilog.ms.gov.br/governo-de-ms-entrega-base-da-pm-rodoviaria-em-ipezal-reforcando-seguranca-e-infraestrutura-no-distrito/"
     },
     {
       "police_agency": "PMRV",
@@ -80,17 +82,6 @@
       "status": "pending_review",
       "location": null,
       "reason": "Documento de 2023 apresenta coordenadas UTM repetidas para dois locais; não associar sem esclarecimento."
-    },
-    {
-      "police_agency": "PMRV",
-      "state_code": "ES",
-      "city": "Serra",
-      "road_name": "ES-010",
-      "km": 8.6,
-      "reference_url": "https://pm.es.gov.br/unidades-especializadas-da-pmes?contato=batalhao-de-policia-de-transito",
-      "status": "pending_review",
-      "location": null,
-      "reason": "Posto 02 – Manguinhos. Endereço oficial, coordenada não verificada."
     },
     {
       "police_agency": "PMRV",
@@ -190,28 +181,6 @@
       "status": "pending_review",
       "location": null,
       "reason": "Endereço atual km 107,7; unidade inaugurada em 2020 após documento histórico. Confirmar coordenada da edificação atual."
-    },
-    {
-      "police_agency": "PMRV",
-      "state_code": "PE",
-      "city": null,
-      "road_name": "PE-060",
-      "km": null,
-      "reference_url": "https://www.epti.pe.gov.br/pages/noticias/2026/2026-04-15-operacao-transito-livre-intensifica-fiscalizacao.html",
-      "status": "pending_review",
-      "location": null,
-      "reason": "Posto rodoviário na PE-060 mencionado; confirmar município, km e coordenada exata, sem dados de operações."
-    },
-    {
-      "police_agency": "PMRV",
-      "state_code": "AL",
-      "city": "Arapiraca",
-      "road_name": "AL-220",
-      "km": null,
-      "reference_url": "https://www.imprensaoficial.al.gov.br/storage/files/diary/2022/01/DOEAL-2022-01-03-COMPLETO-fpQTVAen8YIf-XiJfAL6Jug1UocMdXJHIYrCs2nBvVKBTt4Q4E4bu.pdf#page=26",
-      "status": "pending_review",
-      "location": null,
-      "reason": "Cessão do terreno documentada; falta coordenada inequívoca da edificação."
     },
     {
       "police_agency": "PMRV",
@@ -531,6 +500,17 @@
       "status": "pending_review",
       "location": null,
       "reason": "Unidade listada; mapa secundário não recuperado com coordenadas inequívocas na revisão."
+    },
+    {
+      "police_agency": "PMRV",
+      "state_code": "MS",
+      "city": "Paranaíba",
+      "road_name": "MS-240",
+      "km": 4,
+      "reference_url": "https://www.epe.segov.ms.gov.br/wp-content/uploads/2022/03/Decisao-Impugnacao-Oi.pdf#page=7",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Unidade fixa identificada documentalmente em 2022; resultado cartográfico genérico não permite confirmar órgão, rodovia e edificação. Não importar até confirmar."
     }
   ],
   "resolved_items": [
@@ -589,6 +569,48 @@
       "resolved_at": "2026-12-27",
       "record_id": "publica-prf-pe-caruaru",
       "resolution": "Registro incluído no lote 3 com coordenada documental histórica e endereço atual; ver nota de origem."
+    },
+    {
+      "police_agency": "PMRV",
+      "state_code": "ES",
+      "city": "Serra",
+      "road_name": "ES-010",
+      "km": 8.6,
+      "reference_url": "https://pm.es.gov.br/unidades-especializadas-da-pmes?contato=batalhao-de-policia-de-transito",
+      "status": "resolved_documentally",
+      "location": null,
+      "reason": "Posto 02 – Manguinhos. Endereço oficial, coordenada não verificada.",
+      "resolved_at": "2026-12-27",
+      "record_id": "publica-pmrv-es-serra-manguinhos",
+      "resolution": "Lote 4: identificação em fonte institucional e posição secundária coerente; qualidade mapped, sem coordenada oficial."
+    },
+    {
+      "police_agency": "PMRV",
+      "state_code": "PE",
+      "city": "Cabo de Santo Agostinho",
+      "road_name": "PE-060",
+      "km": null,
+      "reference_url": "https://www.epti.pe.gov.br/pages/noticias/2026/2026-04-15-operacao-transito-livre-intensifica-fiscalizacao.html",
+      "status": "resolved_documentally",
+      "location": null,
+      "reason": "Posto rodoviário na PE-060 mencionado; confirmar município, km e coordenada exata, sem dados de operações.",
+      "resolved_at": "2026-12-27",
+      "record_id": "publica-pmrv-pe-cabo-de-santo-agostinho",
+      "resolution": "Lote 4: identificação em fonte institucional e posição secundária coerente; qualidade mapped, sem coordenada oficial."
+    },
+    {
+      "police_agency": "PMRV",
+      "state_code": "AL",
+      "city": "Arapiraca",
+      "road_name": "AL-220",
+      "km": null,
+      "reference_url": "https://www.imprensaoficial.al.gov.br/storage/files/diary/2022/01/DOEAL-2022-01-03-COMPLETO-fpQTVAen8YIf-XiJfAL6Jug1UocMdXJHIYrCs2nBvVKBTt4Q4E4bu.pdf#page=26",
+      "status": "resolved_documentally",
+      "location": null,
+      "reason": "Cessão do terreno documentada; falta coordenada inequívoca da edificação.",
+      "resolved_at": "2026-12-27",
+      "record_id": "publica-pmrv-al-arapiraca",
+      "resolution": "Lote 4: identificação em fonte institucional e posição secundária coerente; qualidade mapped, sem coordenada oficial."
     }
   ]
 }

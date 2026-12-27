@@ -66,7 +66,7 @@ test('links não executam URL arbitrária e WhatsApp só aparece quando explicit
 
 test('módulo e catálogo são carregados e distribuídos no cache offline',()=>{
   const index=ler('index.html'), sw=ler('service-worker.js');
-  assert(index.indexOf('src="./js/pre-perfis.js"')<index.indexOf('src="./js/modular/app-legado.js?v=109"'));
+  assert(index.indexOf('src="./js/pre-perfis.js"')<index.indexOf('src="./js/modular/app-legado.js?v=110"'));
   assert(sw.includes("'./js/pre-perfis.js'") && sw.includes("'./dados/pre-perfis-locais.json'"));
   assert(ler('js/empresas.js').includes('prePerfisGPS?.montar(dialog,e'));
   const bundle=ler('js/modular/app-legado.js');

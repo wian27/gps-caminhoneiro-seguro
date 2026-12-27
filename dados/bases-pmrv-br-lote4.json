@@ -1,0 +1,158 @@
+[
+  {
+    "id": "publica-pmrv-go-pirenopolis",
+    "record_type": "police_base",
+    "police_agency": "PMRV",
+    "name": "PM Rodoviária – Pirenópolis",
+    "city": "Pirenópolis",
+    "state_code": "GO",
+    "road_name": "GO-338",
+    "km": 44,
+    "location": {
+      "latitude": -15.9199782,
+      "longitude": -48.9448514
+    },
+    "verification_status": "mapped",
+    "coordinate_basis": "secondary_map",
+    "source": "PMGO – diretório institucional; Bendito Guia (localização cartográfica)",
+    "source_url": "https://siscop.pm.go.gov.br/index.php?class=articulacaoDashboard",
+    "reference_url": "https://www.benditoguia.com.br/empresa/policia-militar-rodoviaria-estadual-pirenopolis-go",
+    "source_checked_at": "2026-12-27",
+    "description": "Endereço da unidade pública fixa na GO-338 km 44 confirmado no diretório oficial; coordenada lida no destino do link de localização do diretório secundário. Posição cartográfica secundária; não é coordenada oficial nem confirmação em campo. Confirme acesso e atendimento; não indica presença de agentes.",
+    "additional_reference_url": "https://www.google.com/maps/dir/-15.9199782,-48.9448514"
+  },
+  {
+    "id": "publica-pmrv-es-serra-manguinhos",
+    "record_type": "police_base",
+    "police_agency": "PMRV",
+    "name": "PM Rodoviária – Serra",
+    "city": "Serra",
+    "state_code": "ES",
+    "road_name": "ES-010",
+    "km": 8.6,
+    "location": {
+      "latitude": -20.1888,
+      "longitude": -40.1989847
+    },
+    "verification_status": "mapped",
+    "coordinate_basis": "secondary_map",
+    "source": "PMES – diretório de unidades especializadas; Google Maps (referência cartográfica)",
+    "source_url": "https://pm.es.gov.br/unidades-especializadas-da-pmes?contato=batalhao-de-policia-de-transito",
+    "reference_url": "https://www.google.com/maps/place/Posto+da+Policia+Rodovi%C3%A1ria+Estadual/@-20.1888,-40.1989847,17z/data=!3m1!4b1!4m6!3m5!1s0xb81db3ad292cf9:0x62c6366e7c9cdb5d!8m2!3d-20.1888!4d-40.1989847!16s%2Fg%2F11c5rmjnyn",
+    "source_checked_at": "2026-12-27",
+    "description": "Posto 02 – Manguinhos/Ourimar. Endereço rodoviário e identidade da unidade compatíveis com diretório oficial; adotado km 8,6 da página de unidades. Posição cartográfica secundária; não é coordenada oficial nem confirmação em campo. Confirme acesso e atendimento; não indica presença de agentes."
+  },
+  {
+    "id": "publica-pmrv-pe-cabo-de-santo-agostinho",
+    "record_type": "police_base",
+    "police_agency": "PMRV",
+    "name": "PM Rodoviária – Cabo de Santo Agostinho",
+    "city": "Cabo de Santo Agostinho",
+    "state_code": "PE",
+    "road_name": "PE-060",
+    "km": null,
+    "location": {
+      "latitude": -8.3207637,
+      "longitude": -35.0108818
+    },
+    "verification_status": "mapped",
+    "coordinate_basis": "secondary_map",
+    "source": "EPTI – referência institucional à unidade fixa (2026); Google Maps (localização)",
+    "source_url": "https://www.epti.pe.gov.br/pages/noticias/2026/2026-04-15-operacao-transito-livre-intensifica-fiscalizacao.html",
+    "reference_url": "https://www.google.com/maps/place/Pol%C3%ADcia+Rodovi%C3%A1ria+Estadual/data=!4m7!3m6!1s0x7aaefb35f716e93:0xddfae836840eb7a7!8m2!3d-8.3207637!4d-35.0108818!16s%2Fg%2F1tjl6379!19sChIJk25xX7PvqgcRp7cOhDbo-t0",
+    "source_checked_at": "2026-12-27",
+    "description": "Unidade pública da PE-060 identificada no documento e no mapa, no município de Cabo de Santo Agostinho. Duas referências cartográficas praticamente coincidentes representam uma única unidade; km não confirmado. Posição cartográfica secundária; não é coordenada oficial nem confirmação em campo. Confirme acesso e atendimento; não indica presença de agentes."
+  },
+  {
+    "id": "publica-pmrv-pe-ipojuca",
+    "record_type": "police_base",
+    "police_agency": "PMRV",
+    "name": "PM Rodoviária – Ipojuca",
+    "city": "Ipojuca",
+    "state_code": "PE",
+    "road_name": "PE-009",
+    "km": null,
+    "location": {
+      "latitude": -8.44882,
+      "longitude": -34.99464
+    },
+    "verification_status": "mapped",
+    "coordinate_basis": "secondary_map",
+    "source": "Câmara Municipal de Ipojuca – Lei 2.120/2023; BR Firmas (mapa secundário)",
+    "source_url": "https://camaraipojuca.pe.gov.br/arquivos/leis_files/cmi_lei_2120_2023.pdf#page=21",
+    "reference_url": "https://brfirmas.org/Pol%C3%ADcia%2BRodovi%C3%A1ria%2BEstadual%2BPorto%2Bde%2BGalinhas-2313742",
+    "source_checked_at": "2026-12-27",
+    "description": "Posto estadual na localidade Nossa Senhora do Ó/Porto de Galinhas; endereço rodoviário compatível. Coordenada de diretório histórico de 2016, confrontada com a identificação atual. Km não confirmado. Posição cartográfica secundária; não é coordenada oficial nem confirmação em campo. Confirme acesso e atendimento; não indica presença de agentes.",
+    "coordinate_reference_year": 2016
+  },
+  {
+    "id": "publica-pmrv-al-arapiraca",
+    "record_type": "police_base",
+    "police_agency": "PMRV",
+    "name": "PM Rodoviária – Arapiraca",
+    "city": "Arapiraca",
+    "state_code": "AL",
+    "road_name": "AL-220",
+    "km": null,
+    "location": {
+      "latitude": -9.7477085,
+      "longitude": -36.6327671
+    },
+    "verification_status": "mapped",
+    "coordinate_basis": "secondary_map",
+    "source": "DOE AL – cessão de terreno (2022); Google Maps (referência da unidade)",
+    "source_url": "https://www.imprensaoficial.al.gov.br/storage/files/diary/2022/01/DOEAL-2022-01-03-COMPLETO-fpQTVAen8YIf-XiJfAL6Jug1UocMdXJHIYrCs2nBvVKBTt4Q4E4bu.pdf#page=26",
+    "reference_url": "https://www.google.com/maps/place/Bprv/@-9.7477085,-36.6353474,17z/data=!3m1!4b1!4m6!3m5!1s0x705d56877b6d4d9:0x90ca901fb28c1bfb!8m2!3d-9.7477085!4d-36.6327671!16s%2Fg%2F11c1_vl64v",
+    "source_checked_at": "2026-12-27",
+    "description": "Unidade BPRv identificada na AL-220, bairro Canafístula. O documento comprova o endereço público da unidade; km não confirmado. Posição cartográfica secundária; não é coordenada oficial nem confirmação em campo. Confirme acesso e atendimento; não indica presença de agentes."
+  },
+  {
+    "id": "publica-pmrv-mt-cuiaba-coxipo-do-ouro",
+    "record_type": "police_base",
+    "police_agency": "PMRV",
+    "name": "PM Rodoviária – Cuiabá",
+    "city": "Cuiabá",
+    "state_code": "MT",
+    "road_name": "MT-251",
+    "km": 15,
+    "location": {
+      "latitude": -15.43624,
+      "longitude": -56.02585
+    },
+    "verification_status": "mapped",
+    "coordinate_basis": "secondary_map",
+    "source": "Diário Oficial MT (2021); Mapcarta/OSM; Prefeitura de Cuiabá (2026)",
+    "source_url": "https://sistemas.cfm.org.br/licitacao/arquivos/CRMMT/2021/ata_2528-29-0-1.pdf#page=3",
+    "reference_url": "https://mapcarta.com/pt/W491375114",
+    "source_checked_at": "2026-12-27",
+    "description": "Unidade pública na Rodovia Emanuel Pinheiro, Coxipó do Ouro. O mapa identifica a edificação como Polícia Rodoviária Estadual e usa BR-251/MT-020; fontes governamentais reconhecem sobreposição de denominações MT-020/251 no município. Adotado km e rodovia do documento, sem inferir quilometragem pela geometria. Posição cartográfica secundária; não é coordenada oficial nem confirmação em campo. Confirme acesso e atendimento; não indica presença de agentes.",
+    "attribution": "© OpenStreetMap contributors (ODbL), via Mapcarta",
+    "attribution_url": "https://www.openstreetmap.org/copyright",
+    "additional_reference_url": "https://cuiaba.mt.gov.br/noticias/apos-acao-na-mt-251-prefeitura-segue-com-campanha-bora-combinar-na-praca-da-mandioca",
+    "road_reference_url": "https://www.secom.mt.gov.br/documents/d/mt/_revista_balanco_janeiro_2026_1203_alta_pag_a_pag-pdf#page=9"
+  },
+  {
+    "id": "publica-pmrv-sc-bom-jardim-da-serra",
+    "record_type": "police_base",
+    "police_agency": "PMRV",
+    "name": "PM Rodoviária – Bom Jardim da Serra",
+    "city": "Bom Jardim da Serra",
+    "state_code": "SC",
+    "road_name": "SC-390",
+    "km": 408.2,
+    "location": {
+      "latitude": -28.39317,
+      "longitude": -49.5501
+    },
+    "verification_status": "mapped",
+    "coordinate_basis": "secondary_map",
+    "source": "PMSC – diretório de unidades; Mapcarta/OpenStreetMap",
+    "source_url": "https://servicos.pm.sc.gov.br/unidades/cpmrv2bpmrv2cia2pel2gp-2-grupo-de-policia-militar-rodoviaria-posto-21",
+    "reference_url": "https://mapcarta.com/es/W262423431",
+    "source_checked_at": "2026-12-27",
+    "description": "Posto 21, no mirante da Serra do Rio do Rastro. Município e km do diretório oficial atual; mapa secundário indica Lauro Müller na área de fronteira municipal. Referência anterior apresenta km 402,8; conservado km institucional vigente. Posição cartográfica secundária; não é coordenada oficial nem confirmação em campo. Confirme acesso e atendimento; não indica presença de agentes.",
+    "attribution": "© OpenStreetMap contributors (ODbL), via Mapcarta",
+    "attribution_url": "https://www.openstreetmap.org/copyright",
+    "additional_reference_url": "https://pm.sc.gov.br/rodoviaria/noticias/sc-390-completa-500-dias-sem-mortes-na-serra-catarinense"
+  }
+]

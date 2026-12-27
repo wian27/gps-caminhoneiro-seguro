@@ -207,3 +207,25 @@ por UF **não significa** cadastro de todos os postos.
 Próxima frente: completar os postos estaduais restantes (prioridade
 a MS, GO, ES, AL e PE, além de SC), sempre com endereço público e
 coordenada de fonte identificável.
+
+### Ampliação PM Rodoviária — lote 4 (27/12/2026)
+
+[Catálogo lote 4](dados/bases-pmrv-br-lote4.json): 7 unidades fixas
+em seis UFs (AL: 1, ES: 1, GO: 1, MT: 1, PE: 2, SC: 1).
+Total bruto: 248 registros estáticos em 27 UFs, sem Firestore e antes
+da deduplicação em tempo de execução. Cada registro tem município, UF,
+rodovia, km quando documentado, coordenada secundária, fonte e data de
+revisão. Os sete registros têm qualidade `mapped`, não `official`;
+não se supõe atendimento, posição de portão ou presença de agentes.
+Nos registros com referência do OpenStreetMap, mantida a atribuição ODbL;
+divergências de denominação ou município são registradas explicitamente.
+
+Fila documental: 46 pendências sem coordenadas; 7 itens
+resolvidos documentalmente (3 no lote 4). Confirmadas as inaugurações em
+Maracaju/MS (2024) e Ipezal, Angélica/MS (2025), porém ainda sem posição
+inequívoca. Paranaíba/MS permanece em revisão. Próxima prioridade:
+validar essas unidades de MS e ampliar os demais estados com baixa
+cobertura, sem publicar candidatos não reconciliados.
+
+Cache web v110. O carregamento e a deduplicação do lote foram cobertos
+por teste automatizado. Não altera Firestore, Android nativo nem tarifas.
