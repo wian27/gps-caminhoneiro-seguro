@@ -17,3 +17,5 @@
 .gps-contact-row{border-top:1px solid #94a9a3;padding:7px 0;margin-top:4px}
 .gps-contact-profile .gps-contact-note{font-size:.78rem;line-height:1.4;opacity:.85;margin:4px 0}
 .gps-contact-item{margin-bottom:4px}.gps-contact-item a{font-weight:600;text-decoration:underline}
+
+.gps-gate-arrival{align-self:stretch;min-height:44px;margin:4px 0;white-space:normal!important;line-height:1.25!important;font-size:.9rem!important;height:auto!important}
