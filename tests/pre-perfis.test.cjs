@@ -26,8 +26,8 @@ test('identificadores e fichas MT sem duplicatas; novos IDs não contornam regra
     assert.equal(regex.test(id),i>=1&&i<=51,id);
   }
   const js=ler('js/empresas.js');
-  assert(js.includes("if(!doc && !podeSugerir(e)) return ficha(e)"));
-  assert(js.includes("if(podeSugerir(e)) botao(dialog"));
+  assert(js.includes("const podeEnviar=podeSugerir(e)&&Boolean(currentUser)"));
+  assert(js.includes("if(!podeSugerir(e)) return msg.textContent='Envio ainda não habilitado.'"));
 });
 
 test('contatos têm identidade, fonte, data e canais válidos',()=>{
