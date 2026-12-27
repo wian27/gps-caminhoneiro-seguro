@@ -69,7 +69,7 @@ test('fluxo real da ficha: destino provisório, chegada, indicação local sem a
   const doc={createElement:t=>new E(t),body,hidden:false,getElementById:id=>nodes[id]??=Object.assign(new E('div'),{id})};
   const fakeMap={setView(){return this;},remove(){},on(event,cb){this[event]=cb;}};
   const L={map:()=>fakeMap,tileLayer:()=>({addTo(){}}),circleMarker:()=>({addTo(){return this;},remove(){}})};
-  let accesses=0,preview=null;
+  let accesses=0,preview=null,publicReads=0,publicRows=[],publicOk=true;
   const previous={geometry:{coordinates:[[-55,-15]]}};
   const context={document:doc,PortariaRotaGPS:api,normalizarTextoDeBusca:v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(),
     currentAdminRole:'',currentUser:{uid:'teste'},roadsidePlaceRows:[],currentRoute:previous,
@@ -77,7 +77,13 @@ test('fluxo real da ficha: destino provisório, chegada, indicação local sem a
     fetch:async()=>({ok:true,json:async()=>dados}),dismissMainMenu(){},sincronizarBotaoLimparCampo(){},expandirBuscaDeRota(){},
     mostrarDestinoPesquisa:item=>{preview=item;},L,clearTimeout,setTimeout,confirm:()=>true,navigator:{onLine:true},
     localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
-    db:{collection(){accesses++;throw Error('Não deve acessar Firestore para ID novo');}},
+    restrictionCoordinates:r=>[r.location?.latitude,r.location?.longitude],
+    db:{collection(name){
+      if(name!=='road_restrictions'){accesses++;throw Error('Não deve acessar fila privada para ID novo');}
+      return {where(field,op,id){assert.equal(field,'company_id');assert.equal(op,'==');assert.equal(id,'gps-073');return this;},
+        limit(n){assert.equal(n,30);return this;},async get(opts){assert.equal(opts.source,'server');publicReads++;if(!publicOk)throw Error('offline');
+          return {metadata:{fromCache:false},docs:publicRows.map(r=>({id:r.id,data:()=>r}))};}};
+    }},
     aviso(){},abrirPainel(){},encerrarViagem(){flags.delete('navigation-mode');context.empresasGPS.encerrarChegada();}};
   context.window=context;
   vm.runInNewContext(ler('js/empresas.js'),context);
@@ -87,7 +93,7 @@ test('fluxo real da ficha: destino provisório, chegada, indicação local sem a
   const input=find(dialog,x=>x.tag==='input');input.value='Conab Rondonópolis';input.oninput();
   button(dialog,'Conab').onclick();
   button(dialog,'Usar localização da unidade').onclick();
-  button(dialog,'Confirmar destino para rota').onclick();
+  await button(dialog,'Confirmar destino para rota').onclick();
   assert.deepEqual(preview.coordinates,ref);
   assert.match(doc.getElementById('destinationInput').value,/entrada não confirmada/);
   assert.equal(context.empresasGPS.precisaRecalcular(previous),true);
@@ -99,7 +105,8 @@ test('fluxo real da ficha: destino provisório, chegada, indicação local sem a
   context.empresasGPS.observarChegada(amostra(t-9000,0,ref));
   assert(!button(doc.getElementById('navigationHud'),'Confirmar portaria'));
   context.empresasGPS.observarChegada(amostra(t,0,ref));
-  button(doc.getElementById('navigationHud'),'Confirmar portaria').onclick();
+  await new Promise(setImmediate);
+  await button(doc.getElementById('navigationHud'),'Confirmar portaria').onclick();
   assert(!flags.has('navigation-mode'));
   button(dialog,'Sim, usar GPS da chegada').onclick();
   assert(!button(dialog,'Enviar para revisão'));
@@ -107,16 +114,55 @@ test('fluxo real da ficha: destino provisório, chegada, indicação local sem a
   assert.equal(accesses,0);
   assert.deepEqual(JSON.parse(storage.get('gpsGateDraft:v1:gps-073')),ref);
   assert.match(find(dialog,x=>x.textContent.includes('Nenhum dado foi enviado.')).textContent,/Nenhum dado foi enviado/);
+  assert(publicReads>=3);
+  // Rascunho já guardado: não repetir o convite no mesmo aparelho.
+  flags.add('navigation-mode');context.empresasGPS.iniciarChegada(context.currentRoute);
+  const tDraft=Date.now();context.empresasGPS.observarChegada(amostra(tDraft-9000,0,ref));
+  context.empresasGPS.observarChegada(amostra(tDraft,0,ref));await new Promise(setImmediate);
+  assert(!button(doc.getElementById('navigationHud'),'Confirmar portaria'));
+  storage.delete('gpsGateDraft:v1:gps-073');
   // A alternativa "não" permite apontar outra posição sem promover a referência a portaria.
   flags.add('navigation-mode'); context.empresasGPS.iniciarChegada(context.currentRoute);
   const t2=Date.now(); context.empresasGPS.observarChegada(amostra(t2-9000,0,ref));
   context.empresasGPS.observarChegada(amostra(t2,0,ref));
-  button(doc.getElementById('navigationHud'),'Confirmar portaria').onclick();
+  await new Promise(setImmediate);
+  await button(doc.getElementById('navigationHud'),'Confirmar portaria').onclick();
   button(dialog,'Não, marcar a portaria no mapa').onclick();
   const alternativa=[ref[0]+.0001,ref[1]+.0001];
   fakeMap.click({latlng:{lat:alternativa[0],lng:alternativa[1]}});
   button(dialog,'Salvar indicação neste aparelho').onclick();
   assert.deepEqual(JSON.parse(storage.get('gpsGateDraft:v1:gps-073')),alternativa);
   assert.equal(accesses,0);
+  storage.delete('gpsGateDraft:v1:gps-073');
+  // Sem resposta atual do servidor, não presumir que a portaria ainda está pendente.
+  publicOk=false; flags.add('navigation-mode'); context.empresasGPS.iniciarChegada(context.currentRoute);
+  const t3=Date.now();context.empresasGPS.observarChegada(amostra(t3-9000,0,ref));
+  context.empresasGPS.observarChegada(amostra(t3,0,ref));await new Promise(setImmediate);
+  assert(!button(doc.getElementById('navigationHud'),'Confirmar portaria'));
+  context.empresasGPS.encerrarChegada();
+  // Outro usuário pode ter contribuído após o convite, antes de abrir o formulário.
+  publicOk=true;context.empresasGPS.iniciarChegada(context.currentRoute);
+  const t4=Date.now();context.empresasGPS.observarChegada(amostra(t4-9000,0,ref));
+  context.empresasGPS.observarChegada(amostra(t4,0,ref));await new Promise(setImmediate);
+  const convite=button(doc.getElementById('navigationHud'),'Confirmar portaria');assert(convite);
+  publicRows=[{id:'empresa-gps-073',company_id:'gps-073',record_type:'truck_gate',verification_status:'verified',name:'Conab',city:'Rondonópolis',state_code:'MT',location:{latitude:alternativa[0],longitude:alternativa[1]}}];
+  await convite.onclick();
+  assert(flags.has('navigation-mode'),'Não encerrar navegação para formulário já desnecessário');
+  assert(!button(doc.getElementById('navigationHud'),'Confirmar portaria'));
+  assert(!button(dialog,'Sim, usar GPS da chegada'));
+  context.encerrarViagem();
+  await context.empresasGPS.abrir();
+  const filtro=find(dialog,x=>x.tag==='input');filtro.value='Conab Rondonópolis';filtro.oninput();
+  button(dialog,'Portaria verificada').onclick();
+  button(dialog,'Usar portaria verificada').onclick();
+  assert.deepEqual(preview.coordinates,alternativa);
+  assert(!doc.getElementById('destinationInput').value.includes('entrada não confirmada'));
+  flags.add('navigation-mode');context.currentRoute={geometry:{type:'LineString',coordinates:[[alternativa[1],alternativa[0]]]}};
+  context.empresasGPS.iniciarChegada(context.currentRoute);
+  const t5=Date.now();context.empresasGPS.observarChegada(amostra(t5-9000,0,alternativa));
+  context.empresasGPS.observarChegada(amostra(t5,0,alternativa));await new Promise(setImmediate);
+  assert(!button(doc.getElementById('navigationHud'),'Confirmar portaria'));
+  assert.equal(accesses,0);
+
 
 });
