@@ -30,7 +30,7 @@ internal class NativeProfileSync(
     }
     fun bind() {
         uid=NativeTruckProfile.uid(screen)
-        if(uid==null)busy(false,"Você não está logado. Faça login para salvar seu veículo.",true)
+        if(uid==null)busy(false,"Perfil local disponível. Faça login para sincronizar com a web.",true)
         else busy(false,"Use a mesma conta da web. Raio de giro, média de viagem, tipo de carga e preferência de piso ficam neste aparelho.")
     }
     init {
