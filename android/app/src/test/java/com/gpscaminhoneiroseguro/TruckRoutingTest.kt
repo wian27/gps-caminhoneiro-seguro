@@ -14,6 +14,23 @@ class TruckRoutingTest {
         {"travel_type":"truck","travel_mode":"drive","begin_shape_index":1,"end_shape_index":2,"instruction":"Vire à direita"},
         {"travel_type":"truck","travel_mode":"drive","begin_shape_index":2,"end_shape_index":2,"instruction":"Chegou"}]}]}}"""
     private fun route()=TruckRouting.parse(response,stops,truck,0).single()
+    @Test fun rodotremPbtcKgAndTonnesUseExactlyTheSameTruckWeight() {
+        val tonnes=PbtcInput.parse("74000",true).tonnes!!
+        assertEquals(74.0,tonnes,0.0)
+        assertEquals(74.0,PbtcInput.parse("74",false).tonnes!!,0.0)
+        assertEquals(74.5,PbtcInput.parse("74,5",false).tonnes!!,0.0)
+        assertNull(PbtcInput.parse("74000",false).tonnes)
+        assertEquals(74.0,PbtcInput.parse("74000",false).suggestedKg!!,0.0)
+        assertNotNull(PbtcInput.parse("110000",true).error)
+        assertNotNull(PbtcInput.parse("74",true).error)
+        val rodotrem=NativeTruckProfile("Rodotrem",3.0,2.80,tonnes,9,88,true,"DAF XF530",26.0,0.5,false)
+        assertTrue(rodotrem.valid())
+        assertNull(rodotrem.routingProblem())
+        assertEquals(74.0,TruckRouting.truckOptions(rodotrem).getDouble("weight"),0.0)
+        assertEquals(74.0,rodotrem.sharedFields()["pbtc_t"] as Double,0.0)
+        assertEquals("weight",rodotrem.copy(weight=74000.0).invalidField())
+        assertNotNull(rodotrem.copy(weight=74000.0).routingProblem())
+    }
     @Test fun allTruckParametersAndOnlyTruck() {
         val request=TruckRouting.body(stops,truck.copy(hazardous=true),359.9)
         assertEquals("truck",request.getString("costing"))
