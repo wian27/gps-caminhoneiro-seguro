@@ -11,7 +11,7 @@ const {perfis} = JSON.parse(ler('dados/pre-perfis-locais.json'));
 const cadastro = new Map([...empresas,...postosMT].map(p=>[p.id,p]));
 const norm = v => String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 
-test('identificadores e fichas da expansão MT sem duplicatas; regra aceita os IDs presentes',()=>{
+test('identificadores e fichas MT sem duplicatas; novos IDs não contornam regra de sugestões',()=>{
   assert.equal(new Set(empresas.map(e=>e.id)).size,empresas.length);
   assert.equal(new Set(empresas.map(e=>[e.nome,e.cidade,e.uf,e.unidade].map(norm).join('|'))).size,empresas.length);
   const lote=empresas.filter(e=>Number(e.id.slice(4))>=52 && Number(e.id.slice(4))<=81);
@@ -23,8 +23,11 @@ test('identificadores e fichas da expansão MT sem duplicatas; regra aceita os I
   const regex=new RegExp(regra[1]);
   for(let i=0;i<=999;i++){
     const id='gps-'+String(i).padStart(3,'0');
-    assert.equal(regex.test(id),empresas.some(e=>e.id===id),id);
+    assert.equal(regex.test(id),i>=1&&i<=51,id);
   }
+  const js=ler('js/empresas.js');
+  assert(js.includes("if(!doc && !podeSugerir(e)) return ficha(e)"));
+  assert(js.includes("if(podeSugerir(e)) botao(dialog"));
 });
 
 test('contatos têm identidade, fonte, data e canais válidos',()=>{
