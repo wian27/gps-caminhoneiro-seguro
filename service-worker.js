@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gps-caminhoneiro-shell-v92-caminhao';
+const CACHE_NAME = 'gps-caminhoneiro-shell-v93-portarias-curvas';
 const VENDOR_CACHE = 'gps-caminhoneiro-vendor-v1';
 const APP_SHELL = [
   './index.html',
@@ -6,7 +6,7 @@ const APP_SHELL = [
   './notification-sounds.js?v=20261215-dark',
   './notification-sounds.css?v=20261215-dark',
   './offline-maps.js?v=1',
-  './community.js?v=community-quota-20261215',
+  './community.js?v=pontos-20261226',
   './lib/geofire-common-6.0.0.min.js',
   './dados/municipios.json',
   './dados/pedagios-antt.json',
@@ -28,7 +28,7 @@ const APP_SHELL = [
   './dados/bases-pmrv-sp-atlas.json',
   './dados/pedagios-sp.json',
   './restricoes-sp.js?v=20261215b',
-  './selecao-rotas.js?v=3',
+  './selecao-rotas.js?v=4',
   './balancas.js?v=2',
   './dados/restricoes-caminhoes-sp.json',
   './dados/locais-descanso-sp.json',

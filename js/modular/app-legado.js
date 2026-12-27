@@ -3747,8 +3747,8 @@ function carregarRadaresPrf() {
       alertasFixosCadastrados = roadRows.filter(row => tipoAlertaFixo(row));
       roadTollRows = roadRows.filter(row => String(row.record_type || '').toLowerCase() === 'toll');
       basesPoliciaisFirestore = roadRows.filter(row => String(row.record_type || '').toLowerCase() === 'police_base');
-      roadsidePlaceRows = roadRows.filter(row => ['restaurant', 'snack_bar', 'cabana', 'dealership', 'tire_shop', 'truck_workshop', 'auto_electrician', 'truck_accessories', 'road_support_base', 'parking', 'weigh_station'].includes(String(row.record_type || '').toLowerCase()));
-      officialRoadRows = roadRows.filter(row => !tipoAlertaFixo(row) && !['toll', 'police_base', 'restaurant', 'snack_bar', 'cabana', 'dealership', 'tire_shop', 'truck_workshop', 'auto_electrician', 'truck_accessories', 'road_support_base', 'parking', 'weigh_station'].includes(String(row.record_type || '').toLowerCase()));
+      roadsidePlaceRows = roadRows.filter(row => ['restaurant', 'snack_bar', 'cabana', 'dealership', 'tire_shop', 'truck_workshop', 'auto_electrician', 'truck_accessories', 'road_support_base', 'parking','truck_gate', 'weigh_station'].includes(String(row.record_type || '').toLowerCase()));
+      officialRoadRows = roadRows.filter(row => !tipoAlertaFixo(row) && !['toll', 'police_base', 'restaurant', 'snack_bar', 'cabana', 'dealership', 'tire_shop', 'truck_workshop', 'auto_electrician', 'truck_accessories', 'road_support_base', 'parking','truck_gate', 'weigh_station'].includes(String(row.record_type || '').toLowerCase()));
       restrictionRows = [...officialRoadRows, ...roadSegmentRows.map(row => ({...row, surface: row.surface || 'unpaved', is_road_segment: true}))];
       officialRoadError = Boolean(snapshot.metadata?.fromCache && !snapshot.cacheRecente) || snapshot.docs.length >= 500;
       restricoesCarregadas = !officialRoadError;
@@ -3791,6 +3791,7 @@ function carregarRadaresPrf() {
       truck_accessories: {label: 'Acessórios', icon: 'shopping_bag'},
       road_support_base: {label: 'Base de apoio da rodovia', icon: 'support'},
       weigh_station: {label: 'Balança fixa', icon: 'weigh_scale'},
+      truck_gate: {label: 'Portaria de carga ou descarga', icon:'location_on'},
       parking: {label: 'Estacionamento', icon: 'local_parking'}
     };
     const validRows = [...roadsidePlaceRows, ...locaisDescansoSp].filter(row => config[String(row.record_type || '').toLowerCase()] && ['official', 'verified', 'admin_verified'].includes(String(row.verification_status || '').toLowerCase()) && restrictionCoordinates(row)?.every(Number.isFinite));
@@ -4095,6 +4096,7 @@ async function registrarUsuarioNoDiretorio(user) {
     const previewAdminButton = document.getElementById('routePreviewAdminAddPoint');
     if (navigationAdminButton) navigationAdminButton.hidden = true;
     if (previewAdminButton) previewAdminButton.hidden = true;
+    document.querySelectorAll('[data-point-admin]').forEach(el => { el.hidden=true; });
     const homeVoiceHelp = document.getElementById('homeVoiceHelp');
     const homeVoiceStatus = document.getElementById('homeVoiceStatus');
     if (homeVoiceButton) homeVoiceButton.hidden = true;
@@ -4149,8 +4151,9 @@ async function registrarUsuarioNoDiretorio(user) {
         homeVoiceButton.hidden = false;
         if (navigationAdminButton) navigationAdminButton.hidden = false;
         if (previewAdminButton) previewAdminButton.hidden = false;
+        document.querySelectorAll('[data-point-admin]').forEach(el => { el.hidden=false; });
         const roleLabel = currentAdminIsPrimary ? 'Master principal' : role === 'master' ? 'Master' : 'Administrador';
-        homeVoiceButton.setAttribute('aria-label', 'Assistente de voz administrativo · ' + roleLabel);
+        homeVoiceButton.setAttribute('aria-label', 'Gravar voz · ' + roleLabel);
       }
       if (homeVoiceHelp) homeVoiceHelp.hidden = false;
       if (status) status.textContent = currentAdminIsPrimary ? 'Acesso: master principal.' : role === 'master' ? 'Acesso: master.' : 'Acesso: administrador.';
@@ -4186,6 +4189,7 @@ async function registrarUsuarioNoDiretorio(user) {
         if (homeVoiceHelp) homeVoiceHelp.hidden = false;
         if (navigationAdminButton) navigationAdminButton.hidden = false;
         if (previewAdminButton) previewAdminButton.hidden = false;
+        document.querySelectorAll('[data-point-admin]').forEach(el => { el.hidden=false; });
         if (workspace) workspace.hidden = false;
         const userArea = document.getElementById('adminUsersArea');
         if (userArea) userArea.hidden = cached.role !== 'master';
@@ -4415,7 +4419,7 @@ async function carregarSegmentosAdministrativos(reutilizar = false) {
     if (type === 'toll') return 'pedagios';
     if (type === 'restaurant' || type === 'snack_bar') return 'alimentacao';
     if (type === 'radar' || type === 'speed_bump') return 'alertas';
-    if (['cabana','dealership','tire_shop','truck_workshop','auto_electrician','truck_accessories','road_support_base','parking'].includes(type)) return 'apoio';
+    if (['cabana','dealership','tire_shop','truck_workshop','auto_electrician','truck_accessories','road_support_base','parking','truck_gate'].includes(type)) return 'apoio';
     return 'mapa';
   }
 
@@ -4696,7 +4700,7 @@ function criarCartaoRegistroAdmin(row) {
         snapshot.docs.forEach(doc => {
           const data = doc.data();
           if (collection !== 'road_restrictions' && !['official','verified'].includes(String(data.verification_status || '').toLowerCase())) return;
-          const placeLabels = {police_base:'Base policial',toll:'Pedágio',restaurant:'Restaurante',snack_bar:'Lanchonete',cabana:'Cabana',dealership:'Concessionária',tire_shop:'Borracharia',truck_workshop:'Oficina mecânica para carreta',auto_electrician:'Autoelétrico',truck_accessories:'Acessórios',road_support_base:'Base de apoio da rodovia',parking:'Estacionamento',weigh_station:'Balança fixa'};
+          const placeLabels = {police_base:'Base policial',toll:'Pedágio',restaurant:'Restaurante',snack_bar:'Lanchonete',cabana:'Cabana',dealership:'Concessionária',tire_shop:'Borracharia',truck_workshop:'Oficina mecânica para carreta',auto_electrician:'Autoelétrico',truck_accessories:'Acessórios',road_support_base:'Base de apoio da rodovia',truck_gate:'Portaria de carga ou descarga',parking:'Estacionamento',weigh_station:'Balança fixa'};
           rows.push({
             ...data,
             id:doc.id,
@@ -4767,7 +4771,7 @@ function criarCartaoRegistroAdmin(row) {
     if (!['master', 'admin'].includes(currentAdminRole)) return;
     const type = row.collection === 'road_clearances' ? 'viaduto'
       : row.collection === 'road_segments' ? (row.surface === 'mountain' || row.record_type === 'mountain_pass' ? 'mountain_pass' : 'dirt')
-      : ['police_base', 'toll', 'restaurant', 'snack_bar', 'cabana', 'dealership', 'tire_shop', 'truck_workshop', 'auto_electrician', 'truck_accessories', 'road_support_base', 'parking', 'weigh_station'].includes(row.record_type) ? row.record_type
+      : ['police_base', 'toll', 'restaurant', 'snack_bar', 'cabana', 'dealership', 'tire_shop', 'truck_workshop', 'auto_electrician', 'truck_accessories', 'road_support_base', 'parking','truck_gate', 'weigh_station'].includes(row.record_type) ? row.record_type
       : tipoAlertaFixo(row) || 'restriction';
     adminRecordEdit = {collection: row.collection, id: row.id, original: row, type};
     /** registros admin — set. */
@@ -5039,11 +5043,11 @@ function criarRegistroAuditoria(action, entityCollection, recordId, record, type
     {id:'mapa', title:'Mapa e rodovias', types:['viaduto','restriction','road_clearances','road_restrictions','escape_area']},
     {id:'policia', title:'Bases policiais', types:['police_base']},
     {id:'gps', title:'GPS · trechos de terra e serra', types:['dirt','mountain_pass','trecho sem pavimento','road_segments']},
-    {id:'postos', title:'Postos de combustível', types:['fuel_stations','posto de combustível']},
+    {id:'postos', title:'Postos de combustível', types:['fuel_stations','posto de combustível','fuel']},
     {id:'alimentacao', title:'Restaurantes e lanchonetes', types:['restaurant','snack_bar']},
     {id:'pedagios', title:'Pedágios', types:['toll']},
     {id:'alertas', title:'Radares e lombadas', types:['radar','speed_bump']},
-    {id:'apoio', title:'Serviços de apoio', types:['cabana','dealership','tire_shop','truck_workshop','auto_electrician','truck_accessories','road_support_base','parking','weigh_station']}
+    {id:'apoio', title:'Serviços de apoio', types:['cabana','dealership','tire_shop','truck_workshop','auto_electrician','truck_accessories','road_support_base','parking','truck_gate','weigh_station']}
   ];
 
   /** auditoria — criar toolbar auditoria categoria. Operações: atualiza o conteúdo da tela, registra eventos. */
@@ -5280,7 +5284,99 @@ function criarRegistroAuditoria(action, entityCollection, recordId, record, type
     renderizarCategoriasAuditoriaAdmin();
   }
 
-  /* USUARIOS E CADASTRO */
+  /* PORTARIAS E CADASTRO PELO MAPA */
+
+/** Cada toque guarda uma cópia da posição até a escolha da categoria. */
+function menuDePontos(local = null, selecionado = null) {
+  if (!temAcessoAoPainelAdmin()) return;
+  const uid = currentUser?.uid;
+  const menu = document.getElementById('pointActions');
+  const lista = menu.querySelector('.point-actions');
+  lista.replaceChildren();
+  menu.querySelector('h2').textContent = local ? 'Adicionar neste local' : 'Adicionar ponto';
+  function opcao(texto, acao) {
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'btn secondary full';
+    botao.textContent = texto;
+    botao.onclick = () => {
+      menu.close();
+      if (uid && currentUser?.uid === uid && temAcessoAoPainelAdmin()) acao();
+    };
+    lista.append(botao);
+  }
+  opcao('Cadastrar posto de combustível', () => abrirCadastroDireto('fuel', local));
+  opcao('Cadastrar portaria de carga ou descarga', () => abrirCadastroDireto('truck_gate', local));
+  if (!local) opcao('Gravar voz', iniciarAssistenteVozAdmin);
+  opcao('Outros pontos da rodovia', () => abrirCadastroDireto('road', local));
+  if (selecionado && masterPodeEditarMapa()) opcao('Editar ponto existente', () => abrirEdicaoPontoMapa(selecionado));
+  if (!menu.open) menu.showModal();
+}
+
+/** Reutiliza as permissões, o GPS, a marcação no mapa e a auditoria dos formulários. */
+function abrirCadastroDireto(tipo, local = null) {
+  if (!temAcessoAoPainelAdmin()) return;
+  if (adminRecordEdit) {
+    if (!confirm('Descartar a edição anterior para iniciar um novo cadastro?')) return;
+    cancelarEdicaoRegistroAdmin();
+  }
+  const pagina = tipo === 'fuel' ? 'fuel' : 'road';
+  const form = document.getElementById(pagina === 'fuel' ? 'adminFuelStationForm' : 'adminRoadForm');
+  if (Array.from(form.querySelectorAll('input, textarea')).some(el => el.value && el.value !== el.defaultValue && !['checkbox','radio','hidden'].includes(el.type))
+      && !confirm('Substituir o rascunho anterior por este novo cadastro?')) return;
+  form.reset();
+  adminPinTarget = null;
+  adminMapPointDraft = local ? {lat:local.lat, lng:local.lng} : null;
+  if (pagina === 'road') {
+    document.getElementById('adminRecordType').value = tipo === 'truck_gate' ? tipo : '';
+    atualizarCamposAdmin();
+  }
+  abrirPainel('adminPanel');
+  abrirSecaoAdmin(pagina);
+  if (!local) document.getElementById(pagina === 'road' ? 'adminFormStatus' : 'adminFuelStatus').textContent =
+    'Use sua localização atual ou marque a entrada no mapa.';
+}
+
+/** Seleciona a coordenada verificada da portaria como destino, preservando origem e paradas. */
+function escolherPortaria() {
+  const menu = document.getElementById('gateOptions');
+  const lista = menu.querySelector('.point-actions');
+  const filtro = menu.querySelector('input');
+  const entradas = roadsidePlaceRows.filter(row => row.record_type === 'truck_gate' &&
+    row.verification_status === 'verified' && restrictionCoordinates(row)?.every(Number.isFinite));
+  function exibir() {
+    lista.replaceChildren();
+    const termos = normalizarTextoDeBusca(filtro.value).split(/\s+/);
+    for (const row of entradas) {
+      const titulo = [row.name, row.city, row.state_code, row.description].filter(Boolean).join(' · ');
+      if (!termos.every(t => normalizarTextoDeBusca(titulo).includes(t))) continue;
+      const botao = document.createElement('button');
+      botao.className = 'btn secondary full';
+      botao.type = 'button';
+      botao.textContent = titulo;
+      botao.onclick = () => {
+        menu.close();
+        const campo = document.getElementById('destinationInput');
+        clearTimeout(suggestionTimer);
+        suggestionController?.abort();
+        campo.value = [row.name, row.city, row.state_code].filter(Boolean).join(' · ');
+        const coordinates = restrictionCoordinates(row);
+        selectedFixedRouteDestination = null;
+        selectedRoutePointCoordinates.set(campo.id, coordinates);
+        document.getElementById('destinationSuggestions').classList.remove('open');
+        sincronizarBotaoLimparCampo(campo);
+        void mostrarDestinoPesquisa({name:campo.value, value:campo.value, coordinates}, campo);
+      };
+      lista.append(botao);
+    }
+    if (!lista.childElementCount) lista.textContent = 'Nenhuma portaria encontrada nos dados carregados.';
+  }
+  filtro.value = '';
+  filtro.oninput = exibir;
+  exibir();
+  menu.showModal();
+}
+/* USUARIOS E CADASTRO */
 /** usuarios e cadastro — aplicar ponto long press ao formulario admin. Operações: atualiza o conteúdo da tela. */
 function aplicarPontoLongPressAoFormularioAdmin(page) {
     if (!adminMapPointDraft || !['road', 'fuel'].includes(page)) return;
@@ -5300,22 +5396,6 @@ function aplicarPontoLongPressAoFormularioAdmin(page) {
         ? 'Ponto, cidade e UF preenchidos automaticamente. Confira antes de salvar.'
         : 'Ponto marcado; confira cidade e UF no formulário antes de salvar.';
     });
-  }
-
-  /** usuarios e cadastro — abrir menu cadastro no ponto. Operações: pode exibir avisos, atualiza o conteúdo da tela. Elementos: #adminMainNote. */
-  function abrirMenuCadastroNoPonto(latlng) {
-    if (!['master', 'admin'].includes(currentAdminRole)) {
-      aviso('O cadastro de pontos pelo mapa está disponível para administradores.', 'warn');
-      return;
-    }
-    adminMapPointDraft = {lat: latlng.lat, lng: latlng.lng};
-    const note = document.getElementById('adminMainNote');
-    if (note) {
-      note.hidden = false;
-      note.textContent = 'Ponto marcado no mapa (' + latlng.lat.toFixed(5) + ', ' + latlng.lng.toFixed(5) + '). Escolha o formulário de rodovia ou posto para continuar. Nada será salvo até você confirmar o cadastro.';
-    }
-    abrirPainel('adminPanel');
-    aviso('Ponto marcado. Escolha um formulário para cadastrar ou revisar este local.', 'ok', 5000);
   }
 
   /** usuarios e cadastro — abrir secao admin. Operações: atualiza o conteúdo da tela. Elementos: #adminWorkspace, #adminQuickLinks, #adminMainNote. */
@@ -5528,7 +5608,20 @@ function aplicarPontoLongPressAoFormularioAdmin(page) {
     const statusId = target === 'fuel' ? 'adminFuelStatus' : 'adminFormStatus';
     const status = document.getElementById(statusId);
     status.textContent = 'Obtendo sua localização exata…';
-    navigator.geolocation.getCurrentPosition(position => {
+    const uid = currentUser?.uid;
+    const ticket = (adminGeocodeSequence[target] || 0)+1;
+    adminGeocodeSequence[target] = ticket;
+    const ativo = () => uid && currentUser?.uid === uid && temAcessoAoPainelAdmin() &&
+      adminGeocodeSequence[target] === ticket && !adminPinTarget;
+    // Aproveite apenas a leitura recente e precisa do mapa no momento do toque.
+    const precisa = p => p?.coords && Number.isFinite(p.coords.latitude) && Number.isFinite(p.coords.longitude) &&
+      p.coords.accuracy > 0 && p.coords.accuracy <= 20 && Math.abs(Date.now()-p.timestamp) <= 5000;
+    function marcar(position) {
+      if (!ativo()) return;
+      if (!precisa(position)) {
+        status.textContent = 'Aguarde um sinal de GPS com precisão de até 20 m ou marque a entrada no mapa.';
+        return;
+      }
       const latitude = position.coords.latitude.toFixed(6);
       const longitude = position.coords.longitude.toFixed(6);
       const prefix = target === 'fuel' ? 'adminFuel' : target === 'end' ? 'adminEnd' : 'admin';
@@ -5546,7 +5639,11 @@ function aplicarPontoLongPressAoFormularioAdmin(page) {
             : 'Coordenadas preenchidas; não identifiquei cidade e UF automaticamente. Confira os campos antes de salvar.';
         });
       }
-    }, error => {
+    }
+    if (precisa(ultimaPosicaoGps)) return marcar(ultimaPosicaoGps);
+    navigator.geolocation.getCurrentPosition(marcar, error => {
+      if (!ativo()) return;
+      if (error.code !== 1 && precisa(ultimaPosicaoGps)) return marcar(ultimaPosicaoGps);
       status.textContent = error.code === 1
         ? 'Permita o acesso à localização nas configurações do navegador/aplicativo ou marque o ponto no mapa.'
         : 'Não foi possível obter o GPS agora. Tente novamente ou marque o ponto no mapa.';
@@ -5621,7 +5718,7 @@ function iniciarAssistenteVozAdmin() {
       resultadoRecebido = true;
       const transcript = String(event.results?.[0]?.[0]?.transcript || '').trim();
       if (!transcript) {
-        feedback('Não consegui entender o áudio. Toque em “Adicionar ponto” para gravar novamente ou preencha manualmente.', 'error');
+        feedback('Não consegui entender o áudio. Toque em “Gravar voz” para gravar novamente ou preencha manualmente.', 'error');
         return;
       }
       if (status) status.textContent = 'Áudio capturado. Preparando os campos para conferência…';
@@ -5681,9 +5778,9 @@ function iniciarAssistenteVozAdmin() {
         'not-allowed': 'Permita o uso do microfone nas configurações do aplicativo ou do navegador.',
         'service-not-allowed': 'O serviço de reconhecimento de voz está bloqueado. Confira a permissão do microfone.',
         'audio-capture': 'Não encontrei um microfone disponível. Confira as permissões do aparelho.',
-        'no-speech': 'Não detectei fala. Toque em “Adicionar ponto” e tente falar novamente.',
+        'no-speech': 'Não detectei fala. Toque em “Gravar voz” e tente falar novamente.',
         'network': 'A transcrição precisa de internet. Verifique a conexão e tente novamente.',
-        'aborted': 'A gravação foi interrompida. Toque em “Adicionar ponto” para tentar de novo.'
+        'aborted': 'A gravação foi interrompida. Toque em “Gravar voz” para tentar de novo.'
       };
       feedback(mensagens[event.error] || 'Não consegui transcrever. Verifique a permissão do microfone e tente novamente.', 'error');
     };
@@ -5691,7 +5788,7 @@ function iniciarAssistenteVozAdmin() {
       button.disabled = false;
       button.classList.remove('is-recording');
       if (!resultadoRecebido && !falhaCaptura && status) {
-        status.textContent = 'A gravação terminou sem captar fala. Toque em “Adicionar ponto” para tentar novamente.';
+        status.textContent = 'A gravação terminou sem captar fala. Toque em “Gravar voz” para tentar novamente.';
       }
     };
     try { recognition.start(); }
@@ -5791,6 +5888,7 @@ function iniciarAssistenteVozAdmin() {
       [/\b(acess[oó]rios(?:\s+(?:para\s+)?caminh[aã]o|\s+automotivos?)?)\b/, 'truck_accessories'],
       [/\b(oficina(?:s)?(?:\s+(?:mec[aâ]nica(?:s)?|para\s+(?:caminh[aã]o|carreta(?:s)?)))?|mec[aâ]nica(?:s)?\s+(?:de|para)\s+(?:caminh[aã]o|carreta(?:s)?))\b/, 'truck_workshop'],
       [/\b(base(?:s)?\s+de\s+apoio(?:\s+da\s+rodovia)?|apoio\s+rodovi[aá]rio)\b/, 'road_support_base'],
+      [/\bportaria (?:de )?(?:carga|descarga)\b/, 'truck_gate'],
       [/\b(estacionamento(?:s)?|pátio(?:s)? para caminhão|parada(?:s)? para caminhão)\b/, 'parking'],
       [/\b(radar|radar fixo)\b/, 'radar'],
       [/\b(lombada|quebra[- ]molas?)\b/, 'speed_bump'],
@@ -5812,7 +5910,7 @@ function iniciarAssistenteVozAdmin() {
     const city = transcript.match(/\b(?:em|perto de|pr[oó]ximo a|na cidade de)\s+([A-ZÀ-Ú][A-Za-zÀ-ÿ' -]{2,40}?)(?=\s+(?:no|na|pela|pela|sentido|com|de|do|da|BR|MT|SP|KM)\b|[,.;]|$)/i)?.[1]?.trim();
     if (city) document.getElementById('adminCity').value = city;
 
-    const typeLabel = {viaduto: 'Viaduto', restriction: 'Restrição', dirt: 'Trecho sem pavimento', mountain_pass: 'Trecho de serra', radar: 'Radar fixo', speed_bump: 'Lombada', toll: 'Pedágio', police_base: 'Base policial', restaurant: 'Restaurante', snack_bar: 'Lanchonete', cabana: 'Cabana', dealership: 'Concessionária', tire_shop: 'Borracharia', truck_workshop: 'Oficina mecânica para carreta', auto_electrician: 'Autoelétrico', truck_accessories: 'Acessórios', road_support_base: 'Base de apoio da rodovia', parking: 'Estacionamento'}[document.getElementById('adminRecordType').value];
+    const typeLabel = {truck_gate:'Portaria de carga ou descarga',viaduto: 'Viaduto', restriction: 'Restrição', dirt: 'Trecho sem pavimento', mountain_pass: 'Trecho de serra', radar: 'Radar fixo', speed_bump: 'Lombada', toll: 'Pedágio', police_base: 'Base policial', restaurant: 'Restaurante', snack_bar: 'Lanchonete', cabana: 'Cabana', dealership: 'Concessionária', tire_shop: 'Borracharia', truck_workshop: 'Oficina mecânica para carreta', auto_electrician: 'Autoelétrico', truck_accessories: 'Acessórios', road_support_base: 'Base de apoio da rodovia', parking: 'Estacionamento'}[document.getElementById('adminRecordType').value];
     const cleanedName = transcript.replace(/^(?:adicionar|cadastrar|registrar|tem|existe)\s+/i, '').trim();
     document.getElementById('adminName').value = (typeLabel ? typeLabel + ' — ' + cleanedName : cleanedName).slice(0, 120);
     document.getElementById('adminDescription').value = transcript.slice(0, 500);
@@ -5875,6 +5973,10 @@ function iniciarAssistenteVozAdmin() {
   /** cadastro por voz — atualizar campos admin. Operações: atualiza o conteúdo da tela. Elementos: #adminRecordType, #adminViaductFields, #adminTollFields. */
   function atualizarCamposAdmin() {
     const type = document.getElementById('adminRecordType').value;
+    const portaria = type === 'truck_gate';
+    document.getElementById('adminRoadForm').classList.toggle('gate-form',portaria);
+    document.getElementById('adminRoadSectionTitle').textContent = portaria ? 'Portaria de carga ou descarga' : 'Cadastro de rodovia';
+    document.querySelector('#adminPointLocation > label').textContent = portaria ? 'Onde fica a entrada de caminhões?' : 'Localização no mapa';
     document.getElementById('adminViaductFields').hidden = type !== 'viaduto';
     document.getElementById('adminTollFields').hidden = type !== 'toll';
     if (type === 'toll') atualizarTarifasPorEixo(false);
@@ -5887,7 +5989,7 @@ function iniciarAssistenteVozAdmin() {
     const endPointLabel = document.getElementById('adminEndPointLabel');
     if (endPointLabel) endPointLabel.textContent = type === 'restriction' ? 'Fim da restrição (opcional)' : type === 'mountain_pass' ? 'Fim da serra' : 'Fim do trecho sem pavimento';
     const nameInput = document.getElementById('adminName');
-    const namePlaceholders = {weigh_station:"Ex.: Balança fixa na BR-163",viaduto:'Ex.: Viaduto sobre a BR-163', restriction:'Ex.: Restrição de tráfego para carretas', dirt:'Ex.: Início de trecho sem pavimento', mountain_pass:'Ex.: Início da serra na rodovia', radar:'Ex.: Radar fixo na BR-163', speed_bump:'Ex.: Lombada na rodovia', toll:'Ex.: Praça de pedágio', police_base:'Ex.: Base da Polícia Rodoviária Federal', restaurant:'Ex.: Restaurante para caminhoneiros', snack_bar:'Ex.: Lanchonete na rodovia', cabana:'Ex.: Cabana ou hospedagem', dealership:'Ex.: Concessionária de caminhões', tire_shop:'Ex.: Borracharia para carretas', truck_workshop:'Ex.: Oficina mecânica para carreta', auto_electrician:'Ex.: Autoelétrico para caminhões', truck_accessories:'Ex.: Loja de acessórios para caminhões', road_support_base:'Ex.: Base de apoio na rodovia', parking:'Ex.: Estacionamento para caminhões'};
+    const namePlaceholders = {truck_gate:'Empresa e entrada de caminhões',weigh_station:"Ex.: Balança fixa na BR-163",viaduto:'Ex.: Viaduto sobre a BR-163', restriction:'Ex.: Restrição de tráfego para carretas', dirt:'Ex.: Início de trecho sem pavimento', mountain_pass:'Ex.: Início da serra na rodovia', radar:'Ex.: Radar fixo na BR-163', speed_bump:'Ex.: Lombada na rodovia', toll:'Ex.: Praça de pedágio', police_base:'Ex.: Base da Polícia Rodoviária Federal', restaurant:'Ex.: Restaurante para caminhoneiros', snack_bar:'Ex.: Lanchonete na rodovia', cabana:'Ex.: Cabana ou hospedagem', dealership:'Ex.: Concessionária de caminhões', tire_shop:'Ex.: Borracharia para carretas', truck_workshop:'Ex.: Oficina mecânica para carreta', auto_electrician:'Ex.: Autoelétrico para caminhões', truck_accessories:'Ex.: Loja de acessórios para caminhões', road_support_base:'Ex.: Base de apoio na rodovia', parking:'Ex.: Estacionamento para caminhões'};
     if (nameInput) nameInput.placeholder = namePlaceholders[type] || 'Nome ou descrição do ponto';
     document.getElementById('adminRadarSpeedLimit').required = type === 'radar';
     document.getElementById('adminRadarPrf').hidden = true;
@@ -6288,6 +6390,11 @@ function chaveRascunhoTrecho(type = 'dirt') {
     const optionalNumber = id => document.getElementById(id).value === '' ? null : Number(document.getElementById(id).value);
     let collection;
     let record = {...common};
+    if (type === 'truck_gate' && (!name || !common.city || !Object.values(ADMIN_UFS).includes(common.state_code) ||
+        lat < -34 || lat > 6 || lng < -74 || lng > -28)) {
+      setAdminFormStatus(status, 'Informe a empresa, o município, a UF e marque a entrada no Brasil.', 'error');
+      return;
+    }
     if (type === 'viaduto') {
       const height = optionalNumber('adminHeight');
       const width = optionalNumber('adminWidth');
@@ -6352,7 +6459,7 @@ function chaveRascunhoTrecho(type = 'dirt') {
     } else if (type === 'police_base') {
       collection = 'road_restrictions';
       record = {...record, record_type:'police_base', location:new firebase.firestore.GeoPoint(lat, lng)};
-    } else if (['restaurant', 'snack_bar', 'cabana', 'dealership', 'tire_shop', 'truck_workshop', 'auto_electrician', 'truck_accessories', 'road_support_base', 'parking'].includes(type)) {
+    } else if (['restaurant', 'snack_bar', 'cabana', 'dealership', 'tire_shop', 'truck_workshop', 'auto_electrician', 'truck_accessories', 'road_support_base', 'parking','truck_gate'].includes(type)) {
       collection = 'road_restrictions';
       record = {...record, record_type: type, location: new firebase.firestore.GeoPoint(lat, lng)};
     } else if (type === 'toll') {
@@ -6942,6 +7049,7 @@ function iniciarMapa() {
           document.getElementById('adminFuelLat').value = latlng.lat.toFixed(6);
           document.getElementById('adminFuelLng').value = latlng.lng.toFixed(6);
           abrirPainel('adminPanel');
+          abrirSecaoAdmin('fuel');
           const status = document.getElementById('adminFuelStatus');
           status.textContent = 'Localização do posto marcada. Identificando cidade e UF…';
           preencherCidadeUfPorCoordenadas(latlng.lat, latlng.lng, 'fuel').then(found => {
@@ -7011,17 +7119,16 @@ function iniciarMapa() {
              || event.target.closest('.leaflet-control, .leaflet-popup, button, a, input, select, textarea')) return;
          const marker = event.target.closest('.leaflet-marker-icon, .leaflet-interactive');
          const selected = pontoEditavelDoEvento(event);
-         if (marker ? (!selected || !masterPodeEditarMapa()) : (!temAcessoAoPainelAdmin() || !['touch','pen'].includes(event.pointerType))) return;
+         if (!temAcessoAoPainelAdmin() || !['mouse','touch','pen'].includes(event.pointerType)) return;
          const point = map.mouseEventToLatLng(event);
          longPressStart = {x:event.clientX, y:event.clientY, latlng:point, selected};
          longPressTimer = setTimeout(() => {
            if (!longPressStart) return;
            const {selected,latlng} = longPressStart;
            cancelarToqueLongo();
-           if (selected && !masterPodeEditarMapa()) return;
+           if (!temAcessoAoPainelAdmin()) return;
            suppressLongPressClick = true;
-           if (selected) void abrirEdicaoPontoMapa(selected);
-           else abrirMenuCadastroNoPonto(latlng);
+           menuDePontos(latlng, selected);
          }, 700);
        }, {passive:true, capture:true});
        window.addEventListener('pointermove', event => {
@@ -7032,19 +7139,10 @@ function iniciarMapa() {
        window.addEventListener('pointercancel', cancelarToqueLongo, {passive:true});
        mapContainer.addEventListener('contextmenu', event => {
          if (adminPinTarget || reportPin || !temAcessoAoPainelAdmin()) return;
-         const marker = event.target.closest('.leaflet-marker-icon, .leaflet-interactive');
-         if (marker) {
-           const selected=pontoEditavelDoEvento(event);
-           if (masterPodeEditarMapa() && selected) {
-             event.preventDefault();
-             if (!suppressLongPressClick && event.button===2) { cancelarToqueLongo(); void abrirEdicaoPontoMapa(selected); }
-           }
-           return;
-         }
          event.preventDefault();
          if (suppressLongPressClick) return;
          cancelarToqueLongo();
-         abrirMenuCadastroNoPonto(map.mouseEventToLatLng(event));
+         menuDePontos(map.mouseEventToLatLng(event), pontoEditavelDoEvento(event));
        });
        map.on('dragstart', () => {
         cancelarToqueLongo();
@@ -8320,7 +8418,7 @@ function normalizarTextoDeBusca(valor) {
       const tiposServico = {
         restaurant:'Restaurante', snack_bar:'Lanchonete', cabana:'Cabana', dealership:'Concessionária',
         tire_shop:'Borracharia', truck_workshop:'Oficina mecânica', auto_electrician:'Autoelétrico',
-        truck_accessories:'Acessórios', road_support_base:'Base de apoio', parking:'Estacionamento', weigh_station:'Balança fixa'
+        truck_accessories:'Acessórios', road_support_base:'Base de apoio', truck_gate:'Portaria de carga ou descarga', parking:'Estacionamento', weigh_station:'Balança fixa'
       };
       const icones = {
         'Base policial':'local_police', 'Posto de combustível':'local_gas_station', Pedágio:'toll', Viaduto:'alt_route',
@@ -9318,6 +9416,98 @@ function situacaoDoMotor(rota, perfil) {
   const faltam = Object.keys(campos).filter(chave => salvo[chave] == null);
   return faltam.length ? 'Valores padrão para ' + faltam.map(chave => campos[chave]).join(', ') + '.' : '';
 }
+/* CURVAS NA PRÉVIA • somente a alternativa selecionada */
+let camadaCurvas = null;
+let curvasMarcadas = [];
+
+function limparCurvasDaRota() {
+  if (camadaCurvas && map?.hasLayer(camadaCurvas)) map.removeLayer(camadaCurvas);
+  camadaCurvas = null;
+  curvasMarcadas = [];
+  const botao = document.getElementById('previewBends');
+  if (botao) botao.hidden = true;
+}
+
+/** No mapa os pares são [latitude, longitude]. A geometria GeoJSON usa a ordem inversa. */
+function marcarCurvasDaRota(rota) {
+  limparCurvasDaRota();
+  if (!map || document.body.classList.contains('navigation-mode')) return;
+  const curvas = globalThis.GPSSelecaoRotas?.analisarCurvas(rota)?.destaques || [];
+  const linha = rota.geometry?.type === 'LineString' ? rota.geometry.coordinates : [];
+  let inicio = 0;
+  camadaCurvas = L.layerGroup();
+  for (const curva of curvas) {
+    if (!curva.local) continue;
+    const centro = L.latLng(curva.local[1], curva.local[0]);
+    // Percorra o traçado na ordem da viagem para distinguir passagens repetidas.
+    let vertice = -1;
+    for (let i = inicio; i < linha.length; i++) {
+      if (Math.abs(linha[i][1]-centro.lat)<0.00002 && Math.abs(linha[i][0]-centro.lng)<0.00002) {
+        vertice = i;
+        inicio = i+1;
+        break;
+      }
+    }
+    function lado(passo) {
+      const pontos = [];
+      let anterior = centro, sobra = 32;
+      if (vertice < 0) return pontos;
+      for (let i = vertice+passo; linha[i] && sobra>0; i+=passo) {
+        const proximo = L.latLng(linha[i][1], linha[i][0]);
+        const distancia = anterior.distanceTo(proximo);
+        if (distancia > sobra) {
+          const f = sobra/distancia;
+          pontos.push(L.latLng(anterior.lat+(proximo.lat-anterior.lat)*f, anterior.lng+(proximo.lng-anterior.lng)*f));
+          break;
+        }
+        pontos.push(proximo);
+        sobra -= distancia;
+        anterior = proximo;
+      }
+      return pontos;
+    }
+    const trecho = [...lado(-1).reverse(), centro, ...lado(1)];
+    if (trecho.length>1) L.polyline(trecho,{color:'#f26000',weight:10,opacity:1,interactive:false}).addTo(camadaCurvas);
+    const rotulo = document.createElement('span');
+    rotulo.textContent = [curva.retorno ? 'Retorno' : 'Curva fechada',
+      curva.graus == null ? '' : Math.round(curva.graus)+'°', curva.via,
+      curva.metros == null ? '' : formatarDistancia(curva.metros)+' da partida',
+      curva.metros == null || !Number.isFinite(rota.distance) ? '' :
+        formatarDistancia(Math.max(0,rota.distance-curva.metros))+' até o destino'].filter(Boolean).join(' · ');
+    const marcador = L.circleMarker(centro,{radius:8,fillColor:'#cc4300',color:'#fff',weight:2,fillOpacity:1,
+      className:'curva-fechada',bubblingMouseEvents:false}).bindPopup(rotulo).addTo(camadaCurvas);
+    curvasMarcadas.push({centro,marcador,rotulo});
+  }
+  if (!curvasMarcadas.length) return;
+  camadaCurvas.addTo(map);
+  const botao = document.getElementById('previewBends');
+  botao.textContent = 'Ver curvas em laranja ('+curvasMarcadas.length+')';
+  botao.hidden = false;
+}
+
+/** Mantém a escolha de rota ao aproximar uma das manobras. */
+function verCurvasDaRota() {
+  function focar(curva) {
+    if (!curvasMarcadas.includes(curva)) return;
+    recolherPainelDeRotasNoMapa();
+    mapFollowEnabled = false;
+    map.setView(curva.centro,17,{animate:false});
+    curva.marcador.openPopup();
+  }
+  if (curvasMarcadas.length===1) return focar(curvasMarcadas[0]);
+  const menu = document.getElementById('pointActions');
+  menu.querySelector('h2').textContent = 'Curvas em laranja';
+  const lista = menu.querySelector('.point-actions');
+  lista.replaceChildren();
+  for (const curva of curvasMarcadas) {
+    const botao = document.createElement('button');
+    botao.className = 'btn secondary full';
+    botao.textContent = curva.rotulo.textContent;
+    botao.onclick = () => { menu.close(); focar(curva); };
+    lista.append(botao);
+  }
+  menu.showModal();
+}
 /* CALCULO DE ROTA */
 /** Consulta o Nominatim em português e cancela a espera depois de 15 segundos. Operações: agenda uma ação, faz uma consulta de rede. */
 async function buscarEndereco(texto, campo = 'local informado') {
@@ -9668,6 +9858,7 @@ async function buscarEndereco(texto, campo = 'local informado') {
       document.getElementById('routePreviewOptions').replaceChildren();
       document.getElementById('startTripButton').style.display = 'none';
 
+      limparCurvasDaRota();
       if (routeLayer && map?.hasLayer(routeLayer)) map.removeLayer(routeLayer);
       if (alternativePreviewLayer && map?.hasLayer(alternativePreviewLayer)) map.removeLayer(alternativePreviewLayer);
       routeLayer = null;
@@ -9763,6 +9954,7 @@ async function buscarEndereco(texto, campo = 'local informado') {
       }).addTo(map);
       limitesRotas.extend(routeLayer.getBounds());
       renderizarAreasDeEscape();
+      marcarCurvasDaRota(currentRoute);
 
       if (emNavegacao) {
         const posicaoAtual = navigationMarker?.getLatLng() || (ultimaPosicaoGps ? L.latLng(ultimaPosicaoGps.coords.latitude, ultimaPosicaoGps.coords.longitude) : limitesRotas.getCenter());
@@ -9933,6 +10125,7 @@ function salvarRotaOffline() {
         if (!window.confirm('Restrição prevista no percurso. Continue somente com autorização aplicável e após verificar a sinalização. Deseja continuar?')) return;
       }
       const alertaInicio = avisoDaViagem(avaliacao);
+      limparCurvasDaRota();
       document.body.classList.add('navigation-mode');
       sincronizarBotaoReabrirPrevia();
       manterCamadasVisiveisNaNavegacao();

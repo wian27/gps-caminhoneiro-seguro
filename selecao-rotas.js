@@ -13,17 +13,23 @@
   /** Examina as conversões informadas pelo OSRM. O ângulo não mede o espaço de manobra. */
   function analisarCurvas(rota) {
     const destaques = [];
+    let percorrido = 0;
     let incompleta = !rota?.legs?.length;
     for (const trecho of rota?.legs || []) {
       if (!trecho?.steps?.length) incompleta = true;
       for (const etapa of trecho?.steps || []) {
+        const metros = percorrido;
+        percorrido = percorrido != null && Number.isFinite(etapa?.distance) && etapa.distance >= 0 ? percorrido+etapa.distance : null;
         const m = etapa?.maneuver;
         if (!m?.type) { incompleta = true; continue; }
         if (!tiposDeConversao.has(m.type)) continue;
         const graus = anguloConversao(m);
         if (graus === null) incompleta = true;
         if (graus >= 90 || m.modifier === 'uturn' || m.modifier?.startsWith('sharp ')) {
-          destaques.push({graus, retorno:m.modifier === 'uturn', via:etapa.name || etapa.ref || ''});
+          const par = m.location ?? etapa.geometry?.coordinates?.[0];
+          const local = Array.isArray(par) && Number.isFinite(par[0]) && Number.isFinite(par[1]) &&
+            Math.abs(par[0])<=180 && Math.abs(par[1])<=90 ? par.slice(0,2) : null;
+          destaques.push({graus, local, metros, retorno:m.modifier === 'uturn', via:etapa.name || etapa.ref || ''});
         }
       }
     }

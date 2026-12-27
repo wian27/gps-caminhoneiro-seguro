@@ -66,7 +66,7 @@ function iniciarAssistenteVozAdmin() {
       resultadoRecebido = true;
       const transcript = String(event.results?.[0]?.[0]?.transcript || '').trim();
       if (!transcript) {
-        feedback('Não consegui entender o áudio. Toque em “Adicionar ponto” para gravar novamente ou preencha manualmente.', 'error');
+        feedback('Não consegui entender o áudio. Toque em “Gravar voz” para gravar novamente ou preencha manualmente.', 'error');
         return;
       }
       if (status) status.textContent = 'Áudio capturado. Preparando os campos para conferência…';
@@ -126,9 +126,9 @@ function iniciarAssistenteVozAdmin() {
         'not-allowed': 'Permita o uso do microfone nas configurações do aplicativo ou do navegador.',
         'service-not-allowed': 'O serviço de reconhecimento de voz está bloqueado. Confira a permissão do microfone.',
         'audio-capture': 'Não encontrei um microfone disponível. Confira as permissões do aparelho.',
-        'no-speech': 'Não detectei fala. Toque em “Adicionar ponto” e tente falar novamente.',
+        'no-speech': 'Não detectei fala. Toque em “Gravar voz” e tente falar novamente.',
         'network': 'A transcrição precisa de internet. Verifique a conexão e tente novamente.',
-        'aborted': 'A gravação foi interrompida. Toque em “Adicionar ponto” para tentar de novo.'
+        'aborted': 'A gravação foi interrompida. Toque em “Gravar voz” para tentar de novo.'
       };
       feedback(mensagens[event.error] || 'Não consegui transcrever. Verifique a permissão do microfone e tente novamente.', 'error');
     };
@@ -136,7 +136,7 @@ function iniciarAssistenteVozAdmin() {
       button.disabled = false;
       button.classList.remove('is-recording');
       if (!resultadoRecebido && !falhaCaptura && status) {
-        status.textContent = 'A gravação terminou sem captar fala. Toque em “Adicionar ponto” para tentar novamente.';
+        status.textContent = 'A gravação terminou sem captar fala. Toque em “Gravar voz” para tentar novamente.';
       }
     };
     try { recognition.start(); }
@@ -236,6 +236,7 @@ function iniciarAssistenteVozAdmin() {
       [/\b(acess[oó]rios(?:\s+(?:para\s+)?caminh[aã]o|\s+automotivos?)?)\b/, 'truck_accessories'],
       [/\b(oficina(?:s)?(?:\s+(?:mec[aâ]nica(?:s)?|para\s+(?:caminh[aã]o|carreta(?:s)?)))?|mec[aâ]nica(?:s)?\s+(?:de|para)\s+(?:caminh[aã]o|carreta(?:s)?))\b/, 'truck_workshop'],
       [/\b(base(?:s)?\s+de\s+apoio(?:\s+da\s+rodovia)?|apoio\s+rodovi[aá]rio)\b/, 'road_support_base'],
+      [/\bportaria (?:de )?(?:carga|descarga)\b/, 'truck_gate'],
       [/\b(estacionamento(?:s)?|pátio(?:s)? para caminhão|parada(?:s)? para caminhão)\b/, 'parking'],
       [/\b(radar|radar fixo)\b/, 'radar'],
       [/\b(lombada|quebra[- ]molas?)\b/, 'speed_bump'],
@@ -257,7 +258,7 @@ function iniciarAssistenteVozAdmin() {
     const city = transcript.match(/\b(?:em|perto de|pr[oó]ximo a|na cidade de)\s+([A-ZÀ-Ú][A-Za-zÀ-ÿ' -]{2,40}?)(?=\s+(?:no|na|pela|pela|sentido|com|de|do|da|BR|MT|SP|KM)\b|[,.;]|$)/i)?.[1]?.trim();
     if (city) document.getElementById('adminCity').value = city;
 
-    const typeLabel = {viaduto: 'Viaduto', restriction: 'Restrição', dirt: 'Trecho sem pavimento', mountain_pass: 'Trecho de serra', radar: 'Radar fixo', speed_bump: 'Lombada', toll: 'Pedágio', police_base: 'Base policial', restaurant: 'Restaurante', snack_bar: 'Lanchonete', cabana: 'Cabana', dealership: 'Concessionária', tire_shop: 'Borracharia', truck_workshop: 'Oficina mecânica para carreta', auto_electrician: 'Autoelétrico', truck_accessories: 'Acessórios', road_support_base: 'Base de apoio da rodovia', parking: 'Estacionamento'}[document.getElementById('adminRecordType').value];
+    const typeLabel = {truck_gate:'Portaria de carga ou descarga',viaduto: 'Viaduto', restriction: 'Restrição', dirt: 'Trecho sem pavimento', mountain_pass: 'Trecho de serra', radar: 'Radar fixo', speed_bump: 'Lombada', toll: 'Pedágio', police_base: 'Base policial', restaurant: 'Restaurante', snack_bar: 'Lanchonete', cabana: 'Cabana', dealership: 'Concessionária', tire_shop: 'Borracharia', truck_workshop: 'Oficina mecânica para carreta', auto_electrician: 'Autoelétrico', truck_accessories: 'Acessórios', road_support_base: 'Base de apoio da rodovia', parking: 'Estacionamento'}[document.getElementById('adminRecordType').value];
     const cleanedName = transcript.replace(/^(?:adicionar|cadastrar|registrar|tem|existe)\s+/i, '').trim();
     document.getElementById('adminName').value = (typeLabel ? typeLabel + ' — ' + cleanedName : cleanedName).slice(0, 120);
     document.getElementById('adminDescription').value = transcript.slice(0, 500);
@@ -320,6 +321,10 @@ function iniciarAssistenteVozAdmin() {
   /** cadastro por voz — atualizar campos admin. Operações: atualiza o conteúdo da tela. Elementos: #adminRecordType, #adminViaductFields, #adminTollFields. */
   function atualizarCamposAdmin() {
     const type = document.getElementById('adminRecordType').value;
+    const portaria = type === 'truck_gate';
+    document.getElementById('adminRoadForm').classList.toggle('gate-form',portaria);
+    document.getElementById('adminRoadSectionTitle').textContent = portaria ? 'Portaria de carga ou descarga' : 'Cadastro de rodovia';
+    document.querySelector('#adminPointLocation > label').textContent = portaria ? 'Onde fica a entrada de caminhões?' : 'Localização no mapa';
     document.getElementById('adminViaductFields').hidden = type !== 'viaduto';
     document.getElementById('adminTollFields').hidden = type !== 'toll';
     if (type === 'toll') atualizarTarifasPorEixo(false);
@@ -332,7 +337,7 @@ function iniciarAssistenteVozAdmin() {
     const endPointLabel = document.getElementById('adminEndPointLabel');
     if (endPointLabel) endPointLabel.textContent = type === 'restriction' ? 'Fim da restrição (opcional)' : type === 'mountain_pass' ? 'Fim da serra' : 'Fim do trecho sem pavimento';
     const nameInput = document.getElementById('adminName');
-    const namePlaceholders = {weigh_station:"Ex.: Balança fixa na BR-163",viaduto:'Ex.: Viaduto sobre a BR-163', restriction:'Ex.: Restrição de tráfego para carretas', dirt:'Ex.: Início de trecho sem pavimento', mountain_pass:'Ex.: Início da serra na rodovia', radar:'Ex.: Radar fixo na BR-163', speed_bump:'Ex.: Lombada na rodovia', toll:'Ex.: Praça de pedágio', police_base:'Ex.: Base da Polícia Rodoviária Federal', restaurant:'Ex.: Restaurante para caminhoneiros', snack_bar:'Ex.: Lanchonete na rodovia', cabana:'Ex.: Cabana ou hospedagem', dealership:'Ex.: Concessionária de caminhões', tire_shop:'Ex.: Borracharia para carretas', truck_workshop:'Ex.: Oficina mecânica para carreta', auto_electrician:'Ex.: Autoelétrico para caminhões', truck_accessories:'Ex.: Loja de acessórios para caminhões', road_support_base:'Ex.: Base de apoio na rodovia', parking:'Ex.: Estacionamento para caminhões'};
+    const namePlaceholders = {truck_gate:'Empresa e entrada de caminhões',weigh_station:"Ex.: Balança fixa na BR-163",viaduto:'Ex.: Viaduto sobre a BR-163', restriction:'Ex.: Restrição de tráfego para carretas', dirt:'Ex.: Início de trecho sem pavimento', mountain_pass:'Ex.: Início da serra na rodovia', radar:'Ex.: Radar fixo na BR-163', speed_bump:'Ex.: Lombada na rodovia', toll:'Ex.: Praça de pedágio', police_base:'Ex.: Base da Polícia Rodoviária Federal', restaurant:'Ex.: Restaurante para caminhoneiros', snack_bar:'Ex.: Lanchonete na rodovia', cabana:'Ex.: Cabana ou hospedagem', dealership:'Ex.: Concessionária de caminhões', tire_shop:'Ex.: Borracharia para carretas', truck_workshop:'Ex.: Oficina mecânica para carreta', auto_electrician:'Ex.: Autoelétrico para caminhões', truck_accessories:'Ex.: Loja de acessórios para caminhões', road_support_base:'Ex.: Base de apoio na rodovia', parking:'Ex.: Estacionamento para caminhões'};
     if (nameInput) nameInput.placeholder = namePlaceholders[type] || 'Nome ou descrição do ponto';
     document.getElementById('adminRadarSpeedLimit').required = type === 'radar';
     document.getElementById('adminRadarPrf').hidden = true;

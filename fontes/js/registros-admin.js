@@ -116,7 +116,7 @@ function criarCartaoRegistroAdmin(row) {
         snapshot.docs.forEach(doc => {
           const data = doc.data();
           if (collection !== 'road_restrictions' && !['official','verified'].includes(String(data.verification_status || '').toLowerCase())) return;
-          const placeLabels = {police_base:'Base policial',toll:'Pedágio',restaurant:'Restaurante',snack_bar:'Lanchonete',cabana:'Cabana',dealership:'Concessionária',tire_shop:'Borracharia',truck_workshop:'Oficina mecânica para carreta',auto_electrician:'Autoelétrico',truck_accessories:'Acessórios',road_support_base:'Base de apoio da rodovia',parking:'Estacionamento',weigh_station:'Balança fixa'};
+          const placeLabels = {police_base:'Base policial',toll:'Pedágio',restaurant:'Restaurante',snack_bar:'Lanchonete',cabana:'Cabana',dealership:'Concessionária',tire_shop:'Borracharia',truck_workshop:'Oficina mecânica para carreta',auto_electrician:'Autoelétrico',truck_accessories:'Acessórios',road_support_base:'Base de apoio da rodovia',truck_gate:'Portaria de carga ou descarga',parking:'Estacionamento',weigh_station:'Balança fixa'};
           rows.push({
             ...data,
             id:doc.id,
@@ -187,7 +187,7 @@ function criarCartaoRegistroAdmin(row) {
     if (!['master', 'admin'].includes(currentAdminRole)) return;
     const type = row.collection === 'road_clearances' ? 'viaduto'
       : row.collection === 'road_segments' ? (row.surface === 'mountain' || row.record_type === 'mountain_pass' ? 'mountain_pass' : 'dirt')
-      : ['police_base', 'toll', 'restaurant', 'snack_bar', 'cabana', 'dealership', 'tire_shop', 'truck_workshop', 'auto_electrician', 'truck_accessories', 'road_support_base', 'parking', 'weigh_station'].includes(row.record_type) ? row.record_type
+      : ['police_base', 'toll', 'restaurant', 'snack_bar', 'cabana', 'dealership', 'tire_shop', 'truck_workshop', 'auto_electrician', 'truck_accessories', 'road_support_base', 'parking','truck_gate', 'weigh_station'].includes(row.record_type) ? row.record_type
       : tipoAlertaFixo(row) || 'restriction';
     adminRecordEdit = {collection: row.collection, id: row.id, original: row, type};
     /** registros admin — set. */

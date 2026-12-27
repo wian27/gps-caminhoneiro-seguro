@@ -20,22 +20,6 @@ function aplicarPontoLongPressAoFormularioAdmin(page) {
     });
   }
 
-  /** usuarios e cadastro — abrir menu cadastro no ponto. Operações: pode exibir avisos, atualiza o conteúdo da tela. Elementos: #adminMainNote. */
-  function abrirMenuCadastroNoPonto(latlng) {
-    if (!['master', 'admin'].includes(currentAdminRole)) {
-      aviso('O cadastro de pontos pelo mapa está disponível para administradores.', 'warn');
-      return;
-    }
-    adminMapPointDraft = {lat: latlng.lat, lng: latlng.lng};
-    const note = document.getElementById('adminMainNote');
-    if (note) {
-      note.hidden = false;
-      note.textContent = 'Ponto marcado no mapa (' + latlng.lat.toFixed(5) + ', ' + latlng.lng.toFixed(5) + '). Escolha o formulário de rodovia ou posto para continuar. Nada será salvo até você confirmar o cadastro.';
-    }
-    abrirPainel('adminPanel');
-    aviso('Ponto marcado. Escolha um formulário para cadastrar ou revisar este local.', 'ok', 5000);
-  }
-
   /** usuarios e cadastro — abrir secao admin. Operações: atualiza o conteúdo da tela. Elementos: #adminWorkspace, #adminQuickLinks, #adminMainNote. */
   function abrirSecaoAdmin(page, registrarHistorico = true, carregarDados = true) {
     if (!temAcessoAoPainelAdmin()) return;
@@ -246,7 +230,20 @@ function aplicarPontoLongPressAoFormularioAdmin(page) {
     const statusId = target === 'fuel' ? 'adminFuelStatus' : 'adminFormStatus';
     const status = document.getElementById(statusId);
     status.textContent = 'Obtendo sua localização exata…';
-    navigator.geolocation.getCurrentPosition(position => {
+    const uid = currentUser?.uid;
+    const ticket = (adminGeocodeSequence[target] || 0)+1;
+    adminGeocodeSequence[target] = ticket;
+    const ativo = () => uid && currentUser?.uid === uid && temAcessoAoPainelAdmin() &&
+      adminGeocodeSequence[target] === ticket && !adminPinTarget;
+    // Aproveite apenas a leitura recente e precisa do mapa no momento do toque.
+    const precisa = p => p?.coords && Number.isFinite(p.coords.latitude) && Number.isFinite(p.coords.longitude) &&
+      p.coords.accuracy > 0 && p.coords.accuracy <= 20 && Math.abs(Date.now()-p.timestamp) <= 5000;
+    function marcar(position) {
+      if (!ativo()) return;
+      if (!precisa(position)) {
+        status.textContent = 'Aguarde um sinal de GPS com precisão de até 20 m ou marque a entrada no mapa.';
+        return;
+      }
       const latitude = position.coords.latitude.toFixed(6);
       const longitude = position.coords.longitude.toFixed(6);
       const prefix = target === 'fuel' ? 'adminFuel' : target === 'end' ? 'adminEnd' : 'admin';
@@ -264,7 +261,11 @@ function aplicarPontoLongPressAoFormularioAdmin(page) {
             : 'Coordenadas preenchidas; não identifiquei cidade e UF automaticamente. Confira os campos antes de salvar.';
         });
       }
-    }, error => {
+    }
+    if (precisa(ultimaPosicaoGps)) return marcar(ultimaPosicaoGps);
+    navigator.geolocation.getCurrentPosition(marcar, error => {
+      if (!ativo()) return;
+      if (error.code !== 1 && precisa(ultimaPosicaoGps)) return marcar(ultimaPosicaoGps);
       status.textContent = error.code === 1
         ? 'Permita o acesso à localização nas configurações do navegador/aplicativo ou marque o ponto no mapa.'
         : 'Não foi possível obter o GPS agora. Tente novamente ou marque o ponto no mapa.';

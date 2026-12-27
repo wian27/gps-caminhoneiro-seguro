@@ -4,7 +4,17 @@
 
 Abra o menu principal, selecione **Pesquisar empresa no Google Maps** e informe a empresa, a cidade e o estado. Só o envio do formulário abre uma pesquisa externa do Google Maps. O botão usa Maps URLs, sem chave ou chamada à API Places. A pesquisa pode ficar registrada na conta do Google.
 
-Com o veículo parado, confirme a portaria de caminhões com o destinatário. No GPS Seguro, informe em Destino o endereço ou as coordenadas confirmadas pela empresa (latitude, longitude). Confira o perfil do caminhão antes de traçar a rota.
+Com o veículo parado, confirme a entrada de caminhões com a empresa. Toque em **Escolher portaria** e filtre por empresa, município ou UF. A escolha altera o destino e preserva a origem e as paradas. Confira o perfil do caminhão antes de traçar a rota.
+
+### Cadastro por voz, GPS ou mapa
+
+Administradores e Master podem tocar em **Gravar voz** para ditar um ponto. Para cadastrar um posto ou portaria, use **+ Ponto** e escolha a localização atual ou a marcação no mapa. Segurar o local diretamente no mapa também abre o cadastro com a posição preenchida. Confira o município e a UF antes de publicar. O cadastro verificado fica visível aos usuários.
+
+O módulo [portarias](fontes/js/portarias.js) usa os formulários administrativos existentes. O Android e a web gravam os postos em `fuel_stations` e as portarias como `record_type = truck_gate` no catálogo compartilhado de pontos `road_restrictions`. A separação em [catálogos](fontes/js/catalogos.js) mantém as portarias fora das restrições de tráfego.
+
+### Inspeção de curvas
+
+Na prévia, toque em **Ver curvas em laranja**. O mapa aproxima a conversão escolhida e informa o ângulo estimado e as distâncias quando disponíveis. A cor indica uma manobra a conferir, sem comprovar a largura livre da rua. O [módulo de curvas](fontes/js/curvas-no-mapa.js) usa as posições das manobras informadas pelo motor. Ao mudar a rota, a camada anterior é removida.
 
 ## Motor para caminhões
 

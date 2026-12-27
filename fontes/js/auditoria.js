@@ -31,11 +31,11 @@ function criarRegistroAuditoria(action, entityCollection, recordId, record, type
     {id:'mapa', title:'Mapa e rodovias', types:['viaduto','restriction','road_clearances','road_restrictions','escape_area']},
     {id:'policia', title:'Bases policiais', types:['police_base']},
     {id:'gps', title:'GPS · trechos de terra e serra', types:['dirt','mountain_pass','trecho sem pavimento','road_segments']},
-    {id:'postos', title:'Postos de combustível', types:['fuel_stations','posto de combustível']},
+    {id:'postos', title:'Postos de combustível', types:['fuel_stations','posto de combustível','fuel']},
     {id:'alimentacao', title:'Restaurantes e lanchonetes', types:['restaurant','snack_bar']},
     {id:'pedagios', title:'Pedágios', types:['toll']},
     {id:'alertas', title:'Radares e lombadas', types:['radar','speed_bump']},
-    {id:'apoio', title:'Serviços de apoio', types:['cabana','dealership','tire_shop','truck_workshop','auto_electrician','truck_accessories','road_support_base','parking','weigh_station']}
+    {id:'apoio', title:'Serviços de apoio', types:['cabana','dealership','tire_shop','truck_workshop','auto_electrician','truck_accessories','road_support_base','parking','truck_gate','weigh_station']}
   ];
 
   /** auditoria — criar toolbar auditoria categoria. Operações: atualiza o conteúdo da tela, registra eventos. */

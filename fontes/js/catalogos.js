@@ -219,8 +219,8 @@ function carregarRadaresPrf() {
       alertasFixosCadastrados = roadRows.filter(row => tipoAlertaFixo(row));
       roadTollRows = roadRows.filter(row => String(row.record_type || '').toLowerCase() === 'toll');
       basesPoliciaisFirestore = roadRows.filter(row => String(row.record_type || '').toLowerCase() === 'police_base');
-      roadsidePlaceRows = roadRows.filter(row => ['restaurant', 'snack_bar', 'cabana', 'dealership', 'tire_shop', 'truck_workshop', 'auto_electrician', 'truck_accessories', 'road_support_base', 'parking', 'weigh_station'].includes(String(row.record_type || '').toLowerCase()));
-      officialRoadRows = roadRows.filter(row => !tipoAlertaFixo(row) && !['toll', 'police_base', 'restaurant', 'snack_bar', 'cabana', 'dealership', 'tire_shop', 'truck_workshop', 'auto_electrician', 'truck_accessories', 'road_support_base', 'parking', 'weigh_station'].includes(String(row.record_type || '').toLowerCase()));
+      roadsidePlaceRows = roadRows.filter(row => ['restaurant', 'snack_bar', 'cabana', 'dealership', 'tire_shop', 'truck_workshop', 'auto_electrician', 'truck_accessories', 'road_support_base', 'parking','truck_gate', 'weigh_station'].includes(String(row.record_type || '').toLowerCase()));
+      officialRoadRows = roadRows.filter(row => !tipoAlertaFixo(row) && !['toll', 'police_base', 'restaurant', 'snack_bar', 'cabana', 'dealership', 'tire_shop', 'truck_workshop', 'auto_electrician', 'truck_accessories', 'road_support_base', 'parking','truck_gate', 'weigh_station'].includes(String(row.record_type || '').toLowerCase()));
       restrictionRows = [...officialRoadRows, ...roadSegmentRows.map(row => ({...row, surface: row.surface || 'unpaved', is_road_segment: true}))];
       officialRoadError = Boolean(snapshot.metadata?.fromCache && !snapshot.cacheRecente) || snapshot.docs.length >= 500;
       restricoesCarregadas = !officialRoadError;
@@ -263,6 +263,7 @@ function carregarRadaresPrf() {
       truck_accessories: {label: 'Acessórios', icon: 'shopping_bag'},
       road_support_base: {label: 'Base de apoio da rodovia', icon: 'support'},
       weigh_station: {label: 'Balança fixa', icon: 'weigh_scale'},
+      truck_gate: {label: 'Portaria de carga ou descarga', icon:'location_on'},
       parking: {label: 'Estacionamento', icon: 'local_parking'}
     };
     const validRows = [...roadsidePlaceRows, ...locaisDescansoSp].filter(row => config[String(row.record_type || '').toLowerCase()] && ['official', 'verified', 'admin_verified'].includes(String(row.verification_status || '').toLowerCase()) && restrictionCoordinates(row)?.every(Number.isFinite));
