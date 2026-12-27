@@ -37,6 +37,8 @@ import android.widget.Toast
 
 class MainActivity : Activity() {
     private lateinit var webView: WebView
+    private var googleWebLogin: GoogleWebLogin? = null
+    private var googleLoginInProgress = false
     private val mainHandler = Handler(Looper.getMainLooper())
     private var lastBackPressElapsed = 0L
     private val backInvokedCallback = OnBackInvokedCallback { handleBackPress() }
@@ -178,6 +180,10 @@ class MainActivity : Activity() {
             }
         }
         setContentView(FrameLayout(this).apply { addView(webView) })
+        googleWebLogin = GoogleWebLogin(this, webView) { busy ->
+            googleLoginInProgress = busy
+            updatePictureInPictureParams()
+        }.also { it.install() }
         webView.loadUrl(APP_URL)
         updatePictureInPictureParams()
     }
@@ -484,6 +490,8 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        googleWebLogin?.close()
+        googleWebLogin = null
         offlineMapFileCallback?.onReceiveValue(null)
         offlineMapFileCallback = null
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -578,7 +586,7 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val params = PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            params.setAutoEnterEnabled(pictureInPictureEnabled)
+            params.setAutoEnterEnabled(pictureInPictureEnabled && !googleLoginInProgress)
         }
         setPictureInPictureParams(params.build())
     }
@@ -586,7 +594,7 @@ class MainActivity : Activity() {
     @Deprecated("Use the Android 12 auto-enter transition when available")
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (pictureInPictureEnabled && Build.VERSION.SDK_INT in Build.VERSION_CODES.O until Build.VERSION_CODES.S) {
+        if (pictureInPictureEnabled && !googleLoginInProgress && Build.VERSION.SDK_INT in Build.VERSION_CODES.O until Build.VERSION_CODES.S) {
             enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build())
         }
     }

@@ -27,6 +27,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      - run: node --test tests/login-auth.test.cjs
       - run: npm run test:ui
       - if: failure()
         uses: actions/upload-artifact@v4
