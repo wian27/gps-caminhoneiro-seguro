@@ -8905,6 +8905,8 @@ function obterPerfilCaminhao() {
       document.getElementById('truckAxles').value = perfil.axles || '';
       document.getElementById('truckVehicleType').value = perfil.vehicle_type || '';
       document.getElementById('truckPbtc').value = perfil.pbtc_t ?? '';
+      const unidadePeso = document.getElementById('truckPbtcUnit');
+      if (unidadePeso) unidadePeso.value = 't';
       document.getElementById('truckMargin').value = perfil.margin_m ?? 0.15;
       document.getElementById('truckSpeedLimit').value = perfil.speed_limit_kmh ?? '';
       document.getElementById('radarWarningDistance').value = String(perfil.radar_warning_distance_m || 1000);
@@ -8921,8 +8923,35 @@ function obterPerfilCaminhao() {
       }
     }
 
+    /** Converte somente a unidade escolhida. Um valor em toneladas acima do limite nunca é enviado ao motor. */
+    function interpretarPbtc(valor, unidade = 't') {
+      if (valor === '') return {toneladas:null};
+      const numero = Number(valor);
+      if (!Number.isFinite(numero) || numero <= 0 || !['t','kg'].includes(unidade)) return {erro:'Informe um peso positivo.'};
+      const toneladas = unidade === 'kg' ? numero / 1000 : numero;
+      if (unidade === 'kg' && toneladas < 1) return {erro:'Para kg, digite sem separador de milhar (ex.: 74000).'};
+      if (toneladas <= 100) return {toneladas};
+      if (unidade === 't' && numero >= 1000 && numero <= 100000) return {sugestaoKg:numero / 1000};
+      return {erro:'O motor aceita até 100 toneladas. Não reduza o peso real para calcular a rota.'};
+    }
+
     /** Grava o perfil usado para avaliar as restrições da rota. Operações: pode exibir avisos, grava dados locais. Elementos: #truckName, #truckHeight, #truckWidth. */
     async function salvarCaminhao() {
+      const campoPeso = document.getElementById('truckPbtc');
+      const unidadePeso = document.getElementById('truckPbtcUnit');
+      if (campoPeso.validity?.badInput) { campoPeso.focus(); aviso('Digite o peso sem separador de milhar.', 'warn'); return; }
+      let peso = interpretarPbtc(campoPeso.value, unidadePeso?.value ?? 't');
+      if (peso.sugestaoKg != null) {
+        if (!confirm('O peso informado parece estar em quilogramas. Confirma '+campoPeso.value+' kg = '+peso.sugestaoKg+' t de PBTC real?')) {
+          campoPeso.focus();
+          aviso('Confira a unidade do PBTC (kg ou t). Nenhum peso foi alterado.', 'warn');
+          return;
+        }
+        peso = {toneladas:peso.sugestaoKg};
+        if (unidadePeso) unidadePeso.value = 't';
+        campoPeso.value = String(peso.toneladas);
+      }
+      if (peso.erro) { campoPeso.focus(); aviso(peso.erro, 'warn', 10000); return; }
       const perfil = {
         name: document.getElementById('truckName').value.trim(),
         height_m: Number(document.getElementById('truckHeight').value),
@@ -8930,14 +8959,16 @@ function obterPerfilCaminhao() {
         length_m: Number(document.getElementById('truckLength').value) || null,
         axles: Number(document.getElementById('truckAxles').value) || null,
         vehicle_type: document.getElementById('truckVehicleType').value || null,
-        pbtc_t: document.getElementById('truckPbtc').value === '' ? null : Number(document.getElementById('truckPbtc').value),
+        pbtc_t: peso.toneladas,
         margin_m: Number(document.getElementById('truckMargin').value || 0.15),
         speed_limit_kmh: Number(document.getElementById('truckSpeedLimit').value) || null,
         radar_warning_distance_m: Number(document.getElementById('radarWarningDistance').value) || 1000,
         radar_audio_enabled: document.getElementById('radarSoundEnabled').checked
       };
 
-      if (perfil.pbtc_t != null && (!Number.isFinite(perfil.pbtc_t) || perfil.pbtc_t <= 0)) { aviso('Informe um PBTC positivo em toneladas ou deixe em branco.', 'warn'); return; }
+      if (perfil.name.length > 80) { aviso('O nome do veículo deve ter até 80 caracteres.', 'warn'); return; }
+      if (perfil.width_m < 0 || perfil.width_m > 5 || !Number.isFinite(perfil.width_m)) { aviso('Confira a largura em metros (até 5 m) ou deixe vazia.', 'warn'); return; }
+      if (perfil.length_m != null && (perfil.length_m <= 0 || perfil.length_m > 40 || !Number.isFinite(perfil.length_m))) { aviso('Confira o comprimento em metros (até 40 m) ou deixe vazio.', 'warn'); return; }
       if (perfil.axles != null && (!Number.isInteger(perfil.axles) || perfil.axles < 2 || perfil.axles > 9)) { aviso('Informe de 2 a 9 eixos para calcular pedágios.', 'warn'); return; }
       if (!perfil.height_m || perfil.height_m <= 0) {
         aviso('Informe uma altura válida para o caminhão.', 'warn');
@@ -8945,12 +8976,12 @@ function obterPerfilCaminhao() {
       }
 
       const limiteConfigurado = document.getElementById('truckSpeedLimit').value.trim();
-      if (limiteConfigurado && (!perfil.speed_limit_kmh || perfil.speed_limit_kmh < 1 || perfil.speed_limit_kmh > 200)) {
+      if (limiteConfigurado && (!Number.isInteger(perfil.speed_limit_kmh) || perfil.speed_limit_kmh < 1 || perfil.speed_limit_kmh > 200)) {
         aviso('Informe um limite entre 1 e 200 km/h ou deixe o campo vazio.', 'warn');
         return;
       }
-      if (perfil.margin_m < 0 || !Number.isFinite(perfil.margin_m)) {
-        aviso('A margem de altura precisa ser zero ou positiva.', 'warn');
+      if (perfil.margin_m < 0 || perfil.margin_m > 2 || !Number.isFinite(perfil.margin_m)) {
+        aviso('Informe uma margem de altura entre 0 e 2 metros.', 'warn');
         return;
       }
       try { parametrosDoCaminhao(perfil); }
@@ -8969,11 +9000,12 @@ function obterPerfilCaminhao() {
 
       if (currentUser) {
         try {
+          const apagar = () => firebase.firestore.FieldValue.delete();
           await db.collection("vehicle_profiles").doc(currentUser.uid).set({
-            name: perfil.name, height_m: perfil.height_m, width_m: perfil.width_m,
-            length_m: perfil.length_m, axles: perfil.axles, safety_margin_m: perfil.margin_m,
-            vehicle_type: perfil.vehicle_type, pbtc_t: perfil.pbtc_t,
-            speed_limit_kmh: perfil.speed_limit_kmh,
+            name: perfil.name, height_m: perfil.height_m, width_m: perfil.width_m || apagar(),
+            length_m: perfil.length_m ?? apagar(), axles: perfil.axles ?? apagar(), safety_margin_m: perfil.margin_m,
+            vehicle_type: perfil.vehicle_type ?? apagar(), pbtc_t: perfil.pbtc_t ?? apagar(),
+            speed_limit_kmh: perfil.speed_limit_kmh ?? apagar(),
             radar_warning_distance_m: perfil.radar_warning_distance_m,
             radar_audio_enabled: perfil.radar_audio_enabled,
             updated_at: firebase.firestore.FieldValue.serverTimestamp()
