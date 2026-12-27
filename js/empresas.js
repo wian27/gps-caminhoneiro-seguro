@@ -104,6 +104,7 @@ window.empresasGPS = (() => {
         lista.classList.remove('open'); ficha(e);
       },'suggestion-item');
       b.setAttribute('role','option');
+      inserirSugestaoOrdenada(lista,b,prioridadeDaSugestao(q,{name:e.nome,detail:titulo(e),regiaoBusca:e.cidade+' '+e.uf}));
       lista.classList.add('open');
     }
   }
