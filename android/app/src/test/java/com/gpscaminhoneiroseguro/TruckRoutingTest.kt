@@ -26,7 +26,7 @@ class TruckRoutingTest {
         val rodotrem=NativeTruckProfile("Rodotrem",3.0,2.80,tonnes,9,88,true,"DAF XF530",26.0,0.5,false)
         assertTrue(rodotrem.valid())
         assertNull(rodotrem.routingProblem())
-        assertEquals(74.0,TruckRouting.truckOptions(rodotrem).getDouble("weight"),0.0)
+        assertEquals(74.0,TruckRouting.truckOptions(rodotrem).getJSONObject("costing_options").getJSONObject("truck").getDouble("weight"),0.0)
         assertEquals(74.0,rodotrem.sharedFields()["pbtc_t"] as Double,0.0)
         assertEquals("weight",rodotrem.copy(weight=74000.0).invalidField())
         assertNotNull(rodotrem.copy(weight=74000.0).routingProblem())
