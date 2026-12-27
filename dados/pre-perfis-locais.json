@@ -1,0 +1,383 @@
+{
+  "versao": 1,
+  "perfis": {
+    "gps-037": {
+      "nome": "AMAGGI",
+      "cidade": "Sapezal",
+      "uf": "MT",
+      "contatos": [
+        {
+          "tipo": "telefone",
+          "valor": "+556533835600",
+          "rotulo": "Telefone da unidade",
+          "fonte": "https://www.amaggi.com.br/unidades/fazenda-tucunare/",
+          "consultado_em": "2026-12-26"
+        }
+      ]
+    },
+    "gps-038": {
+      "nome": "AMAGGI",
+      "cidade": "Querência",
+      "uf": "MT",
+      "contatos": [
+        {
+          "tipo": "telefone",
+          "valor": "+556635293900",
+          "rotulo": "Telefone da unidade",
+          "fonte": "https://www.amaggi.com.br/unidades/fazenda-tanguro/",
+          "consultado_em": "2026-12-26"
+        }
+      ]
+    },
+    "gps-039": {
+      "nome": "AMAGGI",
+      "cidade": "Lucas do Rio Verde",
+      "uf": "MT",
+      "contatos": [
+        {
+          "tipo": "telefone",
+          "valor": "+556535499300",
+          "rotulo": "Telefone da unidade",
+          "fonte": "https://www.amaggi.com.br/unidades/lucas-do-rio-verde/",
+          "consultado_em": "2026-12-26"
+        }
+      ]
+    },
+    "gps-052": {
+      "nome": "AMAGGI",
+      "cidade": "Campo Novo do Parecis",
+      "uf": "MT",
+      "contatos": [
+        {
+          "tipo": "telefone",
+          "valor": "+556533491500",
+          "rotulo": "Telefone da unidade",
+          "fonte": "https://www.amaggi.com.br/unidades/fazenda-itamarati/",
+          "consultado_em": "2026-12-26"
+        }
+      ]
+    },
+    "gps-053": {
+      "nome": "AMAGGI",
+      "cidade": "Lucas do Rio Verde",
+      "uf": "MT",
+      "contatos": [
+        {
+          "tipo": "telefone",
+          "valor": "+556535499382",
+          "rotulo": "Telefone da unidade",
+          "fonte": "https://www.amaggi.com.br/unidades/fazenda-dois-corregos-eucalipto/",
+          "consultado_em": "2026-12-26"
+        }
+      ]
+    },
+    "gps-054": {
+      "nome": "AMAGGI",
+      "cidade": "Diamantino",
+      "uf": "MT",
+      "contatos": [
+        {
+          "tipo": "telefone",
+          "valor": "+556521938710",
+          "rotulo": "Telefone da unidade",
+          "fonte": "https://www.amaggi.com.br/unidades/fazenda-sete-lagoas/",
+          "consultado_em": "2026-12-26"
+        }
+      ]
+    },
+    "gps-055": {
+      "nome": "AMAGGI",
+      "cidade": "Sapezal",
+      "uf": "MT",
+      "contatos": [
+        {
+          "tipo": "telefone",
+          "valor": "+556533834100",
+          "rotulo": "Telefone da unidade",
+          "fonte": "https://www.amaggi.com.br/unidades/fazenda-agua-quente/",
+          "consultado_em": "2026-12-26"
+        }
+      ]
+    },
+    "gps-062": {
+      "nome": "AMAGGI",
+      "cidade": "Água Boa",
+      "uf": "MT",
+      "contatos": [
+        {
+          "tipo": "telefone",
+          "valor": "+556634683777",
+          "rotulo": "Telefone da unidade",
+          "fonte": "https://www.amaggi.com.br/unidades/armazem-agua-boa/",
+          "consultado_em": "2026-12-26"
+        }
+      ]
+    },
+    "gps-063": {
+      "nome": "AMAGGI",
+      "cidade": "Brasnorte",
+      "uf": "MT",
+      "contatos": [
+        {
+          "tipo": "telefone",
+          "valor": "+556635923700",
+          "rotulo": "Telefone da unidade",
+          "fonte": "https://www.amaggi.com.br/unidades/brasnorte/",
+          "consultado_em": "2026-12-26"
+        }
+      ]
+    },
+    "gps-064": {
+      "nome": "AMAGGI",
+      "cidade": "Matupá",
+      "uf": "MT",
+      "contatos": [
+        {
+          "tipo": "telefone",
+          "valor": "+556635953000",
+          "rotulo": "Telefone da unidade",
+          "fonte": "https://www.amaggi.com.br/unidades/matupa/",
+          "consultado_em": "2026-12-26"
+        }
+      ]
+    },
+    "gps-065": {
+      "nome": "AMAGGI",
+      "cidade": "Nova Mutum",
+      "uf": "MT",
+      "contatos": [
+        {
+          "tipo": "telefone",
+          "valor": "+556533082339",
+          "rotulo": "Telefone da unidade",
+          "fonte": "https://www.amaggi.com.br/unidades/nova-mutum/",
+          "consultado_em": "2026-12-26"
+        }
+      ]
+    },
+    "gps-066": {
+      "nome": "AMAGGI",
+      "cidade": "Nova Ubiratã",
+      "uf": "MT",
+      "contatos": [
+        {
+          "tipo": "telefone",
+          "valor": "+556630248413",
+          "rotulo": "Telefone da unidade",
+          "fonte": "https://www.amaggi.com.br/unidades/nova-ubirata/",
+          "consultado_em": "2026-12-26"
+        }
+      ]
+    },
+    "gps-067": {
+      "nome": "AMAGGI",
+      "cidade": "Tapurah",
+      "uf": "MT",
+      "contatos": [
+        {
+          "tipo": "telefone",
+          "valor": "+556635473100",
+          "rotulo": "Telefone da unidade",
+          "fonte": "https://www.amaggi.com.br/unidades/tapurah/",
+          "consultado_em": "2026-12-26"
+        }
+      ]
+    },
+    "gps-073": {
+      "nome": "Conab",
+      "cidade": "Rondonópolis",
+      "uf": "MT",
+      "contatos": [
+        {
+          "tipo": "telefone",
+          "valor": "+556634217017",
+          "rotulo": "Telefone da unidade",
+          "fonte": "https://www.gov.br/conab/pt-br/composicao/superintendencias-regionais/suregs-da-regiao-centro-oeste/MT/unidade-armazenadora-de-rondonopolis/humberto-clovis-kothe",
+          "consultado_em": "2026-12-26"
+        },
+        {
+          "tipo": "telefone",
+          "valor": "+556634240333",
+          "rotulo": "Telefone da unidade",
+          "fonte": "https://www.gov.br/conab/pt-br/composicao/superintendencias-regionais/suregs-da-regiao-centro-oeste/MT/unidade-armazenadora-de-rondonopolis/humberto-clovis-kothe",
+          "consultado_em": "2026-12-26"
+        },
+        {
+          "tipo": "email",
+          "valor": "mt.ua-rondonopolis@conab.gov.br",
+          "rotulo": "E-mail da unidade",
+          "fonte": "https://www.gov.br/conab/pt-br/composicao/superintendencias-regionais/suregs-da-regiao-centro-oeste/MT/unidade-armazenadora-de-rondonopolis/humberto-clovis-kothe",
+          "consultado_em": "2026-12-26"
+        }
+      ]
+    },
+    "gps-043": {
+      "nome": "Inpasa Brasil",
+      "cidade": "Sinop",
+      "uf": "MT",
+      "contatos": [
+        {
+          "tipo": "telefone",
+          "valor": "+556635176721",
+          "rotulo": "Compra de milho",
+          "fonte": "https://www.inpasa.com.br/area-comercial",
+          "consultado_em": "2026-12-26"
+        },
+        {
+          "tipo": "email",
+          "valor": "vendas.etanol@inpasa.com.br",
+          "rotulo": "Venda de etanol (canal compartilhado)",
+          "fonte": "https://inpasa.com.br/produtos/etanol",
+          "consultado_em": "2026-12-26"
+        }
+      ]
+    },
+    "gps-044": {
+      "nome": "Inpasa Brasil",
+      "cidade": "Nova Mutum",
+      "uf": "MT",
+      "contatos": [
+        {
+          "tipo": "telefone",
+          "valor": "+556635176722",
+          "rotulo": "Compra de milho",
+          "fonte": "https://www.inpasa.com.br/area-comercial",
+          "consultado_em": "2026-12-26"
+        },
+        {
+          "tipo": "email",
+          "valor": "vendas.etanol@inpasa.com.br",
+          "rotulo": "Venda de etanol (canal compartilhado)",
+          "fonte": "https://inpasa.com.br/produtos/etanol",
+          "consultado_em": "2026-12-26"
+        }
+      ]
+    },
+    "anp-mt-1257847": {
+      "nome": "Posto Rodobras Sinop",
+      "cidade": "SINOP",
+      "uf": "MT",
+      "contatos": [
+        {
+          "tipo": "telefone",
+          "valor": "+5566999614384",
+          "rotulo": "Telefone da unidade",
+          "fonte": "https://gruporodobras.com.br/unidades/posto-rodobras-sinop-mt/337016",
+          "consultado_em": "2026-12-26"
+        },
+        {
+          "tipo": "whatsapp",
+          "valor": "+5566999614384",
+          "rotulo": "WhatsApp da unidade",
+          "fonte": "https://gruporodobras.com.br/unidades/posto-rodobras-sinop-mt/337016",
+          "consultado_em": "2026-12-26"
+        },
+        {
+          "tipo": "email",
+          "valor": "caixa.sinop@gruporodobras.com.br",
+          "rotulo": "Caixa da unidade",
+          "fonte": "https://gruporodobras.com.br/unidades/posto-rodobras-sinop-mt/337016",
+          "consultado_em": "2026-12-26"
+        }
+      ]
+    },
+    "anp-mt-1281408": {
+      "nome": "Posto Rodobras Nova Mutum",
+      "cidade": "NOVA MUTUM",
+      "uf": "MT",
+      "contatos": [
+        {
+          "tipo": "telefone",
+          "valor": "+5565993602350",
+          "rotulo": "Telefone da unidade",
+          "fonte": "https://gruporodobras.com.br/unidades/posto-rodobras-nova-mutum-mt/342784",
+          "consultado_em": "2026-12-26"
+        },
+        {
+          "tipo": "whatsapp",
+          "valor": "+5565993602350",
+          "rotulo": "WhatsApp da unidade",
+          "fonte": "https://gruporodobras.com.br/unidades/posto-rodobras-nova-mutum-mt/342784",
+          "consultado_em": "2026-12-26"
+        },
+        {
+          "tipo": "email",
+          "valor": "caixa.mutum@gruporodobras.com.br",
+          "rotulo": "Caixa da unidade",
+          "fonte": "https://gruporodobras.com.br/unidades/posto-rodobras-nova-mutum-mt/342784",
+          "consultado_em": "2026-12-26"
+        }
+      ]
+    },
+    "anp-mt-1228400": {
+      "nome": "Posto Marajó Cuiabá",
+      "cidade": "VARZEA GRANDE",
+      "uf": "MT",
+      "contatos": [
+        {
+          "tipo": "email",
+          "valor": "atendimento.cuiaba@redemarajo.com.br",
+          "rotulo": "Atendimento da unidade",
+          "fonte": "https://postomarajo.com.br/wp-content/uploads/2026/05/04-2026v1_Apresentacao-Rede-Marajo-Vertical-peritoro.pdf#page=4",
+          "consultado_em": "2026-12-26"
+        }
+      ]
+    },
+    "anp-mt-1270995": {
+      "nome": "Posto Marajó Cuiabá 2",
+      "cidade": "VARZEA GRANDE",
+      "uf": "MT",
+      "contatos": [
+        {
+          "tipo": "email",
+          "valor": "atendimento.cuiaba2@redemarajo.com.br",
+          "rotulo": "Atendimento da unidade",
+          "fonte": "https://postomarajo.com.br/wp-content/uploads/2026/05/04-2026v1_Apresentacao-Rede-Marajo-Vertical-peritoro.pdf#page=4",
+          "consultado_em": "2026-12-26"
+        }
+      ]
+    },
+    "anp-mt-1267648": {
+      "nome": "Posto Marajó Cuiabá 3",
+      "cidade": "CUIABA",
+      "uf": "MT",
+      "contatos": [
+        {
+          "tipo": "email",
+          "valor": "atendimento.cuiaba3@redemarajo.com.br",
+          "rotulo": "Atendimento da unidade",
+          "fonte": "https://postomarajo.com.br/wp-content/uploads/2026/05/04-2026v1_Apresentacao-Rede-Marajo-Vertical-peritoro.pdf#page=4",
+          "consultado_em": "2026-12-26"
+        }
+      ]
+    },
+    "anp-mt-1297718": {
+      "nome": "Posto Marajó Confresa",
+      "cidade": "CONFRESA",
+      "uf": "MT",
+      "contatos": [
+        {
+          "tipo": "email",
+          "valor": "atendimento.confresa@redemarajo.com.br",
+          "rotulo": "Atendimento da unidade",
+          "fonte": "https://postomarajo.com.br/wp-content/uploads/2026/05/04-2026v1_Apresentacao-Rede-Marajo-Vertical-peritoro.pdf#page=4",
+          "consultado_em": "2026-12-26"
+        }
+      ]
+    },
+    "anp-mt-1315568": {
+      "nome": "Posto Marajó Guarantã do Norte",
+      "cidade": "GUARANTA DO NORTE",
+      "uf": "MT",
+      "contatos": [
+        {
+          "tipo": "email",
+          "valor": "atendimento.guaranta@redemarajo.com.br",
+          "rotulo": "Atendimento da unidade",
+          "fonte": "https://postomarajo.com.br/wp-content/uploads/2026/05/04-2026v1_Apresentacao-Rede-Marajo-Vertical-peritoro.pdf#page=4",
+          "consultado_em": "2026-12-26"
+        }
+      ]
+    }
+  }
+}
