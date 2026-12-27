@@ -124,5 +124,113 @@
     "unidade": "Usina III • açúcar e etanol",
     "referencia": "Estrada Santa Albertina a Paranapuã, km 4,2",
     "fonte": "https://colomboagroindustria.com.br/unidades"
+  },
+  {
+    "id": "gps-015",
+    "nome": "CEAGESP",
+    "cidade": "Fernandópolis",
+    "uf": "SP",
+    "unidade": "Armazém e silo vertical de grãos",
+    "referencia": "Estrada Municipal do Coqueiro, 233 • Vila Santa Rosa",
+    "fonte": "https://ceagesp.gov.br/armazens/unidades/fernandopolis/"
+  },
+  {
+    "id": "gps-016",
+    "nome": "CEAGESP",
+    "cidade": "São José do Rio Preto",
+    "uf": "SP",
+    "unidade": "Unidade 1 • silos de grãos e açúcar",
+    "referencia": "Estrada Vicinal João Parise, 4000 • Chácara Joquey Club",
+    "fonte": "https://ceagesp.gov.br/armazens/unidades/sao-jose-do-rio-preto/"
+  },
+  {
+    "id": "gps-017",
+    "nome": "CEAGESP",
+    "cidade": "São José do Rio Preto",
+    "uf": "SP",
+    "unidade": "Entreposto de hortifrúti • Ceasa",
+    "referencia": "Av. João Batista Vetorazzo, 1600 • Distrito Industrial",
+    "fonte": "https://ceagesp.gov.br/entrepostos/interior/sao-jose-do-rio-preto/"
+  },
+  {
+    "id": "gps-018",
+    "nome": "CEAGESP",
+    "cidade": "Araraquara",
+    "uf": "SP",
+    "unidade": "Silos de grãos, açúcar e pellets",
+    "referencia": "Via de Acesso à CEAGESP, 651 • Cidade Industrial",
+    "fonte": "https://ceagesp.gov.br/armazens/unidades/araraquara/"
+  },
+  {
+    "id": "gps-019",
+    "nome": "CEAGESP",
+    "cidade": "Araraquara",
+    "uf": "SP",
+    "unidade": "Armazém Tutoia • açúcar e sacarias",
+    "referencia": "Estação Tutoia, s/n",
+    "fonte": "https://ceagesp.gov.br/armazens/unidades/araraquara/"
+  },
+  {
+    "id": "gps-020",
+    "nome": "CEAGESP",
+    "cidade": "Araraquara",
+    "uf": "SP",
+    "unidade": "Entreposto de hortifrúti • Ceasa",
+    "referencia": "Av. Engº Camilo Dinucci, 6661 • 2º Distrito Industrial",
+    "fonte": "https://ceagesp.gov.br/entrepostos/interior/araraquara/"
+  },
+  {
+    "id": "gps-021",
+    "nome": "Tirolez",
+    "cidade": "Monte Aprazível",
+    "uf": "SP",
+    "unidade": "Fábrica de laticínios e queijos",
+    "referencia": "Confirmar acesso com a unidade",
+    "fonte": "https://www.tirolez.com.br/wp-content/uploads/2026/02/Anos-2023-2024_Versao-completa-1.pdf"
+  },
+  {
+    "id": "gps-022",
+    "nome": "COFCO International Brasil",
+    "cidade": "Potirendaba",
+    "uf": "SP",
+    "unidade": "Usina de açúcar e etanol",
+    "referencia": "Estrada Municipal Ibirá a Potirendaba, km 6,7",
+    "fonte": "https://www.consecana.com.br/industriasd.asp?id=63"
+  },
+  {
+    "id": "gps-023",
+    "nome": "Colombo Agroindústria",
+    "cidade": "Palestina",
+    "uf": "SP",
+    "unidade": "Usina II • etanol",
+    "referencia": "Estrada Municipal Palestina a Pontes Gestal, km 32",
+    "fonte": "https://colomboagroindustria.com.br/unidades"
+  },
+  {
+    "id": "gps-024",
+    "nome": "Usina Santa Fé",
+    "cidade": "Nova Europa",
+    "uf": "SP",
+    "unidade": "Usina de açúcar e etanol",
+    "referencia": "Estrada da Antiga Fazenda Itaquerê, s/n",
+    "fonte": "https://www.usinasantafe.com.br/en/contato/"
+  },
+  {
+    "id": "gps-025",
+    "nome": "Usina Santa Isabel",
+    "cidade": "Mendonça",
+    "uf": "SP",
+    "unidade": "Usina II • açúcar e etanol",
+    "referencia": "SP-304, km 472 • Bairro Fartura",
+    "fonte": "https://www.usinasantaisabel.com.br/contatos/"
+  },
+  {
+    "id": "gps-026",
+    "nome": "Usina Santa Isabel",
+    "cidade": "Novo Horizonte",
+    "uf": "SP",
+    "unidade": "Usina I • açúcar e etanol",
+    "referencia": "SP-304, km 413",
+    "fonte": "https://www.usinasantaisabel.com.br/contatos/"
   }
 ]
