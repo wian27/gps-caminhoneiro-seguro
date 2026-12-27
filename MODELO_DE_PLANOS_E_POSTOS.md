@@ -98,3 +98,7 @@ Para a versão Android distribuída pela Play Store, funcionalidades digitais pa
 
 - [Política de pagamentos do Google Play](https://support.google.com/googleplay/android-developer/answer/10281818)
 - [Regras de transparência e cancelamento de assinaturas](https://support.google.com/googleplay/android-developer/answer/9900533)
+
+## Pré-perfil público de contato (26/12/2026)
+
+A consulta gratuita agora pode exibir um pré-perfil documental com telefone, WhatsApp explicitamente publicado e e-mail comercial, mantidos em catálogo próprio pelo ID do ponto e com fonte e data de consulta. Isso também vale para outros estabelecimentos. Não exige conta, não equivale ao perfil empresarial reivindicado e não cria cobrança nem autorização para empresários editarem o cadastro. Campos sem confirmação continuam pendentes. As atualizações de contato desta primeira fase são versionadas no repositório, independentemente da sincronização ANP.

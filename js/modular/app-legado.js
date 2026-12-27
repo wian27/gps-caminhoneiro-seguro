@@ -3835,6 +3835,7 @@ function carregarRadaresPrf() {
           link.textContent = 'Fonte: Ministério dos Transportes'; popup.append(link);
         }
       }
+      if (type !== 'weigh_station') globalThis.prePerfisGPS?.montar(popup,row);
       popup.append(actions, reviewsPanel);
       registrarPontoEditavel(L.marker(point, {
         icon: L.divIcon({className: 'road-asset-marker road-asset-marker--' + type, html: roadPointIconHtml(item.icon), iconSize: [36,36], iconAnchor: [18,18]}),
@@ -7549,6 +7550,7 @@ function marcarPontoPostoAdmin() {
         const note = document.createElement('p');
         note.textContent = ['Fonte: cadastro público ANP.', station.truck_service_note, 'Coordenadas não confirmadas em campo; confirme a entrada, as condições de acesso para o seu veículo e a disponibilidade do combustível.'].filter(Boolean).join(' ');
         popup.append(title,address,products,note);
+        globalThis.prePerfisGPS?.montar(popup,station);
         registrarPontoEditavel(L.marker(point,{icon:L.divIcon({className:'fuel-marker',html:roadPointIconHtml('local_gas_station'),iconSize:[36,36],iconAnchor:[18,18]}),title:station.name}).bindPopup(popup),station).addTo(camadaPostosAnp);
       }
     }
@@ -7689,6 +7691,7 @@ async function abrirDetalhesPosto(stationId) {
         '<textarea id="fuelReviewComment" maxlength="300" rows="3" placeholder="Compartilhe sua experiência com respeito."></textarea></div>' +
         '<p class="small fuel-review-hint">Uma avaliação por conta. Você pode editar sua nota depois.</p>' +
         '<button class="btn full" type="submit">Salvar avaliação</button><p id="fuelReviewStatus" class="small" aria-live="polite"></p></form>';
+      globalThis.prePerfisGPS?.montar(detail.querySelector('.card'),station,{expandido:true});
       detail.querySelector('#fuelStationRouteButton')?.addEventListener('click', () => routeToFixedPoint(station.name || 'Posto de combustível', station.location.latitude, station.location.longitude));
       if (!currentUser) {
         document.getElementById('fuelStationList').hidden = true;

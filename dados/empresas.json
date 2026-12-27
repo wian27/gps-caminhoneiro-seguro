@@ -457,5 +457,275 @@
     "unidade": "Indústria de processamento de soja",
     "referencia": "Confirmar o setor de carga ou descarga",
     "fonte": "https://www.caramuru.com/?page_id=3081"
+  },
+  {
+    "id": "gps-052",
+    "nome": "AMAGGI",
+    "cidade": "Campo Novo do Parecis",
+    "uf": "MT",
+    "unidade": "Fazenda Itamarati",
+    "referencia": "BR-364 • Confirmar acesso e portaria com a unidade",
+    "fonte": "https://www.amaggi.com.br/unidades/fazenda-itamarati/"
+  },
+  {
+    "id": "gps-053",
+    "nome": "AMAGGI",
+    "cidade": "Lucas do Rio Verde",
+    "uf": "MT",
+    "unidade": "Fazenda Dois Córregos • eucalipto",
+    "referencia": "MT-338 • Confirmar acesso e portaria com a unidade",
+    "fonte": "https://www.amaggi.com.br/unidades/fazenda-dois-corregos-eucalipto/"
+  },
+  {
+    "id": "gps-054",
+    "nome": "AMAGGI",
+    "cidade": "Diamantino",
+    "uf": "MT",
+    "unidade": "Fazenda Sete Lagoas",
+    "referencia": "BR-364, km 30 + 30 km • zona rural; Confirmar acesso e portaria com a unidade",
+    "fonte": "https://www.amaggi.com.br/unidades/fazenda-sete-lagoas/"
+  },
+  {
+    "id": "gps-055",
+    "nome": "AMAGGI",
+    "cidade": "Sapezal",
+    "uf": "MT",
+    "unidade": "Fazenda Água Quente",
+    "referencia": "BR-364 • Confirmar acesso e portaria com a unidade",
+    "fonte": "https://www.amaggi.com.br/unidades/fazenda-agua-quente/"
+  },
+  {
+    "id": "gps-056",
+    "nome": "SLC Agrícola",
+    "cidade": "Sapezal",
+    "uf": "MT",
+    "unidade": "Fazenda Planorte",
+    "referencia": "Unidade I: Estrada Nova Fronteira, km 171 • Confirmar acesso e portaria com a unidade",
+    "fonte": "https://www.slcagricola.com.br/wp-content/uploads/2024/12/Manual-do-Fornecedor-SLC-Agricola.pdf#page=29"
+  },
+  {
+    "id": "gps-057",
+    "nome": "SLC Agrícola",
+    "cidade": "Tabaporã",
+    "uf": "MT",
+    "unidade": "Fazenda Próspera",
+    "referencia": "Unidade I: MT-220, km 40 + 110 km • Confirmar acesso e portaria com a unidade",
+    "fonte": "https://www.slcagricola.com.br/wp-content/uploads/2024/12/Manual-do-Fornecedor-SLC-Agricola.pdf#page=30"
+  },
+  {
+    "id": "gps-058",
+    "nome": "SLC Agrícola",
+    "cidade": "Querência",
+    "uf": "MT",
+    "unidade": "Fazenda Pioneira",
+    "referencia": "MT-109 • direção Pará; Confirmar acesso e portaria com a unidade",
+    "fonte": "https://www.slcagricola.com.br/wp-content/uploads/2024/12/Manual-do-Fornecedor-SLC-Agricola.pdf#page=28"
+  },
+  {
+    "id": "gps-059",
+    "nome": "SLC Agrícola",
+    "cidade": "Diamantino",
+    "uf": "MT",
+    "unidade": "Fazenda Paiaguás",
+    "referencia": "Unidade I: BR-364, km 754 + 21 km • Confirmar acesso e portaria com a unidade",
+    "fonte": "https://www.slcagricola.com.br/wp-content/uploads/2024/12/Manual-do-Fornecedor-SLC-Agricola.pdf#page=26"
+  },
+  {
+    "id": "gps-060",
+    "nome": "SLC Agrícola",
+    "cidade": "Nova Mutum",
+    "uf": "MT",
+    "unidade": "Fazenda Piracema",
+    "referencia": "Unidade I: MT-235, km 18 + 28 km • Confirmar acesso e portaria com a unidade",
+    "fonte": "https://www.slcagricola.com.br/wp-content/uploads/2024/12/Manual-do-Fornecedor-SLC-Agricola.pdf#page=26"
+  },
+  {
+    "id": "gps-061",
+    "nome": "SLC Agrícola",
+    "cidade": "Santa Rita do Trivelato",
+    "uf": "MT",
+    "unidade": "Fazenda Pirapora",
+    "referencia": "Confirmar número da rodovia e portaria com a fazenda",
+    "fonte": "https://www.slcagricola.com.br/wp-content/uploads/2024/12/Manual-do-Fornecedor-SLC-Agricola.pdf#page=26"
+  },
+  {
+    "id": "gps-062",
+    "nome": "AMAGGI",
+    "cidade": "Água Boa",
+    "uf": "MT",
+    "unidade": "Armazém Água Boa",
+    "referencia": "Confirmar acesso e portaria com a unidade",
+    "fonte": "https://www.amaggi.com.br/unidades/armazem-agua-boa/"
+  },
+  {
+    "id": "gps-063",
+    "nome": "AMAGGI",
+    "cidade": "Brasnorte",
+    "uf": "MT",
+    "unidade": "Armazém • unidade Brasnorte",
+    "referencia": "MT-170 • Confirmar acesso e portaria com a unidade",
+    "fonte": "https://www.amaggi.com.br/unidades/brasnorte/"
+  },
+  {
+    "id": "gps-064",
+    "nome": "AMAGGI",
+    "cidade": "Matupá",
+    "uf": "MT",
+    "unidade": "Armazém • unidade Matupá",
+    "referencia": "BR-163 • Confirmar acesso e portaria com a unidade",
+    "fonte": "https://www.amaggi.com.br/unidades/matupa/"
+  },
+  {
+    "id": "gps-065",
+    "nome": "AMAGGI",
+    "cidade": "Nova Mutum",
+    "uf": "MT",
+    "unidade": "Armazém • unidade Nova Mutum",
+    "referencia": "BR-163 • Confirmar acesso e portaria com a unidade",
+    "fonte": "https://www.amaggi.com.br/unidades/nova-mutum/"
+  },
+  {
+    "id": "gps-066",
+    "nome": "AMAGGI",
+    "cidade": "Nova Ubiratã",
+    "uf": "MT",
+    "unidade": "Armazém • unidade Nova Ubiratã",
+    "referencia": "MT-130 • Confirmar acesso e portaria com a unidade",
+    "fonte": "https://www.amaggi.com.br/unidades/nova-ubirata/"
+  },
+  {
+    "id": "gps-067",
+    "nome": "AMAGGI",
+    "cidade": "Tapurah",
+    "uf": "MT",
+    "unidade": "Armazém • unidade Tapurah",
+    "referencia": "MT-338 • Confirmar acesso e portaria com a unidade",
+    "fonte": "https://www.amaggi.com.br/unidades/tapurah/"
+  },
+  {
+    "id": "gps-068",
+    "nome": "AMAGGI",
+    "cidade": "Comodoro",
+    "uf": "MT",
+    "unidade": "Indústria de mistura de fertilizantes",
+    "referencia": "Confirmar acesso e portaria com a unidade",
+    "fonte": "https://ri.amaggi.com.br/Download.aspx?Arquivo=F0HyXAbaVL4T6g04tJUrmA%3D%3D#page=25"
+  },
+  {
+    "id": "gps-069",
+    "nome": "AMAGGI",
+    "cidade": "Sinop",
+    "uf": "MT",
+    "unidade": "Indústria de mistura de fertilizantes",
+    "referencia": "Confirmar acesso e portaria com a unidade",
+    "fonte": "https://ri.amaggi.com.br/Download.aspx?Arquivo=F0HyXAbaVL4T6g04tJUrmA%3D%3D#page=25"
+  },
+  {
+    "id": "gps-070",
+    "nome": "C.Vale",
+    "cidade": "Porto dos Gaúchos",
+    "uf": "MT",
+    "unidade": "Armazém • recebimento de grãos",
+    "referencia": "Unidade anunciada em maio de 2026 • confirmar recebimento e portaria",
+    "fonte": "https://www.cvale.com.br/site/imprensa/noticia/973/cvale-abre-16-unidade-para-graos-em-mato-grosso"
+  },
+  {
+    "id": "gps-071",
+    "nome": "C.Vale",
+    "cidade": "São José do Rio Claro",
+    "uf": "MT",
+    "unidade": "Armazém • Wypych",
+    "referencia": "Aquisição anunciada em maio de 2026 • confirmar operação e portaria",
+    "fonte": "https://www.cvale.com.br/site/imprensa/noticia/985/cvale-adquire-duas-novas-unidades-para-graos-em-mt"
+  },
+  {
+    "id": "gps-072",
+    "nome": "C.Vale",
+    "cidade": "Nova Mutum",
+    "uf": "MT",
+    "unidade": "Armazém • Novo Horizonte",
+    "referencia": "Aquisição anunciada em maio de 2026 • confirmar operação e portaria",
+    "fonte": "https://www.cvale.com.br/site/imprensa/noticia/985/cvale-adquire-duas-novas-unidades-para-graos-em-mt"
+  },
+  {
+    "id": "gps-073",
+    "nome": "Conab",
+    "cidade": "Rondonópolis",
+    "uf": "MT",
+    "unidade": "Unidade armazenadora",
+    "referencia": "BR-364, km 199,10 • saída para Pedra Preta; Confirmar acesso e portaria com a unidade",
+    "fonte": "https://www.gov.br/conab/pt-br/composicao/superintendencias-regionais/suregs-da-regiao-centro-oeste/MT/unidade-armazenadora-de-rondonopolis/humberto-clovis-kothe"
+  },
+  {
+    "id": "gps-074",
+    "nome": "Bom Futuro",
+    "cidade": "Campo Verde",
+    "uf": "MT",
+    "unidade": "Indústria de beneficiamento de sementes • Fartura",
+    "referencia": "Confirmar acesso e portaria com a unidade",
+    "fonte": "https://bomfuturo.com.br/pt-br/comunicacao/noticias/quatro-industrias-da-bom-futuro-realizam-beneficiamento-de-sementes-em-mato-grosso"
+  },
+  {
+    "id": "gps-075",
+    "nome": "Bom Futuro",
+    "cidade": "Sapezal",
+    "uf": "MT",
+    "unidade": "Indústria de beneficiamento de sementes • Planta",
+    "referencia": "Confirmar acesso e portaria com a unidade",
+    "fonte": "https://bomfuturo.com.br/pt-br/comunicacao/noticias/quatro-industrias-da-bom-futuro-realizam-beneficiamento-de-sementes-em-mato-grosso"
+  },
+  {
+    "id": "gps-076",
+    "nome": "Bom Futuro",
+    "cidade": "Diamantino",
+    "uf": "MT",
+    "unidade": "Indústria de beneficiamento de sementes • Sulina",
+    "referencia": "Confirmar acesso e portaria com a unidade",
+    "fonte": "https://bomfuturo.com.br/pt-br/comunicacao/noticias/quatro-industrias-da-bom-futuro-realizam-beneficiamento-de-sementes-em-mato-grosso"
+  },
+  {
+    "id": "gps-077",
+    "nome": "Bom Futuro",
+    "cidade": "Nova Ubiratã",
+    "uf": "MT",
+    "unidade": "Indústria de beneficiamento de algodão • Água Limpa",
+    "referencia": "Confirmar acesso e portaria com a unidade",
+    "fonte": "https://bomfuturo.com.br/pt-br/comunicacao/noticias/industrias-de-beneficiamento-de-algodao-da-bom-futuro-recebem-recertificacao-da-abnt-por-boas-praticas-socioambientais-e-trabalhistas"
+  },
+  {
+    "id": "gps-078",
+    "nome": "Bom Futuro",
+    "cidade": "Campo Verde",
+    "uf": "MT",
+    "unidade": "Indústria de beneficiamento de algodão • Filadélfia",
+    "referencia": "Confirmar acesso e portaria com a unidade",
+    "fonte": "https://bomfuturo.com.br/pt-br/comunicacao/noticias/industrias-de-beneficiamento-de-algodao-da-bom-futuro-recebem-recertificacao-da-abnt-por-boas-praticas-socioambientais-e-trabalhistas"
+  },
+  {
+    "id": "gps-079",
+    "nome": "Bom Futuro",
+    "cidade": "Sapezal",
+    "uf": "MT",
+    "unidade": "Indústria de beneficiamento de algodão • Santa Luzia",
+    "referencia": "Confirmar acesso e portaria com a unidade",
+    "fonte": "https://bomfuturo.com.br/pt-br/comunicacao/noticias/industrias-de-beneficiamento-de-algodao-da-bom-futuro-recebem-recertificacao-da-abnt-por-boas-praticas-socioambientais-e-trabalhistas"
+  },
+  {
+    "id": "gps-080",
+    "nome": "Bom Futuro",
+    "cidade": "Tapurah",
+    "uf": "MT",
+    "unidade": "Indústria de beneficiamento de algodão • Vale do Rio Verde",
+    "referencia": "Confirmar acesso e portaria com a unidade",
+    "fonte": "https://bomfuturo.com.br/pt-br/comunicacao/noticias/industrias-de-beneficiamento-de-algodao-da-bom-futuro-recebem-recertificacao-da-abnt-por-boas-praticas-socioambientais-e-trabalhistas"
+  },
+  {
+    "id": "gps-081",
+    "nome": "Bom Futuro",
+    "cidade": "Nova Mutum",
+    "uf": "MT",
+    "unidade": "Indústria de beneficiamento de algodão • Vovô Ernesto",
+    "referencia": "Confirmar acesso e portaria com a unidade",
+    "fonte": "https://bomfuturo.com.br/pt-br/comunicacao/noticias/industrias-de-beneficiamento-de-algodao-da-bom-futuro-recebem-recertificacao-da-abnt-por-boas-praticas-socioambientais-e-trabalhistas"
   }
 ]

@@ -9,3 +9,11 @@
 #empresasGPSDialog .gateMap{height:32dvh;min-height:185px;border-radius:12px}
 #empresasGPSDialog a{color:#075544}
 #empresasGPSDialog .leaflet-container img{max-width:none}
+
+/* Contatos reutilizados nas fichas e nos popups, sem estilos de navegação. */
+.gps-contact-profile{border:1px solid #94a9a3;border-radius:10px;padding:8px;margin:10px 0;color:inherit;font-size:.9rem;overflow-wrap:anywhere;max-width:100%}
+.gps-contact-profile summary{cursor:pointer;font-weight:700;padding:4px 0}
+.gps-contact-fields,.gps-contact-row,.gps-contact-item{display:grid;gap:4px}
+.gps-contact-row{border-top:1px solid #94a9a3;padding:7px 0;margin-top:4px}
+.gps-contact-profile .gps-contact-note{font-size:.78rem;line-height:1.4;opacity:.85;margin:4px 0}
+.gps-contact-item{margin-bottom:4px}.gps-contact-item a{font-weight:600;text-decoration:underline}

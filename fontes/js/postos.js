@@ -282,6 +282,7 @@ function marcarPontoPostoAdmin() {
         const note = document.createElement('p');
         note.textContent = ['Fonte: cadastro público ANP.', station.truck_service_note, 'Coordenadas não confirmadas em campo; confirme a entrada, as condições de acesso para o seu veículo e a disponibilidade do combustível.'].filter(Boolean).join(' ');
         popup.append(title,address,products,note);
+        globalThis.prePerfisGPS?.montar(popup,station);
         registrarPontoEditavel(L.marker(point,{icon:L.divIcon({className:'fuel-marker',html:roadPointIconHtml('local_gas_station'),iconSize:[36,36],iconAnchor:[18,18]}),title:station.name}).bindPopup(popup),station).addTo(camadaPostosAnp);
       }
     }
