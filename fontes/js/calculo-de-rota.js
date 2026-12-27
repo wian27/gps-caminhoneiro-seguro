@@ -86,6 +86,10 @@ async function buscarEndereco(texto, campo = 'local informado') {
         return false;
       }
 
+      if (!globalThis.GPSSelecaoRotas?.pontoParaEvitar) {
+        aviso('Atualização de rotas disponível. Reabra o GPS quando estiver estacionado.', 'warn', 10000);
+        return false;
+      }
       try {
         if (!recalculando) {
           aviso('Calculando rotas para caminhão…', 'ok');
@@ -121,6 +125,25 @@ async function buscarEndereco(texto, campo = 'local informado') {
 
         const truck = parametrosDoCaminhao(obterPerfilCaminhao());
         const resultado = await consultarCaminhao(todosPontos, truck);
+        // Se todas as opções têm uma inversão crítica, peça uma única busca adicional
+        // evitando a junção identificada na resposta. Nunca crie uma rota em linha reta.
+        // Mantenha paradas explícitas; para elas, a prévia permite revisar o acesso.
+        if (todosPontos.length===2) {
+          const evitar=GPSSelecaoRotas.pontoParaEvitar(resultado.routes);
+          if (evitar) {
+            try {
+              const desvio=await consultarCaminhao(todosPontos,truck,false,evitar);
+              const melhores=desvio.routes.filter(r=>{
+                const analise=GPSSelecaoRotas.analisarCurvas(r);
+                return !analise.criticas.length && !analise.incompleta &&
+                  GPSSelecaoRotas.destinoPreservado(r,resultado.routes[0],todosPontos);
+              });
+              if (melhores.length) resultado.routes=[...melhores,...resultado.routes];
+            } catch (erro) {
+              console.warn('Não foi encontrado um desvio adicional verificado pelo motor.',erro.routeErrorCode||erro.message);
+            }
+          }
+        }
 
         if (!recalculando && document.body.classList.contains('navigation-mode')) {
           encerrarViagem(true, true);
@@ -173,7 +196,9 @@ async function buscarEndereco(texto, campo = 'local informado') {
 
         document.getElementById('startTripButton').style.display = 'block';
 
-        if (recalculando) {
+        if (GPSSelecaoRotas.riscoCritico(avaliacoesRotas[selectedRouteIndex])) {
+          aviso('Nenhuma alternativa sem manobra crítica foi encontrada. Confira o acesso, o sentido da via e a sinalização antes de executar a manobra.', 'warn', 12000);
+        } else if (recalculando) {
           aviso('Rota atualizada com sucesso.', 'ok');
         } else if (paradasTexto.length) {
           aviso(`Rota calculada com ${paradasTexto.length} parada(s).`, 'ok');
@@ -209,7 +234,7 @@ async function buscarEndereco(texto, campo = 'local informado') {
           const candidata=dados.routes?.[0];
           if (!candidata?.geometry?.coordinates?.length) continue;
           const teste=avaliarRestricoesOpcao(candidata);
-          if (teste.dadosDisponiveis && !teste.bloqueios.length && !teste.incertezas.length &&
+          if (teste.dadosDisponiveis && !GPSSelecaoRotas.riscoCritico(teste) && !teste.bloqueios.length && !teste.incertezas.length &&
             !alternativas.some(r=>JSON.stringify(r.geometry)===JSON.stringify(candidata.geometry))) alternativas.push(candidata);
         } catch (erro) {
           if (erro.routeErrorCode !== 'no-route' && erro.routeErrorCode !== 'no-segment') break;
@@ -238,7 +263,7 @@ async function buscarEndereco(texto, campo = 'local informado') {
       const opcoes = routeAlternatives.map((rota, indice) => {
         const dados = avaliacoesRotas[indice];
         const destacar = indice === recomendada && dados?.dadosDisponiveis &&
-          !dados.avisoMotor && !dados.curvas?.incompleta && !dados.perfilIncompleto &&
+          !dados.avisoMotor && !GPSSelecaoRotas.riscoCritico?.(dados) && !dados.curvas?.incompleta && !dados.perfilIncompleto &&
           !dados.bloqueios.length && !dados.incertezas.length;
         const titulo = `Rota ${indice + 1}` + (destacar ? ' · Melhor avaliada' : '');
         const situacaoPiso = [rotaTemTrechoDeTerra(rota) ? 'terra cadastrada' : '',
@@ -425,7 +450,7 @@ async function buscarEndereco(texto, campo = 'local informado') {
           const alternativa = L.geoJSON(rota.geometry, {
             interactive: false,
             style: {
-              color: coresAlternativas[rotaIndice % coresAlternativas.length],
+              color: GPSSelecaoRotas.riscoCritico?.(avaliacoesRotas[rotaIndice]) ? '#bc6400' : coresAlternativas[rotaIndice % coresAlternativas.length],
               weight: 5,
               opacity: 0.88,
               dashArray: '9 8'

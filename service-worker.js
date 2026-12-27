@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gps-caminhoneiro-shell-v101-busca-curvas';
+const CACHE_NAME = 'gps-caminhoneiro-shell-v102-seguranca-conversoes';
 const VENDOR_CACHE = 'gps-caminhoneiro-vendor-v1';
 const APP_SHELL = [
   './index.html', './js/portaria-rota.js', './js/empresas.js', './dados/empresas.json', './css/empresas.css',
@@ -29,7 +29,7 @@ const APP_SHELL = [
   './dados/bases-pmrv-sp-atlas.json',
   './dados/pedagios-sp.json',
   './restricoes-sp.js?v=20261215b',
-  './selecao-rotas.js?v=4',
+  './selecao-rotas.js?v=5',
   './balancas.js?v=2',
   './dados/restricoes-caminhoes-sp.json',
   './dados/locais-descanso-sp.json',
@@ -70,7 +70,7 @@ const OFFLINE_VENDOR_HOSTS = new Set([
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const shell = await caches.open(CACHE_NAME);
-    await shell.addAll(APP_SHELL);
+    await shell.addAll(APP_SHELL.map(path=>new Request(new URL(path,self.location.href),{cache:'reload'})));
 
     const vendor = await caches.open(VENDOR_CACHE);
     await Promise.allSettled(OFFLINE_VENDOR_URLS.map(async url => {
@@ -124,13 +124,14 @@ self.addEventListener('fetch', event => {
 
   if (url.origin !== self.location.origin) return;
 
-  if (url.pathname.endsWith('/js/modular/app-legado.js') || url.pathname.includes('/css/modular/') || url.pathname.endsWith('/dados/postos-anp-sp.json') || url.pathname.endsWith('/dados/bases-pmrv-sp-osm.json')) {
+  if (url.pathname.endsWith('/js/modular/app-legado.js') || url.pathname.includes('/css/modular/') || url.pathname.endsWith('/dados/postos-anp-sp.json') || url.pathname.endsWith('/dados/bases-pmrv-sp-osm.json') ||
+      ['/selecao-rotas.js','/js/empresas.js','/js/portaria-rota.js','/js/pre-perfis.js','/dados/empresas.json','/dados/pre-perfis-locais.json'].some(path=>url.pathname.endsWith(path))) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       try {
-        const response = await fetch(request);
-        if (response.ok) await cache.put(request, response.clone());
-        return response;
+        const response = await fetch(request,{cache:'no-cache'});
+        if (response.ok) { await cache.put(request, response.clone()); return response; }
+        return (await cache.match(request)) || response;
       } catch {
         return (await cache.match(request)) || Response.error();
       }

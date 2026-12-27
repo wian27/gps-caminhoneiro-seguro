@@ -25,12 +25,16 @@ test('envia perfil de caminhão sem nome ou placa e mantém a margem', async () 
     assert.ok(op.headers['X-Client-Id']);
     assert.equal(pedido.costing,'truck');
     assert.equal(pedido.alternates,2);
-    assert.deepEqual(pedido.locations[0],{lat:-23.55,lon:-46.63,type:'break'});
+    assert.deepEqual(pedido.locations[0],{lat:-23.55,lon:-46.63,type:'break',search_filter:{exclude_restricted:true}});
+    assert.equal(pedido.locations[1].preferred_side,'same');
+    assert.equal(pedido.locations[1].search_filter.exclude_restricted,true);
     assert.ok(!op.body.includes(perfil.name));
     const t=pedido.costing_options.truck;
     assert.deepEqual([t.height,t.width,t.length,t.weight,t.axle_count,t.top_speed],[4.55,2.6,25,74,9,90]);
     assert.ok(!('axle_load' in t));
     assert.equal(t.hgv_no_access_penalty,43200);
+    assert.equal(t.ignore_oneways,false);
+    assert.equal(t.ignore_restrictions,false);
     return {ok:true,json:async()=>exemplo()};
   });
   const d=await m.consultarCaminhao(pontos,m.parametrosDoCaminhao(perfil));
@@ -75,4 +79,14 @@ test('avisa sobre dados parciais, antigos e limites do provedor', () => {
   assert.throws(()=>m.parametrosDoCaminhao({...perfil,pbtc_t:105}),/truck-profile/);
   assert.throws(()=>m.parametrosDoCaminhao({...perfil,height_m:10}),/truck-profile/);
   assert.equal(m.textoCurtoDaManobra({maneuver:{type:'end of road',modifier:'right'}}),'vire à direita');
+});
+
+test('tentativa adicional exclui apenas junção identificada, preservando destino e perfil',()=>{
+  const m=motor(), t=m.parametrosDoCaminhao(perfil);
+  const d=JSON.parse(JSON.stringify(m.pedidoDeCaminhao(pontos,t,false,[-23.57,-46.65])));
+  assert.deepEqual(d.exclude_locations,[{lat:-23.57,lon:-46.65}]);
+  assert.deepEqual(d.locations.map(x=>[x.lat,x.lon]),pontos);
+  assert.equal(d.costing,'truck');
+  assert.equal(d.costing_options.truck.ignore_oneways,false);
+  assert.equal(d.locations[1].preferred_side,'same');
 });

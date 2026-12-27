@@ -409,6 +409,13 @@
       "fonte": "https://www.inpasa.com.br/files/doc/EIA-Ampliacao-Inpasa-NM-V3.pdf#page=11",
       "descricao": "Coordenadas da sede informadas no estudo ambiental da unidade; confirmar acesso com a empresa.",
       "consultado_em": "2026-12-26"
+    },
+    "acesso_viario": {
+      "status": "revisao_pendente",
+      "aviso": "A BR-163 teve alterações de acesso na região. A concessionária anunciou um novo retorno em desnível no km 602, próximo à Inpasa, em 30/10/2026. O sentido e a localização exata da entrada de caminhões ainda precisam de confirmação. Siga a sinalização atual.",
+      "fonte": "https://novarotadooeste.com.br/nova-rota-libera-novo-dispositivo-de-retorno-em-nova-mutum-neste-sabado-31/",
+      "publicado_em": "2026-10-30",
+      "consultado_em": "2026-12-26"
     }
   },
   {

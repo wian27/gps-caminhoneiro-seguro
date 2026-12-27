@@ -21,13 +21,22 @@ function consultarMunicipioCurva(curva, botao) {
         const r=await fetch('https://photon.komoot.io/reverse?'+p,{signal:AbortSignal.timeout(8000)});
         if(!r.ok) throw Error();
         const a=(await r.json()).features?.[0]?.properties;
-        if(a?.countrycode!=='BR'||!a.city||!a.state) return 'Município não identificado';
-        const local='Município de referência: '+a.city+' / '+a.state;
+        if(String(a?.countrycode||'').toLowerCase()!=='br') return 'Município não identificado';
+        const uf=siglaUfAdmin(a);
+        if(!uf) return 'Município não identificado';
+        const catalogo=await carregarCatalogoMunicipios();
+        const nomes=[a.city,a.town,a.municipality,a.county].filter(Boolean).map(normalizarTextoDeBusca);
+        const municipio=catalogo.find(m=>m.uf===uf&&nomes.includes(m.busca));
+        if(!municipio) return 'Município não identificado';
+        const local='Município de referência: '+municipio.nome+' / '+uf;
         if(municipiosCurvas.size>=200) municipiosCurvas.delete(municipiosCurvas.keys().next().value);
         municipiosCurvas.set(chave,local);return local;
       } catch {return 'Município não identificado';}
     });
-    filaMunicipiosCurvas=curva.consultaMunicipio.then(()=>new Promise(resolve=>setTimeout(resolve,1100)));
+    filaMunicipiosCurvas=curva.consultaMunicipio.then(local=>{
+      if(local==='Município não identificado') curva.consultaMunicipio=null;
+      return new Promise(resolve=>setTimeout(resolve,1100));
+    });
   }
   void curva.consultaMunicipio.then(aplicar);
 }
@@ -81,7 +90,7 @@ function marcarCurvasDaRota(rota) {
     const trecho = [...lado(-1).reverse(), centro, ...lado(1)];
     if (trecho.length>1) L.polyline(trecho,{color:'#f26000',weight:10,opacity:1,interactive:false}).addTo(camadaCurvas);
     const rotulo = document.createElement('span');
-    rotulo.textContent = [curva.retorno ? 'Retorno' : 'Curva fechada',
+    rotulo.textContent = [curva.critica ? 'Manobra crítica — confira sentido e espaço' : curva.retorno ? 'Retorno' : 'Curva fechada',
       curva.graus == null ? '' : Math.round(curva.graus)+'°', curva.via,
       curva.metros == null ? '' : formatarDistancia(curva.metros)+' da partida',
       curva.metros == null || !Number.isFinite(rota.distance) ? '' :

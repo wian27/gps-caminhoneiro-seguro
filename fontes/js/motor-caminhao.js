@@ -6,7 +6,7 @@ let proximaConsultaCaminhao = 0;
 function parametrosDoCaminhao(perfil) {
   const truck = {
     use_truck_route: 0.8, low_class_factor: 2,
-    use_living_streets: 0, use_tracks: 0, hgv_no_access_penalty: 43200
+    use_living_streets: 0, use_tracks: 0, hgv_no_access_penalty: 43200, ignore_oneways: false, ignore_restrictions: false
   };
   const altura = Number(perfil.height_m);
   const campos = [
@@ -30,18 +30,23 @@ function parametrosDoCaminhao(perfil) {
 }
 
 /** Usa o formato de resposta OSRM para manter a interface, com cálculo exclusivamente truck. */
-function pedidoDeCaminhao(pontos, truck, desvio = false) {
+function pedidoDeCaminhao(pontos, truck, desvio = false, evitar = null) {
   const locations = pontos.map(([lat,lon],i) => {
     if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat)>90 || Math.abs(lon)>180) {
       throw erroDeRota('no-segment');
     }
-    return {lat, lon, type:desvio && i > 0 && i < pontos.length - 1 ? 'through' : 'break'};
+    return {lat, lon, type:desvio && i > 0 && i < pontos.length - 1 ? 'through' : 'break',
+      search_filter:{exclude_restricted:true}, ...(i===pontos.length-1 ? {preferred_side:'same'} : {})};
   });
-  return {
+  const pedido = {
     locations, costing:'truck', costing_options:{truck},
     format:'osrm', shape_format:'geojson', language:'pt-BR', units:'kilometers',
     alternates:locations.length === 2 ? 2 : 0
   };
+  if (Array.isArray(evitar) && evitar.length===2 && evitar.every(Number.isFinite) && Math.abs(evitar[0])<=90 && Math.abs(evitar[1])<=180) {
+    pedido.exclude_locations=[{lat:evitar[0],lon:evitar[1]}];
+  }
+  return pedido;
 }
 
 /** Rejeita respostas de outro perfil e mantém a configuração junto com a rota salva. */
@@ -64,14 +69,14 @@ function validarRotasCaminhao(dados, truck) {
 }
 
 /** Respeita o intervalo entre consultas do servidor público, incluindo os desvios. */
-async function consultarCaminhao(pontos, truck, desvio = false) {
-  const pedido = pedidoDeCaminhao(pontos, truck, desvio);
+async function consultarCaminhao(pontos, truck, desvio = false, evitar = null) {
+  const pedido = pedidoDeCaminhao(pontos, truck, desvio, evitar);
   while (Date.now() < proximaConsultaCaminhao) {
     await new Promise(resolve => setTimeout(resolve, proximaConsultaCaminhao - Date.now()));
   }
   proximaConsultaCaminhao = Date.now() + 1100;
   const controle = new AbortController();
-  const timer = setTimeout(() => controle.abort(), desvio ? 10000 : 25000);
+  const timer = setTimeout(() => controle.abort(), desvio || evitar ? 10000 : 25000);
   try {
     const resposta = await fetch(servidorRotasCaminhao, {
       method:'POST', credentials:'omit', referrerPolicy:'no-referrer',

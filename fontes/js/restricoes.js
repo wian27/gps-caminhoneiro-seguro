@@ -166,7 +166,8 @@ function restrictionCoordinates(row) {
     if (!curvas?.destaques.length) return curvas?.incompleta ? 'Ângulos incompletos' : '';
     const maior = curvas.destaques.reduce((a,b) => (b.graus ?? 0) > (a.graus ?? 0) ? b : a);
     const total = curvas.destaques.length;
-    const titulo = total === 1 ? '1 conversão para conferir' : total + ' conversões para conferir';
+    const criticas=curvas.criticas?.length||0;
+    const titulo = criticas ? criticas + (criticas===1 ? ' manobra crítica' : ' manobras críticas') : total === 1 ? '1 conversão para conferir' : total + ' conversões para conferir';
     const angulo = maior.graus == null ? '' : ' · ' + Math.round(maior.graus) + '°';
     const via = maior.via ? ' em ' + maior.via : '';
     return titulo + angulo + via + (curvas.incompleta ? ' · análise parcial' : '');
@@ -179,7 +180,8 @@ function restrictionCoordinates(row) {
       partes.push('Não foi possível verificar todas as restrições. Confira a sinalização.');
     }
     if (avaliacao.avisoMotor) partes.push(avaliacao.avisoMotor);
-    if (avaliacao.curvas?.destaques.length) partes.push('Confira o espaço nas conversões fechadas.');
+    if (GPSSelecaoRotas?.riscoCritico?.(avaliacao)) partes.push('Atenção: manobra crítica. Verifique o sentido da via e o espaço para o caminhão. Nunca entre na contramão.');
+    else if (avaliacao.curvas?.destaques.length) partes.push('Confira o espaço nas conversões fechadas.');
     return partes.join(' ');
   }
 
