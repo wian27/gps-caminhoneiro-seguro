@@ -14,7 +14,7 @@ function normalizarTextoDeBusca(valor) {
 
     /** busca de destino — termo de busca aproximado. */
     function termoDeBuscaAproximado(termo, palavra) {
-      if (palavra.includes(termo) || termo.includes(palavra)) return true;
+      if (palavra === termo || (termo.length >= 3 && palavra.includes(termo))) return true;
       if (termo.length < 4 || palavra.length < 4 || Math.abs(termo.length - palavra.length) > 1) return false;
       let linha = Array.from({length:palavra.length + 1}, (_, indice) => indice);
       for (let i = 1; i <= termo.length; i++) {
@@ -44,8 +44,10 @@ function normalizarTextoDeBusca(valor) {
       const pedidos = tokens(busca);
       const nomeTokens = new Set(tokens(nome));
       if (pedidos.length > 1 && pedidos.every(p => nomeTokens.has(p))) return 2;
-      if (nome.startsWith(busca.split(' ')[0])) return 3;
-      return 4;
+      if (nome.includes(busca)) return 3;
+      const detalhes = tokens(normalizar([item.detail, item.regiaoBusca].filter(Boolean).join(' ')));
+      if (pedidos.length && pedidos.every(p => [...nomeTokens, ...detalhes].some(w => w.includes(p)))) return 4;
+      return 5;
     }
 
     /** busca de destino — buscar pontos cadastrados. */
@@ -244,7 +246,12 @@ function normalizarTextoDeBusca(valor) {
       });
       const prioridade = prioridadeDaSugestao(consulta, item);
       opcao.dataset.prioridade = prioridade;
-      const seguinte = Array.from(lista.children).find(elemento => Number(elemento.dataset.prioridade) > prioridade);
+      inserirSugestaoOrdenada(lista, opcao, prioridade);
+    }
+
+    function inserirSugestaoOrdenada(lista, opcao, prioridade) {
+      opcao.dataset.prioridade = prioridade;
+      const seguinte = Array.from(lista.children).find(el => Number(el.dataset.prioridade ?? 99) > prioridade);
       lista.insertBefore(opcao, seguinte || null);
     }
 
