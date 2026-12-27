@@ -124,7 +124,7 @@ self.addEventListener('fetch', event => {
 
   if (url.origin !== self.location.origin) return;
 
-  if (url.pathname.endsWith('/js/modular/app-legado.js') || url.pathname.includes('/css/modular/') || url.pathname.endsWith('/dados/postos-anp-sp.json') || url.pathname.endsWith('/dados/bases-pmrv-sp-osm.json') ||
+  if (url.pathname.endsWith('/js/modular/app-legado.js') || url.pathname.includes('/css/modular/') || url.pathname.endsWith('/dados/postos-anp-sp.json') || url.pathname.endsWith('/dados/bases-pmrv-sp-osm.json') || url.pathname.endsWith('/dados/bases-policiais-sul.json') ||
       ['/selecao-rotas.js','/js/empresas.js','/js/portaria-rota.js','/js/pre-perfis.js','/dados/empresas.json','/dados/pre-perfis-locais.json'].some(path=>url.pathname.endsWith(path))) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
