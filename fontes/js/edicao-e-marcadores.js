@@ -120,7 +120,7 @@ function tipoAlertaFixo(row) {
           const role=await tx.get(roleRef);
           if(!role.exists||role.data()?.role!=='master'||!masterPodeEditarMapa()||currentUser.uid!==uid) throw Error('Permissão de master necessária.');
           tx.set(ref,data);
-          const auditRow=removed?row:{...row,...patch,location:{latitude,longitude}};
+          const auditRow=removed?{...row,location:{latitude:p[0],longitude:p[1]}}:{...row,...patch,location:{latitude,longitude}};
           const auditType=row.record_type||({pedagio:'toll',anp:'fuel_stations',escape:'escape_area'}[row._gpsCatalogSource])||row._gpsCatalogSource;
           tx.set(auditRef,criarRegistroAuditoria(removed?'delete':'update','catalog_point_overrides',key,auditRow,auditType));
         });

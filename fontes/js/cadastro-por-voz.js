@@ -63,23 +63,26 @@ function iniciarAssistenteVozAdmin() {
       navigator.geolocation.getCurrentPosition(position => resolve(position), () => resolve(null), {enableHighAccuracy: true, timeout: 15000, maximumAge: 3000});
     });
     recognition.onresult = async event => {
+      if (resultadoRecebido) return;
       resultadoRecebido = true;
-      const transcript = String(event.results?.[0]?.[0]?.transcript || '').trim();
+      const transcript = Array.from(event.results || [], result => result[0]?.transcript || '').join(' ').trim();
       if (!transcript) {
         feedback('Não consegui entender o áudio. Toque em “Gravar voz” para gravar novamente ou preencha manualmente.', 'error');
         return;
       }
       if (status) status.textContent = 'Áudio capturado. Preparando os campos para conferência…';
-      const activeTarget = options?.autoDetectTarget && !detectarPedagioPorVoz(transcript) && !/\b(?:viaduto|passarela|ponte baixa|posto policial|posto da prf)\b/i.test(transcript) && /\bposto(?:\s+(?:de\s+)?(?:combust[ií]vel|gasolina))?\b/i.test(transcript) ? 'fuel' : target;
+      const activeTarget = options?.autoDetectTarget && !detectarPedagioPorVoz(transcript) && !/\b(?:viaduto|passarela|ponte baixa|posto policial|posto da prf|posto de pesagem)\b/i.test(transcript) && /\bposto(?:\s+(?:de\s+)?(?:combust[ií]vel|gasolina))?\b/i.test(transcript) ? 'fuel' : target;
       const form = document.getElementById(activeTarget === 'fuel' ? 'adminFuelStationForm' : 'adminRoadForm');
       if (fromHome) {
-        const hasDraft = Array.from(form.querySelectorAll('input, textarea')).some(field => String(field.value || '').trim());
+        const hasDraft = Array.from(form.querySelectorAll('input, textarea')).some(field => !['checkbox','radio','hidden'].includes(field.type) && field.value.trim() && field.value !== field.defaultValue);
         const isEditing = activeTarget === 'road' && Boolean(adminRecordEdit);
         if ((hasDraft || isEditing) && !window.confirm('Há informações ainda não salvas no formulário. Substituí-las pelos novos dados falados?')) {
-          status.textContent = 'Captura cancelada. As informações anteriores foram mantidas.';
+          if (status) status.textContent = 'Captura cancelada. As informações anteriores foram mantidas.';
           return;
         }
         form.reset();
+        adminMapPointDraft = null;
+        adminPinTarget = null;
         if (activeTarget === 'road') {
           encerrarEdicaoRegistroAdmin();
           atualizarCamposAdmin();
@@ -214,6 +217,7 @@ function iniciarAssistenteVozAdmin() {
   /** cadastro por voz — preencher formulario admin por texto. Elementos: #adminFuelName, #adminRecordType, #adminRoadName. */
   function preencherFormularioAdminPorTexto(transcript, target = 'road', autoDetect = false) {
     if (target === 'fuel') {
+      transcript = transcript.replace(/\bposto\s+de\s+(?:gasolina|diesel|combust[ií]veis)\b/i, 'posto');
       const name = transcript.match(/\bposto(?:\s+de\s+combust[ií]vel)?\s+(?:(?:com\s+)?(?:o\s+)?nome|chamado|chamada|denominado|denominada)\s+(.+?)(?=\s+(?:(?:e\s+)?[ée]\s+)?(?:aqui|neste local|nesse local|neste ponto|nesse ponto|nessa localiza[cç][aã]o|nesta localiza[cç][aã]o)\b|[,.;]|$)/i)?.[1]
         || transcript.match(/\bposto(?:\s+de\s+combust[ií]vel)?\s+(.+?)(?=\s+(?:(?:e\s+)?[ée]\s+)?(?:aqui|neste local|nesse local|neste ponto|nesse ponto|nessa localiza[cç][aã]o|nesta localiza[cç][aã]o)\b|[,.;]|$)/i)?.[1];
       if (name) {
@@ -236,7 +240,10 @@ function iniciarAssistenteVozAdmin() {
       [/\b(acess[oó]rios(?:\s+(?:para\s+)?caminh[aã]o|\s+automotivos?)?)\b/, 'truck_accessories'],
       [/\b(oficina(?:s)?(?:\s+(?:mec[aâ]nica(?:s)?|para\s+(?:caminh[aã]o|carreta(?:s)?)))?|mec[aâ]nica(?:s)?\s+(?:de|para)\s+(?:caminh[aã]o|carreta(?:s)?))\b/, 'truck_workshop'],
       [/\b(base(?:s)?\s+de\s+apoio(?:\s+da\s+rodovia)?|apoio\s+rodovi[aá]rio)\b/, 'road_support_base'],
-      [/\bportaria (?:de )?(?:carga|descarga)\b/, 'truck_gate'],
+      [/\bfazenda\b/, 'farm'],
+      [/\b(?:armaz[eé]m|silo)\b/, 'warehouse'],
+      [/\busina\b/, 'mill'],
+      [/\bportaria\b/, 'truck_gate'],
       [/\b(estacionamento(?:s)?|pátio(?:s)? para caminhão|parada(?:s)? para caminhão)\b/, 'parking'],
       [/\b(radar|radar fixo)\b/, 'radar'],
       [/\b(lombada|quebra[- ]molas?)\b/, 'speed_bump'],
@@ -258,7 +265,7 @@ function iniciarAssistenteVozAdmin() {
     const city = transcript.match(/\b(?:em|perto de|pr[oó]ximo a|na cidade de)\s+([A-ZÀ-Ú][A-Za-zÀ-ÿ' -]{2,40}?)(?=\s+(?:no|na|pela|pela|sentido|com|de|do|da|BR|MT|SP|KM)\b|[,.;]|$)/i)?.[1]?.trim();
     if (city) document.getElementById('adminCity').value = city;
 
-    const typeLabel = {truck_gate:'Portaria de carga ou descarga',viaduto: 'Viaduto', restriction: 'Restrição', dirt: 'Trecho sem pavimento', mountain_pass: 'Trecho de serra', radar: 'Radar fixo', speed_bump: 'Lombada', toll: 'Pedágio', police_base: 'Base policial', restaurant: 'Restaurante', snack_bar: 'Lanchonete', cabana: 'Cabana', dealership: 'Concessionária', tire_shop: 'Borracharia', truck_workshop: 'Oficina mecânica para carreta', auto_electrician: 'Autoelétrico', truck_accessories: 'Acessórios', road_support_base: 'Base de apoio da rodovia', parking: 'Estacionamento'}[document.getElementById('adminRecordType').value];
+    const typeLabel = {weigh_station:'Balança fixa',truck_gate:'Portaria de carga ou descarga',viaduto: 'Viaduto', restriction: 'Restrição', dirt: 'Trecho sem pavimento', mountain_pass: 'Trecho de serra', radar: 'Radar fixo', speed_bump: 'Lombada', toll: 'Pedágio', police_base: 'Base policial', restaurant: 'Restaurante', snack_bar: 'Lanchonete', cabana: 'Cabana', dealership: 'Concessionária', tire_shop: 'Borracharia', truck_workshop: 'Oficina mecânica para carreta', auto_electrician: 'Autoelétrico', truck_accessories: 'Acessórios', road_support_base: 'Base de apoio da rodovia', parking: 'Estacionamento'}[document.getElementById('adminRecordType').value];
     const cleanedName = transcript.replace(/^(?:adicionar|cadastrar|registrar|tem|existe)\s+/i, '').trim();
     document.getElementById('adminName').value = (typeLabel ? typeLabel + ' — ' + cleanedName : cleanedName).slice(0, 120);
     document.getElementById('adminDescription').value = transcript.slice(0, 500);

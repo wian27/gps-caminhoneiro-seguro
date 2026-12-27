@@ -3,6 +3,14 @@
 // Tipos de estabelecimento compartilham o registro de entrada já usado nos dois aplicativos.
 const tiposEstabelecimento = Object.freeze({farm:'Fazenda',warehouse:'Armazém / Silo',mill:'Usina'});
 
+const iconesEntrada = {farm:'🚜',warehouse:'🏭',mill:'⚙️',truck_gate:'🚛'};
+document.addEventListener('DOMContentLoaded', () => {
+  for (const option of document.querySelectorAll('#adminRecordType option')) {
+    const icon = iconesEntrada[option.value];
+    if (icon) option.textContent = icon + ' ' + option.textContent;
+  }
+});
+
 /** Cada toque guarda uma cópia da posição até a escolha da categoria. */
 function menuDePontos(local = null, selecionado = null) {
   if (!temAcessoAoPainelAdmin()) return;
@@ -11,25 +19,26 @@ function menuDePontos(local = null, selecionado = null) {
   const lista = menu.querySelector('.point-actions');
   lista.replaceChildren();
   menu.querySelector('h2').textContent = local ? 'Adicionar neste local' : 'Adicionar ponto';
-  function opcao(texto, acao) {
+  function opcao(icone, texto, acao) {
     const botao = document.createElement('button');
     botao.type = 'button';
     botao.className = 'btn secondary full';
-    botao.textContent = texto;
+    botao.textContent = icone + ' ' + texto;
+    botao.setAttribute('aria-label', texto);
     botao.onclick = () => {
       menu.close();
       if (uid && currentUser?.uid === uid && temAcessoAoPainelAdmin()) acao();
     };
     lista.append(botao);
   }
-  opcao('Cadastrar posto de combustível', () => abrirCadastroDireto('fuel', local));
-  opcao('Cadastrar portaria de carga ou descarga', () => abrirCadastroDireto('truck_gate', local));
+  opcao('⛽', 'Cadastrar posto de combustível', () => abrirCadastroDireto('fuel', local));
+  opcao('🚛', 'Cadastrar portaria de carga ou descarga', () => abrirCadastroDireto('truck_gate', local));
   for (const [tipo,nome] of Object.entries(tiposEstabelecimento)) {
-    opcao('Cadastrar ' + nome, () => abrirCadastroDireto(tipo,local));
+    opcao(iconesEntrada[tipo], 'Cadastrar ' + nome, () => abrirCadastroDireto(tipo,local));
   }
-  if (!local) opcao('Gravar voz', iniciarAssistenteVozAdmin);
-  opcao('Outros pontos da rodovia', () => abrirCadastroDireto('road', local));
-  if (selecionado && masterPodeEditarMapa()) opcao('Editar ponto existente', () => abrirEdicaoPontoMapa(selecionado));
+  if (!local) opcao('🎙️', 'Gravar voz', iniciarAssistenteVozAdmin);
+  opcao('🛣️', 'Outros pontos da rodovia', () => abrirCadastroDireto('road', local));
+  if (selecionado && masterPodeEditarMapa()) opcao('✏️', 'Editar ponto existente', () => abrirEdicaoPontoMapa(selecionado));
   if (!menu.open) menu.showModal();
 }
 
