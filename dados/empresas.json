@@ -384,7 +384,15 @@
     "uf": "MT",
     "unidade": "Usina de etanol de milho",
     "referencia": "BR-163, km 817 • zona rural",
-    "fonte": "https://inpasa.com.br/unidades/"
+    "fonte": "https://inpasa.com.br/unidades/",
+    "localizacao_referencia": {
+      "lat": -12.02004,
+      "lng": -55.51245,
+      "status": "referencia",
+      "fonte": "https://mapcarta.com/pt/W868765593",
+      "descricao": "Área industrial mapeada no OpenStreetMap (referência, não portaria).",
+      "consultado_em": "2026-12-26"
+    }
   },
   {
     "id": "gps-044",
@@ -393,7 +401,15 @@
     "uf": "MT",
     "unidade": "Usina de etanol de milho",
     "referencia": "BR-163, km 603 • Distrito Industrial",
-    "fonte": "https://inpasa.com.br/unidades/"
+    "fonte": "https://inpasa.com.br/unidades/",
+    "localizacao_referencia": {
+      "lat": -13.774575,
+      "lng": -56.0581639,
+      "status": "referencia",
+      "fonte": "https://www.inpasa.com.br/files/doc/EIA-Ampliacao-Inpasa-NM-V3.pdf#page=11",
+      "descricao": "Coordenadas da sede informadas no estudo ambiental da unidade; confirmar acesso com a empresa.",
+      "consultado_em": "2026-12-26"
+    }
   },
   {
     "id": "gps-045",
@@ -654,7 +670,15 @@
     "uf": "MT",
     "unidade": "Unidade armazenadora",
     "referencia": "BR-364, km 199,10 • saída para Pedra Preta; Confirmar acesso e portaria com a unidade",
-    "fonte": "https://www.gov.br/conab/pt-br/composicao/superintendencias-regionais/suregs-da-regiao-centro-oeste/MT/unidade-armazenadora-de-rondonopolis/humberto-clovis-kothe"
+    "fonte": "https://www.gov.br/conab/pt-br/composicao/superintendencias-regionais/suregs-da-regiao-centro-oeste/MT/unidade-armazenadora-de-rondonopolis/humberto-clovis-kothe",
+    "localizacao_referencia": {
+      "lat": -16.5007,
+      "lng": -54.6323111,
+      "status": "referencia",
+      "fonte": "https://www.gov.br/conab/pt-br/acesso-a-informacao/licitacoes-e-contratos/contratos-e-arp/mt/contrato-administrativo-no-02-2025/02-2025-contrato_administrativo-02-2025-reforma-recepcao-ua.pdf#page=2",
+      "descricao": "Localização do complexo armazenador no contrato administrativo 02/2025.",
+      "consultado_em": "2026-12-26"
+    }
   },
   {
     "id": "gps-074",
