@@ -203,7 +203,7 @@ service cloud.firestore {
       allow create: if request.auth != null
         && request.resource.data.keys().hasOnly(['author','target','location','created_at'])
         && request.resource.data.author == request.auth.uid
-        && (request.resource.data.target.matches('^gps-0(0[1-9]|1[0-9]|2[0-6])$')
+        && (request.resource.data.target.matches('^gps-0(0[1-9]|[1-4][0-9]|5[01])$')
           || (request.resource.data.target.matches('^gate-[A-Za-z0-9_-]{1,128}$')
             && get(/databases/$(database)/documents/road_restrictions/$(request.resource.data.target.replace('^gate-', ''))).data.record_type == 'truck_gate'))
         && id == request.resource.data.target + '_' + request.auth.uid

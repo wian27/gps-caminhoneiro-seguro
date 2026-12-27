@@ -28,8 +28,15 @@ window.empresasGPS = (() => {
   }
   function titulo(e) { return [e.nome,e.cidade,e.uf,e.unidade].filter(Boolean).join(' · '); }
   function filtrar(rows,q) {
-    const termos=norm(q).split(/[^a-z0-9]+/).filter(Boolean);
-    return rows.filter(e => termos.every(t => norm(titulo(e)+' '+(e.referencia||'')).includes(t)));
+    // Siglas de estado devem corresponder à UF inteira. Aceita plurais e nomes por extenso.
+    const termos=norm(q).replace(/\bmato grosso do sul\b/g,'ms').replace(/\bmato grosso\b/g,'mt')
+      .replace(/\bgoias\b/g,'go').replace(/\bsao paulo\b/g,'sp')
+      .replace(/\barmazens\b/g,'armazem').replace(/\b(fazenda|silo|usina|transportadora)s\b/g,'$1')
+      .split(/[^a-z0-9]+/).filter(Boolean);
+    return rows.filter(e => {
+      const texto=norm(titulo(e)+' '+(e.referencia||''));
+      return termos.every(t => ['sp','ms','mt','go'].includes(t) ? norm(e.uf)===t : texto.includes(t));
+    });
   }
   function el(parent,tag,label='',cls='') {
     const x=document.createElement(tag);
@@ -65,7 +72,7 @@ window.empresasGPS = (() => {
     dismissMainMenu();
     if (document.body.classList.contains('navigation-mode')) return aviso('Estacione e encerre a navegação primeiro.','warn');
     const v=tela('Empresas e portarias');
-    const input=el(dialog,'input'); input.type='search'; input.placeholder='Empresa, cidade ou atividade';
+    const input=el(dialog,'input'); input.type='search'; input.placeholder='Empresa, cidade, UF ou atividade';
     input.setAttribute('aria-label',input.placeholder);
     if (admin()) botao(dialog,'Revisar indicações',revisar);
     const box=el(dialog,'div'), base=await catalogo();
@@ -76,8 +83,14 @@ window.empresasGPS = (() => {
       box.replaceChildren();
       const items=filtrar(rows,input.value);
       el(box,'p',items.length+' unidades encontradas');
-      for (const e of items.slice(0,50)) botao(box,titulo(e)+(e.gate?' • Verificada':' • Entrada pendente'),()=>ficha(e));
-      if(items.length>50) el(box,'p','Refine a pesquisa para ver outras unidades.');
+      // Renderização em lotes para que o catálogo possa crescer sem travar a tela.
+      function lote(inicio) {
+        for (const e of items.slice(inicio,inicio+25)) botao(box,titulo(e)+(e.gate?' • Verificada':' • Entrada pendente'),()=>ficha(e));
+        if (items.length>inicio+25) {
+          const mais=botao(box,'Mostrar mais unidades',()=>{mais.remove(); lote(inicio+25);});
+        }
+      }
+      lote(0);
     };
     input.oninput();
   }

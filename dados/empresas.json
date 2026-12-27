@@ -232,5 +232,230 @@
     "unidade": "Usina I • açúcar e etanol",
     "referencia": "SP-304, km 413",
     "fonte": "https://www.usinasantaisabel.com.br/contatos/"
+  },
+  {
+    "id": "gps-027",
+    "nome": "Risso Transportes",
+    "cidade": "Araraquara",
+    "uf": "SP",
+    "unidade": "Transportadora de cargas",
+    "referencia": "Av. Francisco Carlos Merlos, 2162 • Jardim Guanabara",
+    "fonte": "https://risso.com.br/unidades/"
+  },
+  {
+    "id": "gps-028",
+    "nome": "Risso Transportes",
+    "cidade": "Catanduva",
+    "uf": "SP",
+    "unidade": "Transportadora de cargas",
+    "referencia": "Av. Pedro Berca, 329 • Residencial Comendador Pedro Monteleone",
+    "fonte": "https://risso.com.br/unidades/"
+  },
+  {
+    "id": "gps-029",
+    "nome": "Risso Transportes",
+    "cidade": "Fernandópolis",
+    "uf": "SP",
+    "unidade": "Transportadora de cargas",
+    "referencia": "Av. Luíz Brambatti, 4880 • Brasilândia",
+    "fonte": "https://risso.com.br/unidades/"
+  },
+  {
+    "id": "gps-030",
+    "nome": "Risso Transportes",
+    "cidade": "São José do Rio Preto",
+    "uf": "SP",
+    "unidade": "Transportadora de cargas",
+    "referencia": "Av. Percy Gandini, 1527 • Vila Toninho",
+    "fonte": "https://risso.com.br/unidades/"
+  },
+  {
+    "id": "gps-031",
+    "nome": "Patrus Transportes",
+    "cidade": "Catanduva",
+    "uf": "SP",
+    "unidade": "Transportadora de cargas",
+    "referencia": "Rua Pernambuco, 3720 • Giordano Mestrinelli",
+    "fonte": "https://patrus.com.br/quem-somos/unidades/"
+  },
+  {
+    "id": "gps-032",
+    "nome": "Patrus Transportes",
+    "cidade": "São José do Rio Preto",
+    "uf": "SP",
+    "unidade": "Transportadora de cargas",
+    "referencia": "Av. Gerassina Tavares, 500 • Jardim Yolanda",
+    "fonte": "https://patrus.com.br/quem-somos/unidades/"
+  },
+  {
+    "id": "gps-033",
+    "nome": "Coopercitrus",
+    "cidade": "Votuporanga",
+    "uf": "SP",
+    "unidade": "Silo de recebimento de grãos",
+    "referencia": "Confirmar agendamento e acesso com a cooperativa",
+    "fonte": "https://coopercitrus.com.br/release/diante-do-deficit-de-armazenagem-coopercitrus-oferece-suporte-completo-para-recebimento-de-graos/"
+  },
+  {
+    "id": "gps-034",
+    "nome": "Bom Futuro",
+    "cidade": "Canarana",
+    "uf": "MT",
+    "unidade": "Armazém de grãos • Cocal",
+    "referencia": "Confirmar acesso com a unidade",
+    "fonte": "https://bomfuturo.com.br/pt-br/comunicacao/noticias/armazens-da-bom-futuro-sao-recertificados-pelo-ministerio-da-agricultura-e-pecuaria"
+  },
+  {
+    "id": "gps-035",
+    "nome": "Bom Futuro",
+    "cidade": "Bom Jesus do Araguaia",
+    "uf": "MT",
+    "unidade": "Armazém de grãos • Malu",
+    "referencia": "Confirmar acesso com a unidade",
+    "fonte": "https://bomfuturo.com.br/pt-br/comunicacao/noticias/armazens-da-bom-futuro-sao-recertificados-pelo-ministerio-da-agricultura-e-pecuaria"
+  },
+  {
+    "id": "gps-036",
+    "nome": "Bom Futuro",
+    "cidade": "Campo Verde",
+    "uf": "MT",
+    "unidade": "Armazém de grãos • São Miguel",
+    "referencia": "Confirmar acesso com a unidade",
+    "fonte": "https://bomfuturo.com.br/pt-br/comunicacao/noticias/armazens-da-bom-futuro-sao-recertificados-pelo-ministerio-da-agricultura-e-pecuaria"
+  },
+  {
+    "id": "gps-037",
+    "nome": "AMAGGI",
+    "cidade": "Sapezal",
+    "uf": "MT",
+    "unidade": "Fazenda Tucunaré",
+    "referencia": "BR-364",
+    "fonte": "https://www.amaggi.com.br/unidades/fazenda-tucunare/"
+  },
+  {
+    "id": "gps-038",
+    "nome": "AMAGGI",
+    "cidade": "Querência",
+    "uf": "MT",
+    "unidade": "Fazenda Tanguro",
+    "referencia": "MT-243",
+    "fonte": "https://www.amaggi.com.br/unidades/fazenda-tanguro/"
+  },
+  {
+    "id": "gps-039",
+    "nome": "AMAGGI",
+    "cidade": "Lucas do Rio Verde",
+    "uf": "MT",
+    "unidade": "Unidade industrial",
+    "referencia": "MT-449 • Distrito Industrial Senador Atílio Fontana, setor 41, quadra 999, lote 04B",
+    "fonte": "https://www.amaggi.com.br/unidades/lucas-do-rio-verde/"
+  },
+  {
+    "id": "gps-040",
+    "nome": "SLC Agrícola",
+    "cidade": "Porto dos Gaúchos",
+    "uf": "MT",
+    "unidade": "Fazenda Perdizes",
+    "referencia": "MT-220, km 110",
+    "fonte": "https://www.slcagricola.com.br/en/nossas-fazendas/fazenda-perdizes/"
+  },
+  {
+    "id": "gps-041",
+    "nome": "SLC Agrícola",
+    "cidade": "Campo Novo do Parecis",
+    "uf": "MT",
+    "unidade": "Fazenda Pampeira",
+    "referencia": "Confirmar acesso com a fazenda",
+    "fonte": "https://www.slcagricola.com.br/nossas-fazendas/fazenda-pampeira/"
+  },
+  {
+    "id": "gps-042",
+    "nome": "SLC Agrícola",
+    "cidade": "Querência",
+    "uf": "MT",
+    "unidade": "Fazenda Preciosa",
+    "referencia": "MT-110 • zona rural",
+    "fonte": "https://www.slcagricola.com.br/nossas-fazendas/fazenda-preciosa/"
+  },
+  {
+    "id": "gps-043",
+    "nome": "Inpasa Brasil",
+    "cidade": "Sinop",
+    "uf": "MT",
+    "unidade": "Usina de etanol de milho",
+    "referencia": "BR-163, km 817 • zona rural",
+    "fonte": "https://inpasa.com.br/unidades/"
+  },
+  {
+    "id": "gps-044",
+    "nome": "Inpasa Brasil",
+    "cidade": "Nova Mutum",
+    "uf": "MT",
+    "unidade": "Usina de etanol de milho",
+    "referencia": "BR-163, km 603 • Distrito Industrial",
+    "fonte": "https://inpasa.com.br/unidades/"
+  },
+  {
+    "id": "gps-045",
+    "nome": "FS Fueling Sustainability",
+    "cidade": "Primavera do Leste",
+    "uf": "MT",
+    "unidade": "Usina de etanol de milho",
+    "referencia": "MT-130, km 25 • zona rural",
+    "fonte": "https://www.fs.agr.br/sobre-a-fs/onde-estamos/"
+  },
+  {
+    "id": "gps-046",
+    "nome": "FS Fueling Sustainability",
+    "cidade": "Sorriso",
+    "uf": "MT",
+    "unidade": "Usina de etanol de milho",
+    "referencia": "BR-163, km 768",
+    "fonte": "https://www.fs.agr.br/sobre-a-fs/onde-estamos/"
+  },
+  {
+    "id": "gps-047",
+    "nome": "FS Fueling Sustainability",
+    "cidade": "Lucas do Rio Verde",
+    "uf": "MT",
+    "unidade": "Usina de etanol de milho",
+    "referencia": "Estrada A-01 • Distrito Industrial Senador Atílio Fontana",
+    "fonte": "https://www.fs.agr.br/sobre-a-fs/onde-estamos/"
+  },
+  {
+    "id": "gps-048",
+    "nome": "Cooperativa COMIGO",
+    "cidade": "Jataí",
+    "uf": "GO",
+    "unidade": "Armazém • Bom Jardim",
+    "referencia": "Confirmar a unidade de recebimento e a entrada",
+    "fonte": "https://comigo.coop.br/cidades/jatai/"
+  },
+  {
+    "id": "gps-049",
+    "nome": "Cooperativa COMIGO",
+    "cidade": "Jataí",
+    "uf": "GO",
+    "unidade": "Armazém • Estrela Dalva",
+    "referencia": "Confirmar a unidade de recebimento e a entrada",
+    "fonte": "https://comigo.coop.br/cidades/jatai/"
+  },
+  {
+    "id": "gps-050",
+    "nome": "Cooperativa COMIGO",
+    "cidade": "Jataí",
+    "uf": "GO",
+    "unidade": "Armazém • Paraíso",
+    "referencia": "Confirmar a unidade de recebimento e a entrada",
+    "fonte": "https://comigo.coop.br/cidades/jatai/"
+  },
+  {
+    "id": "gps-051",
+    "nome": "Caramuru Alimentos",
+    "cidade": "Itumbiara",
+    "uf": "GO",
+    "unidade": "Indústria de processamento de soja",
+    "referencia": "Confirmar o setor de carga ou descarga",
+    "fonte": "https://www.caramuru.com/?page_id=3081"
   }
 ]
