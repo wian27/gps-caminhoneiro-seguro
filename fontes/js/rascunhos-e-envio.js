@@ -345,7 +345,9 @@ function chaveRascunhoTrecho(type = 'dirt') {
   document.getElementById('adminRoadForm').addEventListener('submit', async event => {
     event.preventDefault();
     if (!['master', 'admin'].includes(currentAdminRole) || !currentUser) { aviso('Acesso administrativo necessário.', 'error'); return; }
-    const type = document.getElementById('adminRecordType').value;
+    const escolhido = document.getElementById('adminRecordType').value;
+    const categoria = tiposEstabelecimento[escolhido];
+    const type = categoria ? 'truck_gate' : escolhido;
     if (adminRecordEdit?.masterMapEditUid && (!masterPodeEditarMapa() || currentUser.uid !== adminRecordEdit.masterMapEditUid)) return aviso('Apenas masters podem salvar esta edição.', 'error');
     const submittedAsNewRecord = !adminRecordEdit;
     const latText = document.getElementById('adminLat').value.trim();
@@ -372,6 +374,11 @@ function chaveRascunhoTrecho(type = 'dirt') {
     /** rascunhos e envio — optional number. */
     const optionalNumber = id => document.getElementById(id).value === '' ? null : Number(document.getElementById(id).value);
     let collection;
+    if (categoria) {
+      common.facility_type = escolhido;
+      common.description = [categoria,common.description].filter(Boolean).join(' • ');
+      if (common.description.length>500) return setAdminFormStatus(status,'Encurte a descrição do estabelecimento.','error');
+    }
     let record = {...common};
     if (type === 'truck_gate' && (!name || !common.city || !Object.values(ADMIN_UFS).includes(common.state_code) ||
         lat < -34 || lat > 6 || lng < -74 || lng > -28)) {

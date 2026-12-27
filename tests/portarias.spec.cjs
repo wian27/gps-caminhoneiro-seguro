@@ -89,3 +89,39 @@ test('atalho de voz inicia a escuta e a portaria aceita o GPS do administrador',
   await expect(page.locator('#adminLat')).toHaveValue('-23.891000');
   await expect(page.locator('#adminLng')).toHaveValue('-46.420000');
 });
+
+test('Fazenda, armazém e usina usam o ponto indicado e exigem uma entrada',async({page})=>{
+  await perfil(page,'admin');
+  for (const [tipo,label] of [['farm','Fazenda'],['warehouse','Armazém / Silo'],['mill','Usina']]) {
+    await page.evaluate(()=>{document.getElementById('adminRoadForm').reset();menuDePontos({lat:-12.1,lng:-55.2})});
+    await page.getByRole('button',{name:'Cadastrar '+label,exact:true}).click();
+    await expect(page.locator('#adminRecordType')).toHaveValue(tipo);
+    await expect(page.locator('#adminLat')).toHaveValue('-12.100000');
+    await expect(page.locator('#adminRoadForm')).toHaveClass(/gate-form/);
+  }
+});
+test('link recebido usa destino, ignora centro da câmera e URL não confiável',async({page})=>{
+  await perfil(page,'master');
+  const pontos=await page.evaluate(()=>[
+    'https://www.google.com/maps/place/A/@-15,-47,15z/data=!3d-12.1!4d-55.2',
+    'https://www.google.com/maps/dir/?api=1&destination=-12.1%2C-55.2',
+    'https://www.google.com/maps/@-15,-47,12z','https://example.org/?q=-12,-55',
+    'geo:0,0?q=-12.1,-55.2','https://www.google.com/maps/dir/-15,-50/-12.1,-55.2/@-15,-50,8z'
+  ].map(coordenadaCompartilhada));
+  expect(pontos).toEqual([[-12.1,-55.2],[-12.1,-55.2],null,null,[-12.1,-55.2],[-12.1,-55.2]]);
+});
+
+test('categoria e portaria persistem juntas no lote de gravação simulado',async({page})=>{
+  await perfil(page,'master');
+  await page.evaluate(()=>{
+    abrirCadastroDireto('warehouse',{lat:-12.1,lng:-55.2});
+    window.registroTeste=null;
+    db={collection:collection=>({doc:()=>({id:'simulado',collection})}),batch:()=>({
+      set(ref,data){if(ref.collection==='road_restrictions')window.registroTeste=data},
+      commit(){return new Promise(()=>{})}
+    })};
+    for(const [id,value] of Object.entries({adminName:'Unidade A',adminCity:'Sorriso',adminState:'MT',adminDescription:'Portão 2'})) document.getElementById(id).value=value;
+    document.getElementById('adminRoadForm').dispatchEvent(new Event('submit',{cancelable:true}));
+  });
+  await expect.poll(()=>page.evaluate(()=>window.registroTeste)).toMatchObject({record_type:'truck_gate',facility_type:'warehouse',description:'Armazém / Silo • Portão 2'});
+});

@@ -192,7 +192,8 @@ function criarCartaoRegistroAdmin(row) {
     adminRecordEdit = {collection: row.collection, id: row.id, original: row, type};
     /** registros admin — set. */
     const set = (id, value) => { const el = document.getElementById(id); if (el) el.value = value == null ? '' : String(value); };
-    document.getElementById('adminRecordType').value = type;
+    const categoria = type === 'truck_gate' && tiposEstabelecimento[row.facility_type];
+    document.getElementById('adminRecordType').value = categoria ? row.facility_type : type;
     document.getElementById('adminRecordType').disabled = true;
     document.getElementById('cancelAdminRecordEdit').hidden = false;
     document.getElementById('deleteAdminRecordEdit').hidden = !masterPodeEditarMapa();
@@ -235,7 +236,9 @@ function criarCartaoRegistroAdmin(row) {
     set('adminBlockedEnd', row.blocked_hours_end);
     set('adminValidFrom', dataParaCampoAdmin(row.valid_from));
     set('adminValidUntil', dataParaCampoAdmin(row.valid_until));
-    set('adminDescription', row.description || '');
+    const descricao = row.description || '';
+    set('adminDescription', categoria && descricao===categoria ? '' :
+      categoria && descricao.startsWith(categoria+' • ') ? descricao.slice(categoria.length+3) : descricao);
     set('adminSource', row.source_url || '');
     void oferecerDadosRadarPrf(row);
     const submit = document.querySelector('#adminRoadForm button[type="submit"]');

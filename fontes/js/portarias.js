@@ -1,5 +1,8 @@
 /* PORTARIAS E CADASTRO PELO MAPA */
 
+// Tipos de estabelecimento compartilham o registro de entrada já usado nos dois aplicativos.
+const tiposEstabelecimento = Object.freeze({farm:'Fazenda',warehouse:'Armazém / Silo',mill:'Usina'});
+
 /** Cada toque guarda uma cópia da posição até a escolha da categoria. */
 function menuDePontos(local = null, selecionado = null) {
   if (!temAcessoAoPainelAdmin()) return;
@@ -21,6 +24,9 @@ function menuDePontos(local = null, selecionado = null) {
   }
   opcao('Cadastrar posto de combustível', () => abrirCadastroDireto('fuel', local));
   opcao('Cadastrar portaria de carga ou descarga', () => abrirCadastroDireto('truck_gate', local));
+  for (const [tipo,nome] of Object.entries(tiposEstabelecimento)) {
+    opcao('Cadastrar ' + nome, () => abrirCadastroDireto(tipo,local));
+  }
   if (!local) opcao('Gravar voz', iniciarAssistenteVozAdmin);
   opcao('Outros pontos da rodovia', () => abrirCadastroDireto('road', local));
   if (selecionado && masterPodeEditarMapa()) opcao('Editar ponto existente', () => abrirEdicaoPontoMapa(selecionado));
@@ -42,7 +48,7 @@ function abrirCadastroDireto(tipo, local = null) {
   adminPinTarget = null;
   adminMapPointDraft = local ? {lat:local.lat, lng:local.lng} : null;
   if (pagina === 'road') {
-    document.getElementById('adminRecordType').value = tipo === 'truck_gate' ? tipo : '';
+    document.getElementById('adminRecordType').value = (tipo === 'truck_gate' || tiposEstabelecimento[tipo]) ? tipo : '';
     atualizarCamposAdmin();
   }
   abrirPainel('adminPanel');
@@ -89,4 +95,59 @@ function escolherPortaria() {
   filtro.oninput = exibir;
   exibir();
   menu.showModal();
+}
+
+/** Extrai apenas o destino explícito. O foco da câmera (@) não identifica uma entrada. */
+function coordenadaCompartilhada(texto) {
+  if (!texto || texto.length>8192) return null;
+  const par = valor => {
+    const m = valor.trim().match(/^(-?\d{1,3}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)(?:\s*\([^()]*\))?$/);
+    if (!m) return null;
+    const lat=Number(m[1]), lng=Number(m[2]);
+    return lat>=-34 && lat<=6 && lng>=-74 && lng<=-28 ? [lat,lng] : null;
+  };
+  const links=texto.match(/(?:https:\/\/|geo:)[^\s<>"]+/g);
+  if (!links) return par(texto);
+  if (links.length!==1) return null;
+  try {
+    const url=new URL(links[0]);
+    if (url.protocol==='geo:') return par(url.searchParams.get('q')??url.pathname.split(';')[0]);
+    const path=decodeURIComponent(url.pathname);
+    if (url.protocol!=='https:' || url.username || url.password || url.port) return null;
+    if (!['maps.google.com','maps.google.com.br'].includes(url.hostname) &&
+        !(['www.google.com','google.com','google.com.br','www.google.com.br'].includes(url.hostname) && /^\/maps(?:\/|$)/.test(path))) return null;
+    for (const key of ['destination','daddr','query','q']) {
+      const valores=url.searchParams.getAll(key);
+      if (valores.length) return valores.length===1 ? par(valores[0]) : null;
+    }
+    if (path.startsWith('/maps/dir/')) {
+      const partes=path.slice(10).split(/\/(?:@|data=)/)[0].split('/');
+      return partes.length>=2 ? par(partes.at(-1)) : null;
+    }
+    const pins=[...path.matchAll(/!3d(-?[\d.]+)!4d(-?[\d.]+)(?=!|\/|$)/g)];
+    if (pins.length) return pins.length===1 ? par(pins[0][1]+','+pins[0][2]) : null;
+    return par(path.match(/^\/maps\/(?:place|search)\/([^/]+)/)?.[1].replaceAll('+',' ')||'');
+  } catch { return null; }
+}
+
+/** Não inicia viagem nem publica portaria. Preserva origem e paradas. */
+function importarLocalMapa() {
+  dismissMainMenu();
+  if (document.body.classList.contains('navigation-mode')) return aviso('Estacione e encerre a navegação primeiro.','warn');
+  const texto=prompt('Cole as coordenadas ou o link completo do Google Maps. Para link curto, abra no navegador e copie o endereço expandido.');
+  if (!texto) return;
+  const coordinates=coordenadaCompartilhada(texto);
+  if (!coordinates) return aviso('Ponto não identificado. Copie as coordenadas do alfinete no Google Maps.','warn');
+  const nome=coordinates.join(', ');
+  if (!confirm('Usar '+nome+' como destino? Confira a entrada do caminhão antes de seguir.')) return;
+  const campo=document.getElementById('destinationInput');
+  clearTimeout(suggestionTimer);
+  suggestionController?.abort();
+  selectedFixedRouteDestination=null;
+  selectedRoutePointCoordinates.set(campo.id,coordinates);
+  campo.value=nome;
+  document.getElementById('destinationSuggestions').classList.remove('open');
+  sincronizarBotaoLimparCampo(campo);
+  expandirBuscaDeRota();
+  void mostrarDestinoPesquisa({name:nome,value:nome,coordinates},campo);
 }

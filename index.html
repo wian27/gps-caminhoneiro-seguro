@@ -58,6 +58,7 @@
     <button id="adminMenuButton" onclick="abrirPainel('adminPanel')" hidden>🛠️ Administração</button>
     <button id="themeMenuButton" type="button" onclick="alternarTema()">🌗 Tema: automático</button>
     <button type="button" onclick="empresasGPS.abrir()">Empresas e portarias • GPS Seguro</button>
+    <button type="button" onclick="importarLocalMapa()">Importar localização do Maps</button>
     <button type="button" id="companyMenuButton" onclick="abrirBuscaEmpresa()">Pesquisar empresa no Google Maps ↗</button>
     <button onclick="abrirPainel('savedPanel')">⭐ Lugares salvos</button>
     <button id="accountMenuButton" onclick="abrirPainel('accountPanel')">👤 Entrar / Criar conta</button>
@@ -84,6 +85,7 @@
 
     <!-- Consulta externa independente da origem e do destino da viagem -->
     <button type="button" class="btn secondary full" onclick="empresasGPS.abrir()">Pesquisar empresas da base • Indicar entrada</button>
+    <button type="button" class="btn secondary full" onclick="importarLocalMapa()">Colar localização do Google Maps</button>
     <details id="companySearch">
       <summary>Pesquisar empresa no Google Maps ↗</summary>
       <form action="https://www.google.com/maps/search/" method="get" target="_blank" rel="noopener noreferrer" onsubmit="return prepararBuscaEmpresa(this)">
@@ -546,6 +548,9 @@
           <label for="adminRecordType">Tipo de registro</label>
           <select id="adminRecordType" required>
             <option value="">Selecione o tipo de registro</option>
+            <option value="farm">Fazenda</option>
+            <option value="warehouse">Armazém / Silo</option>
+            <option value="mill">Usina</option>
             <option value="truck_gate">Portaria de carga ou descarga</option>
             <option value="viaduto">🌉 Viaduto: altura e largura</option>
             <option value="restriction">🚛🚫 Restrição de rodovia: veículo, peso, eixos e horário</option>
