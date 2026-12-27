@@ -99,11 +99,13 @@ window.empresasGPS = (() => {
   async function sugerir(lista,campo,q,signal) {
     const rows=registros(await catalogo());
     if (signal.aborted || campo.value.trim()!==q || norm(q).length<2) return;
-    for (const e of filtrar(rows,q).filter(e=>!e.gate).slice(0,4)) {
+    const prioridade=e=>prioridadeDaSugestao(q,{name:e.nome,detail:titulo(e),regiaoBusca:e.cidade+' '+e.uf});
+    for (const e of filtrar(rows,q).filter(e=>!e.gate).sort((a,b)=>prioridade(a)-prioridade(b)).slice(0,4)) {
       const b=botao(lista,titulo(e)+(rota.cadastrado(e)?' • Navegar por referência':' • Consultar ficha'),()=>{
         lista.classList.remove('open'); ficha(e);
       },'suggestion-item');
       b.setAttribute('role','option');
+      inserirSugestaoOrdenada(lista,b,prioridade(e));
       lista.classList.add('open');
     }
   }
@@ -141,6 +143,10 @@ window.empresasGPS = (() => {
     if (e.referencia) el(dialog,'p',e.referencia);
     if (e.fonte) {
       const link=el(dialog,'a','Consultar fonte externa ↗'); link.href=e.fonte; link.target='_blank'; link.rel='noopener noreferrer';
+    }
+    if(e.acesso_viario?.aviso && /^https:\/\//.test(e.acesso_viario.fonte||'')) {
+      el(dialog,'p',e.acesso_viario.aviso,'notice');
+      const link=el(dialog,'a','Comunicado da concessionária ↗');link.href=e.acesso_viario.fonte;link.target='_blank';link.rel='noopener noreferrer';
     }
     globalThis.prePerfisGPS?.montar(dialog,e,{expandido:true});
     const p=rota.cadastrado(e);

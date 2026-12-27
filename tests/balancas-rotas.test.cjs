@@ -60,9 +60,13 @@ test('conversões medem a mudança de rumo e ignoram partida e rotatória', () =
 });
 
 test('prioriza menos curvas fechadas sem sobrepor limites, incertezas ou tempo máximo', () => {
-  const curva = graus => r.analisarCurvas({legs:[{steps:[{name:'Rua A',maneuver:{
-    type:'turn',bearing_before:0,bearing_after:graus
-  }}]}]});
+  const curva = graus => {
+    // Inclua um traçado coerente: a análise atual também verifica a geometria.
+    const centro=[-46.63,-23.55], rad=(graus??0)*Math.PI/180;
+    const fim=[centro[0]+0.002*Math.sin(rad)/Math.cos(centro[1]*Math.PI/180),centro[1]+0.002*Math.cos(rad)];
+    return r.analisarCurvas({geometry:{type:'LineString',coordinates:[[centro[0],centro[1]-0.002],centro,fim]},
+      legs:[{steps:[{name:'Rua A',distance:200,maneuver:{type:'turn',location:centro,bearing_before:0,bearing_after:graus}}]}]});
+  };
   const base = {duracao:100,dadosDisponiveis:true,bloqueios:[],incertezas:[],curvas:curva(135)};
   const suave = {...base,duracao:115,curvas:curva(25)};
   assert.equal(base.curvas.destaques[0].via,'Rua A');

@@ -1447,6 +1447,7 @@ function criarTextoDaManobra(etapa) {
       const tipo = manobra.type || '';
       const direcao = manobra.modifier || '';
       const via = etapa.name || '';
+      if (globalThis.GPSSelecaoRotas?.manobraCritica?.(manobra)) return 'Atenção: confira o sentido da via e o espaço para o caminhão antes da conversão';
 
       let instrucao = 'siga em frente';
 
@@ -1499,6 +1500,8 @@ function criarTextoDaManobra(etapa) {
 
     let rotaDosAvisosDeManobra = null;
     let avisosDeManobra = new Map();
+    let curvasCriticasDaNavegacao = [];
+    let avisosCurvasCriticas = new Set();
     const distanciasAvisoManobra = [5000, 2000, 1000, 500, 200, 0];
 
     /** manobras e legenda — texto curto da manobra. */
@@ -1506,6 +1509,7 @@ function criarTextoDaManobra(etapa) {
       const manobra = etapa?.maneuver || {};
       const tipo = String(manobra.type || '');
       const direcao = String(manobra.modifier || '');
+      if (globalThis.GPSSelecaoRotas?.manobraCritica?.(manobra)) return 'atenção, confira o sentido da via e o espaço para o caminhão';
       if (tipo === 'roundabout' || tipo === 'rotary') return 'entre na rotatória';
       if (tipo === 'exit roundabout' || tipo === 'exit rotary') return 'saia da rotatória';
       if (direcao === 'uturn') return 'atenção ao retorno, confira o espaço';
@@ -1570,6 +1574,20 @@ function criarTextoDaManobra(etapa) {
       if (rotaDosAvisosDeManobra !== currentRoute) {
         rotaDosAvisosDeManobra = currentRoute;
         avisosDeManobra = new Map();
+        curvasCriticasDaNavegacao = globalThis.GPSSelecaoRotas?.analisarCurvas(currentRoute)?.criticas || [];
+        avisosCurvasCriticas = new Set();
+      }
+      // A geometria pode revelar inversões não anunciadas nas instruções do motor.
+      // Um alerta separado é emitido uma vez, próximo da localização, sem prescrever a manobra.
+      for (const [indice,curva] of curvasCriticasDaNavegacao.entries()) {
+        if(!curva.local || avisosCurvasCriticas.has(indice)) continue;
+        if(distanciaEntrePontos(latitudeAtual,longitudeAtual,curva.local[1],curva.local[0])<=300) {
+          avisosCurvasCriticas.add(indice);
+          const alerta='Atenção: manobra crítica nas proximidades. Confira a sinalização e o espaço para o caminhão.';
+          aviso(alerta,'warn',8000);
+          if(vozAtiva) falar(alerta,true);
+          break;
+        }
       }
       if (!faixa || !etapas.length) {
         if (faixa) faixa.textContent = 'Aguardando próxima conversão…';
@@ -1579,7 +1597,9 @@ function criarTextoDaManobra(etapa) {
       for (let indice = 0; indice < etapas.length; indice++) {
         const etapa = etapas[indice];
         const local = etapa.maneuver?.location;
-        const instrucaoCurta = textoCurtoDaManobra(etapa);
+        const critica=local && curvasCriticasDaNavegacao.some(c=>c.local &&
+          distanciaEntrePontos(local[1],local[0],c.local[1],c.local[0])<=25);
+        const instrucaoCurta = critica ? 'atenção, confira o sentido da via e o espaço para o caminhão' : textoCurtoDaManobra(etapa);
         if (!local || !instrucaoCurta) continue;
         const distancia = distanciaNaRotaAteManobra(latitudeAtual, longitudeAtual, local[0], local[1])
           ?? distanciaEntrePontos(latitudeAtual, longitudeAtual, local[1], local[0]);
@@ -3054,7 +3074,8 @@ function restrictionCoordinates(row) {
     if (!curvas?.destaques.length) return curvas?.incompleta ? 'Ângulos incompletos' : '';
     const maior = curvas.destaques.reduce((a,b) => (b.graus ?? 0) > (a.graus ?? 0) ? b : a);
     const total = curvas.destaques.length;
-    const titulo = total === 1 ? '1 conversão para conferir' : total + ' conversões para conferir';
+    const criticas=curvas.criticas?.length||0;
+    const titulo = criticas ? criticas + (criticas===1 ? ' manobra crítica' : ' manobras críticas') : total === 1 ? '1 conversão para conferir' : total + ' conversões para conferir';
     const angulo = maior.graus == null ? '' : ' · ' + Math.round(maior.graus) + '°';
     const via = maior.via ? ' em ' + maior.via : '';
     return titulo + angulo + via + (curvas.incompleta ? ' · análise parcial' : '');
@@ -3067,7 +3088,8 @@ function restrictionCoordinates(row) {
       partes.push('Não foi possível verificar todas as restrições. Confira a sinalização.');
     }
     if (avaliacao.avisoMotor) partes.push(avaliacao.avisoMotor);
-    if (avaliacao.curvas?.destaques.length) partes.push('Confira o espaço nas conversões fechadas.');
+    if (GPSSelecaoRotas?.riscoCritico?.(avaliacao)) partes.push('Atenção: manobra crítica. Verifique o sentido da via e o espaço para o caminhão. Nunca entre na contramão.');
+    else if (avaliacao.curvas?.destaques.length) partes.push('Confira o espaço nas conversões fechadas.');
     return partes.join(' ');
   }
 
@@ -8466,7 +8488,7 @@ function normalizarTextoDeBusca(valor) {
 
     /** busca de destino — termo de busca aproximado. */
     function termoDeBuscaAproximado(termo, palavra) {
-      if (palavra.includes(termo) || termo.includes(palavra)) return true;
+      if (palavra === termo || (termo.length >= 3 && palavra.includes(termo))) return true;
       if (termo.length < 4 || palavra.length < 4 || Math.abs(termo.length - palavra.length) > 1) return false;
       let linha = Array.from({length:palavra.length + 1}, (_, indice) => indice);
       for (let i = 1; i <= termo.length; i++) {
@@ -8496,8 +8518,10 @@ function normalizarTextoDeBusca(valor) {
       const pedidos = tokens(busca);
       const nomeTokens = new Set(tokens(nome));
       if (pedidos.length > 1 && pedidos.every(p => nomeTokens.has(p))) return 2;
-      if (nome.startsWith(busca.split(' ')[0])) return 3;
-      return 4;
+      if (nome.includes(busca)) return 3;
+      const detalhes = tokens(normalizar([item.detail, item.regiaoBusca].filter(Boolean).join(' ')));
+      if (pedidos.length && pedidos.every(p => [...nomeTokens, ...detalhes].some(w => w.includes(p)))) return 4;
+      return 5;
     }
 
     /** busca de destino — buscar pontos cadastrados. */
@@ -8696,7 +8720,12 @@ function normalizarTextoDeBusca(valor) {
       });
       const prioridade = prioridadeDaSugestao(consulta, item);
       opcao.dataset.prioridade = prioridade;
-      const seguinte = Array.from(lista.children).find(elemento => Number(elemento.dataset.prioridade) > prioridade);
+      inserirSugestaoOrdenada(lista, opcao, prioridade);
+    }
+
+    function inserirSugestaoOrdenada(lista, opcao, prioridade) {
+      opcao.dataset.prioridade = prioridade;
+      const seguinte = Array.from(lista.children).find(el => Number(el.dataset.prioridade ?? 99) > prioridade);
       lista.insertBefore(opcao, seguinte || null);
     }
 
@@ -9408,7 +9437,7 @@ let proximaConsultaCaminhao = 0;
 function parametrosDoCaminhao(perfil) {
   const truck = {
     use_truck_route: 0.8, low_class_factor: 2,
-    use_living_streets: 0, use_tracks: 0, hgv_no_access_penalty: 43200
+    use_living_streets: 0, use_tracks: 0, hgv_no_access_penalty: 43200, ignore_oneways: false, ignore_restrictions: false
   };
   const altura = Number(perfil.height_m);
   const campos = [
@@ -9432,18 +9461,23 @@ function parametrosDoCaminhao(perfil) {
 }
 
 /** Usa o formato de resposta OSRM para manter a interface, com cálculo exclusivamente truck. */
-function pedidoDeCaminhao(pontos, truck, desvio = false) {
+function pedidoDeCaminhao(pontos, truck, desvio = false, evitar = null) {
   const locations = pontos.map(([lat,lon],i) => {
     if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat)>90 || Math.abs(lon)>180) {
       throw erroDeRota('no-segment');
     }
-    return {lat, lon, type:desvio && i > 0 && i < pontos.length - 1 ? 'through' : 'break'};
+    return {lat, lon, type:desvio && i > 0 && i < pontos.length - 1 ? 'through' : 'break',
+      search_filter:{exclude_restricted:true}, ...(i===pontos.length-1 ? {preferred_side:'same'} : {})};
   });
-  return {
+  const pedido = {
     locations, costing:'truck', costing_options:{truck},
     format:'osrm', shape_format:'geojson', language:'pt-BR', units:'kilometers',
     alternates:locations.length === 2 ? 2 : 0
   };
+  if (Array.isArray(evitar) && evitar.length===2 && evitar.every(Number.isFinite) && Math.abs(evitar[0])<=90 && Math.abs(evitar[1])<=180) {
+    pedido.exclude_locations=[{lat:evitar[0],lon:evitar[1]}];
+  }
+  return pedido;
 }
 
 /** Rejeita respostas de outro perfil e mantém a configuração junto com a rota salva. */
@@ -9466,14 +9500,14 @@ function validarRotasCaminhao(dados, truck) {
 }
 
 /** Respeita o intervalo entre consultas do servidor público, incluindo os desvios. */
-async function consultarCaminhao(pontos, truck, desvio = false) {
-  const pedido = pedidoDeCaminhao(pontos, truck, desvio);
+async function consultarCaminhao(pontos, truck, desvio = false, evitar = null) {
+  const pedido = pedidoDeCaminhao(pontos, truck, desvio, evitar);
   while (Date.now() < proximaConsultaCaminhao) {
     await new Promise(resolve => setTimeout(resolve, proximaConsultaCaminhao - Date.now()));
   }
   proximaConsultaCaminhao = Date.now() + 1100;
   const controle = new AbortController();
-  const timer = setTimeout(() => controle.abort(), desvio ? 10000 : 25000);
+  const timer = setTimeout(() => controle.abort(), desvio || evitar ? 10000 : 25000);
   try {
     const resposta = await fetch(servidorRotasCaminhao, {
       method:'POST', credentials:'omit', referrerPolicy:'no-referrer',
@@ -9511,6 +9545,45 @@ function situacaoDoMotor(rota, perfil) {
 /* CURVAS NA PRÉVIA • somente a alternativa selecionada */
 let camadaCurvas = null;
 let curvasMarcadas = [];
+const municipiosCurvas = new Map();
+let filaMunicipiosCurvas = Promise.resolve();
+function consultarMunicipioCurva(curva, botao) {
+  const {lat,lng}=curva.centro;
+  const chave=lat.toFixed(5)+','+lng.toFixed(5);
+  const aplicar=local=>{
+    if (!curvasMarcadas.includes(curva)) return;
+    curva.rotulo.textContent=curva.textoBase+' · '+local;
+    if(botao) botao.textContent=curva.rotulo.textContent;
+  };
+  if(municipiosCurvas.has(chave)) {aplicar(municipiosCurvas.get(chave));return;}
+  if(!navigator.onLine) {aplicar('Município não identificado');return;}
+  if(!curva.consultaMunicipio) {
+    curva.consultaMunicipio=filaMunicipiosCurvas.then(async()=>{
+      if(!curvasMarcadas.includes(curva)) return 'Município não identificado';
+      try {
+        const p=new URLSearchParams({lat:String(lat),lon:String(lng),lang:'pt',limit:'1'});
+        const r=await fetch('https://photon.komoot.io/reverse?'+p,{signal:AbortSignal.timeout(8000)});
+        if(!r.ok) throw Error();
+        const a=(await r.json()).features?.[0]?.properties;
+        if(String(a?.countrycode||'').toLowerCase()!=='br') return 'Município não identificado';
+        const uf=siglaUfAdmin(a);
+        if(!uf) return 'Município não identificado';
+        const catalogo=await carregarCatalogoMunicipios();
+        const nomes=[a.city,a.town,a.municipality,a.county].filter(Boolean).map(normalizarTextoDeBusca);
+        const municipio=catalogo.find(m=>m.uf===uf&&nomes.includes(m.busca));
+        if(!municipio) return 'Município não identificado';
+        const local='Município de referência: '+municipio.nome+' / '+uf;
+        if(municipiosCurvas.size>=200) municipiosCurvas.delete(municipiosCurvas.keys().next().value);
+        municipiosCurvas.set(chave,local);return local;
+      } catch {return 'Município não identificado';}
+    });
+    filaMunicipiosCurvas=curva.consultaMunicipio.then(local=>{
+      if(local==='Município não identificado') curva.consultaMunicipio=null;
+      return new Promise(resolve=>setTimeout(resolve,1100));
+    });
+  }
+  void curva.consultaMunicipio.then(aplicar);
+}
 
 function limparCurvasDaRota() {
   if (camadaCurvas && map?.hasLayer(camadaCurvas)) map.removeLayer(camadaCurvas);
@@ -9561,14 +9634,17 @@ function marcarCurvasDaRota(rota) {
     const trecho = [...lado(-1).reverse(), centro, ...lado(1)];
     if (trecho.length>1) L.polyline(trecho,{color:'#f26000',weight:10,opacity:1,interactive:false}).addTo(camadaCurvas);
     const rotulo = document.createElement('span');
-    rotulo.textContent = [curva.retorno ? 'Retorno' : 'Curva fechada',
+    rotulo.textContent = [curva.critica ? 'Manobra crítica — confira sentido e espaço' : curva.retorno ? 'Retorno' : 'Curva fechada',
       curva.graus == null ? '' : Math.round(curva.graus)+'°', curva.via,
       curva.metros == null ? '' : formatarDistancia(curva.metros)+' da partida',
       curva.metros == null || !Number.isFinite(rota.distance) ? '' :
         formatarDistancia(Math.max(0,rota.distance-curva.metros))+' até o destino'].filter(Boolean).join(' · ');
     const marcador = L.circleMarker(centro,{radius:8,fillColor:'#cc4300',color:'#fff',weight:2,fillOpacity:1,
       className:'curva-fechada',bubblingMouseEvents:false}).bindPopup(rotulo).addTo(camadaCurvas);
-    curvasMarcadas.push({centro,marcador,rotulo});
+    const item={centro,marcador,rotulo,textoBase:rotulo.textContent};
+    rotulo.textContent += ' · Município não identificado';
+    marcador.on('popupopen',()=>consultarMunicipioCurva(item));
+    curvasMarcadas.push(item);
   }
   if (!curvasMarcadas.length) return;
   camadaCurvas.addTo(map);
@@ -9597,6 +9673,7 @@ function verCurvasDaRota() {
     botao.textContent = curva.rotulo.textContent;
     botao.onclick = () => { menu.close(); focar(curva); };
     lista.append(botao);
+    consultarMunicipioCurva(curva,botao);
   }
   menu.showModal();
 }
@@ -9688,6 +9765,10 @@ async function buscarEndereco(texto, campo = 'local informado') {
         return false;
       }
 
+      if (!globalThis.GPSSelecaoRotas?.pontoParaEvitar) {
+        aviso('Atualização de rotas disponível. Reabra o GPS quando estiver estacionado.', 'warn', 10000);
+        return false;
+      }
       try {
         if (!recalculando) {
           aviso('Calculando rotas para caminhão…', 'ok');
@@ -9723,6 +9804,25 @@ async function buscarEndereco(texto, campo = 'local informado') {
 
         const truck = parametrosDoCaminhao(obterPerfilCaminhao());
         const resultado = await consultarCaminhao(todosPontos, truck);
+        // Se todas as opções têm uma inversão crítica, peça uma única busca adicional
+        // evitando a junção identificada na resposta. Nunca crie uma rota em linha reta.
+        // Mantenha paradas explícitas; para elas, a prévia permite revisar o acesso.
+        if (todosPontos.length===2) {
+          const evitar=GPSSelecaoRotas.pontoParaEvitar(resultado.routes);
+          if (evitar) {
+            try {
+              const desvio=await consultarCaminhao(todosPontos,truck,false,evitar);
+              const melhores=desvio.routes.filter(r=>{
+                const analise=GPSSelecaoRotas.analisarCurvas(r);
+                return !analise.criticas.length && !analise.incompleta &&
+                  GPSSelecaoRotas.destinoPreservado(r,resultado.routes[0],todosPontos);
+              });
+              if (melhores.length) resultado.routes=[...melhores,...resultado.routes];
+            } catch (erro) {
+              console.warn('Não foi encontrado um desvio adicional verificado pelo motor.',erro.routeErrorCode||erro.message);
+            }
+          }
+        }
 
         if (!recalculando && document.body.classList.contains('navigation-mode')) {
           encerrarViagem(true, true);
@@ -9775,7 +9875,9 @@ async function buscarEndereco(texto, campo = 'local informado') {
 
         document.getElementById('startTripButton').style.display = 'block';
 
-        if (recalculando) {
+        if (GPSSelecaoRotas.riscoCritico(avaliacoesRotas[selectedRouteIndex])) {
+          aviso('Nenhuma alternativa sem manobra crítica foi encontrada. Confira o acesso, o sentido da via e a sinalização antes de executar a manobra.', 'warn', 12000);
+        } else if (recalculando) {
           aviso('Rota atualizada com sucesso.', 'ok');
         } else if (paradasTexto.length) {
           aviso(`Rota calculada com ${paradasTexto.length} parada(s).`, 'ok');
@@ -9811,7 +9913,7 @@ async function buscarEndereco(texto, campo = 'local informado') {
           const candidata=dados.routes?.[0];
           if (!candidata?.geometry?.coordinates?.length) continue;
           const teste=avaliarRestricoesOpcao(candidata);
-          if (teste.dadosDisponiveis && !teste.bloqueios.length && !teste.incertezas.length &&
+          if (teste.dadosDisponiveis && !GPSSelecaoRotas.riscoCritico(teste) && !teste.bloqueios.length && !teste.incertezas.length &&
             !alternativas.some(r=>JSON.stringify(r.geometry)===JSON.stringify(candidata.geometry))) alternativas.push(candidata);
         } catch (erro) {
           if (erro.routeErrorCode !== 'no-route' && erro.routeErrorCode !== 'no-segment') break;
@@ -9840,7 +9942,7 @@ async function buscarEndereco(texto, campo = 'local informado') {
       const opcoes = routeAlternatives.map((rota, indice) => {
         const dados = avaliacoesRotas[indice];
         const destacar = indice === recomendada && dados?.dadosDisponiveis &&
-          !dados.avisoMotor && !dados.curvas?.incompleta && !dados.perfilIncompleto &&
+          !dados.avisoMotor && !GPSSelecaoRotas.riscoCritico?.(dados) && !dados.curvas?.incompleta && !dados.perfilIncompleto &&
           !dados.bloqueios.length && !dados.incertezas.length;
         const titulo = `Rota ${indice + 1}` + (destacar ? ' · Melhor avaliada' : '');
         const situacaoPiso = [rotaTemTrechoDeTerra(rota) ? 'terra cadastrada' : '',
@@ -10027,7 +10129,7 @@ async function buscarEndereco(texto, campo = 'local informado') {
           const alternativa = L.geoJSON(rota.geometry, {
             interactive: false,
             style: {
-              color: coresAlternativas[rotaIndice % coresAlternativas.length],
+              color: GPSSelecaoRotas.riscoCritico?.(avaliacoesRotas[rotaIndice]) ? '#bc6400' : coresAlternativas[rotaIndice % coresAlternativas.length],
               weight: 5,
               opacity: 0.88,
               dashArray: '9 8'

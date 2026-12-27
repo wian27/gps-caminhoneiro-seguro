@@ -1,6 +1,45 @@
 /* CURVAS NA PRÉVIA • somente a alternativa selecionada */
 let camadaCurvas = null;
 let curvasMarcadas = [];
+const municipiosCurvas = new Map();
+let filaMunicipiosCurvas = Promise.resolve();
+function consultarMunicipioCurva(curva, botao) {
+  const {lat,lng}=curva.centro;
+  const chave=lat.toFixed(5)+','+lng.toFixed(5);
+  const aplicar=local=>{
+    if (!curvasMarcadas.includes(curva)) return;
+    curva.rotulo.textContent=curva.textoBase+' · '+local;
+    if(botao) botao.textContent=curva.rotulo.textContent;
+  };
+  if(municipiosCurvas.has(chave)) {aplicar(municipiosCurvas.get(chave));return;}
+  if(!navigator.onLine) {aplicar('Município não identificado');return;}
+  if(!curva.consultaMunicipio) {
+    curva.consultaMunicipio=filaMunicipiosCurvas.then(async()=>{
+      if(!curvasMarcadas.includes(curva)) return 'Município não identificado';
+      try {
+        const p=new URLSearchParams({lat:String(lat),lon:String(lng),lang:'pt',limit:'1'});
+        const r=await fetch('https://photon.komoot.io/reverse?'+p,{signal:AbortSignal.timeout(8000)});
+        if(!r.ok) throw Error();
+        const a=(await r.json()).features?.[0]?.properties;
+        if(String(a?.countrycode||'').toLowerCase()!=='br') return 'Município não identificado';
+        const uf=siglaUfAdmin(a);
+        if(!uf) return 'Município não identificado';
+        const catalogo=await carregarCatalogoMunicipios();
+        const nomes=[a.city,a.town,a.municipality,a.county].filter(Boolean).map(normalizarTextoDeBusca);
+        const municipio=catalogo.find(m=>m.uf===uf&&nomes.includes(m.busca));
+        if(!municipio) return 'Município não identificado';
+        const local='Município de referência: '+municipio.nome+' / '+uf;
+        if(municipiosCurvas.size>=200) municipiosCurvas.delete(municipiosCurvas.keys().next().value);
+        municipiosCurvas.set(chave,local);return local;
+      } catch {return 'Município não identificado';}
+    });
+    filaMunicipiosCurvas=curva.consultaMunicipio.then(local=>{
+      if(local==='Município não identificado') curva.consultaMunicipio=null;
+      return new Promise(resolve=>setTimeout(resolve,1100));
+    });
+  }
+  void curva.consultaMunicipio.then(aplicar);
+}
 
 function limparCurvasDaRota() {
   if (camadaCurvas && map?.hasLayer(camadaCurvas)) map.removeLayer(camadaCurvas);
@@ -51,14 +90,17 @@ function marcarCurvasDaRota(rota) {
     const trecho = [...lado(-1).reverse(), centro, ...lado(1)];
     if (trecho.length>1) L.polyline(trecho,{color:'#f26000',weight:10,opacity:1,interactive:false}).addTo(camadaCurvas);
     const rotulo = document.createElement('span');
-    rotulo.textContent = [curva.retorno ? 'Retorno' : 'Curva fechada',
+    rotulo.textContent = [curva.critica ? 'Manobra crítica — confira sentido e espaço' : curva.retorno ? 'Retorno' : 'Curva fechada',
       curva.graus == null ? '' : Math.round(curva.graus)+'°', curva.via,
       curva.metros == null ? '' : formatarDistancia(curva.metros)+' da partida',
       curva.metros == null || !Number.isFinite(rota.distance) ? '' :
         formatarDistancia(Math.max(0,rota.distance-curva.metros))+' até o destino'].filter(Boolean).join(' · ');
     const marcador = L.circleMarker(centro,{radius:8,fillColor:'#cc4300',color:'#fff',weight:2,fillOpacity:1,
       className:'curva-fechada',bubblingMouseEvents:false}).bindPopup(rotulo).addTo(camadaCurvas);
-    curvasMarcadas.push({centro,marcador,rotulo});
+    const item={centro,marcador,rotulo,textoBase:rotulo.textContent};
+    rotulo.textContent += ' · Município não identificado';
+    marcador.on('popupopen',()=>consultarMunicipioCurva(item));
+    curvasMarcadas.push(item);
   }
   if (!curvasMarcadas.length) return;
   camadaCurvas.addTo(map);
@@ -87,6 +129,7 @@ function verCurvasDaRota() {
     botao.textContent = curva.rotulo.textContent;
     botao.onclick = () => { menu.close(); focar(curva); };
     lista.append(botao);
+    consultarMunicipioCurva(curva,botao);
   }
   menu.showModal();
 }

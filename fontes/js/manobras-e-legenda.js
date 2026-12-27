@@ -5,6 +5,7 @@ function criarTextoDaManobra(etapa) {
       const tipo = manobra.type || '';
       const direcao = manobra.modifier || '';
       const via = etapa.name || '';
+      if (globalThis.GPSSelecaoRotas?.manobraCritica?.(manobra)) return 'Atenção: confira o sentido da via e o espaço para o caminhão antes da conversão';
 
       let instrucao = 'siga em frente';
 
@@ -57,6 +58,8 @@ function criarTextoDaManobra(etapa) {
 
     let rotaDosAvisosDeManobra = null;
     let avisosDeManobra = new Map();
+    let curvasCriticasDaNavegacao = [];
+    let avisosCurvasCriticas = new Set();
     const distanciasAvisoManobra = [5000, 2000, 1000, 500, 200, 0];
 
     /** manobras e legenda — texto curto da manobra. */
@@ -64,6 +67,7 @@ function criarTextoDaManobra(etapa) {
       const manobra = etapa?.maneuver || {};
       const tipo = String(manobra.type || '');
       const direcao = String(manobra.modifier || '');
+      if (globalThis.GPSSelecaoRotas?.manobraCritica?.(manobra)) return 'atenção, confira o sentido da via e o espaço para o caminhão';
       if (tipo === 'roundabout' || tipo === 'rotary') return 'entre na rotatória';
       if (tipo === 'exit roundabout' || tipo === 'exit rotary') return 'saia da rotatória';
       if (direcao === 'uturn') return 'atenção ao retorno, confira o espaço';
@@ -128,6 +132,20 @@ function criarTextoDaManobra(etapa) {
       if (rotaDosAvisosDeManobra !== currentRoute) {
         rotaDosAvisosDeManobra = currentRoute;
         avisosDeManobra = new Map();
+        curvasCriticasDaNavegacao = globalThis.GPSSelecaoRotas?.analisarCurvas(currentRoute)?.criticas || [];
+        avisosCurvasCriticas = new Set();
+      }
+      // A geometria pode revelar inversões não anunciadas nas instruções do motor.
+      // Um alerta separado é emitido uma vez, próximo da localização, sem prescrever a manobra.
+      for (const [indice,curva] of curvasCriticasDaNavegacao.entries()) {
+        if(!curva.local || avisosCurvasCriticas.has(indice)) continue;
+        if(distanciaEntrePontos(latitudeAtual,longitudeAtual,curva.local[1],curva.local[0])<=300) {
+          avisosCurvasCriticas.add(indice);
+          const alerta='Atenção: manobra crítica nas proximidades. Confira a sinalização e o espaço para o caminhão.';
+          aviso(alerta,'warn',8000);
+          if(vozAtiva) falar(alerta,true);
+          break;
+        }
       }
       if (!faixa || !etapas.length) {
         if (faixa) faixa.textContent = 'Aguardando próxima conversão…';
@@ -137,7 +155,9 @@ function criarTextoDaManobra(etapa) {
       for (let indice = 0; indice < etapas.length; indice++) {
         const etapa = etapas[indice];
         const local = etapa.maneuver?.location;
-        const instrucaoCurta = textoCurtoDaManobra(etapa);
+        const critica=local && curvasCriticasDaNavegacao.some(c=>c.local &&
+          distanciaEntrePontos(local[1],local[0],c.local[1],c.local[0])<=25);
+        const instrucaoCurta = critica ? 'atenção, confira o sentido da via e o espaço para o caminhão' : textoCurtoDaManobra(etapa);
         if (!local || !instrucaoCurta) continue;
         const distancia = distanciaNaRotaAteManobra(latitudeAtual, longitudeAtual, local[0], local[1])
           ?? distanciaEntrePontos(latitudeAtual, longitudeAtual, local[1], local[0]);
