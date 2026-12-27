@@ -16,6 +16,10 @@ O módulo [portarias](fontes/js/portarias.js) usa os formulários administrativo
 
 Na prévia, toque em **Ver curvas em laranja**. O mapa aproxima a conversão escolhida e informa o ângulo estimado e as distâncias quando disponíveis. A cor indica uma manobra a conferir, sem comprovar a largura livre da rua. O [módulo de curvas](fontes/js/curvas-no-mapa.js) usa as posições das manobras informadas pelo motor. Ao mudar a rota, a camada anterior é removida.
 
+## Resumo de pedágios da viagem
+
+A prévia lista todos os pontos de pedágio próximos ao trajeto, na ordem aproximada de passagem, com município, UF, rodovia, km, modalidade quando cadastrada, distância aproximada e tarifa para os eixos do perfil. Tarifa ausente não equivale a zero. O total é parcial quando faltar alguma tarifa. A proximidade geométrica não confirma o sentido de cobrança nem repetidas passagens; confira a tarifa vigente e a sinalização. A lista não exige um serviço externo adicional.
+
 ## Motor para caminhões
 
 O [motor de caminhão](fontes/js/motor-caminhao.js) pede ao [Valhalla](https://valhalla.github.io/valhalla/api/route/api-reference/) o perfil `truck` no cálculo, nas paradas e nos desvios. A opção `format: 'osrm'` só padroniza a resposta. Se o serviço falhar ou retornar o perfil errado, o GPS não pede uma rota para carro. Rotas antigas salvas recebem um aviso antes de abrir a navegação.
