@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gps-caminhoneiro-shell-v100-portaria-rota';
+const CACHE_NAME = 'gps-caminhoneiro-shell-v101-busca-curvas';
 const VENDOR_CACHE = 'gps-caminhoneiro-vendor-v1';
 const APP_SHELL = [
   './index.html', './js/portaria-rota.js', './js/empresas.js', './dados/empresas.json', './css/empresas.css',
