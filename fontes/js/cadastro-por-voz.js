@@ -100,8 +100,7 @@ function iniciarAssistenteVozAdmin() {
         const prefix = activeTarget === 'fuel' ? 'adminFuel' : 'admin';
         const latitude = position.coords.latitude;
         const longitude = position.coords.longitude;
-        document.getElementById(prefix + 'Lat').value = latitude.toFixed(6);
-        document.getElementById(prefix + 'Lng').value = longitude.toFixed(6);
+        definirCoordenadasCadastroAdmin(activeTarget === 'fuel' ? 'fuel' : 'road',latitude,longitude);
         if (map) { try { map.setView([latitude, longitude], Math.max(map.getZoom(), 16), {animate: true}); } catch {} }
         if (status) status.textContent = 'Ponto localizado. Identificando a cidade e a sigla do estado…';
         const geocodeTarget = activeTarget === 'fuel' ? 'fuel' : 'road';

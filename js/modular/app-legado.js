@@ -4590,12 +4590,11 @@ async function carregarSegmentosAdministrativos(reutilizar = false) {
         adminRecordEdit.masterMapEditUid = uid;
         const originalPoints = coordenadasRegistroAdmin(row);
         for (const i of indexes) {
-          const prefix = i === 0 ? 'admin' : 'adminEnd';
           const point = points[i];
-          document.getElementById(prefix+'Lat').value = point.lat;
-          document.getElementById(prefix+'Lng').value = point.lng;
           if (point.lat !== originalPoints[i]?.lat || point.lng !== originalPoints[i]?.lng) {
-            void preencherCidadeUfPorCoordenadas(point.lat,point.lng,i === 0 ? 'road' : 'end');
+            const target = i === 0 ? 'road' : 'end';
+            definirCoordenadasCadastroAdmin(target,point.lat,point.lng);
+            void preencherCidadeUfPorCoordenadas(point.lat,point.lng,target);
           }
         }
         setAdminFormStatus(document.getElementById('adminFormStatus'), 'Confira as coordenadas, cidade e UF. Nada será gravado até salvar as alterações.', 'success');
@@ -5507,8 +5506,7 @@ function aplicarPontoLongPressAoFormularioAdmin(page) {
     const latitude = document.getElementById(prefix + 'Lat');
     const longitude = document.getElementById(prefix + 'Lng');
     if (!latitude || !longitude) return;
-    latitude.value = point.lat.toFixed(6);
-    longitude.value = point.lng.toFixed(6);
+    definirCoordenadasCadastroAdmin(page, point.lat, point.lng);
     const status = document.getElementById(page === 'fuel' ? 'adminFuelStatus' : 'adminFormStatus');
     if (status) status.textContent = 'Ponto marcado pelo toque longo. Identificando cidade e UF…';
     preencherCidadeUfPorCoordenadas(point.lat, point.lng, page).then(found => {
@@ -5657,6 +5655,36 @@ function aplicarPontoLongPressAoFormularioAdmin(page) {
   }
 
   const adminGeocodeSequence = {};
+  const adminGeocodeControllers = {};
+  function prefixoCadastroAdmin(target) {
+    return target === 'fuel' ? 'adminFuel' : target === 'end' ? 'adminEnd' : 'admin';
+  }
+  function invalidarGeocodificacaoAdmin(target) {
+    adminGeocodeControllers[target]?.abort();
+    adminGeocodeSequence[target] = (adminGeocodeSequence[target] || 0) + 1;
+  }
+  function limparCidadeUfAdmin(target) {
+    const prefix = prefixoCadastroAdmin(target);
+    document.getElementById(prefix + 'City').value = '';
+    document.getElementById(prefix + 'State').value = '';
+  }
+  function coordenadasCadastroAdmin(target) {
+    const prefix = prefixoCadastroAdmin(target);
+    const valores = ['Lat','Lng'].map(sufixo => document.getElementById(prefix + sufixo).value.trim());
+    if (valores.some(v => !v)) return null;
+    const [lat,lng] = valores.map(Number);
+    return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat)<=90 && Math.abs(lng)<=180 ? [lat,lng] : null;
+  }
+  function definirCoordenadasCadastroAdmin(target, latitude, longitude) {
+    const prefix = prefixoCadastroAdmin(target);
+    const anterior = coordenadasCadastroAdmin(target);
+    invalidarGeocodificacaoAdmin(target);
+    if (!anterior || Math.abs(anterior[0]-Number(latitude))>0.000001 || Math.abs(anterior[1]-Number(longitude))>0.000001) {
+      limparCidadeUfAdmin(target);
+    }
+    document.getElementById(prefix + 'Lat').value = Number(latitude).toFixed(6);
+    document.getElementById(prefix + 'Lng').value = Number(longitude).toFixed(6);
+  }
   const ADMIN_UFS = {
     acre:'AC',alagoas:'AL',amapa:'AP',amazonas:'AM',bahia:'BA',ceara:'CE',
     'distrito federal':'DF','espirito santo':'ES',goias:'GO',maranhao:'MA',
@@ -5678,43 +5706,60 @@ function aplicarPontoLongPressAoFormularioAdmin(page) {
   }
   /** usuarios e cadastro — preencher cidade uf por coordenadas. Operações: faz uma consulta de rede. */
   async function preencherCidadeUfPorCoordenadas(latitude, longitude, target = 'road') {
-    const requestId = (adminGeocodeSequence[target] || 0) + 1;
-    adminGeocodeSequence[target] = requestId;
-    const prefix = target === 'fuel' ? 'adminFuel' : target === 'end' ? 'adminEnd' : 'admin';
+    invalidarGeocodificacaoAdmin(target);
+    const requestId = adminGeocodeSequence[target];
+    const controller = new AbortController();
+    adminGeocodeControllers[target] = controller;
+    const prefix = prefixoCadastroAdmin(target);
+    const atual = () => {
+      const coords = coordenadasCadastroAdmin(target);
+      return requestId === adminGeocodeSequence[target] && !controller.signal.aborted &&
+        coords && Math.abs(coords[0]-Number(latitude))<=0.00001 && Math.abs(coords[1]-Number(longitude))<=0.00001;
+    };
+    if (!atual()) return null;
     const cityInput = document.getElementById(prefix + 'City');
     const stateInput = document.getElementById(prefix + 'State');
     const originalCity = cityInput.value, originalState = stateInput.value;
+    const catalog = await carregarCatalogoMunicipios().catch(() => []);
+    if (!atual()) return null;
+    // O catálogo valida nome e UF, não a geometria do limite municipal.
+    if (!catalog.length) return false;
     const query = new URLSearchParams({lat:String(latitude),lon:String(longitude)});
     const providers = [
       ['https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=10&accept-language=pt-BR&'+query, data=>[data.address || {}]],
       ['https://photon.komoot.io/reverse?lang=pt&limit=1&'+query, data=>(data.features || []).map(item=>item.properties || {})]
     ];
     for (const [url, extract] of providers) {
+      if (!atual()) return null;
       try {
-        const response = await fetch(url,{signal:AbortSignal.timeout(7000)});
+        const response = await fetch(url,{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(7000)])});
         if (!response.ok) continue;
         const addresses = extract(await response.json());
-        if (requestId !== adminGeocodeSequence[target]) return null;
+        if (!atual()) return null;
         for (const address of addresses) {
           if (address.country_code && String(address.country_code).toLowerCase() !== 'br') continue;
           if (address.countrycode && String(address.countrycode).toLowerCase() !== 'br') continue;
           const uf = siglaUfAdmin(address);
-          const names = [address.city,address.town,address.municipality,address.village,address.county,address.name].filter(Boolean);
+          const names = [address.municipality,address.city,address.town,address.village,address.county].filter(Boolean);
           if (!uf || !names.length) continue;
-          const catalog = await carregarCatalogoMunicipios();
-          if (requestId !== adminGeocodeSequence[target]) return null;
           const municipio = names.map(name=>catalog.find(item=>item.uf===uf && item.busca===normalizarTextoDeBusca(name))).find(Boolean);
-          const city = municipio?.nome || (!catalog.length ? (address.city || address.town || address.municipality || '') : '');
-          if (!city) continue;
-          const lat = Number(document.getElementById(prefix+'Lat').value), lng = Number(document.getElementById(prefix+'Lng').value);
-          if (Math.abs(lat-Number(latitude)) > .00001 || Math.abs(lng-Number(longitude)) > .00001) return null;
-          if (cityInput.value === originalCity) cityInput.value = String(city).slice(0,80);
-          if (stateInput.value === originalState) stateInput.value = uf;
-          return Boolean(cityInput.value && stateInput.value);
+          if (!municipio) continue;
+          if (!atual()) return null;
+          // Cidade e UF formam um par. Não sobrescreva uma revisão manual concorrente
+          // nem combine um município digitado com uma UF incompatível.
+          if (cityInput.value !== originalCity || stateInput.value !== originalState) return false;
+          if (originalCity.trim() && normalizarTextoDeBusca(originalCity) !== municipio.busca ||
+              originalState.trim() && originalState.trim().toUpperCase() !== uf) return false;
+          cityInput.value = String(municipio.nome).slice(0,80);
+          stateInput.value = uf;
+          return true;
         }
-      } catch (error) { console.warn('Consulta de município indisponível:', error); }
+      } catch (error) {
+        if (!atual()) return null;
+        console.warn('Consulta de município indisponível:', error);
+      }
     }
-    return false;
+    return atual() ? false : null;
   }
   /** usuarios e cadastro — usar local exato admin. Operações: pode exibir avisos, atualiza o conteúdo da tela. */
   function usarLocalExatoAdmin(target) {
@@ -5745,9 +5790,7 @@ function aplicarPontoLongPressAoFormularioAdmin(page) {
       }
       const latitude = position.coords.latitude.toFixed(6);
       const longitude = position.coords.longitude.toFixed(6);
-      const prefix = target === 'fuel' ? 'adminFuel' : target === 'end' ? 'adminEnd' : 'admin';
-      document.getElementById(prefix + 'Lat').value = latitude;
-      document.getElementById(prefix + 'Lng').value = longitude;
+      definirCoordenadasCadastroAdmin(target, latitude, longitude);
       if (map) map.setView([Number(latitude), Number(longitude)], Math.max(map.getZoom(), 16), {animate: true});
       if (['road', 'fuel', 'end'].includes(target)) {
         status.textContent = target === 'end'
@@ -5771,7 +5814,34 @@ function aplicarPontoLongPressAoFormularioAdmin(page) {
     }, {enableHighAccuracy: true, timeout: 15000, maximumAge: 0});
   }
 
-  /* CADASTRO POR VOZ */
+  
+  // Coordenadas digitadas: invalidar a localização anterior ao editar e consultar
+  // somente ao concluir a edição do campo, não em cada tecla.
+  for (const target of ['road','end','fuel']) {
+    const prefix = prefixoCadastroAdmin(target);
+    const status = document.getElementById(target === 'fuel' ? 'adminFuelStatus' : 'adminFormStatus');
+    for (const suffix of ['Lat','Lng']) {
+      const field = document.getElementById(prefix + suffix);
+      field.addEventListener('input', () => {
+        invalidarGeocodificacaoAdmin(target);
+        limparCidadeUfAdmin(target);
+        status.textContent = 'Coordenadas alteradas; confira município e UF.';
+      });
+      field.addEventListener('change', async () => {
+        if (!temAcessoAoPainelAdmin()) return;
+        const coords = coordenadasCadastroAdmin(target);
+        if (!coords) return;
+        status.textContent = 'Identificando município e UF…';
+        const found = await preencherCidadeUfPorCoordenadas(...coords,target);
+        if (found !== null) status.textContent = found ?
+          'Município e UF sugeridos. Confira antes de salvar.' :
+          'Não foi possível confirmar município e UF automaticamente. Confira ou preencha manualmente.';
+      });
+    }
+    document.getElementById(target === 'fuel' ? 'adminFuelStationForm' : 'adminRoadForm')
+      .addEventListener('reset', () => invalidarGeocodificacaoAdmin(target));
+  }
+/* CADASTRO POR VOZ */
 /** cadastro por voz — iniciar assistente voz admin. Operações: atualiza o conteúdo da tela, pode exibir avisos. Elementos: #homeVoiceStatus. */
 function iniciarAssistenteVozAdmin() {
     if (!['master', 'admin'].includes(currentAdminRole)) {
@@ -5873,8 +5943,7 @@ function iniciarAssistenteVozAdmin() {
         const prefix = activeTarget === 'fuel' ? 'adminFuel' : 'admin';
         const latitude = position.coords.latitude;
         const longitude = position.coords.longitude;
-        document.getElementById(prefix + 'Lat').value = latitude.toFixed(6);
-        document.getElementById(prefix + 'Lng').value = longitude.toFixed(6);
+        definirCoordenadasCadastroAdmin(activeTarget === 'fuel' ? 'fuel' : 'road',latitude,longitude);
         if (map) { try { map.setView([latitude, longitude], Math.max(map.getZoom(), 16), {animate: true}); } catch {} }
         if (status) status.textContent = 'Ponto localizado. Identificando a cidade e a sigla do estado…';
         const geocodeTarget = activeTarget === 'fuel' ? 'fuel' : 'road';
@@ -7181,8 +7250,7 @@ function iniciarMapa() {
         const target = adminPinTarget;
         adminPinTarget = null;
         if (target === 'fuel') {
-          document.getElementById('adminFuelLat').value = latlng.lat.toFixed(6);
-          document.getElementById('adminFuelLng').value = latlng.lng.toFixed(6);
+          definirCoordenadasCadastroAdmin('fuel',latlng.lat,latlng.lng);
           abrirPainel('adminPanel');
           abrirSecaoAdmin('fuel');
           const status = document.getElementById('adminFuelStatus');
@@ -7214,9 +7282,7 @@ function iniciarMapa() {
           if (preview) preview.textContent = 'Ponto real marcado no mapa. Ao salvar, o marcador atual será movido para esta posição.';
           return;
         }
-        const prefix = target === 'end' ? 'adminEnd' : 'admin';
-        document.getElementById(prefix + 'Lat').value = latlng.lat.toFixed(6);
-        document.getElementById(prefix + 'Lng').value = latlng.lng.toFixed(6);
+        definirCoordenadasCadastroAdmin(target === 'end' ? 'end' : 'road',latlng.lat,latlng.lng);
         abrirPainel('adminPanel');
         abrirSecaoAdmin('road');
         const status = document.getElementById('adminFormStatus');

@@ -8,7 +8,7 @@ Com o veículo parado, confirme a entrada de caminhões com a empresa. Toque em 
 
 ### Cadastro por voz, GPS ou mapa
 
-Administradores e Master podem tocar em **Gravar voz** para ditar um ponto. Para cadastrar um posto ou portaria, use **+ Ponto** e escolha a localização atual ou a marcação no mapa. Segurar o local diretamente no mapa também abre o cadastro com a posição preenchida. Confira o município e a UF antes de publicar. O cadastro verificado fica visível aos usuários.
+Administradores e Master podem tocar em **Gravar voz** para ditar um ponto. Para cadastrar um posto ou portaria, use **+ Ponto** e escolha a localização atual ou a marcação no mapa. Segurar o local diretamente no mapa também abre o cadastro com a posição preenchida. Ao mudar coordenadas pelo mapa, GPS ou teclado, os dados antigos de município e UF são descartados e uma nova sugestão é consultada (no teclado, ao concluir a edição). Respostas antigas não podem preencher outro ponto. O catálogo do IBGE valida nome e UF, mas não confirma limites territoriais. Se a consulta falhar, preencha manualmente e confira antes de publicar. O cadastro verificado fica visível aos usuários.
 
 O módulo [portarias](fontes/js/portarias.js) usa os formulários administrativos existentes. O Android e a web gravam os postos em `fuel_stations` e as portarias como `record_type = truck_gate` no catálogo compartilhado de pontos `road_restrictions`. A separação em [catálogos](fontes/js/catalogos.js) mantém as portarias fora das restrições de tráfego.
 
