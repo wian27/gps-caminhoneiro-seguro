@@ -2,7 +2,7 @@
   "reviewed_at": "2026-12-27",
   "purpose": "Fila documental, excluída do mapa e de alertas; sem coordenadas não confirmadas.",
   "source_national": "https://dados.antt.gov.br/dataset/prf/resource/1e409dae-301a-4b54-a873-0becba08050f",
-  "source_national_status": "Recurso identificado; download não acessível nesta revisão",
+  "source_national_status": "CSV e JSON nacionais identificados; API de dados e download não acessíveis nesta revisão. Consultadas páginas documentais oficiais por UF.",
   "items": [
     {
       "police_agency": "PMRV",
@@ -157,6 +157,259 @@
       "status": "pending_review",
       "location": null,
       "reason": "Endereço atual diverge do km e da posição prevista no PER de 2026: não associar sem confirmação."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "AP",
+      "city": "Macapá",
+      "road_name": "BR-210",
+      "km": 8,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/amapa/macapa",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Endereço em diretório institucional; coordenada inequívoca não encontrada."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "AP",
+      "city": "Tartarugalzinho",
+      "road_name": "BR-156",
+      "km": 474,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/amapa/tartarugalzinho",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Diretório institucional e inauguração confirmados; falta coordenada inequívoca."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "AP",
+      "city": "Oiapoque",
+      "road_name": "BR-156",
+      "km": null,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/amapa",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Unidade listada; confirmar km e coordenada na mesma edificação."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "PB",
+      "city": "Alhandra",
+      "road_name": "BR-101",
+      "km": 107,
+      "reference_url": "https://www.gov.br/prf/pt-br/noticias/estaduais/paraiba/2024/marco/prf-na-pb-promove-acao-de-saude-para-motoristas-de-carga-em-alhandra-pb",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Endereço confirmado; falta coordenada inequívoca do posto."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "PB",
+      "city": "Sobrado",
+      "road_name": null,
+      "km": null,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/paraiba",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Unidade listada; validar endereço e coordenada."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "PB",
+      "city": "Mamanguape",
+      "road_name": null,
+      "km": null,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/paraiba",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Unidade listada; validar endereço e coordenada."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "PE",
+      "city": "Caruaru",
+      "road_name": "BR-104",
+      "km": 57,
+      "reference_url": "https://www.gov.br/prf/pt-br/noticias/estaduais/pernambuco/2023/julho/prf-inaugura-nova-delegacia-e-unidade-operacional-em-caruaru/",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Inauguração confirmada; coordenada de diretório secundário requer verificação da nova edificação."
+    },
+    {
+      "police_agency": "PMRV",
+      "state_code": "PE",
+      "city": null,
+      "road_name": "PE-060",
+      "km": null,
+      "reference_url": "https://www.epti.pe.gov.br/pages/noticias/2026/2026-04-15-operacao-transito-livre-intensifica-fiscalizacao.html",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Posto rodoviário na PE-060 mencionado; confirmar município, km e coordenada exata, sem dados de operações."
+    },
+    {
+      "police_agency": "PMRV",
+      "state_code": "AL",
+      "city": "Arapiraca",
+      "road_name": "AL-220",
+      "km": null,
+      "reference_url": "https://www.imprensaoficial.al.gov.br/storage/files/diary/2022/01/DOEAL-2022-01-03-COMPLETO-fpQTVAen8YIf-XiJfAL6Jug1UocMdXJHIYrCs2nBvVKBTt4Q4E4bu.pdf#page=26",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Cessão do terreno documentada; falta coordenada inequívoca da edificação."
+    },
+    {
+      "police_agency": "PMRV",
+      "state_code": "AL",
+      "city": "Olho d'Água das Flores",
+      "road_name": "AL-220",
+      "km": null,
+      "reference_url": "https://www.imprensaoficial.al.gov.br/storage/files/diary/2022/01/DOEAL-2022-01-03-COMPLETO-fpQTVAen8YIf-XiJfAL6Jug1UocMdXJHIYrCs2nBvVKBTt4Q4E4bu.pdf#page=26",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Cessão do terreno documentada; falta confirmação atual e coordenada."
+    },
+    {
+      "police_agency": "PMRV",
+      "state_code": "AL",
+      "city": "Marechal Deodoro",
+      "road_name": "BR-349",
+      "km": null,
+      "reference_url": "https://www.gov.br/dnit/pt-br/central-de-conteudos/noticias-alerta-de-servicos/dnit-alerta-para-interdicao-parcial-na-br-349-al-em-marechal-deodoro/",
+      "status": "pending_review",
+      "location": null,
+      "reason": "DNIT refere-se ao antigo posto; não incluir como ativo sem confirmação."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "AL",
+      "city": "Canapi",
+      "road_name": "BR-316",
+      "km": 51,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/alagoas/canapi",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Pátio de Carié consta no km 49; diretório atual km 51. Confirmar associação espacial."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "PA",
+      "city": "Castanhal",
+      "road_name": "BR-316",
+      "km": null,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/para",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Fontes antigas e diretório apresentam divergências de km; conferir localização atual."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "PA",
+      "city": "Santa Maria do Pará",
+      "road_name": "BR-316",
+      "km": null,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/para",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Fontes antigas e diretório apresentam divergências de km; conferir localização atual."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "PA",
+      "city": "Capanema",
+      "road_name": "BR-316",
+      "km": 153,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/para",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Fontes antigas e diretório apresentam divergências de km; conferir localização atual."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "RN",
+      "city": "São Gonçalo do Amarante",
+      "road_name": "BR-406",
+      "km": 165,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-grande-do-norte/sao-goncalo-do-amarante",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Pátio consta no km 167; falta reconciliar a localização."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "TO",
+      "city": "Paraíso do Tocantins",
+      "road_name": "BR-153",
+      "km": 496,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/tocantins/paraiso-do-tocantins",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Pátio próprio no km 499,4; confirmar se houve mudança de endereço."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "MA",
+      "city": "Porto Franco",
+      "road_name": null,
+      "km": null,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/maranhao",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Pátio histórico identificado; página individual não acessível na revisão."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "AM",
+      "city": "Humaitá",
+      "road_name": "BR-319",
+      "km": 678,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/amazonas/unidade-operacional-humaita",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Endereço confirmado, mas não foi localizada coordenada oficial inequívoca."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "RJ",
+      "city": "Magé",
+      "road_name": "BR-116",
+      "km": 126.9,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-de-janeiro/unidades-operacionais-1/mage",
+      "status": "pending_review",
+      "location": null,
+      "reason": "PER de 2022 registra unidade em outro km; coordenada atual não confirmada."
+    },
+    {
+      "police_agency": "PRF",
+      "state_code": "RJ",
+      "city": "Teresópolis",
+      "road_name": "BR-116",
+      "km": 74.4,
+      "reference_url": "https://www.gov.br/prf/pt-br/canais-de-atendimento/unidades-prf/rio-de-janeiro/unidades-operacionais-1/teresopolis",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Endereço atual; posto histórico em outro km consta para demolição, não incluir coordenada antiga."
+    },
+    {
+      "police_agency": "PMRV",
+      "state_code": "TO",
+      "city": "Araguaína",
+      "road_name": "TO-222",
+      "km": null,
+      "reference_url": "https://www.araguaina.to.gov.br/noticias/2023/astt-continua-acoes-da-operacao-ferias-segura-em-araguaina",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Posto fixo citado em fonte municipal; confirmar coordenada e identidade exatas."
+    },
+    {
+      "police_agency": "PMRV",
+      "state_code": "RJ",
+      "city": "São Pedro da Aldeia",
+      "road_name": null,
+      "km": null,
+      "reference_url": "https://sepm.rj.gov.br/wp-content/uploads/2016/09/LISTA-TELEFONICA-PMERJ-2016.pdf#page=53",
+      "status": "pending_review",
+      "location": null,
+      "reason": "Posto histórico e referência secundária; reorganização de 2026 exige verificar o endereço atual."
     }
   ]
 }

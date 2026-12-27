@@ -145,3 +145,33 @@ preserva a distinção dos status `official` e `mapped`.
 Para verificar a cobertura estática execute `node scripts/verificar-bases-policiais.cjs`.
 O APK nativo, dados do Firestore e funcionamento real das unidades ainda precisam
 de verificação independente; a atualização web não altera o cadastro remoto.
+
+### Lote 2 — Norte, Nordeste e Rio de Janeiro
+
+[Catálogo complementar](dados/bases-policiais-br-lote2.json): 35 novos
+registros em 12 UFs anteriormente sem pontos estáticos: AC (1), AL (5),
+AM (2), MA (7), PA (3), PI (3), RJ (1), RN (2), RO (1), RR (1), SE (5) e TO (4).
+São 33 referências da PRF de fonte documental oficial e 2 da PM Rodoviária
+de referência cartográfica secundária (`mapped`): Marituba/PA e Tribobó/RJ.
+Total estático bruto: 221 registros em 24 UFs; ainda faltam AP, PB e PE
+no catálogo de pontos (há referências a revisar nessas UFs).
+Os dados não presumem a existência de atendimento no momento da viagem.
+
+Para coordenadas documentais do pátio público vinculado à unidade,
+`coordinate_basis: "unit_yard"` indica a referência da área, **não** a
+entrada do posto ou um serviço de pátio disponível. As demais coordenadas
+documentais têm `official_facility`. O km do endereço institucional é
+preferido quando divergente do pátio histórico; divergências aparecem
+na descrição. Registros com conflito sem resolução permanecem na fila,
+assim como pátios terceirizados, unidades de apoio e novas instalações
+não confirmadas. Não se deduzem coordenadas de endereços ou centroides.
+A classificação oficial é documental, não inspeção física.
+O posto conhecido como Caicó é cadastrado no município indicado pelo
+endereço oficial (São Fernando/RN). Para Marituba/PA e a corroboração de
+Gurupi/TO: © OpenStreetMap contributors
+([ODbL](https://www.openstreetmap.org/copyright)); as fontes secundárias
+constam dos registros. A referência PMRJ não confirma operação atual.
+
+A fila documental agora contém 37 itens (14 anteriores, 23 novos) e
+continua fora do aplicativo. O cache web v108 inclui o lote novo;
+a sincronização nativa e os registros Firestore não foram alterados.
