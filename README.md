@@ -78,3 +78,38 @@ estão bloqueados para navegação até a confirmação das coordenadas, sentido
 status operacional quando aplicável e a comparação com os registros existentes
 (incluindo Firestore). Não converter uma autorização de obra em ponto operacional,
 e não criar duplicatas ao revisar um equipamento substituído ou remanejado.
+
+
+## Tarifas de pedágio — integração nacional (cobertura parcial)
+
+O módulo [tarifas-pedagios.js](js/tarifas-pedagios.js) combina os catálogos de
+localização com [tarifas-pedagios-br.json](dados/tarifas-pedagios-br.json).
+A revisão de 27/12/2026 adiciona 97 praças (60 em SP, 20 em MG, 7 em RO,
+5 em RJ, 2 em GO, 2 em MT e 1 no PA), a partir de oito atos oficiais da ANTT
+e da ARTESP. Das 97, 82 possuem preço para nove eixos. Somando as tarifas
+anteriores, 140 dos 435 pontos tarifários do catálogo têm pelo menos uma
+categoria cadastrada; 108 têm nove eixos. São contagens do cadastro local,
+não um inventário completo do Brasil.
+
+- Identidade exata: concessionária, nome da praça, rodovia, UF, município,
+  sentido e km. Divergências na fonte exigem revisão; não vincular por proximidade.
+- Valores em centavos de real, por categoria (2–9 eixos, rodagem dupla quando
+  aplicável). Sem descontos, TAG ou eixos suspensos. Categoria ausente significa
+  pendência, nunca tarifa zero. Nove eixos só quando publicados ou com regra
+  oficial de cálculo comprovada.
+- Cada revisão mantém fonte, ato, publicação, vigência e consulta. A revisão
+  vigente substitui a tabela inteira, sem preencher categorias ausentes com
+  preços antigos. Tarifas revogadas e novos atos exigem atualização documental.
+- O serviço não é uma API comercial em tempo real. O resumo usa proximidade
+  à geometria da rota; pode não distinguir todas as pistas, sentidos e praças
+  manuais duplicadas. Não garante que todos os pontos de cobrança foram encontrados.
+- O cache da web inclui o manifesto. A sincronização do catálogo federal
+  bloqueia substituições ambíguas que poderiam eliminar metadados revisados.
+  O APK nativo precisa de integração e validação próprias.
+
+Verificação local: `node scripts/verificar-tarifas-pedagios.cjs 2026-12-27`
+(detecção de vínculos, cobertura das 27 UFs e de cada categoria de eixos).
+Teste: `node --test tests/tarifas-pedagios-br.test.cjs`. Estados sem pontos
+no relatório não foram confirmados como livres de pedágio. Próximos lotes:
+concessões restantes da ANTT e cadastros/tabelas oficiais estaduais, inclusive
+pórticos de cobrança eletrônica com tarifa e sentido próprios.

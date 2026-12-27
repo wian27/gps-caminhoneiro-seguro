@@ -2654,9 +2654,11 @@ async function loadRouteDetails(route) {
       secao.append(lista);
       const nota = document.createElement('p');
       nota.className = 'small';
-      nota.textContent = 'Estimativas por proximidade ao trajeto; confirme o sentido de cobrança e a tarifa vigente. A lista pode estar incompleta.';
+      nota.textContent = 'Estimativa de tarifa integral por proximidade ao trajeto, sem aplicar descontos ou eixos suspensos. Confirme o sentido de cobrança e a tarifa vigente. A lista pode estar incompleta.';
       secao.append(nota);
       details.append(secao);
+    } else {
+      details.append(criarSecaoResumoRota('Pedágios', ['Nenhum ponto identificado no catálogo disponível. Isso não confirma uma rota sem cobrança.']));
     }
     if (proximas.length) details.append(criarSecaoResumoRota('Áreas de escape', proximas.map(descreverAreaDeEscape)));
     verificarRestricoesDaRota(route);
@@ -2730,18 +2732,35 @@ async function loadRouteDetails(route) {
 
   let catalogoPedagios;
   let pedagiosAnttDisponiveis = [];
+  let indiceTarifasPedagiosDisponivel = null;
 
   /** detalhes e pedagios — carregar pedagios antt. Operações: faz uma consulta de rede. */
   function carregarPedagiosAntt() {
-    catalogoPedagios ??= Promise.all(['./dados/pedagios-antt.json','./dados/pedagios-sp.json'].map(path =>
-      fetch(path, {signal: AbortSignal.timeout(8000)}).then(resposta => {
-        if (!resposta.ok) throw new Error('Catálogo de pedágios indisponível');
-        return resposta.json();
-      }).catch(() => [])))
-      .then(partes => partes.flat())
-      .then(pracas => {
+    const carregar = path => fetch(path, {signal: AbortSignal.timeout(8000)}).then(resposta => {
+      if (!resposta.ok) throw new Error('Catálogo de pedágios indisponível');
+      return resposta.json();
+    });
+    catalogoPedagios ??= Promise.all([
+      carregar('./dados/pedagios-antt.json').catch(() => null),
+      carregar('./dados/pedagios-sp.json').catch(() => null),
+      carregar('./dados/tarifas-pedagios-br.json?v=106').catch(() => null)
+    ]).then(([federais,estaduais,tarifas]) => {
+      let indiceNovo = null;
+      try { if(tarifas) indiceNovo = globalThis.TarifasPedagiosGPS.indexar(tarifas); }
+      catch(error){console.warn('Tarifas oficiais indisponíveis:',error.message);}
+      if(indiceNovo) indiceTarifasPedagiosDisponivel = indiceNovo;
+      const indice = indiceTarifasPedagiosDisponivel;
+      const pracas=[...(Array.isArray(federais)?federais:[]),...(Array.isArray(estaduais)?estaduais:[])];
+      const catalogosCompletos=Array.isArray(federais)&&Array.isArray(estaduais);
+      // Uma falha temporária não deve substituir o último conjunto de pontos completo.
+      if(!catalogosCompletos && pedagiosAnttDisponiveis.length) { catalogoPedagios=undefined; return pedagiosAnttDisponiveis; }
+      if(!catalogosCompletos||!indiceNovo) catalogoPedagios=undefined;
+      const hoje=indice?globalThis.TarifasPedagiosGPS.hojeBrasil():null;
+      
         // Validadores registram a passagem para fins de controle, não são praças tarifárias.
-        pedagiosAnttDisponiveis = pracas.filter(row => row.toll_mode !== 'validator').map(row => ({
+        pedagiosAnttDisponiveis = pracas.filter(row => row.toll_mode !== 'validator')
+          .map(row=>indice?globalThis.TarifasPedagiosGPS.aplicar(row,indice,hoje):row)
+          .map(row => ({
           name: row.nome,
           city: row.municipio,
           state_code: row.uf,
@@ -2753,6 +2772,9 @@ async function loadRouteDetails(route) {
           toll_price_by_axle: row.toll_price_by_axle,
           tariff_source_url: row.tariff_source_url,
           tariff_source_updated_at: row.tariff_source_updated_at,
+          tariff_effective_from: row.tariff_effective_from,
+          tariff_checked_at: row.tariff_checked_at,
+          tariff_source_name: row.tariff_source_name,
           tariff_note: row.tariff_note,
           toll_mode: row.toll_mode,
           verification_status: 'official'
@@ -2824,7 +2846,9 @@ async function loadRouteDetails(route) {
     const valor = tarifaPedagioPorEixo(praca, eixos);
     const preco = valor !== null ? valor.toLocaleString('pt-BR', {style:'currency', currency:'BRL'}) :
       Number.isInteger(eixos) && eixos >= 2 && eixos <= 9 ? 'Tarifa não cadastrada para ' + eixos + ' eixos' : 'Configure os eixos para consultar a tarifa';
-    return [praca.name || 'Praça sem nome', local, praca.road_name, km, modo, distancia, preco].filter(Boolean).join(' · ');
+    const vigencia = valor !== null && praca.tariff_effective_from && praca.tariff_source_name ?
+      praca.tariff_source_name + ' · desde ' + praca.tariff_effective_from.split('-').reverse().join('/') : '';
+    return [praca.name || 'Praça sem nome', local, praca.road_name, km, modo, distancia, preco, vigencia].filter(Boolean).join(' · ');
   }
 
   /** detalhes e pedagios — resumir tarifas pedagios. */
@@ -3513,8 +3537,9 @@ function tipoAlertaFixo(row) {
         row.description].filter(Boolean).join(' · ');
       popup.append(title, detail);
       const axles = Number(obterPerfilCaminhao().axles || 0);
-      let tariff = row.toll_price_by_axle?.[String(axles)];
-      if ((tariff == null || tariff === '') && row.toll_price_per_axle != null && String(row.toll_price_per_axle).trim() !== '' && Number.isFinite(Number(row.toll_price_per_axle)) && axles > 0) {
+      let tariff = tarifaPedagioPorEixo(row,axles);
+      if (tariff===null && !row.tariff_source_url && row.toll_price_per_axle != null && String(row.toll_price_per_axle).trim() !== '' &&
+          Number.isFinite(Number(row.toll_price_per_axle)) && Number(row.toll_price_per_axle)>=0 && Number.isInteger(axles) && axles>=2 && axles<=9) {
         tariff = Number(row.toll_price_per_axle) * axles;
       }
       if (tariff != null && tariff !== '' && Number.isFinite(Number(tariff))) {
@@ -3524,10 +3549,14 @@ function tipoAlertaFixo(row) {
         popup.append(price);
       }
       if (row.tariff_source_url) {
-        const unit = Number(row.toll_price_by_axle?.['2']) / 2;
-        if (Number.isFinite(unit)) { const line = document.createElement('p'); line.textContent = 'Tarifa cheia por eixo: ' + unit.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); popup.append(line); }
+        if (tariff===null && Number.isInteger(axles) && axles>=2 && axles<=9) {
+          const line=document.createElement('p'); line.textContent='Tarifa não confirmada para '+axles+' eixos.'; popup.append(line);
+        }
+        if (row.tariff_effective_from) {
+          const line=document.createElement('p'); line.textContent='Vigência da tabela: '+row.tariff_effective_from.split('-').reverse().join('/'); popup.append(line);
+        }
         const note = document.createElement('p'); note.textContent = (row.toll_mode === 'free_flow' ? 'Pedágio eletrônico sem cancela. ' : '') + (row.tariff_note || 'Confirme a tarifa vigente com a concessionária.'); popup.append(note);
-        const source = document.createElement('a'); source.href = row.tariff_source_url; source.target = '_blank'; source.rel = 'noopener noreferrer'; source.textContent = 'Tabela ANTT' + (row.tariff_source_updated_at ? ' · ' + row.tariff_source_updated_at.split('-').reverse().join('/') : ''); popup.append(source);
+        const source = document.createElement('a'); source.href = row.tariff_source_url; source.target = '_blank'; source.rel = 'noopener noreferrer'; source.textContent = 'Tabela '+(row.tariff_source_name||'ANTT') + (row.tariff_source_updated_at ? ' · ' + row.tariff_source_updated_at.split('-').reverse().join('/') : ''); popup.append(source);
       }
       const marker = L.marker(point, {
         icon: L.divIcon({className:'road-asset-marker road-asset-marker--toll', html:roadPointIconHtml('toll'), iconSize:[36,36], iconAnchor:[18,18]}),
