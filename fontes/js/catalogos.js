@@ -307,6 +307,7 @@ function carregarRadaresPrf() {
           link.textContent = 'Fonte: Ministério dos Transportes'; popup.append(link);
         }
       }
+      if (type !== 'weigh_station') globalThis.prePerfisGPS?.montar(popup,row);
       popup.append(actions, reviewsPanel);
       registrarPontoEditavel(L.marker(point, {
         icon: L.divIcon({className: 'road-asset-marker road-asset-marker--' + type, html: roadPointIconHtml(item.icon), iconSize: [36,36], iconAnchor: [18,18]}),
