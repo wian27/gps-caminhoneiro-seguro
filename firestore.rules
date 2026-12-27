@@ -197,6 +197,25 @@ service cloud.firestore {
       allow delete: if masterAtivo();
     }
 
+    // Indicações privadas. Só o master conclui a revisão e publica a entrada.
+    match /truck_gate_suggestions/{id} {
+      allow read: if adminAtivo();
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['author','target','location','created_at'])
+        && request.resource.data.author == request.auth.uid
+        && (request.resource.data.target.matches('^gps-0(0[1-9]|1[0-4])$')
+          || (request.resource.data.target.matches('^gate-[A-Za-z0-9_-]{1,128}$')
+            && get(/databases/$(database)/documents/road_restrictions/$(request.resource.data.target.replace('^gate-', ''))).data.record_type == 'truck_gate'))
+        && id == request.resource.data.target + '_' + request.auth.uid
+        && request.resource.data.created_at == request.time
+        && request.resource.data.location is latlng
+        && request.resource.data.location.latitude() >= -34
+        && request.resource.data.location.latitude() <= 6
+        && request.resource.data.location.longitude() >= -74
+        && request.resource.data.location.longitude() <= -28;
+      allow delete: if masterAtivo();
+    }
+
     match /road_restrictions/{id} {
       allow read: if true;
       allow create: if adminAtivo()

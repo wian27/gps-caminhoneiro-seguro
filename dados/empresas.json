@@ -1,0 +1,128 @@
+[
+  {
+    "id": "gps-001",
+    "nome": "Citrosuco",
+    "cidade": "Matão",
+    "uf": "SP",
+    "unidade": "Fábrica de suco",
+    "referencia": "Confirmar operação atual • relatório 2018/19",
+    "fonte": "https://www.citrosuco.com.br/wp-content/uploads/2021/04/RS_CS_2018_2019-1.pdf"
+  },
+  {
+    "id": "gps-002",
+    "nome": "Citrosuco",
+    "cidade": "Catanduva",
+    "uf": "SP",
+    "unidade": "Fábrica de suco",
+    "referencia": "Confirmar operação atual • relatório 2018/19",
+    "fonte": "https://www.citrosuco.com.br/wp-content/uploads/2021/04/RS_CS_2018_2019-1.pdf"
+  },
+  {
+    "id": "gps-003",
+    "nome": "Facchini",
+    "cidade": "São José do Rio Preto",
+    "uf": "SP",
+    "unidade": "Semirreboques furgões",
+    "referencia": "",
+    "fonte": "https://www.facchini.com.br/fabricas"
+  },
+  {
+    "id": "gps-004",
+    "nome": "Facchini",
+    "cidade": "Mirassol",
+    "uf": "SP",
+    "unidade": "Basculantes e tanques",
+    "referencia": "",
+    "fonte": "https://www.facchini.com.br/fabricas"
+  },
+  {
+    "id": "gps-005",
+    "nome": "Facchini",
+    "cidade": "Cosmorama",
+    "uf": "SP",
+    "unidade": "Autopeças",
+    "referencia": "Roseira",
+    "fonte": "https://www.facchini.com.br/fabricas"
+  },
+  {
+    "id": "gps-006",
+    "nome": "Facchini",
+    "cidade": "Votuporanga",
+    "uf": "SP",
+    "unidade": "Carrocerias",
+    "referencia": "",
+    "fonte": "https://www.facchini.com.br/fabricas"
+  },
+  {
+    "id": "gps-007",
+    "nome": "Facchini",
+    "cidade": "Votuporanga",
+    "uf": "SP",
+    "unidade": "Vigas, peças e impressão",
+    "referencia": "",
+    "fonte": "https://www.facchini.com.br/fabricas"
+  },
+  {
+    "id": "gps-008",
+    "nome": "Alcoeste Bioenergia",
+    "cidade": "Fernandópolis",
+    "uf": "SP",
+    "unidade": "Usina de açúcar e álcool",
+    "referencia": "SP-320, km 562 • endereço administrativo",
+    "fonte": "https://alcoeste.com.br/quem-somos/"
+  },
+  {
+    "id": "gps-009",
+    "nome": "Leite Ouro Branco",
+    "cidade": "Paranaíba",
+    "uf": "MS",
+    "unidade": "Laticínios",
+    "referencia": "BR-158, km 85 • referência cadastral",
+    "fonte": "https://querobrasil.com.br/empresa/07477793000183-leite-ouro-branco"
+  },
+  {
+    "id": "gps-010",
+    "nome": "Laticínios Jussara",
+    "cidade": "Paranaíba",
+    "uf": "MS",
+    "unidade": "Laticínios",
+    "referencia": "Av. Cristóvão Pereira dos Santos, 950 • referência cadastral",
+    "fonte": "https://guiapj.com.br/consulta-cnpj/47964911003037"
+  },
+  {
+    "id": "gps-011",
+    "nome": "Laticínios Panlat",
+    "cidade": "Paranaíba",
+    "uf": "MS",
+    "unidade": "Laticínios",
+    "referencia": "BR-158, km 59 • referência cadastral",
+    "fonte": "https://www.solutudo.com.br/empresas/ms/paranaiba/industria-de-bebidas/laticinios-panlat-ltda-8690679"
+  },
+  {
+    "id": "gps-012",
+    "nome": "Frigoestrela",
+    "cidade": "Estrela d’Oeste",
+    "uf": "SP",
+    "unidade": "Frigorífico de bovinos e graxaria",
+    "referencia": "Chácara Aparecida • zona rural",
+    "fonte": "https://frigoestrela.com.br/unidades/"
+  },
+  {
+    "id": "gps-013",
+    "nome": "Colombo Agroindústria",
+    "cidade": "Ariranha",
+    "uf": "SP",
+    "unidade": "Usina I • açúcar e etanol",
+    "referencia": "Estrada Ariranha a Catanduva, Fazenda Bela Vista",
+    "fonte": "https://colomboagroindustria.com.br/unidades"
+  },
+  {
+    "id": "gps-014",
+    "nome": "Colombo Agroindústria",
+    "cidade": "Santa Albertina",
+    "uf": "SP",
+    "unidade": "Usina III • açúcar e etanol",
+    "referencia": "Estrada Santa Albertina a Paranapuã, km 4,2",
+    "fonte": "https://colomboagroindustria.com.br/unidades"
+  }
+]

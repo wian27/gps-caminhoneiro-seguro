@@ -1,0 +1,11 @@
+#empresasGPSDialog{box-sizing:border-box;width:min(94vw,510px);max-height:88dvh;background:#f6faf8;color:#163b31;border:none;border-radius:20px;padding:18px;overflow:auto}
+#empresasGPSDialog::backdrop{background:#071e1ab0}
+#empresasGPSDialog header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#empresasGPSDialog :is(button,input){display:block;width:100%;height:auto;min-height:44px;font:inherit;white-space:normal;line-height:1.35;margin:6px 0;padding:10px;border-radius:10px;background:white;color:#164d3d;border:1px solid #b2cfc3;box-sizing:border-box}
+#empresasGPSDialog header button{width:auto}
+#empresasGPSDialog button.primary{background:#10654d;color:white}
+#empresasGPSDialog button:disabled{opacity:.6}
+#empresasGPSDialog .notice{color:#833c00;font-size:.95rem;margin:10px 0}
+#empresasGPSDialog .gateMap{height:32dvh;min-height:185px;border-radius:12px}
+#empresasGPSDialog a{color:#075544}
+#empresasGPSDialog .leaflet-container img{max-width:none}

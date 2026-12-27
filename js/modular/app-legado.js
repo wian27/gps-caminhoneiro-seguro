@@ -8625,6 +8625,8 @@ function normalizarTextoDeBusca(valor) {
       for (const ponto of buscarPontosCadastrados(consulta, ehParada)) {
         adicionarOpcaoDePesquisa(lista, campo, ponto, 'Cadastrado no GPS', consulta);
       }
+      // As fichas sem portaria abrem apenas para consulta, nunca como coordenada.
+      if (inputId === 'destinationInput') window.empresasGPS?.sugerir(lista, campo, consulta, controlador.signal);
       lista.classList.toggle('open', lista.childElementCount > 0);
       void buscarMunicipios(consulta).then(municipios => {
         if (controlador.signal.aborted || campo.value.trim() !== consulta) return;

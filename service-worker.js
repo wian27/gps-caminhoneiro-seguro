@@ -1,7 +1,7 @@
-const CACHE_NAME = 'gps-caminhoneiro-shell-v93-portarias-curvas';
+const CACHE_NAME = 'gps-caminhoneiro-shell-v94-empresas';
 const VENDOR_CACHE = 'gps-caminhoneiro-vendor-v1';
 const APP_SHELL = [
-  './index.html',
+  './index.html', './js/empresas.js', './dados/empresas.json', './css/empresas.css',
   './js/modular/app-legado.js', './css/modular/base.css', './css/modular/complementos.css',
   './notification-sounds.js?v=20261215-dark',
   './notification-sounds.css?v=20261215-dark',
