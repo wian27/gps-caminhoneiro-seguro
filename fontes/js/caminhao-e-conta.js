@@ -142,8 +142,29 @@ function obterPerfilCaminhao() {
       } else aviso('Perfil salvo.');
     }
 
+    let loginGoogleEmAndamento = false;
+
+    function definirSenhaVisivel(visivel) {
+      const campo = document.getElementById('passwordInput');
+      const botao = document.getElementById('passwordVisibility');
+      if (!campo || !botao) return;
+      campo.type = visivel ? 'text' : 'password';
+      const rotulo = visivel ? 'Ocultar senha' : 'Mostrar senha';
+      botao.setAttribute('aria-label', rotulo);
+      botao.setAttribute('aria-pressed', String(visivel));
+      botao.title = rotulo;
+    }
+
+    function alternarVisibilidadeSenha() {
+      const campo = document.getElementById('passwordInput');
+      const inicio = campo.selectionStart, fim = campo.selectionEnd;
+      definirSenhaVisivel(campo.type === 'password');
+      if (inicio !== null && fim !== null) campo.setSelectionRange(inicio, fim);
+    }
+
     /** Inicia a autenticação da conta. Operações: pode exibir avisos. Elementos: #emailInput, #passwordInput. */
     async function entrar(criar = false) {
+      if (loginGoogleEmAndamento) return;
       const email = document.getElementById("emailInput").value.trim();
       const password = document.getElementById("passwordInput").value;
       if (!email || !password) return aviso("Informe e-mail e senha.", "warn");
@@ -152,6 +173,8 @@ function obterPerfilCaminhao() {
         auth.useDeviceLanguage();
         if (criar) await auth.createUserWithEmailAndPassword(email, password);
         else await auth.signInWithEmailAndPassword(email, password);
+        document.getElementById("passwordInput").value = "";
+        definirSenhaVisivel(false);
         aviso(criar ? "Conta criada." : "Login realizado.");
       } catch (error) {
         aviso(mensagemErroUsuario(error, criar ? 'signup' : 'login'), "error");
@@ -175,22 +198,64 @@ function obterPerfilCaminhao() {
       }
     }
 
-    /** caminhao e conta — entrar com google. Operações: pode exibir avisos. Elementos: #emailInput. */
-    async function entrarComGoogle() {
-      if (isNativeAndroidApp()) {
-        aviso('O login Google nativo ainda precisa ser configurado para este app Android. Por enquanto, entre com o mesmo e-mail e senha da conta.', 'warn');
-        document.getElementById('emailInput').focus();
-        return;
+    /** Solicita a credencial apenas ao bridge nativo restrito à origem oficial. */
+    function solicitarCredencialGoogleAndroid() {
+      const bridge = window.GpsGoogleAuth;
+      if (!bridge || typeof bridge.postMessage !== 'function') {
+        return Promise.reject({code:'native/update-required'});
       }
+      const requestId = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+      return new Promise((resolve, reject) => {
+        const finalizar = (erro, token) => {
+          clearTimeout(timer);
+          bridge.onmessage = null;
+          if (erro) reject(erro); else resolve(token);
+        };
+        const timer = setTimeout(() => finalizar({code:'native/timeout'}), 120000);
+        bridge.onmessage = (event) => {
+          try {
+            const resposta = JSON.parse(event.data);
+            if (resposta.requestId !== requestId) return;
+            if (resposta.status === 'ok' && typeof resposta.idToken === 'string' && resposta.idToken) {
+              finalizar(null, resposta.idToken);
+            } else finalizar({code:resposta.status === 'cancelled' ? 'native/cancelled' : 'native/unavailable'});
+          } catch { finalizar({code:'native/unavailable'}); }
+        };
+        try { bridge.postMessage(JSON.stringify({action:'sign-in',requestId})); } catch { finalizar({code:'native/unavailable'}); }
+      });
+    }
+
+    /** O navegador mantém seu fluxo; o APK usa o seletor Google do Android. */
+    async function entrarComGoogle() {
+      if (loginGoogleEmAndamento) return;
+      loginGoogleEmAndamento = true;
+      const botao = document.querySelector('#loginArea .login-google');
+      if (botao) botao.disabled = true;
       try {
         const auth = firebase.auth();
         auth.useDeviceLanguage();
-        const provider = new firebase.auth.GoogleAuthProvider();
-        provider.setCustomParameters({prompt: "select_account"});
-        await auth.signInWithPopup(provider);
+        if (isNativeAndroidApp()) {
+          const token = await solicitarCredencialGoogleAndroid();
+          await auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(token));
+        } else {
+          const provider = new firebase.auth.GoogleAuthProvider();
+          provider.setCustomParameters({prompt: "select_account"});
+          await auth.signInWithPopup(provider);
+        }
+        document.getElementById("passwordInput").value = "";
+        definirSenhaVisivel(false);
         aviso("Login com Google realizado.");
       } catch (error) {
-        aviso(mensagemErroUsuario(error, 'google'), "error");
+        const erros = {
+          'native/update-required':'Atualize o APK para entrar com Google. Você ainda pode usar e-mail e senha.',
+          'native/cancelled':'Login Google cancelado.',
+          'native/timeout':'O login Google demorou demais. Tente novamente.',
+          'native/unavailable':'Não foi possível abrir o Google. Confira o Google Play Services e a conexão; ou entre com e-mail e senha.'
+        };
+        aviso(erros[error?.code] || mensagemErroUsuario(error, 'google'), error?.code?.startsWith('native/') ? 'warn' : 'error');
+      } finally {
+        loginGoogleEmAndamento = false;
+        if (botao) botao.disabled = false;
       }
     }
 
@@ -198,6 +263,7 @@ function obterPerfilCaminhao() {
     async function sair() {
       try {
         await firebase.auth().signOut();
+        try { window.GpsGoogleAuth?.postMessage(JSON.stringify({action:"clear"})); } catch {}
         aviso("Sessão encerrada.");
       } catch {
         aviso("Não foi possível sair.", "error");
@@ -298,6 +364,8 @@ function obterPerfilCaminhao() {
         document.getElementById('loggedEmail').textContent =
           currentUser.email || 'Usuário conectado';
 
+        document.getElementById('passwordInput').value = '';
+        definirSenhaVisivel(false);
         logged.style.display = 'block';
         login.style.display = 'none';
       } else {

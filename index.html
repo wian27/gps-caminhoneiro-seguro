@@ -25,7 +25,7 @@
   <script src="./selecao-rotas.js?v=5"></script>
   <script src="./balancas.js?v=2"></script>
 
-  <link rel="stylesheet" href="./css/modular/base.css">
+  <link rel="stylesheet" href="./css/modular/base.css?v=106">
   <link rel="stylesheet" href="./css/empresas.css" />
 </head>
 
@@ -306,7 +306,12 @@
         <input id="emailInput" name="username" type="email" autocomplete="username" placeholder="seuemail@exemplo.com" />
 
         <label for="passwordInput">Senha</label>
-        <input id="passwordInput" name="password" type="password" autocomplete="current-password" placeholder="Sua senha" />
+        <div class="password-field">
+          <input id="passwordInput" name="password" type="password" autocomplete="current-password" placeholder="Sua senha" />
+          <button id="passwordVisibility" class="password-visibility" type="button" aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha" onclick="alternarVisibilidadeSenha()">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="password-slash" d="m3 3 18 18"/></svg>
+          </button>
+        </div>
 
         <div class="login-actions">
           <button class="btn full login-email" type="submit">Entrar com e-mail</button>
@@ -777,7 +782,7 @@
   <button id="recenterButton" class="btn secondary" type="button" onclick="recentralizarMapa()" aria-label="Recentralizar navegação" title="Recentralizar navegação"><span class="material-symbol" aria-hidden="true">my_location</span></button>
 
   <script src="./js/pre-perfis.js"></script>
-  <script src="./js/modular/app-legado.js?v=102"></script>
+  <script src="./js/modular/app-legado.js?v=106"></script>
   <script src="./js/portaria-rota.js"></script>
   <script src="./js/empresas.js?v=102"></script>
 <script src="./notification-sounds.js?v=20261215-dark" defer></script><script src="./community.js?v=pontos-20261226" defer></script><script src="./offline-maps.js?v=1" defer></script></body>
