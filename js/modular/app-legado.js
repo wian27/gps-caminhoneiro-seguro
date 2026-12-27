@@ -10147,6 +10147,7 @@ function salvarRotaOffline() {
         aviso('Primeiro escolha e calcule uma rota.', 'warn');
         return;
       }
+      if (window.empresasGPS?.precisaRecalcular(currentRoute)) { aviso('Calcule a nova rota até a unidade antes de iniciar.', 'warn'); return; }
       if (impedirRotaIncompativel(avaliarRestricoesOpcao(currentRoute))) return;
       if (!currentRoute.perfilValhalla || currentRoute.weight_name !== 'truck') {
         if (!window.confirm('Esta rota antiga foi calculada para carro. Recalcule para caminhão assim que possível. Deseja abrir a navegação antiga mesmo assim?')) return;
@@ -10238,6 +10239,7 @@ function salvarRotaOffline() {
 
       document.getElementById('navigationTitle').textContent =
         'Viagem em andamento';
+      try { window.empresasGPS?.iniciarChegada(currentRoute); } catch (error) { console.warn('Confirmação de portaria indisponível:', error); }
 
       document.getElementById('navigationInfo').textContent =
         `Rota selecionada: ${formatarDistancia(currentRoute.distance)} · ${formatarDuracao(currentRoute.duration)}`;
@@ -10295,6 +10297,7 @@ function salvarRotaOffline() {
         posicao => {
           if (!document.body.classList.contains('navigation-mode')) return;
 
+          try { window.empresasGPS?.observarChegada(posicao); } catch (error) { console.warn('Confirmação de portaria indisponível:', error); }
           const velocidadeMs = posicao.coords.speed;
           document.getElementById('currentSpeed').textContent =
             Number.isFinite(velocidadeMs)
@@ -10346,6 +10349,7 @@ function salvarRotaOffline() {
       // Finaliza primeiro a navegação visível; chamadas nativas e camadas do mapa
       // não podem impedir que o botão encerre a viagem.
       document.body.classList.remove('navigation-mode');
+      try { window.empresasGPS?.encerrarChegada(); } catch (error) { console.warn('Não foi possível limpar a confirmação de portaria:', error); }
       const navigationHud = document.getElementById('navigationHud');
       if (navigationHud) navigationHud.style.display = 'none';
 
