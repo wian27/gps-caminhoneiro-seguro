@@ -10,6 +10,7 @@ window.empresasGPS = (() => {
   const dentro = p => p && p.lat >= -34 && p.lat <= 6 && p.lng >= -74 && p.lng <= -28;
   let cache, mapa, pagina = 0, destinoEmpresa=null, chegadaAtiva=null, avisoChegada=null;
   const rota=globalThis.PortariaRotaGPS;
+  const portariasConferidas=new Map();
   function catalogo() {
     return cache ??= fetch('./dados/empresas.json').then(r => {
       if (!r.ok) throw Error();
@@ -18,7 +19,7 @@ window.empresasGPS = (() => {
   }
   function registros(base) {
     const unidades = new Map(base.map(e => [e.id,e]));
-    for (const row of roadsidePlaceRows) {
+    for (const row of [...roadsidePlaceRows,...portariasConferidas.values()]) {
       const p = restrictionCoordinates(row);
       if (row.record_type !== 'truck_gate' || row.verification_status !== 'verified' || !p || !row.id) continue;
       const id = unidades.has(row.company_id) ? row.company_id : 'gate-'+row.id;
@@ -26,6 +27,41 @@ window.empresasGPS = (() => {
         unidade:unidades.get(id)?.unidade || row.description || 'Portaria',gate:row.id,p});
     }
     return [...unidades.values()];
+  }
+  // Só a publicação verificada de uma portaria, vinculada ao ID exato da unidade,
+  // encerra os convites coletivos. Nunca decide por nome parecido ou proximidade.
+  function linhaVerificada(row,id) {
+    return row?.company_id===id && row.record_type==='truck_gate' &&
+      row.verification_status==='verified' && row.id && rota.ponto(restrictionCoordinates(row));
+  }
+  function comPortaria(e,row) {
+    return {...e,nome:row.name||e.nome,cidade:row.city||e.cidade,uf:row.state_code||e.uf,
+      gate:row.id,p:rota.ponto(restrictionCoordinates(row))};
+  }
+  function portariaLocal(e) {
+    if(e.gate&&rota.ponto(e.p)) return e;
+    const row=portariasConferidas.get(e.id)||roadsidePlaceRows.find(r=>linhaVerificada(r,e.id));
+    return row&&linhaVerificada(row,e.id)?comPortaria(e,row):null;
+  }
+  // Consulta apenas o catálogo público da empresa, sem enviar localização do motorista
+  // nem acessar a fila privada. Offline, erro ou resposta incompleta => não convidar.
+  async function statusPortaria(e) {
+    const local=portariaLocal(e);
+    if(local) return {conhecido:true,portaria:local};
+    if(!navigator.onLine||!db||!/^gps-\d{3}$/.test(e.id)) return {conhecido:false};
+    let timer;
+    try {
+      const snap=await Promise.race([
+        db.collection('road_restrictions').where('company_id','==',e.id).limit(30).get({source:'server'}),
+        new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Timeout')),8000);})
+      ]);
+      if(snap.metadata?.fromCache||!Array.isArray(snap.docs)) return {conhecido:false};
+      const rows=snap.docs.map(doc=>({...doc.data(),id:doc.id}));
+      const row=rows.find(r=>linhaVerificada(r,e.id));
+      if(row) {portariasConferidas.set(e.id,row);return {conhecido:true,portaria:comPortaria(e,row)};}
+      return {conhecido:rows.length<30,portaria:null};
+    } catch {return {conhecido:false};}
+    finally {clearTimeout(timer);}
   }
   function titulo(e) { return [e.nome,e.cidade,e.uf,e.unidade].filter(Boolean).join(' · '); }
   // A lista de novos locais é consultável, mas sugestões aguardam autorização da regra ativa.
@@ -99,6 +135,7 @@ window.empresasGPS = (() => {
   }
   function ficha(e) {
     if (document.body.classList.contains('navigation-mode')) return aviso('Encerre a navegação primeiro.','warn');
+    e=portariaLocal(e)||e;
     tela(e.nome);
     el(dialog,'p',titulo(e));
     if (e.referencia) el(dialog,'p',e.referencia);
@@ -107,7 +144,10 @@ window.empresasGPS = (() => {
     }
     globalThis.prePerfisGPS?.montar(dialog,e,{expandido:true});
     const p=rota.cadastrado(e);
-    if(e.gate && p) botao(dialog,'Usar portaria verificada',()=>usarDestino(e,p),'primary');
+    if(e.gate && p) {
+      el(dialog,'p','Portaria de caminhões verificada. Não haverá pedido automático de confirmação.');
+      botao(dialog,'Usar portaria verificada',()=>usarDestino(e,p),'primary');
+    }
     else {
       el(dialog,'p','A localização da unidade pode servir de destino provisório. Não confirma a entrada de caminhões nem autoriza acesso. Confira a sinalização e a orientação da empresa.','notice');
       if(p) {
@@ -147,7 +187,14 @@ window.empresasGPS = (() => {
       L.circleMarker(p,{color:'#164ac0',radius:10}).addTo(mapa);
     } else box.remove();
     el(dialog,'p','Este é um ponto de referência, não uma portaria confirmada. Só prossiga se corresponder à unidade e confirme a entrada adequada para o caminhão.','notice');
-    botao(dialog,'Confirmar destino para rota',()=>{if(v===pagina) usarDestino(e,p);},'primary');
+    const usar=botao(dialog,'Confirmar destino para rota',async()=>{
+      if(v!==pagina) return;
+      usar.disabled=true;
+      const st=await statusPortaria(e);
+      if(v!==pagina) return;
+      if(st.portaria) {ficha(st.portaria);aviso('Esta unidade já tem portaria verificada. Confira a entrada oficial.','ok');}
+      else usarDestino(e,p);
+    },'primary');
     botao(dialog,'Voltar',()=>ficha(e));
   }
   async function buscarReferencia(e) {
@@ -195,12 +242,13 @@ window.empresasGPS = (() => {
     const status=document.getElementById('navigationTitle');
     if(status) status.textContent='Destino provisório · entrada não confirmada';
     // O último trecho calculado pode terminar antes da sede; nunca identifica automaticamente uma portaria.
-    if(!fim||rota.distancia(fim,d.p)>1000) return;
-    chegadaAtiva={...d,fim,tracker:rota.rastrear(fim)};
+    if(portariaLocal(d.e)||lerRascunho(d.e)||!fim||rota.distancia(fim,d.p)>1000) return;
+    chegadaAtiva={...d,fim,tracker:rota.rastrear(fim),verificando:false,validade:0,convidar:false};
   }
   function observarChegada(posicao) {
     const a=chegadaAtiva;
     if(!a) return;
+    if(portariaLocal(a.e)) {encerrarChegada();return;}
     if(document.hidden||!document.body.classList.contains('navigation-mode')||
        document.getElementById('destinationInput').value.trim()!==a.label) {
       a.tracker.reset(); avisoChegada?.remove(); avisoChegada=null; return;
@@ -209,14 +257,46 @@ window.empresasGPS = (() => {
     if(!fim||rota.distancia(fim,a.p)>1000) {encerrarChegada();return;}
     if(rota.distancia(fim,a.fim)>20){a.fim=fim;a.tracker=rota.rastrear(fim);}
     if(!a.tracker.observar(posicao)) {avisoChegada?.remove();avisoChegada=null;return;}
-    if(avisoChegada) return;
+    if(a.validade<=Date.now()) {
+      avisoChegada?.remove();avisoChegada=null;
+      if(!a.verificando) {
+        a.verificando=true;
+        void statusPortaria(a.e).then(st=>{
+          if(chegadaAtiva!==a) return;
+          a.verificando=false;
+          if(st.portaria) {encerrarChegada();return;}
+          a.convidar=st.conhecido&&!st.portaria;
+          a.validade=Date.now()+30000;
+          if(a.convidar) exibirConvite(a);
+        });
+      }
+      return;
+    }
+    if(a.convidar) exibirConvite(a);
+  }
+  function exibirConvite(a) {
+    if(avisoChegada||chegadaAtiva!==a||!a.tracker.chegada()||document.hidden||
+      !document.body.classList.contains('navigation-mode')||portariaLocal(a.e)||
+      document.getElementById('destinationInput').value.trim()!==a.label) return;
     const hud=document.getElementById('navigationHud');
     if(!hud) return;
-    avisoChegada=botao(hud,'Chegou ao destino? Confirmar portaria (estacionado)',()=>{
-      const local=a.tracker.chegada();
-      if(chegadaAtiva!==a||!local||document.hidden||!document.body.classList.contains('navigation-mode')) {
+    avisoChegada=botao(hud,'Chegou ao destino? Confirmar portaria (estacionado)',async()=>{
+      const bot=avisoChegada;
+      if(chegadaAtiva!==a||!a.tracker.chegada()||document.hidden||!document.body.classList.contains('navigation-mode')) {
         avisoChegada?.remove();avisoChegada=null;return;
       }
+      bot.disabled=true;
+      // Reconfere imediatamente antes de apresentar o formulário: outro motorista
+      // pode ter contribuído e a equipe já publicado a portaria.
+      const st=await statusPortaria(a.e);
+      if(chegadaAtiva!==a||avisoChegada!==bot) return;
+      const local=a.tracker.chegada();
+      if(st.portaria) {encerrarChegada();aviso('Portaria já confirmada no catálogo. Obrigado!','ok');return;}
+      if(!st.conhecido||!local||document.hidden||!document.body.classList.contains('navigation-mode')||
+        document.getElementById('destinationInput').value.trim()!==a.label) {
+        avisoChegada?.remove();avisoChegada=null;a.validade=0;return;
+      }
+      bot.disabled=false;
       if(!window.confirm('Confirma que está estacionado? Encerre a navegação para conferir a portaria.')) return;
       encerrarViagem(true);
       perguntarChegada(a.e,local);
@@ -238,6 +318,7 @@ window.empresasGPS = (() => {
   // O mapa só é criado ao abrir uma indicação. O GPS só é pedido por toque.
   function editar(e,doc=null,inicial=null) {
     if(document.body.classList.contains('navigation-mode')) return aviso('Estacione e encerre a navegação primeiro.','warn');
+    if(!doc&&!e.gate&&portariaLocal(e)) return ficha(portariaLocal(e));
     const v=tela(doc?'Conferir indicação':'Indicar portaria');
     el(dialog,'p',titulo(e));
     const podeEnviar=podeSugerir(e)&&Boolean(currentUser);
@@ -302,6 +383,12 @@ window.empresasGPS = (() => {
       const uid=currentUser.uid;
       enviar.disabled=true;
       try {
+        if(!e.gate) {
+          const st=await statusPortaria(e);
+          if(st.portaria) {msg.textContent='Esta portaria já foi confirmada. Reabra a ficha para consultar ou corrigir.';enviar.disabled=false;return;}
+          if(!st.conhecido) {msg.textContent='Não foi possível confirmar o status da portaria. Salve a indicação neste aparelho.';enviar.disabled=false;return;}
+        }
+        if(pagina!==v||currentUser?.uid!==uid) return;
         const ref=fila().doc(e.id+'_'+uid);
         await ref.set({author:uid,target:e.id,location:new firebase.firestore.GeoPoint(ponto.lat,ponto.lng),created_at:firebase.firestore.FieldValue.serverTimestamp()});
         msg.textContent='Enviada para análise. A rota permanece igual.';
