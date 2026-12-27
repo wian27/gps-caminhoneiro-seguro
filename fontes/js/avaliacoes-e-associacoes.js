@@ -30,6 +30,7 @@ async function abrirDetalhesPosto(stationId) {
         '<textarea id="fuelReviewComment" maxlength="300" rows="3" placeholder="Compartilhe sua experiência com respeito."></textarea></div>' +
         '<p class="small fuel-review-hint">Uma avaliação por conta. Você pode editar sua nota depois.</p>' +
         '<button class="btn full" type="submit">Salvar avaliação</button><p id="fuelReviewStatus" class="small" aria-live="polite"></p></form>';
+      globalThis.prePerfisGPS?.montar(detail.querySelector('.card'),station,{expandido:true});
       detail.querySelector('#fuelStationRouteButton')?.addEventListener('click', () => routeToFixedPoint(station.name || 'Posto de combustível', station.location.latitude, station.location.longitude));
       if (!currentUser) {
         document.getElementById('fuelStationList').hidden = true;
