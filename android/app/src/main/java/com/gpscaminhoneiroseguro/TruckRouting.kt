@@ -12,7 +12,7 @@ internal data class TruckLeg(val from:Int,val to:Int,val turns:List<TruckTurn>,v
 internal data class TruckPlan(
     val profile:NativeTruckProfile, val legs:List<TruckLeg>, val distances:DoubleArray,
     val created:Long, val timed:Boolean, val roads:List<String> = emptyList(),
-    val language:RouteLanguage=RouteLanguage.PT
+    val language:RouteLanguage=RouteLanguage.PT, val shortestQuery:Boolean=false
 )
 
 internal fun RoadPoint.metersTo(p:RoadPoint)=NativeCommunityGeo.distanceKm(lat,lon,p.lat,p.lon)*1000
@@ -81,7 +81,7 @@ internal object TruckRouting {
     }
 
     fun parse(raw:String,stops:List<TripStop>,profile:NativeTruckProfile,now:Long,
-              language:RouteLanguage=RouteLanguage.PT):List<NativeRoute> {
+              language:RouteLanguage=RouteLanguage.PT,shortestQuery:Boolean=false):List<NativeRoute> {
         require(profile.routingProblem()==null && stops.size in 2..12)
         val root=JSONObject(raw)
         if(root.has("error"))return emptyList()
@@ -146,7 +146,7 @@ internal object TruckRouting {
                 require(meters in 1.0..10000000.0 && summary.getDouble("time") in 0.1..2592000.0)
                 val major=roads.keys.sortedByDescending { roads[it] }.take(4)
                 val plan=TruckPlan(profile,steps,along,now,summary.optBoolean("has_time_restrictions"),
-                    roads.keys.filter { it in major },language)
+                    roads.keys.filter { it in major },language,shortestQuery)
                 NativeRoute(stops,path,meters,summary.getDouble("time"),"Valhalla • ${profile.kind}",plan,caution)
             }.getOrNull()
         }
@@ -164,7 +164,7 @@ internal object TruckRouting {
     fun preview(endpoint:String,stops:List<TripStop>,truck:NativeTruckProfile,language:RouteLanguage):List<NativeRoute> =
         CurveFilter.advise(compare { shortest ->
             val raw=post(URL(endpoint),body(stops,truck,shortest=shortest,language=language))?:return@compare emptyList()
-            parse(raw,stops,truck,System.currentTimeMillis(),language)
+            parse(raw,stops,truck,System.currentTimeMillis(),language,shortestQuery=shortest)
         })
 
     // Always ask for both costs, including trips with intermediate stops. Preserve every
