@@ -17,6 +17,8 @@ internal object TruckNavigation {
     private val worker=Executors.newSingleThreadExecutor()
     private val main=Handler(Looper.getMainLooper())
     private class Session(val owner:String?,var initial:NativeRoute) {
+        val startedAt=SystemClock.elapsedRealtime()
+        var arrivedAt:Long?=null
         var nav:TruckNavigator?=null
         val route get()=nav?.route?:initial
         var catalogIssue:String?=null
@@ -61,6 +63,14 @@ internal object TruckNavigation {
     val route get()=session?.route
     fun estimate(now:Long)=session?.let { s ->
         s.nav?.estimate(now)?:TripEstimate(s.route.meters,s.route.seconds,TripEstimate.State.TOTAL)
+    }
+    fun notification(now:Long,wallTime:Long,gpsUsable:Boolean):TripNotificationData? {
+        val s=session?:return null
+        val estimate=estimate(now)?:return null
+        val elapsed=((s.arrivedAt?:now)-s.startedAt).coerceAtLeast(0L)
+        return TripNotificationData.from(estimate,if(gpsUsable)panel(now) else null,
+            if(gpsUsable)message.orEmpty() else "Aguardando posição GPS precisa e recente",
+            elapsed,wallTime,s.lang)
     }
     val message get()=session?.let {
         if(it.panel!=null && panel(SystemClock.elapsedRealtime())==null)it.lang.text("Aguardando GPS recente","Waiting for GPS","Esperando GPS") else it.text
@@ -293,7 +303,9 @@ internal object TruckNavigation {
         s.text=update.text
         s.panel=update.panel
         s.done=update.arrived
+        if(update.arrived)s.arrivedAt=now
         if(update.reroute)validate(context.applicationContext,s,f)
         return pendingVoice()
     }
 }
+

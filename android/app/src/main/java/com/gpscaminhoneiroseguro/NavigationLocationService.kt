@@ -80,11 +80,23 @@ class NavigationLocationService : Service(), LocationListener {
         if(nativeMonitoringActive && !stopping)processLocation(fix,true)
     } }
     private var signalNote=""
+    private data class OngoingState(val signal:String,val trip:TripNotificationData?)
+    private var notifiedState:OngoingState?=null
     private fun signal(text:String) {
-        if(signalNote==text || stopping || !nativeMonitoringActive)return
         signalNote=text
-        if(NotificationManagerCompat.from(this).areNotificationsEnabled())runCatching {
-            notifications.notify(ONGOING_NOTIFICATION_ID,buildOngoingNotification(text))
+    }
+    // Owned by the service, not the map or the picture-in-picture window.
+    private fun refreshNativeNotification() {
+        if(stopping || !nativeMonitoringActive)return
+        val now=SystemClock.elapsedRealtime()
+        val gpsUsable=!staleReported && NativeGnss.currentFix()?.let {
+            it.accuracy in 0.1f..20f && now-it.elapsedRealtimeNanos/1000000 in 0..5000
+        }==true
+        val state=OngoingState(signalNote,TruckNavigation.notification(now,System.currentTimeMillis(),gpsUsable))
+        if(state==notifiedState || !NotificationManagerCompat.from(this).areNotificationsEnabled())return
+        runCatching {
+            notifications.notify(ONGOING_NOTIFICATION_ID,buildOngoingNotification(state.signal,state.trip))
+            notifiedState=state
         }
     }
     private fun suspendReadings(enabled:Boolean) {
@@ -130,6 +142,8 @@ class NavigationLocationService : Service(), LocationListener {
                     requestLocationUpdates()
                 }
             }
+            TruckNavigation.checkOwner(this@NavigationLocationService)
+            refreshNativeNotification()
             watchdogHandler.postDelayed(this, 2000L)
         }
     }
@@ -159,6 +173,7 @@ class NavigationLocationService : Service(), LocationListener {
         TruckNavigation.onGuidanceReady={
             if(nativeMonitoringActive && !stopping && hasFineLocationPermission()) {
                 NativeGnss.currentFix()?.let { TruckNavigation.fix(this,it) }?.let(::speakTurn)
+                refreshNativeNotification()
             }
         }
         tts = TextToSpeech(this) { status ->
@@ -173,6 +188,15 @@ class NavigationLocationService : Service(), LocationListener {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if(stopping && intent==null)return START_NOT_STICKY
+        if(intent?.action==ACTION_END_TRIP) {
+            if(!nativeMonitoringActive || stopping) {
+                stopSelf()
+                return START_NOT_STICKY
+            }
+            TruckNavigation.stop()
+            refreshNativeNotification()
+            return START_STICKY
+        }
         stopping=intent?.action==ACTION_STOP
         if (stopping) {
             watchdogHandler.removeCallbacks(watchdog)
@@ -207,6 +231,7 @@ class NavigationLocationService : Service(), LocationListener {
 
         signalNote=if(native)"Aguardando sinal do GPS" else "Obtendo localização precisa…"
         if(native)safetyOnly=true
+        notifiedState=null
         val ongoing=buildOngoingNotification(signalNote)
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -246,6 +271,7 @@ class NavigationLocationService : Service(), LocationListener {
             staleReported = false
             watchdogHandler.removeCallbacks(watchdog)
             watchdogHandler.postDelayed(watchdog, 2000L)
+            refreshNativeNotification()
         }
         requestLocationUpdates()
         return START_STICKY
@@ -423,6 +449,7 @@ class NavigationLocationService : Service(), LocationListener {
             staleReported=true
             suspendReadings(false)
             NativeGnss.reset("Localização desligada")
+            refreshNativeNotification()
         }
     }
     override fun onProviderEnabled(provider:String) {
@@ -473,6 +500,7 @@ class NavigationLocationService : Service(), LocationListener {
                     truckSpeedLimitKmh=it.speed
                 }
             }
+            refreshNativeNotification()
             if(location.accuracy>20f) {
                 speedAlarm.stop()
                 nativeRadarLimit=null
@@ -878,10 +906,10 @@ class NavigationLocationService : Service(), LocationListener {
         )
     }
 
-    private fun buildOngoingNotification(text: String): Notification {
+    private fun buildOngoingNotification(text: String, trip:TripNotificationData?=null): Notification {
         val stopIntent = PendingIntent.getService(
-            this, STOP_REQUEST_CODE,
-            Intent(this, NavigationLocationService::class.java).setAction(ACTION_STOP),
+            this, if(trip!=null)END_TRIP_REQUEST_CODE else STOP_REQUEST_CODE,
+            Intent(this, NavigationLocationService::class.java).setAction(if(trip!=null)ACTION_END_TRIP else ACTION_STOP),
             pendingIntentFlags()
         )
         val openIntent = PendingIntent.getActivity(
@@ -889,17 +917,19 @@ class NavigationLocationService : Service(), LocationListener {
             Intent(this, NativeMapActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             pendingIntentFlags()
         )
-        return NotificationCompat.Builder(this, CHANNEL_NAVIGATION)
+        val builder=NotificationCompat.Builder(this, CHANNEL_NAVIGATION)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(if (safetyOnly) "GPS Caminhoneiro Seguro · monitoramento ativo" else "GPS Caminhoneiro Seguro · viagem ativa")
-            .setContentText(text)
+            .setContentTitle(trip?.title?:if (safetyOnly) "GPS Caminhoneiro Seguro · monitoramento ativo" else "GPS Caminhoneiro Seguro · viagem ativa")
+            .setContentText(trip?.summary?:text)
             .setSilent(true)
             .setContentIntent(openIntent)
-            .addAction(android.R.drawable.ic_media_pause, if (safetyOnly) "Parar monitoramento" else "Encerrar viagem", stopIntent)
-            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .addAction(android.R.drawable.ic_media_pause, if(trip!=null || !safetyOnly) "Encerrar viagem" else "Parar monitoramento", stopIntent)
+            .setCategory(if(trip!=null)NotificationCompat.CATEGORY_NAVIGATION else NotificationCompat.CATEGORY_SERVICE)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .build()
+        if(trip!=null)builder.setStyle(NotificationCompat.BigTextStyle().bigText(trip.details))
+            .setShowWhen(false)
+        return builder.build()
     }
 
     private fun roadAlert(title:String,text:String,id:String,hazard:Boolean=false) {
@@ -1007,6 +1037,7 @@ class NavigationLocationService : Service(), LocationListener {
     companion object {
         const val ACTION_START = "com.gpscaminhoneiroseguro.action.START_NAVIGATION"
         const val ACTION_STOP = "com.gpscaminhoneiroseguro.action.STOP_NAVIGATION"
+        private const val ACTION_END_TRIP = "com.gpscaminhoneiroseguro.action.END_TRIP"
         const val EXTRA_PAYLOAD = "navigation_payload"
         const val EXTRA_NATIVE_CATALOG = "native_catalog"
         private const val KEY_NATIVE = "native_catalog_active"
@@ -1035,5 +1066,7 @@ class NavigationLocationService : Service(), LocationListener {
         private const val ALERT_NOTIFICATION_BASE = 5400
         private const val STOP_REQUEST_CODE = 5302
         private const val OPEN_REQUEST_CODE = 5303
+        private const val END_TRIP_REQUEST_CODE = 5304
     }
 }
+
