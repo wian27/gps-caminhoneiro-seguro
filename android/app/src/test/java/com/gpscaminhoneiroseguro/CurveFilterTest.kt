@@ -52,6 +52,47 @@ class CurveFilterTest {
         assertTrue(warned.first().caution!!.contains("180°"))
         assertEquals(1,CurveFilter.preferredIndex(warned))
     }
+    private fun detourRoute(road:String="SP-320", rejoin:String=road, reverse:Boolean=false,
+                            named:Boolean=true, exitType:Int=20):NativeRoute {
+        val from=point(0.0,0.0)
+        val exit=point(300.0,0.0)
+        val roundabout=point(400.0,50.0)
+        val join=point(500.0,0.0)
+        val end=point(if(reverse)200.0 else 800.0,0.0)
+        val base=route(listOf(from,exit,roundabout,join,end))
+        val turns=listOf(TruckTurn(0,"Rodovia",1,roadRefs=setOf(road),namedRoad=true),
+            TruckTurn(1,"Saída",exitType,namedRoad=named),
+            TruckTurn(2,"Via de ligação",10,namedRoad=named),
+            TruckTurn(3,"Volte à rodovia",27,roadRefs=setOf(rejoin),namedRoad=true),
+            TruckTurn(4,"Destino",4))
+        return base.copy(guidance=base.guidance!!.copy(legs=listOf(TruckLeg(0,4,turns))))
+    }
+
+    @Test fun identifiesSameDirectionHighwayReentryButDoesNotInventADirectRoute() {
+        val detour=detourRoute()
+        val direct=route(listOf(detour.path.first(),detour.path.last())).copy(seconds=130.0)
+        assertEquals(1,CurveFilter.highwayDetours(detour))
+        assertEquals(0,CurveFilter.highwayDetours(direct))
+        assertEquals(1,CurveFilter.preferredIndex(listOf(detour,direct)))
+        assertEquals(0,CurveFilter.preferredIndex(listOf(detour)))
+        assertEquals(0,CurveFilter.preferredIndex(listOf(detour,direct.copy(routerWarning=true))))
+        assertEquals(0,CurveFilter.preferredIndex(listOf(detour,direct.copy(curvePenalty=5))))
+        assertEquals(0,CurveFilter.preferredIndex(listOf(detour,direct.copy(seconds=141.0))))
+    }
+
+    @Test fun doesNotConfuseNecessaryRoadChangesOrOppositeDirectionWithHighwayContinuity() {
+        assertEquals(0,CurveFilter.highwayDetours(detourRoute(rejoin="SP-321")))
+        assertEquals(0,CurveFilter.highwayDetours(detourRoute(reverse=true)))
+        assertEquals(0,CurveFilter.highwayDetours(detourRoute(named=false,exitType=10)))
+        val detour=detourRoute()
+        val plan=detour.guidance!!
+        val turns=plan.legs.single().turns
+        val via=detour.copy(stops=listOf(detour.stops.first(),TripStop("Via",detour.path[2]),detour.stops.last()),
+            guidance=plan.copy(legs=listOf(TruckLeg(0,2,turns.take(3)),
+                TruckLeg(2,4,turns.drop(2)))))
+        assertEquals(0,CurveFilter.highwayDetours(via))
+    }
+
     @Test fun markEachBendOnlyNearTheActualJunction() {
         val line=listOf(point(0.0,0.0),point(500.0,0.0),point(500.0,100.0),point(600.0,100.0))
         val result=CurveFilter.advise(listOf(route(line))).single()
