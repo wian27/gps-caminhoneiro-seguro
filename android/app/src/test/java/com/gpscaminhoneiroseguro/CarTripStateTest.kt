@@ -15,6 +15,8 @@ class CarTripStateTest {
         carTripMode(true,true,live.copy(state=TripEstimate.State.LAST),panel))
     @Test fun arrival() = assertEquals(CarTripMode.ARRIVED,
         carTripMode(true,false,TripEstimate(0.0,0.0,TripEstimate.State.ARRIVED),null))
+    @Test fun nationwideFuelCatalogIncluded() =
+        org.junit.Assert.assertTrue(RoadCatalog.sources.getValue("anp").contains("postos-anp-br-adicionais"))
     @Test fun invalidEstimate() = assertEquals(CarTripMode.PAUSED,
         carTripMode(true,true,live,panel.copy(turnMeters=Double.NaN)))
 }

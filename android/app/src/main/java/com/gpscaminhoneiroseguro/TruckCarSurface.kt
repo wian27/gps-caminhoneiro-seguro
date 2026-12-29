@@ -42,8 +42,10 @@ internal class TruckCarSurface(private val context:CarContext):SurfaceCallback {
     }
     override fun onSurfaceDestroyed(container:SurfaceContainer) {
         val gone=container.surface
-        if(surface===gone)surface=null
-        gone?.release()
+        val stored=surface
+        surface=null
+        stored?.release()
+        if(gone!==stored)gone?.release()
     }
     override fun onVisibleAreaChanged(area:Rect) { visible=Rect(area);redraw() }
     override fun onStableAreaChanged(area:Rect) { stable=Rect(area);redraw() }
