@@ -76,7 +76,8 @@ class CurveFilterTest {
         assertEquals(1,CurveFilter.preferredIndex(listOf(detour,direct)))
         assertEquals(0,CurveFilter.preferredIndex(listOf(detour)))
         assertEquals(0,CurveFilter.preferredIndex(listOf(detour,direct.copy(routerWarning=true))))
-        assertEquals(0,CurveFilter.preferredIndex(listOf(detour,direct.copy(curvePenalty=5))))
+        assertEquals(0,CurveFilter.preferredIndex(listOf(detour,direct.copy(curvePenalty=5,
+            bends=listOf(CurveFilter.Finding(CurveFilter.Risk.REVERSAL,50.0,180,1))))))
         assertEquals(0,CurveFilter.preferredIndex(listOf(detour,direct.copy(seconds=141.0))))
     }
 
