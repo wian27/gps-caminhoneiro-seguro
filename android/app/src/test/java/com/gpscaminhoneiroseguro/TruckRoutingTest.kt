@@ -62,6 +62,29 @@ class TruckRoutingTest {
         assertTrue(parsed.guidance!!.legs.first().turns.first().namedRoad)
     }
 
+    @Test fun rioPretoParanaibaStandardTruckCostWinsOverUrbanShortcut() {
+        // Recorded public-city-centre queries, 29 Dec 2026, same 57 t/7 axle profile.
+        // Offline regression: no public routing service calls in the test.
+        val tripStops=listOf(TripStop("São José do Rio Preto",RoadPoint(-20.8113003,-49.3758011)),
+            TripStop("Paranaíba",RoadPoint(-19.6746006,-51.1908989)))
+        fun load(name:String,shortest:Boolean):NativeRoute {
+            val raw=javaClass.getResourceAsStream("/routing/rio-preto-paranaiba-$name.json")!!
+                .bufferedReader().use { it.readText() }
+            return TruckRouting.parse(raw,tripStops,truck,0,shortestQuery=shortest).single()
+        }
+        val standard=load("standard",false)
+        val shorter=load("shortest",true)
+        val routes=CurveFilter.advise(listOf(shorter,standard))
+        assertTrue(shorter.meters<standard.meters)
+        assertTrue(shorter.seconds!!>standard.seconds!!)
+        assertTrue(routes[0].curvePenalty<routes[1].curvePenalty)
+        assertEquals(1,CurveFilter.preferredIndex(routes))
+        assertEquals(0,CurveFilter.preferredIndex(listOf(routes[0])))
+        assertEquals(0,CurveFilter.preferredIndex(listOf(routes[0],routes[1].copy(routerWarning=true))))
+        assertEquals(0,CurveFilter.preferredIndex(listOf(routes[0],routes[1].copy(
+            bends=listOf(CurveFilter.Finding(CurveFilter.Risk.REVERSAL,50.0,180,1))))))
+    }
+
     @Test fun shorterSearchPreservesAllTruckConstraints() {
         val normal=TruckRouting.body(stops,truck)
         val shorter=TruckRouting.body(stops,truck,shortest=true)
