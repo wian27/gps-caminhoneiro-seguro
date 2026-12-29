@@ -253,24 +253,30 @@ class NativeTripSettingsActivity:GpsActivity() {
         }
     }
 
+    private data class DraftStop(val city:NativeCityIndex.City,val point:RoadPoint?) {
+        override fun toString()=city.toString()+(point?.let { " • "+SharedTripDraft.text(it) }.orEmpty())
+    }
     private fun editOrder(cities:List<NativeCityIndex.City>,stopList:List<NativeCityIndex.City>) {
         val prefs=NativeTruckProfile.local(this,"native_trip_draft")
         val gpsPoint=if(prefs.getString("origin_mode","")=="gps")
-            NativeCityIndex.City("GPS","Minha localização","GPS") else null
-        val from=gpsPoint?:cities.firstOrNull { it.code==prefs.getString("origin",null) }
-        val to=cities.firstOrNull { it.code==prefs.getString("destination",null) }
+            DraftStop(NativeCityIndex.City("GPS","Minha localização","GPS"),null) else null
+        val from=gpsPoint?:cities.firstOrNull { it.code==prefs.getString("origin",null) }?.let { DraftStop(it,SharedTripDraft.origin(prefs)) }
+        val to=cities.firstOrNull { it.code==prefs.getString("destination",null) }?.let {
+            DraftStop(it,prefs.getString("shared_point",null)?.let { value->TripItinerary.parseGate(value) })
+        }
         if(from==null || to==null) {
-            Toast.makeText(this@NativeTripSettingsActivity,"Selecione origem e destino por município para editar a ordem.",Toast.LENGTH_LONG).show()
+            Toast.makeText(this@NativeTripSettingsActivity,"Selecione origem e destino para editar a ordem.",Toast.LENGTH_LONG).show()
             return
         }
-        val ordered=(listOf(from)+stopList+listOf(to)).toMutableList()
+        val points=SharedTripDraft.stops(prefs,stopList)
+        val ordered=(listOf(from)+stopList.mapIndexed { i,city->DraftStop(city,points[i]) }+listOf(to)).toMutableList()
         val editor=LinearLayout(this@NativeTripSettingsActivity).apply { orientation=LinearLayout.VERTICAL }
         fun redraw() {
             editor.removeAllViews()
-            ordered.forEachIndexed { i,city ->
+            ordered.forEachIndexed { i,stop ->
                 val row=LinearLayout(this@NativeTripSettingsActivity).apply { orientation=LinearLayout.HORIZONTAL }
                 row.addView(TextView(this@NativeTripSettingsActivity).apply {
-                    text=(if(i==0)"Origem" else if(i==ordered.lastIndex)"Destino" else "Parada $i")+" • $city"
+                    text=(if(i==0)"Origem" else if(i==ordered.lastIndex)"Destino" else "Parada $i")+" • $stop"
                 },LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1f))
                 for(delta in listOf(-1,1)) row.addView(Button(this@NativeTripSettingsActivity).apply {
                     text=if(delta<0)"↑" else "↓";isEnabled=i+delta in ordered.indices && (gpsPoint==null || (i!=0 && i+delta!=0))
@@ -292,14 +298,15 @@ class NativeTripSettingsActivity:GpsActivity() {
             }
             .setPositiveButton("Salvar"){_,_->
                 if(gpsPoint!=null && ordered.first()!=gpsPoint) {
-                    Toast.makeText(this@NativeTripSettingsActivity,"Por enquanto, a localização atual deve permanecer como origem. Selecione um município para mover todos os pontos.",Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@NativeTripSettingsActivity,"A localização atual deve permanecer como origem.",Toast.LENGTH_LONG).show()
                 } else {
-                    val edit=prefs.edit().putString("origin",ordered.first().code).putString("origin_label",ordered.first().toString())
-                        .putString("destination",ordered.last().code).putString("destination_label",ordered.last().toString())
-                        .putString("waypoints",JSONArray(ordered.drop(1).dropLast(1).map { it.code }).toString())
-                    if(ordered.last()!=to)edit.remove("shared_point")
-                    if(gpsPoint!=null) edit.remove("origin").putString("origin_mode","gps").putString("origin_label","Minha localização")
-                    else edit.putString("origin_mode","city").remove("origin_lat").remove("origin_lon")
+                    val last=ordered.last()
+                    val edit=prefs.edit().putString("destination",last.city.code).putString("destination_label",last.city.toString())
+                    if(last.point!=null)edit.putString("shared_point",SharedTripDraft.text(last.point)) else edit.remove("shared_point")
+                    val first=ordered.first()
+                    SharedTripDraft.writeOrigin(edit,first.city.takeUnless { first==gpsPoint },first.point)
+                    val middle=ordered.drop(1).dropLast(1)
+                    SharedTripDraft.writeStops(edit,middle.map { it.city },middle.map { it.point })
                     edit.apply()
                     recreate()
                 }
@@ -380,9 +387,11 @@ class NativeTripSettingsActivity:GpsActivity() {
         val destination=byCode[prefs.getString("destination",null)]
         var origin=byCode[prefs.getString("origin",null)]
         useGps=prefs.getString("origin_mode","")=="gps"
+        var originPoint=SharedTripDraft.origin(prefs).takeIf { !useGps && origin!=null }
         val stops=mutableListOf<NativeCityIndex.City>()
         val codes=runCatching { JSONArray(prefs.getString("waypoints","[]")) }.getOrDefault(JSONArray())
         for(i in 0 until codes.length())byCode[codes.optString(i)]?.let { stops.add(it) }
+        val stopPoints=SharedTripDraft.stops(prefs,stops).toMutableList()
 
         caption("Destino")
         val target=action(destination?.toString()?:"Escolher destino") {
@@ -482,6 +491,13 @@ class NativeTripSettingsActivity:GpsActivity() {
             setText(if(useGps)"Meu local" else origin?.toString().orEmpty())
         }
         root.addView(field)
+        val originDetail=TextView(this).apply { setTextColor(palette.muted) }
+        fun renderOriginPoint() {
+            originDetail.text=originPoint?.let { "Ponto de origem recebido • "+SharedTripDraft.text(it) }.orEmpty()
+            originDetail.visibility=if(originPoint!=null)View.VISIBLE else View.GONE
+        }
+        root.addView(originDetail)
+        renderOriginPoint()
         val matches=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
         root.addView(matches)
         val status=TextView(this).apply { setTextColor(palette.muted);visibility=View.GONE }
@@ -497,15 +513,12 @@ class NativeTripSettingsActivity:GpsActivity() {
             lookup?.cancel()
             matches.removeAllViews()
             origin=city
+            originPoint=null
+            renderOriginPoint()
             useGps=city==null
             val change=prefs.edit()
-            if(city==null) {
-                change.remove("origin").putString("origin_mode","gps").putString("origin_label","Minha localização")
-                gps?.start(true)
-            } else {
-                change.putString("origin",city.code).putString("origin_mode","city").putString("origin_label",city.toString())
-                status.text=""
-            }
+            SharedTripDraft.writeOrigin(change,city,null)
+            if(city==null)gps?.start(true) else { gps?.stop();status.text="" }
             change.apply()
             filling=true
             field.setText(city?.toString()?:"Meu local")
@@ -524,7 +537,9 @@ class NativeTripSettingsActivity:GpsActivity() {
                 gps?.stop()
                 useGps=false
                 origin=null
-                prefs.edit().remove("origin").remove("origin_mode").remove("origin_label").apply()
+                originPoint=null
+                renderOriginPoint()
+                prefs.edit().remove("origin").remove("origin_mode").remove("origin_label").remove(SharedTripDraft.ORIGIN).apply()
                 refresh()
             }
             val query=value.toString()
@@ -550,9 +565,11 @@ class NativeTripSettingsActivity:GpsActivity() {
             add.isEnabled=stops.size<TripItinerary.MAX_STOPS
             add.text=if(add.isEnabled)"Adicionar paradas" else "Limite de 10 paradas"
             stops.forEachIndexed { i,city ->
-                rows.addView(action("${i+1}. $city   ·   Remover") {
+                val exact=stopPoints[i]?.let { "\nPonto recebido • "+SharedTripDraft.text(it) }.orEmpty()
+                rows.addView(action("${i+1}. $city$exact   ·   Remover") {
                     stops.removeAt(i)
-                    prefs.edit().putString("waypoints",JSONArray(stops.map { it.code }).toString()).apply()
+                    stopPoints.removeAt(i)
+                    prefs.edit().also { SharedTripDraft.writeStops(it,stops,stopPoints) }.apply()
                     renderStops()
                 })
             }
@@ -561,7 +578,8 @@ class NativeTripSettingsActivity:GpsActivity() {
             chooser.open(hintText="Pesquisar parada") { city ->
                 if(stops.size<TripItinerary.MAX_STOPS) {
                     stops.add(city)
-                    prefs.edit().putString("waypoints",JSONArray(stops.map { it.code }).toString()).apply()
+                    stopPoints.add(null)
+                    prefs.edit().also { SharedTripDraft.writeStops(it,stops,stopPoints) }.apply()
                     renderStops()
                 }
             }
@@ -583,7 +601,8 @@ class NativeTripSettingsActivity:GpsActivity() {
                     gateField.requestFocus()
                     return@action
                 }
-                val trip=TripItinerary(useGps,origin,stops.toList(),destination,gate,shared!=null && input==shared)
+                val trip=TripItinerary(useGps,origin,stops.toList(),destination,gate,shared!=null && input==shared,
+                    originPoint,stopPoints.toList())
                 trip.problem()?.let {
                     Toast.makeText(this,it,Toast.LENGTH_LONG).show()
                     return@action
@@ -613,3 +632,4 @@ class NativeTripSettingsActivity:GpsActivity() {
         refresh()
     }
 }
+

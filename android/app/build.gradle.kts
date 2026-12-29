@@ -41,8 +41,8 @@ android {
         applicationId = "com.gpscaminhoneiroseguro.nativepreview"
         minSdk = 26
         targetSdk = 36
-        versionCode = 44
-        versionName = "1.13.3-native-preview"
+        versionCode = 45
+        versionName = "1.13.4-native-preview"
     }
 
     // For repeatable test APK updates, supply a dedicated test keystore through CI secrets.
@@ -110,4 +110,5 @@ val copyNativeCatalog by tasks.registering(Sync::class) {
 }
 android.sourceSets.getByName("main").assets.srcDir(nativeCatalogAssets)
 tasks.named("preBuild").configure { dependsOn(copyNativeCatalog) }
+
 

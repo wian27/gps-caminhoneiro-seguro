@@ -7,22 +7,31 @@ internal data class TripItinerary(
     val stops:List<NativeCityIndex.City>,
     val destination:NativeCityIndex.City?,
     val gate:RoadPoint?=null,
-    val shared:Boolean=false
+    val shared:Boolean=false,
+    val originPoint:RoadPoint?=null,
+    val stopPoints:List<RoadPoint?> = emptyList()
 ) {
     val municipalities=listOfNotNull(origin)+stops+listOfNotNull(destination)
     val labels=(if(gps)listOf("Meu local") else emptyList())+municipalities.map { it.toString() }
 
-    // Only the last stop changes. Keep coordinates out of labels shared with history.
+    // Keep exact imported coordinates on their original leg, without adding coordinates to history labels.
+    private val overrides:List<RoadPoint?> get()=buildList {
+        if(origin!=null)add(originPoint)
+        stops.indices.forEach { add(stopPoints.getOrNull(it)) }
+        if(destination!=null)add(gate)
+    }
     fun routeStops(byCode:Map<String,RoadPoint>)=municipalities.mapIndexed { i,city ->
-        if(i==municipalities.lastIndex && gate!=null)TripStop(if(shared)"Ponto recebido • $city" else "Portaria • $city",gate)
-        else TripStop(city.toString(),byCode.getValue(city.code))
+        val exact=overrides.getOrNull(i)
+        val label=if(exact==null)city.toString() else if(i==municipalities.lastIndex && !shared)"Portaria • $city" else "Ponto recebido • $city"
+        TripStop(label,exact?:byCode.getValue(city.code))
     }
 
     fun problem():String?=when {
-        (gps && origin!=null) || (!gps && origin==null) || destination==null -> "Selecione origem e destino."
+        (gps && (origin!=null || originPoint!=null)) || (!gps && origin==null) || destination==null -> "Selecione origem e destino."
         stops.size>MAX_STOPS -> "Selecione até 10 paradas."
         municipalities.zipWithNext().withIndex().any { (i,pair)->
-            pair.first.code==pair.second.code && (gate==null || i!=municipalities.size-2)
+            pair.first.code==pair.second.code &&
+                (overrides[i]==overrides[i+1])
         } ->
             "Remova os municípios repetidos em sequência."
         else -> null
@@ -43,3 +52,4 @@ internal data class TripItinerary(
         }
     }
 }
+

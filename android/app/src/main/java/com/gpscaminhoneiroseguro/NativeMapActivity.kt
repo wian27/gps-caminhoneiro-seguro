@@ -33,6 +33,8 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.GeoPoint
 import kotlin.math.round
+import kotlin.coroutines.resume
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.CheckBox
@@ -523,7 +525,7 @@ class NativeMapActivity : GpsActivity() {
         if(resumed)receiveLocation()
     }
 
-    // O remetente só fornece um destino. Não aceite itinerários, perfis ou comandos externos.
+    // External apps provide places only. Navigation, profile and road restrictions remain local.
     private fun receiveLocation():Boolean {
         val incoming=intent ?: return false
         val text=when(incoming.action) {
@@ -536,37 +538,138 @@ class NativeMapActivity : GpsActivity() {
         importDialog?.dismiss()
         setupPrompt?.dismiss()
         if(!canPlan())return true
+        if(text.isBlank() || text.length>8192) {
+            Toast.makeText(this,"Link ou localização inválidos.",Toast.LENGTH_LONG).show()
+            return true
+        }
+        importDialog=ActionDialog(this,ActionTone.SAVE).setTitle("Importar localização ou rota?")
+            .setMessage("O GPS Seguro vai identificar os pontos recebidos. Links curtos e endereços podem precisar de internet; textos de endereço serão consultados pelo serviço de localização do Android quando necessário. A rota só será calculada depois da sua confirmação, usando o perfil do caminhão.")
+            .setNegativeButton("Cancelar",null)
+            .setPositiveButton("Continuar"){_,_->beginImport(text)}.show()
+        return true
+    }
+
+    private fun pasteLocation() {
+        if(!canPlan())return
+        importJob?.cancel()
+        importDialog?.dismiss()
+        val input=EditText(this).apply {
+            hint="Cole o link, endereço ou coordenadas"
+            inputType=android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            minLines=2;maxLines=5
+            filters=arrayOf(android.text.InputFilter.LengthFilter(8192))
+            importantForAutofill=View.IMPORTANT_FOR_AUTOFILL_NO
+        }
+        importDialog=ActionDialog(this,ActionTone.SAVE).setTitle("Importar link de localização")
+            .setMessage("Google Maps, Waze, coordenadas, endereços e links de rota do GPS Seguro. Links curtos e buscas de endereço podem precisar de internet. Os textos de endereço serão consultados pelo serviço de localização do Android quando necessário.")
+            .setView(input).setNegativeButton("Cancelar",null)
+            .setPositiveButton("Importar",null).show().also { dialog ->
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                    val text=input.text.toString().trim()
+                    if(text.isEmpty()) { input.error="Informe uma localização ou link.";return@setOnClickListener }
+                    dialog.dismiss()
+                    beginImport(text)
+                }
+            }
+    }
+
+    private suspend fun chooseImportedPlace(role:String,options:List<ImportedPlace>):ImportedPlace? {
+        if(options.size==1)return options.first()
+        return suspendCancellableCoroutine { continuation ->
+            val dialog=AlertDialog.Builder(this).setTitle("Confirme: $role")
+                .setItems(options.map { it.summary() }.toTypedArray()){_,i->
+                    if(continuation.isActive)continuation.resume(options[i])
+                }
+                .setNegativeButton("Cancelar"){_,_->if(continuation.isActive)continuation.resume(null)}
+                .create()
+            dialog.setOnDismissListener { if(continuation.isActive)continuation.resume(null) }
+            importDialog=dialog
+            continuation.invokeOnCancellation { runOnUiThread { if(dialog.isShowing)dialog.dismiss() } }
+            dialog.show()
+        }
+    }
+
+    private fun beginImport(text:String) {
+        if(!canPlan())return
+        importJob?.cancel()
+        importDialog?.dismiss()
+        setupPrompt?.dismiss()
         val owner=NativeTruckProfile.uid(this)
         fun ready()=resumed && !isDestroyed && !isFinishing && owner==NativeTruckProfile.uid(this) &&
             !TruckNavigation.active && !smallWindow
+        fun failure(detail:String) {
+            if(!ready())return
+            importDialog=AlertDialog.Builder(this).setTitle("Não foi possível importar")
+                .setMessage("$detail\n\nO planejamento anterior foi mantido. Confira a internet, o endereço ou compartilhe as coordenadas do alfinete.")
+                .setNegativeButton("Fechar",null).setPositiveButton("Tentar novamente"){_,_->if(ready())pasteLocation()}.show()
+        }
         importJob=imports.launch {
-            val point=withContext(Dispatchers.IO) { runCatching { SharedMapPoint.resolve(text) }.getOrNull() }
-            val place=point?.let { p -> withContext(Dispatchers.IO) {
-                runCatching { PointAutofill.municipality(applicationContext,p) }.getOrNull()
-            } }
-            val city=place?.let { m -> runCatching { destinations.municipalities() }.getOrNull()?.firstOrNull {
-                it.uf==m.uf && it.normalizedName==NativeCityIndex.normalize(m.city)
-            } }
+            val progress=AlertDialog.Builder(this@NativeMapActivity).setTitle("Importando rota")
+                .setMessage("Identificando localização…")
+                .setNegativeButton("Cancelar"){_,_->importJob?.cancel()}
+                .setOnCancelListener { importJob?.cancel() }.show()
+            importDialog=progress
+            val found=mutableListOf<Pair<String,List<ImportedPlace>>>()
+            var hasOrigin=false
+            try {
+                val parsed=withContext(Dispatchers.IO){ SharedMapPoint.resolveRoute(text) }
+                if(!ready())return@launch
+                if(parsed==null) {
+                    progress.dismiss()
+                    failure("Link não reconhecido ou sem destino explícito.")
+                    return@launch
+                }
+                hasOrigin=parsed.origin!=null
+                val cities=destinations.municipalities()
+                val targets=buildList {
+                    parsed.origin?.let { add("Origem" to it) }
+                    parsed.stops.forEachIndexed { i,stop->add("Parada ${i+1}" to stop) }
+                    add("Destino" to parsed.destination)
+                }
+                for((role,target) in targets) {
+                    progress.setMessage("Identificando: $role…")
+                    val candidates=ExternalTripLookup.candidates(applicationContext,cities,target)
+                    if(!ready())return@launch
+                    if(candidates.isEmpty()) {
+                        progress.dismiss()
+                        failure("Não encontramos uma localização confirmável no Brasil para: $role.")
+                        return@launch
+                    }
+                    found.add(role to candidates)
+                }
+            } catch(e:CancellationException) { throw e }
+              catch(_:Exception) { progress.dismiss();failure("A consulta de localização não foi concluída.");return@launch }
+            finally { if(progress.isShowing)progress.dismiss() }
             if(!ready())return@launch
-            if(city==null || point==null) {
-                importDialog=AlertDialog.Builder(this@NativeMapActivity).setTitle("Destino não identificado")
-                    .setMessage("Não foi possível confirmar o ponto no Brasil. Para links curtos, confira a internet. No Maps, mantenha o dedo sobre a entrada e compartilhe o alfinete ou as coordenadas.")
-                    .setNegativeButton("Fechar",null).setPositiveButton("Pesquisar"){_,_->if(ready())destinations.open()}.show()
-                return@launch
+            val chosen=mutableListOf<ImportedPlace>()
+            for((role,options) in found) {
+                val place=chooseImportedPlace(role,options)?:return@launch
+                if(!ready())return@launch
+                chosen.add(place)
             }
-            importDialog=AlertDialog.Builder(this@NativeMapActivity).setTitle("Localização recebida")
-                .setMessage("$city\n${point.pretty()}\n\nConfirme a entrada de caminhões. O novo planejamento substituirá o rascunho e usará o perfil do caminhão.")
-                .setNegativeButton("Cancelar",null).setPositiveButton("Planejar rota"){_,_->
+            val origin=if(hasOrigin)chosen.first() else null
+            val stops=chosen.drop(if(origin!=null)1 else 0).dropLast(1)
+            val destination=chosen.last()
+            val review=buildString {
+                append("Origem\n"+(origin?.summary()?:"Minha localização"))
+                stops.forEachIndexed { i,stop->append("\n\nParada ${i+1}\n"+stop.summary()) }
+                append("\n\nDestino\n"+destination.summary())
+                append("\n\nConfira cada ponto e as entradas para caminhões. Endereços sugeridos podem ser aproximados. O novo planejamento substituirá o rascunho; a rota será recalculada para o caminhão.")
+            }
+            importDialog=ActionDialog(this@NativeMapActivity,ActionTone.SAVE).setTitle("Confirmar rota recebida")
+                .setMessage(review).setNegativeButton("Cancelar",null)
+                .setPositiveButton("Planejar rota"){_,_->
                     if(ready()) {
-                        NativeTruckProfile.local(this@NativeMapActivity,"native_trip_draft").edit().clear()
-                            .putString("destination",city.code).putString("destination_label",city.toString())
-                            .putString("shared_point",point.pretty()).putString("origin_mode","gps")
-                            .putString("origin_label","Minha localização").apply()
+                        val edit=NativeTruckProfile.local(this@NativeMapActivity,"native_trip_draft").edit().clear()
+                            .putString("destination",destination.city.code).putString("destination_label",destination.city.toString())
+                        destination.point?.let { edit.putString("shared_point",SharedTripDraft.text(it)) }
+                        SharedTripDraft.writeOrigin(edit,origin?.city,origin?.point)
+                        SharedTripDraft.writeStops(edit,stops.map { it.city },stops.map { it.point })
+                        edit.apply()
                         planTrip()
                     }
                 }.show()
         }
-        return true
     }
 
     private fun planTrip() {
@@ -754,6 +857,7 @@ class NativeMapActivity : GpsActivity() {
         popup.menu.add(0,16,16,"Assistente de pontos")
         popup.menu.add(0,21,5,"Aparência")
         popup.menu.add(0,20,6,"🔔 Avisos da estrada")
+        popup.menu.add(0,22,7,"Importar link de localização")
         if(pointAdmin.allowed) {
             popup.menu.add(0,17,17,"Administração web")
             popup.menu.add(0,18,18,"Gerenciamento e auditoria")
@@ -777,6 +881,7 @@ class NativeMapActivity : GpsActivity() {
                 16 -> assistant.open()
                 20 -> RoadAlerts.show(this)
                 21 -> chooseAppearance()
+                22 -> pasteLocation()
                 17 -> pointAdmin.web()
                 18 -> if(pointAdmin.allowed)openScreen(NativeAdminActivity::class.java)
                 19 -> pointAdmin.choose()
@@ -1197,3 +1302,4 @@ class NativeMapActivity : GpsActivity() {
         handler.removeCallbacks(refresh);mapView.onDestroy();super.onDestroy()
     }
 }
+
