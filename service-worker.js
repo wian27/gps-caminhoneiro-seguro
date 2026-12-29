@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gps-caminhoneiro-shell-v106-login-google';
+const CACHE_NAME = 'gps-caminhoneiro-shell-v107-catalogos-br';
 const VENDOR_CACHE = 'gps-caminhoneiro-vendor-v1';
 const APP_SHELL = [
   './index.html', './js/portaria-rota.js', './js/empresas.js?v=102', './dados/empresas.json?v=102', './css/empresas.css',
@@ -24,6 +24,7 @@ const APP_SHELL = [
   './dados/postos-anp-pr.json',
   './dados/postos-anp-sul.json',
   './dados/postos-anp-ms.json',
+  './dados/postos-anp-br-adicionais.json',
   './dados/bases-policiais-sp.json',
   './dados/bases-pmrv-sp-osm.json',
   './dados/bases-pmrv-sp-atlas.json',
@@ -124,7 +125,7 @@ self.addEventListener('fetch', event => {
 
   if (url.origin !== self.location.origin) return;
 
-  if (url.pathname.endsWith('/js/modular/app-legado.js') || url.pathname.includes('/css/modular/') || url.pathname.endsWith('/dados/postos-anp-sp.json') || url.pathname.endsWith('/dados/bases-pmrv-sp-osm.json') || url.pathname.endsWith('/dados/bases-policiais-sul.json') ||
+  if (url.pathname.endsWith('/js/modular/app-legado.js') || url.pathname.includes('/css/modular/') || url.pathname.endsWith('/dados/postos-anp-sp.json') || url.pathname.endsWith('/dados/postos-anp-br-adicionais.json') || url.pathname.endsWith('/dados/radares-prf.json') || url.pathname.endsWith('/dados/pedagios-antt.json') || url.pathname.endsWith('/dados/bases-pmrv-sp-osm.json') || url.pathname.endsWith('/dados/bases-policiais-sul.json') ||
       ['/selecao-rotas.js','/js/empresas.js','/js/portaria-rota.js','/js/pre-perfis.js','/dados/empresas.json','/dados/pre-perfis-locais.json'].some(path=>url.pathname.endsWith(path))) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);

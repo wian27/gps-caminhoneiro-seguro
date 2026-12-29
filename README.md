@@ -78,3 +78,10 @@ estão bloqueados para navegação até a confirmação das coordenadas, sentido
 status operacional quando aplicável e a comparação com os registros existentes
 (incluindo Firestore). Não converter uma autorização de obra em ponto operacional,
 e não criar duplicatas ao revisar um equipamento substituído ou remanejado.
+
+## Ampliação nacional de catálogos — 29/12/2026
+
+- O catálogo complementar `dados/postos-anp-br-adicionais.json` utiliza a [API oficial da ANP](https://revendedoresapi.anp.gov.br/v1/combustivel), com coordenadas cruzadas com as malhas estaduais do IBGE. Filtra endereço explicitamente rodoviário, diesel, registros com indícios de fechamento e possíveis duplicidades. Preserva os IDs anteriores, inclusive correções Master. A consulta de SP retornou limite de requisições; seus pontos anteriores foram mantidos. A autorização ANP não confirma acesso ou manobra de carreta.
+- A atualização aditiva de `dados/radares-prf.json` inclui apenas novos identificadores ativos publicados pela PRF com posição válida, sem conflito próximo no mesmo sentido. Divergências, equipamentos ausentes da consulta recente e potenciais substituições permanecem em `dados/revisao/radares-prf-divergencias-2026-12-29.json` para revisão antes de alterar alertas existentes.
+- Foram incluídos nove pórticos Free Flow da Ecovias das Gerais, na BR-116/251/MG, com coordenadas oficiais e cobrança a partir de 14/12/2026 (Deliberação ANTT 336/2026). As tarifas por número de eixos são informativas e não são usadas automaticamente até a validação do sentido. O download nacional da ANTT retornou HTTP 503; mantido o catálogo anterior.
+- O relatório `dados/revisao/importacao-nacional-2026-12-29.json` contabiliza a coleta, inclusões e filtros. Os catálogos estáticos são distribuídos na Web/PWA, evitando milhares de leituras repetidas no Firestore. O APK nativo instalado usa catálogos empacotados e necessita atualização própria para receber os dados.
