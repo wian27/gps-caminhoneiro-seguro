@@ -1,0 +1,281 @@
+{
+  "date": "2026-12-29",
+  "fuel": {
+    "new": 5065,
+    "previous": 992,
+    "states_received": [
+      "AC",
+      "AL",
+      "AM",
+      "AP",
+      "BA",
+      "CE",
+      "DF",
+      "ES",
+      "GO",
+      "MA",
+      "MG",
+      "MS",
+      "MT",
+      "PA",
+      "PB",
+      "PE",
+      "PI",
+      "PR",
+      "RJ",
+      "RN",
+      "RO",
+      "RR",
+      "RS",
+      "SC",
+      "SE",
+      "TO"
+    ],
+    "source": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/paineis-dinamicos-do-abastecimento/painel-dinamico-de-relatorio-de-revenda",
+    "states": {
+      "AC": {
+        "received": 195,
+        "not_explicit_rural_highway": 167,
+        "added": 21,
+        "no_diesel": 2,
+        "invalid_coordinates": 4,
+        "status_requires_review": 1
+      },
+      "AL": {
+        "received": 572,
+        "not_explicit_rural_highway": 405,
+        "added": 158,
+        "status_requires_review": 6,
+        "no_diesel": 2,
+        "possible_duplicate": 1
+      },
+      "AM": {
+        "received": 865,
+        "not_explicit_rural_highway": 831,
+        "added": 29,
+        "invalid_coordinates": 4,
+        "status_requires_review": 1
+      },
+      "AP": {
+        "received": 146,
+        "not_explicit_rural_highway": 119,
+        "invalid_coordinates": 6,
+        "added": 19,
+        "status_requires_review": 1,
+        "no_diesel": 1
+      },
+      "BA": {
+        "received": 3755,
+        "not_explicit_rural_highway": 3014,
+        "added": 590,
+        "invalid_coordinates": 130,
+        "possible_duplicate": 6,
+        "status_requires_review": 3,
+        "invalid_coordinates_or_uf": 6,
+        "no_diesel": 6
+      },
+      "CE": {
+        "received": 2036,
+        "not_explicit_rural_highway": 1692,
+        "added": 265,
+        "invalid_coordinates": 69,
+        "status_requires_review": 4,
+        "no_diesel": 3,
+        "invalid_coordinates_or_uf": 2,
+        "possible_duplicate": 1
+      },
+      "DF": {
+        "received": 392,
+        "not_explicit_rural_highway": 372,
+        "added": 20
+      },
+      "ES": {
+        "received": 802,
+        "not_explicit_rural_highway": 575,
+        "added": 201,
+        "invalid_coordinates": 14,
+        "status_requires_review": 3,
+        "invalid_coordinates_or_uf": 3,
+        "no_diesel": 5,
+        "possible_duplicate": 1
+      },
+      "GO": {
+        "received": 2079,
+        "not_explicit_rural_highway": 1769,
+        "added": 289,
+        "status_requires_review": 3,
+        "no_diesel": 6,
+        "invalid_coordinates": 10,
+        "invalid_coordinates_or_uf": 2
+      },
+      "MA": {
+        "received": 1828,
+        "not_explicit_rural_highway": 1506,
+        "added": 224,
+        "invalid_coordinates": 84,
+        "status_requires_review": 3,
+        "invalid_coordinates_or_uf": 2,
+        "no_diesel": 4,
+        "possible_duplicate": 5
+      },
+      "MG": {
+        "received": 5065,
+        "not_explicit_rural_highway": 4227,
+        "added": 519,
+        "invalid_coordinates": 50,
+        "already_registered": 247,
+        "no_diesel": 14,
+        "status_requires_review": 5,
+        "invalid_coordinates_or_uf": 3
+      },
+      "MS": {
+        "received": 636,
+        "not_explicit_rural_highway": 551,
+        "added": 63,
+        "already_registered": 17,
+        "status_requires_review": 1,
+        "invalid_coordinates": 1,
+        "no_diesel": 3
+      },
+      "MT": {
+        "received": 1188,
+        "not_explicit_rural_highway": 992,
+        "added": 42,
+        "already_registered": 127,
+        "no_diesel": 11,
+        "invalid_coordinates": 15,
+        "status_requires_review": 1
+      },
+      "PA": {
+        "received": 1779,
+        "added": 375,
+        "not_explicit_rural_highway": 1300,
+        "invalid_coordinates": 80,
+        "no_diesel": 14,
+        "possible_duplicate": 4,
+        "status_requires_review": 3,
+        "invalid_coordinates_or_uf": 3
+      },
+      "PB": {
+        "received": 888,
+        "not_explicit_rural_highway": 756,
+        "added": 119,
+        "invalid_coordinates_or_uf": 3,
+        "invalid_coordinates": 4,
+        "status_requires_review": 2,
+        "no_diesel": 2,
+        "possible_duplicate": 2
+      },
+      "PE": {
+        "received": 1644,
+        "not_explicit_rural_highway": 1318,
+        "added": 303,
+        "status_requires_review": 11,
+        "no_diesel": 2,
+        "invalid_coordinates": 5,
+        "invalid_coordinates_or_uf": 4,
+        "possible_duplicate": 1
+      },
+      "PI": {
+        "received": 1245,
+        "not_explicit_rural_highway": 1080,
+        "invalid_coordinates": 35,
+        "added": 129,
+        "no_diesel": 1
+      },
+      "PR": {
+        "received": 2937,
+        "not_explicit_rural_highway": 2455,
+        "added": 335,
+        "invalid_coordinates": 92,
+        "already_registered": 34,
+        "status_requires_review": 4,
+        "invalid_coordinates_or_uf": 2,
+        "no_diesel": 14,
+        "possible_duplicate": 1
+      },
+      "RJ": {
+        "received": 1996,
+        "not_explicit_rural_highway": 1681,
+        "added": 303,
+        "status_requires_review": 3,
+        "no_diesel": 6,
+        "invalid_coordinates_or_uf": 3
+      },
+      "RN": {
+        "received": 760,
+        "not_explicit_rural_highway": 632,
+        "status_requires_review": 2,
+        "added": 114,
+        "invalid_coordinates": 9,
+        "no_diesel": 2,
+        "invalid_coordinates_or_uf": 1
+      },
+      "RO": {
+        "received": 545,
+        "not_explicit_rural_highway": 487,
+        "added": 38,
+        "invalid_coordinates": 17,
+        "possible_duplicate": 2,
+        "no_diesel": 1
+      },
+      "RR": {
+        "received": 152,
+        "not_explicit_rural_highway": 132,
+        "added": 19,
+        "invalid_coordinates": 1
+      },
+      "RS": {
+        "received": 3147,
+        "not_explicit_rural_highway": 2693,
+        "added": 404,
+        "already_registered": 12,
+        "invalid_coordinates": 30,
+        "possible_duplicate": 3,
+        "status_requires_review": 2,
+        "invalid_coordinates_or_uf": 1,
+        "no_diesel": 2
+      },
+      "SC": {
+        "received": 2091,
+        "added": 354,
+        "not_explicit_rural_highway": 1686,
+        "invalid_coordinates": 32,
+        "invalid_coordinates_or_uf": 1,
+        "already_registered": 9,
+        "status_requires_review": 2,
+        "no_diesel": 4,
+        "possible_duplicate": 3
+      },
+      "SE": {
+        "received": 340,
+        "not_explicit_rural_highway": 249,
+        "invalid_coordinates": 10,
+        "added": 80,
+        "status_requires_review": 1
+      },
+      "TO": {
+        "received": 483,
+        "not_explicit_rural_highway": 423,
+        "added": 52,
+        "invalid_coordinates": 6,
+        "no_diesel": 2
+      }
+    },
+    "SP": "API retornou HTTP 429; catálogo anterior preservado."
+  },
+  "radar": {
+    "new": 20,
+    "previous": 1069,
+    "official_active_with_valid_coords": 892,
+    "review": 391,
+    "source": "https://www.gov.br/prf/pt-br/assuntos/fiscalizacao-de-velocidade/radares-fixos"
+  },
+  "toll": {
+    "new": 9,
+    "previous": 284,
+    "source": "https://www.gov.br/antt/pt-br/assuntos/rodovias/concessionarias/lista-de-concessoes/ecovias-das-gerais/revisoes-e-reajustes/localizacao-das-pracas-de-pedagio/localizacao-das-pracas-de-pedagio",
+    "authorization": "https://anttlegis.antt.gov.br/action/ActionDatalegis.php?acao=abrirTextoAto&cod_menu=9230&cod_modulo=623&numeroAto=00000336&orgao=DG%2FANTT%2FMT&seqAto=000&tipo=DLB&valorAno=2026",
+    "bulk": "ANTT JSON/CSV/CKAN indisponíveis (HTTP 503); base anterior preservada."
+  }
+}
