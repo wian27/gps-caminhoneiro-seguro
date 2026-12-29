@@ -41,8 +41,8 @@ android {
         applicationId = "com.gpscaminhoneiroseguro.nativepreview"
         minSdk = 26
         targetSdk = 36
-        versionCode = 45
-        versionName = "1.13.4-native-preview"
+        versionCode = 46
+        versionName = "1.13.5-native-preview"
     }
 
     // For repeatable test APK updates, supply a dedicated test keystore through CI secrets.
@@ -80,6 +80,8 @@ android {
 }
 
 dependencies {
+    implementation("androidx.car.app:app:1.7.0")
+    implementation("androidx.car.app:app-projected:1.7.0")
     implementation("com.google.android.libraries.places:places:5.3.0")
     implementation("androidx.fragment:fragment:1.8.9")
     implementation("androidx.core:core-ktx:1.16.0")

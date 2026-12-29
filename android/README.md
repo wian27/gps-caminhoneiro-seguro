@@ -34,3 +34,11 @@ Abra a pasta `android/` no Android Studio com JDK 17 e SDK Android 36 instalados
 Também existe o workflow [Android test APK](https://github.com/wian27/gps-caminhoneiro-seguro/actions/workflows/android-test.yml). Ele compila automaticamente um APK debug a cada alteração Android na `main` e guarda o artefato por 14 dias; permite iniciar uma compilação manual pela aba Actions. O APK debug serve para teste e não pode ser enviado à Play Store.
 
 Ainda não foi produzido AAB nem chave de upload. Guarde a keystore fora do repositório. Antes do envio, complete as declarações de localização do Play Console e grave um vídeo que demonstre o uso minimizado durante uma viagem iniciada pelo motorista.
+
+## Android Auto (piloto 1.13.5)
+
+- O serviço de projeção usa AndroidX Car App 1.7.0, a categoria de navegação e validação de assinatura dos hosts. Nenhuma permissão de localização nova é solicitada pela central.
+- A central acompanha uma viagem já iniciada no celular (somente com o veículo parado): exibe próxima manobra, distâncias e ETA apenas com GPS confirmado; o mesmo serviço continua alertas sonoros e recálculo. O botão Encerrar termina a viagem compartilhada; desconectar a central não encerra a viagem no telefone.
+- Superfície inicial de mapa: diagrama geográfico norte para cima do traçado real e pontos de referência próximos; sem mapa-base/ruas adjacentes. Pontos de catálogo não confirmam sentido, acesso, fiscalização ou liberação de rodovia.
+- O Google Play precisa ser a origem confiável da instalação para testar a projeção numa central real (compartilhamento interno de apps ou faixa de teste interno); o ajuste de fontes desconhecidas do Android Auto não libera apps da Car App Library. DHU é a opção de emulação em ambiente de desenvolvimento. Não é uma publicação da Play Store nem comprovação de conformidade com sua revisão.
+- Faça o primeiro teste com o caminhão parado. Sem validação em central real: não utilize o piloto como única orientação na estrada.

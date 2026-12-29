@@ -44,7 +44,7 @@ internal object RoadCatalog {
             "bases-pmrv-sp-osm","bases-pmrv-sp-atlas","bases-policiais-pr","bases-policiais-sul"),
         "servico" to listOf("locais-descanso-sp","locais-descanso-pr","locais-descanso-sul","bases-apoio-sul-antt",
             "oficinas-caminhoes-sul","postos-pesagem-sul-antt","locais-apoio-ms"),
-        "anp" to listOf("mg","mt","sp","pr","sul","ms").map { "postos-anp-$it" }
+        "anp" to listOf("mg","mt","sp","pr","sul","ms","br-adicionais").map { "postos-anp-$it" }
     )
     private val layers=mapOf("radar" to "radars","pedagio" to "tolls","toll" to "tolls","escape" to "escape",
         "policia" to "police","police_base" to "police","anp" to "anp","weigh_station" to "weigh",
@@ -184,6 +184,9 @@ internal class NativeRoadCatalog(context:Context,private val update:(List<RoadRe
             key!=null && removals.containsKey(key)
         }
         // Shared by the map and location service. Retain public, verified data between partial reads.
+        @Volatile private var carRecords:List<RoadRecord> = emptyList()
+        internal fun carPoints():List<RoadRecord> = visible(carRecords)
+        private val carLayers=setOf("ws-radars","ws-tolls","ws-anp","ws-clearances","ws-restrictions")
         private val previousPoints=CatalogMemory<RoadRecord>()
         private val previousEdits=CatalogMemory<JSONObject>()
     }
@@ -242,6 +245,7 @@ internal class NativeRoadCatalog(context:Context,private val update:(List<RoadRe
     fun close(){closed=true;unwatch();worker.shutdownNow()}
     private fun publish(rows:List<RoadRecord>,status:String,initial:Boolean=false) {
         if(closed)return
+        if(!initial || carRecords.isEmpty())carRecords=rows.filter { it.layer in carLayers }
         if(!initial || NativeRadarCatalog.latest==null)NativeRadarCatalog.update(visible(rows))
         main.post { if(!closed)update(visible(rows),status) }
     }
