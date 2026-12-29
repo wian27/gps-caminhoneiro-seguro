@@ -52,6 +52,16 @@ class TruckRoutingTest {
         assertTrue(opts.getBoolean("hazmat") && opts.getBoolean("exclude_unpaved"))
         assertEquals(4.5,truck.copy(margin=0.0).routingHeight,0.0)
     }
+    @Test fun brazilianHighwayReferencesAreNormalizedFromActualManeuverNames() {
+        assertEquals(setOf("SP-320","BR-153"),TruckRouting.roadRefs(listOf("sp320", "SP 320 / BR-153", "Rua 123", "AB-123")))
+        val raw=JSONObject(response)
+        val maneuver=raw.getJSONObject("trip").getJSONArray("legs").getJSONObject(0).getJSONArray("maneuvers").getJSONObject(0)
+        maneuver.put("street_names",org.json.JSONArray().put("SP 320"))
+        val parsed=TruckRouting.parse(raw.toString(),stops,truck,0).single()
+        assertEquals(setOf("SP-320"),parsed.guidance!!.legs.first().turns.first().roadRefs)
+        assertTrue(parsed.guidance!!.legs.first().turns.first().namedRoad)
+    }
+
     @Test fun shorterSearchPreservesAllTruckConstraints() {
         val normal=TruckRouting.body(stops,truck)
         val shorter=TruckRouting.body(stops,truck,shortest=true)
