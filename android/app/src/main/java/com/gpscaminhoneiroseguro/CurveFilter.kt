@@ -53,14 +53,82 @@ internal object CurveFilter {
         return route.copy(bends=check.bends,caution=text,curvePenalty=check.penalty,routerWarning=route.caution!=null)
     }
 
-    // Keep the distance order and the driver's manual choice. Compare like-for-like
-    // router warnings, within 15% of the fastest estimated journey in that group.
+    // Keep distance order and manual choice. Within 15% of the fastest journey,
+    // prefer fewer curve warnings, then fewer apparent exits/reentries, then time.
     fun preferredIndex(routes:List<NativeRoute>):Int {
         if(routes.size<2)return 0
         val group=routes.indices.filter { !routes[it].routerWarning }.ifEmpty { routes.indices.toList() }
         val fastest=group.mapNotNull { routes[it].seconds }.minOrNull()?:return group.first()
         return group.filter { (routes[it].seconds?:Double.POSITIVE_INFINITY)<=fastest*1.15+0.001 }
-            .minByOrNull { routes[it].curvePenalty }?:group.first()
+            .minWithOrNull(compareBy<Int> { routes[it].curvePenalty }
+                .thenBy { highwayDetours(routes[it]) }
+                .thenBy { routes[it].seconds?:Double.POSITIVE_INFINITY })?:group.first()
+    }
+
+    // An advisory ranking signal only. Never remove a route, invent a direct connection,
+    // suppress an instruction, or infer that the main highway is open to this truck.
+    internal fun highwayDetours(route:NativeRoute):Int {
+        val plan=route.guidance?:return 0
+        val along=plan.distances
+        if(along.size!=route.path.size)return 0
+        fun transition(type:Int)=type in 17..21 || type==26
+        fun sameDirection(leg:TruckLeg,exit:Int,rejoin:Int):Boolean {
+            val start=max(along[leg.from],along[exit]-100.0)
+            val finish=min(along[leg.to],along[rejoin]+100.0)
+            if(along[exit]-start<40.0 || finish-along[rejoin]<40.0)return false
+            fun sample(m:Double):RoadPoint {
+                val index=along.binarySearch(m)
+                if(index>=0)return route.path[index]
+                val high=(-index-1).coerceIn(1,along.lastIndex)
+                val low=high-1
+                val fraction=(m-along[low])/(along[high]-along[low])
+                val a=route.path[low]
+                val b=route.path[high]
+                return RoadPoint(a.lat+(b.lat-a.lat)*fraction,a.lon+(b.lon-a.lon)*fraction)
+            }
+            val a=sample(start)
+            val b=route.path[exit]
+            val c=route.path[rejoin]
+            val d=sample(finish)
+            val ux=(b.lon-a.lon)*cos(Math.toRadians((a.lat+b.lat)/2))
+            val uy=b.lat-a.lat
+            val vx=(d.lon-c.lon)*cos(Math.toRadians((c.lat+d.lat)/2))
+            val vy=d.lat-c.lat
+            val scale=hypot(ux,uy)*hypot(vx,vy)
+            return scale>0.0 && (ux*vx+uy*vy)/scale>=0.5
+        }
+        var count=0
+        // A deliberate intermediate destination ends a leg; never compare across it.
+        for(leg in plan.legs) {
+            val turns=leg.turns
+            if(turns.size<4)continue
+            var i=1
+            while(i<turns.lastIndex) {
+                val refs=turns[i-1].roadRefs
+                val first=turns[i]
+                if(refs.isEmpty() || (first.roadRefs.any { it in refs } && !transition(first.type))) {
+                    i++;continue
+                }
+                var evidence=false
+                var j=i
+                while(j<turns.lastIndex && j-i<=100) {
+                    val step=turns[j]
+                    val meters=along[step.index]-along[first.index]
+                    if(meters>12000.0)break
+                    val same=step.roadRefs.any { it in refs }
+                    if(j>i && same && !transition(step.type)) {
+                        if(evidence && meters>=30.0 && sameDirection(leg,first.index,step.index))count++
+                        i=j-1
+                        break
+                    }
+                    // Without named roads, require an explicit ramp/roundabout maneuver.
+                    evidence=evidence || transition(step.type) || step.type==27 || (step.namedRoad && !same)
+                    j++
+                }
+                i++
+            }
+        }
+        return count
     }
 
     private class Check {
