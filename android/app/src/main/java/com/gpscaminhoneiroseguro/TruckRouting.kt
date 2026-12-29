@@ -6,7 +6,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.*
 
-internal data class TruckTurn(val index:Int,val instruction:String,val type:Int=0,val exitNumber:Int?=null)
+internal data class TruckTurn(val index:Int,val instruction:String,val type:Int=0,val exitNumber:Int?=null,
+    val roadRefs:Set<String> = emptySet(), val namedRoad:Boolean=false)
 internal data class TruckLeg(val from:Int,val to:Int,val turns:List<TruckTurn>,val hasToll:Boolean=false)
 internal data class TruckPlan(
     val profile:NativeTruckProfile, val legs:List<TruckLeg>, val distances:DoubleArray,
@@ -120,14 +121,15 @@ internal object TruckRouting {
                         require(from==last && end in from..shape.lastIndex)
                         last=end
                         val label=ManeuverText.read(move,language)
-                        move.optJSONArray("street_names")?.let { names ->
-                            val road=(0 until names.length()).firstNotNullOfOrNull { k ->
-                                highway.find(names.optString(k))?.value
-                            }
-                            if(road!=null)roads[road]=(roads[road]?:0.0)+move.optDouble("length",0.0)
+                        val names=move.optJSONArray("street_names")?.let { rows ->
+                            List(rows.length()) { rows.optString(it) }.filter { it.isNotBlank() }
+                        }.orEmpty()
+                        val refs=roadRefs(names)
+                        refs.firstOrNull()?.let { road ->
+                            roads[road]=(roads[road]?:0.0)+move.optDouble("length",0.0)
                         }
                         TruckTurn(base+from,label,move.optInt("type",0),
-                            move.optInt("roundabout_exit_count").takeIf { it>0 })
+                            move.optInt("roundabout_exit_count").takeIf { it>0 },refs,names.isNotEmpty())
                     }
                     require(turns.last().index==path.lastIndex && turns.zipWithNext().all { (a,b)->a.index<b.index })
                     TruckLeg(base,path.lastIndex,turns,leg.optJSONObject("summary")?.optBoolean("has_toll")==true)
@@ -150,7 +152,13 @@ internal object TruckRouting {
         }
     }
 
-    private val highway=Regex("""\b[A-Z]{2}[- ]\d{2,4}\b""")
+    // Normalize aliases such as SP-320, SP 320 and sp320, retaining only Brazilian road refs.
+    private val highway=Regex("""\b(BR|AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)[ -]*(\d{2,4})\b""",RegexOption.IGNORE_CASE)
+    internal fun roadRefs(names:List<String>):Set<String> = names.flatMap { name ->
+        highway.findAll(name).map { match ->
+            match.groupValues[1].uppercase(java.util.Locale.ROOT)+"-"+match.groupValues[2]
+        }.toList()
+    }.toSet()
 
     // Only the explicit trip preview compares routes. Rerouting keeps the original heading and one request.
     fun preview(endpoint:String,stops:List<TripStop>,truck:NativeTruckProfile,language:RouteLanguage):List<NativeRoute> =
