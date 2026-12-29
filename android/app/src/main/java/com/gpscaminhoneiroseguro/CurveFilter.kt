@@ -54,15 +54,30 @@ internal object CurveFilter {
     }
 
     // Keep distance order and manual choice. Within 15% of the fastest journey,
-    // prefer fewer curve warnings, then fewer apparent exits/reentries, then time.
+    // do not let mild/uncertain bends alone override the standard truck costing.
+    // Still prioritize serious bend warnings and apparent highway exits/reentries.
     fun preferredIndex(routes:List<NativeRoute>):Int {
         if(routes.size<2)return 0
         val group=routes.indices.filter { !routes[it].routerWarning }.ifEmpty { routes.indices.toList() }
         val fastest=group.mapNotNull { routes[it].seconds }.minOrNull()?:return group.first()
         return group.filter { (routes[it].seconds?:Double.POSITIVE_INFINITY)<=fastest*1.15+0.001 }
-            .minWithOrNull(compareBy<Int> { routes[it].curvePenalty }
+            .minWithOrNull(compareBy<Int> { seriousBends(routes[it]) }
                 .thenBy { highwayDetours(routes[it]) }
+                .thenBy { if(routes[it].guidance?.shortestQuery==true)1 else 0 }
+                .thenBy { routes[it].curvePenalty }
                 .thenBy { routes[it].seconds?:Double.POSITIVE_INFINITY })?:group.first()
+    }
+
+    // Keep reversals and measured radius warnings ahead of routing preference.
+    // Lesser geometric warnings remain displayed and used in the final comparison.
+    private fun seriousBends(route:NativeRoute):Int=route.bends.fold(0) { weight,bend ->
+        weight+
+        when {
+            bend.risk==Risk.REVERSAL -> 6
+            bend.degrees>=135 -> 4
+            bend.risk==Risk.TIGHT -> 2
+            else -> 0
+        }
     }
 
     // An advisory ranking signal only. Never remove a route, invent a direct connection,
