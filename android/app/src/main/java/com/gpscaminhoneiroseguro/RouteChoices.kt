@@ -88,7 +88,7 @@ internal class RouteChoices(private val screen:Activity) {
     fun close(){ current?.dismiss();current=null }
 
     fun open(routes:List<NativeRoute>,selected:Int,lang:RouteLanguage,actions:Map<String,()->Unit>,
-             saveLabel:String?=null,onChoice:(Int)->Unit) {
+             saveLabel:String?=null,onMap:()->Unit={},onChoice:(Int)->Unit) {
         close()
         val dialog=Dialog(screen)
         current=dialog
@@ -103,6 +103,12 @@ internal class RouteChoices(private val screen:Activity) {
             setPadding(0,dp(5),0,dp(6))
             maxLines=3
             ellipsize=TextUtils.TruncateAt.END
+        })
+        if(routes.size>1 && comparing)body.addView(label(
+            lang.text("Compare os cartões ou abra o mapa, amplie e toque na linha de outra rota.",
+                "Compare the cards or open the map, zoom in and tap another route.",
+                "Compara las tarjetas o abre el mapa, amplía y toca otra ruta."),14,muted).apply {
+            setPadding(0,dp(5),0,dp(6))
         })
         if(routes.size>1)routes.forEachIndexed { index,item ->
             val choice=card(item,index,index==selected,index==0,lang){
@@ -135,10 +141,10 @@ internal class RouteChoices(private val screen:Activity) {
             addView(scroll,LinearLayout.LayoutParams(-1,-2,1f))
             addView(Button(screen,null,android.R.attr.borderlessButtonStyle).apply {
                 isAllCaps=false
-                text=if(comparing)lang.text("Ver no mapa","View on map","Ver en el mapa") else lang.text("Voltar","Back","Volver")
+                text=if(comparing)lang.text("Comparar rotas no mapa","Compare routes on map","Comparar rutas en el mapa") else lang.text("Voltar","Back","Volver")
                 setTextColor(green)
                 textSize=16f
-                setOnClickListener { dialog.dismiss() }
+                setOnClickListener { dialog.dismiss();if(comparing)onMap() }
             },-1,dp(56))
         }
         dialog.setContentView(content)

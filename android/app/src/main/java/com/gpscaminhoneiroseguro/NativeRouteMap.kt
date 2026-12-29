@@ -3,6 +3,8 @@ package com.gpscaminhoneiroseguro
 import android.app.Activity
 import android.app.AlertDialog
 import android.graphics.Color
+import android.graphics.PointF
+import android.graphics.RectF
 import android.util.AtomicFile
 import android.view.View
 import android.widget.Button
@@ -194,10 +196,43 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
     }
     private fun showChoices(actions:Map<String,()->Unit> = emptyMap(),saveLabel:String?=null) {
         val snapshot=state?:return
-        choices.open(snapshot.routes,snapshot.selected,language,actions,saveLabel) { index ->
+        choices.open(snapshot.routes,snapshot.selected,language,actions,saveLabel,onMap={
+            if(state===snapshot && !TruckNavigation.active)fitAll()
+        }) { index ->
             checkOwner()
-            if(state===snapshot && !TruckNavigation.active)show(snapshot.routes,index)
+            if(state===snapshot && !TruckNavigation.active && index!=snapshot.selected)show(snapshot.routes,index,refit=false)
         }
+    }
+
+    private fun fitAll() {
+        if(state==null || TruckNavigation.active)return
+        releaseFollow()
+        fit=true
+        draw()
+    }
+
+    /** Direct route selection in preview only. Shared segments keep the current
+     * route: the driver must touch a distinct alternate segment or its card. */
+    fun selectAt(point:PointF):Boolean {
+        checkOwner()
+        val snapshot=state?:return false
+        if(TruckNavigation.active || snapshot.routes.size<2)return false
+        val m=map()?:return false
+        if(m.style?.getLayer("trip-alternatives")==null)return false
+        val activeLayers=arrayOf("trip-line-route","trip-front-route")
+        fun indices(features:List<Feature>)=features.mapNotNull { it.getNumberProperty("route_index")?.toInt() }
+        val exact=m.queryRenderedFeatures(point,"trip-alternatives")
+        val exactActive=m.queryRenderedFeatures(point,*activeLayers).isNotEmpty()
+        val index=if(exactActive || exact.isNotEmpty())
+            RoutePreviewTap.pick(snapshot.selected,snapshot.routes.size,exactActive,indices(exact))
+        else {
+            val pad=12*screen.resources.displayMetrics.density
+            val area=RectF(point.x-pad,point.y-pad,point.x+pad,point.y+pad)
+            RoutePreviewTap.pick(snapshot.selected,snapshot.routes.size,
+                m.queryRenderedFeatures(area,*activeLayers).isNotEmpty(),indices(m.queryRenderedFeatures(area,"trip-alternatives")))
+        }?:return false
+        show(snapshot.routes,index,refit=false)
+        return true
     }
 
     fun preview(routes:List<NativeRoute>) {
@@ -205,10 +240,10 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         if(routes.size>1)showChoices()
     }
 
-    fun show(routes:List<NativeRoute>,selected:Int=0) {
+    fun show(routes:List<NativeRoute>,selected:Int=0,refit:Boolean=true) {
         releaseFollow()
         state=State(routes,selected,NativeTruckProfile.uid(screen))
-        fit=true
+        fit=refit
         button.visibility=View.VISIBLE
         curves.visibility=if(routes[selected].bends.isEmpty())View.GONE else View.VISIBLE
         previewActions.visibility=View.VISIBLE
@@ -219,7 +254,9 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
             routes.size>1 -> "$name ${selected+1}"
             else -> language.text("Prévia","Preview","Vista previa")
         }
-        val more=language.text("Ver opções","View options","Ver opciones")
+        val more=if(routes.size>1)language.text("Ver opções • Toque nas rotas do mapa",
+            "View options • Tap routes on map","Ver opciones • Toca las rutas del mapa")
+            else language.text("Ver opções","View options","Ver opciones")
         brief=null
         roadConflict=null
         previewLabel="$label • ${routes[selected].summary()}\n$more"
@@ -290,9 +327,12 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         s.getSourceAs<GeoJsonSource>("trip-corners")?.setGeoJson(FeatureCollection.fromFeatures(bends.map {
             Feature.fromGeometry(requireNotNull(route).path[it.vertex].geo())
         }))
-        val others=state?.routes.orEmpty().filter { it!==route }
-        val alternatives=others.map { other ->
-            Feature.fromGeometry(LineString.fromLngLats(other.path.map { Point.fromLngLat(it.lon,it.lat) }))
+        val snapshot=state
+        val others=snapshot?.routes.orEmpty().filter { it!==route }
+        val alternatives=snapshot?.routes.orEmpty().mapIndexedNotNull { index,other ->
+            if(index==snapshot?.selected)null else Feature.fromGeometry(
+                LineString.fromLngLats(other.path.map { Point.fromLngLat(it.lon,it.lat) }))
+                .apply { addNumberProperty("route_index",index) }
         }
         s.getSourceAs<GeoJsonSource>("trip-others")?.setGeoJson(FeatureCollection.fromFeatures(alternatives))
         tailStart=-1
@@ -418,6 +458,8 @@ internal class NativeRouteMap(private val screen:Activity,private val button:But
         val saveLabel=language.text("Salvar trajeto no aparelho","Save route on device","Guardar ruta en el dispositivo")
         actions[saveLabel]={ save(r) }
         if(r.seconds!=null)actions[language.text("Adicionar ao histórico da conta","Add to trip history","Añadir al historial de viajes")]={ TripHistory.store(screen,r) }
+        if(!TruckNavigation.active && (state?.routes?.size?:0)>1)
+            actions[language.text("Enquadrar todas as rotas no mapa","Fit all routes on map","Ver todas las rutas en el mapa")]={ fitAll() }
         if(!TruckNavigation.active)actions[language.text("Fechar prévia","Close preview","Cerrar vista previa")]={ clear() }
         showChoices(actions,saveLabel)
     }

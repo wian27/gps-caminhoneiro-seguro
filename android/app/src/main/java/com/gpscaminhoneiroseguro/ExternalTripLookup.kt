@@ -41,7 +41,7 @@ internal object ExternalTripLookup {
                     val label=address.getAddressLine(0)?.replace(Regex("[\\r\\n]")," ")?.take(220)
                     locate(p,label)?.let(results::add)
                 }
-                results
+                withContext(Dispatchers.Default) { AddressDestinationFilter.filter(target.query,cities,results) }
             }
         }
     }

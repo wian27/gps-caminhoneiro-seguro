@@ -131,8 +131,12 @@ internal object SharedMapPoint {
                     if(parts.size<2)return null
                     return route(decode(parts.first()),parts.drop(1).dropLast(1).map(::decode),decode(parts.last()))
                 }
-                for(key in listOf("query","q"))param(query,key)?.let { v->return destination(v) }
                 val pins=pin.findAll(path).toList()
+                // A single explicit place pin is stronger than a textual name
+                // supplied alongside it. Never interpret the camera (@) as a pin.
+                if(path.startsWith("/maps/place/") && pins.size==1)
+                    return destination(pins[0].groupValues[1]+","+pins[0].groupValues[2])
+                for(key in listOf("query","q"))param(query,key)?.let { v->return destination(v) }
                 if(pins.size==1)return destination(pins[0].groupValues[1]+","+pins[0].groupValues[2])
                 if(pins.size>1)return null
                 for(prefix in listOf("/maps/place/","/maps/search/")) {

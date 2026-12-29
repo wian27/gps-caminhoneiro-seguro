@@ -46,6 +46,10 @@ class ExternalRouteImportTest {
         assertEquals(SharedTarget.Address("Jataí - GO"),route.destination)
         assertEquals(point(-12.1,-55.2),SharedMapPoint.resolveRoute("https://www.google.com/maps/place/X/@-20,-50,8z/data=!3d-12.1!4d-55.2")?.destination)
     }
+    @Test fun exactPlacePinTakesPriorityOverTextQuery() {
+        val route=SharedMapPoint.resolveRoute("https://www.google.com/maps/place/Empresa/@-20,-50,8z/data=!3d-20.8222999!4d-49.3571914?q=BR-153")!!
+        assertEquals(point(-20.8222999,-49.3571914),route.destination)
+    }
     @Test fun rejectsAmbiguousMalformedOrUnsupportedInputs() {
         val many=List(11) { "-20,-50" }.joinToString("%7C")
         val bad=listOf(

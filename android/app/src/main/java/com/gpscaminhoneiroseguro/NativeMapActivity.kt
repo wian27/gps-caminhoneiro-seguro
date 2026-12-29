@@ -469,6 +469,7 @@ class NativeMapActivity : GpsActivity() {
             m.addOnMapClickListener { point ->
                 val xy=m.projection.toScreenLocation(point)
                 if(!styleReady)return@addOnMapClickListener false
+                if(!smallWindow && trip.selectAt(xy))return@addOnMapClickListener true
                 val marker=m.queryRenderedFeatures(xy,*(layers.keys+"ws-fuel").map { "$it-marker" }.toTypedArray()).firstOrNull()
                 if(marker!=null){
                     val details=AlertDialog.Builder(this).setTitle(marker.getStringProperty("name") ?: "Ponto rodoviário")
@@ -576,12 +577,32 @@ class NativeMapActivity : GpsActivity() {
     private suspend fun chooseImportedPlace(role:String,options:List<ImportedPlace>):ImportedPlace? {
         if(options.size==1)return options.first()
         return suspendCancellableCoroutine { continuation ->
+            val content=LinearLayout(this).apply {
+                orientation=LinearLayout.VERTICAL
+                setPadding(dp(20),dp(8),dp(20),dp(12))
+                addView(TextView(this@NativeMapActivity).apply {
+                    text="Toque no endereço correto para selecionar."
+                    setTextColor(palette.muted)
+                    textSize=15f
+                    setPadding(0,0,0,dp(10))
+                })
+            }
+            val scroll=ScrollView(this).apply { addView(content) }
             val dialog=AlertDialog.Builder(this).setTitle("Confirme: $role")
-                .setItems(options.map { it.summary() }.toTypedArray()){_,i->
-                    if(continuation.isActive)continuation.resume(options[i])
-                }
+                .setView(scroll)
                 .setNegativeButton("Cancelar"){_,_->if(continuation.isActive)continuation.resume(null)}
                 .create()
+            options.forEach { place ->
+                content.addView(mapButton("Selecionar $role ›\n"+place.summary(),Color.rgb(16,78,57)).apply {
+                    gravity=Gravity.START or Gravity.CENTER_VERTICAL
+                    setPadding(dp(16),dp(12),dp(16),dp(12))
+                    textSize=15f
+                    setOnClickListener {
+                        if(continuation.isActive)continuation.resume(place)
+                        dialog.dismiss()
+                    }
+                },LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(8) })
+            }
             dialog.setOnDismissListener { if(continuation.isActive)continuation.resume(null) }
             importDialog=dialog
             continuation.invokeOnCancellation { runOnUiThread { if(dialog.isShowing)dialog.dismiss() } }
@@ -656,9 +677,11 @@ class NativeMapActivity : GpsActivity() {
                 append("\n\nDestino\n"+destination.summary())
                 append("\n\nConfira cada ponto e as entradas para caminhões. Endereços sugeridos podem ser aproximados. O novo planejamento substituirá o rascunho; a rota será recalculada para o caminhão.")
             }
-            importDialog=ActionDialog(this@NativeMapActivity,ActionTone.SAVE).setTitle("Confirmar rota recebida")
+            val destinationOnly=!hasOrigin && stops.isEmpty()
+            importDialog=ActionDialog(this@NativeMapActivity,ActionTone.SAVE)
+                .setTitle(if(destinationOnly)"Confirme o destino recebido" else "Confirmar rota recebida")
                 .setMessage(review).setNegativeButton("Cancelar",null)
-                .setPositiveButton("Planejar rota"){_,_->
+                .setPositiveButton(if(destinationOnly)"Confirmar destino" else "Planejar rota"){_,_->
                     if(ready()) {
                         val edit=NativeTruckProfile.local(this@NativeMapActivity,"native_trip_draft").edit().clear()
                             .putString("destination",destination.city.code).putString("destination_label",destination.city.toString())
