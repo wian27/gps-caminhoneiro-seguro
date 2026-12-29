@@ -281,6 +281,7 @@ class NavigationLocationService : Service(), LocationListener {
         settingsRevision=NativeAlertSettings.revision
         val settings=NativeAlertSettings.load(this)
         mix=settings
+        TruckNavigation.setPoliceBaseNotice(settings.policeBaseNotice)
         delivery=settings.delivery
         personalLimit=settings.personalLimit
         cameraAlarm=settings.cameraAlarm

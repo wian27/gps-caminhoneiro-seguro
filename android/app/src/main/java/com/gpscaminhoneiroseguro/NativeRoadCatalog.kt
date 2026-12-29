@@ -185,6 +185,8 @@ internal class NativeRoadCatalog(context:Context,private val update:(List<RoadRe
         }
         // Shared by the map and location service. Retain public, verified data between partial reads.
         @Volatile private var carRecords:List<RoadRecord> = emptyList()
+        @Volatile private var tripRecords:List<RoadRecord> = emptyList()
+        internal fun tripPoints():List<RoadRecord> = visible(tripRecords)
         internal fun carPoints():List<RoadRecord> = visible(carRecords)
         private val carLayers=setOf("ws-radars","ws-tolls","ws-anp","ws-clearances","ws-restrictions")
         private val previousPoints=CatalogMemory<RoadRecord>()
@@ -246,6 +248,7 @@ internal class NativeRoadCatalog(context:Context,private val update:(List<RoadRe
     private fun publish(rows:List<RoadRecord>,status:String,initial:Boolean=false) {
         if(closed)return
         if(!initial || carRecords.isEmpty())carRecords=rows.filter { it.layer in carLayers }
+        if(!initial || tripRecords.isEmpty())tripRecords=rows.filter { it.layer in setOf("ws-police","ws-tolls") }
         if(!initial || NativeRadarCatalog.latest==null)NativeRadarCatalog.update(visible(rows))
         main.post { if(!closed)update(visible(rows),status) }
     }

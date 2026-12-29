@@ -16,7 +16,9 @@ internal object TruckNavigation {
     private var latest:Catalog?=null
     private val worker=Executors.newSingleThreadExecutor()
     private val main=Handler(Looper.getMainLooper())
-    private class Session(val owner:String?,var initial:NativeRoute) {
+    private class Session(val owner:String?,var initial:NativeRoute,var baseMode:PoliceBaseNotice) {
+        val voiceGate=ManeuverVoiceGate()
+        val baseGate=PoliceBaseVoiceGate()
         val startedAt=SystemClock.elapsedRealtime()
         var arrivedAt:Long?=null
         var nav:TruckNavigator?=null
@@ -33,7 +35,6 @@ internal object TruckNavigation {
         var lastUpdate:TruckUpdate?=null
         var pending:TruckSpeech?=null
         var brief:TripBrief?=null
-        var introduced=false
         val lang=initial.guidance?.language?:RouteLanguage.PT
         var text=lang.text("Aguardando movimento","Waiting for movement","Esperando movimiento")
             set(value) {
@@ -59,6 +60,7 @@ internal object TruckNavigation {
     val conflict get()=session?.conflict
     val muted get()=session?.guidanceMuted==true
     fun toggleMute(){session?.let { it.guidanceMuted=!it.guidanceMuted }}
+    fun setPoliceBaseNotice(mode:PoliceBaseNotice){session?.baseMode=mode}
     fun panel(now:Long)=session?.let { s->s.panel?.takeIf { now-s.fixTime in 0..5000 } }
     val route get()=session?.route
     fun estimate(now:Long)=session?.let { s ->
@@ -122,7 +124,7 @@ internal object TruckNavigation {
 
     fun start(context:Context,r:NativeRoute,refresh:((String?)->Unit)->Unit) {
         if(active)return
-        val s=Session(NativeTruckProfile.uid(context),r)
+        val s=Session(NativeTruckProfile.uid(context),r,NativeAlertSettings.load(context).policeBaseNotice)
         session=s
         prepare(context,s,NativeGnss.currentFix())
         if(r.guidance!=null && !freshCatalog(System.currentTimeMillis())) {
@@ -146,7 +148,7 @@ internal object TruckNavigation {
             s.text=reason
             return
         }
-        val nav=TruckNavigator(route)
+        val nav=TruckNavigator(route,voiceGate=s.voiceGate)
         s.nav=nav
         // Match first, then check the remaining road. The panel and pending speech
         // stay unavailable until validation succeeds and the fix is still recent.
@@ -159,6 +161,7 @@ internal object TruckNavigation {
         val nav=s.nav?:return
         val id=++s.generation
         val records=latest?.records.orEmpty()
+        val briefRecords=NativeRoadCatalog.tripPoints()
         s.busy=true
         s.text=if(deviation==null)s.lang.text("Conferindo restrições…","Checking restrictions…","Comprobando restricciones…") else s.lang.text("Desvio • recalculando para caminhão…","Off route • recalculating truck route…","Desvío • recalculando para camión…")
         val current=nav.route
@@ -209,6 +212,9 @@ internal object TruckNavigation {
                 localMissing=true
                 reason=s.lang.text("Falha na consulta de rota.","Route request failed.","Falló el cálculo de ruta.")
             }.getOrElse { if(stops==null)current else null }
+            val refreshedBrief=selected?.takeIf { briefRecords.isNotEmpty() }?.let {
+                runCatching { TripBrief.build(it,briefRecords,truck) }.getOrNull()
+            }
             main.post {
                 if(session!==s || id!=s.generation)return@post
                 checkOwner(app)
@@ -228,11 +234,11 @@ internal object TruckNavigation {
                     if(alert==null)s.announced=null
                     if(selected!==current) {
                         s.brief=null
-                        s.introduced=false
-                        s.nav=TruckNavigator(selected,deviation?.time)
+                        s.nav=TruckNavigator(selected,deviation?.time,s.voiceGate)
                         s.lastUpdate=null
                         s.pending=null
                     }
+                    if(refreshedBrief!=null)s.brief=refreshedBrief
                     s.text=s.lang.text("Aguardando posição na rota","Waiting for location on route","Esperando ubicación en la ruta")
                     s.retryAt=0L
                     onGuidanceReady?.invoke()
@@ -252,10 +258,11 @@ internal object TruckNavigation {
         if(conflict!=null && conflict!=s.announced && !s.done)
             return TruckSpeech("Atenção. $conflict. Respeite a sinalização. Não avance se houver impedimento.") { s.announced=conflict }
         s.pending?.let { return it }
-        // Never displace a maneuver, speak during a deviation or start a long message at a junction.
-        if(s.done || s.introduced || (s.panel?.turnMeters?:0.0)<=300.0)return null
-        val text=s.brief?.voice(cursor?.meters?:return null)?:return null
-        return TruckSpeech(text) { s.introduced=true }
+        // Fixed-base announcements use the selected distance and are secondary to maneuvers.
+        // No long-distance summary on reconnect, and no voice during a junction or uncertain fix.
+        if(s.done || (s.panel?.turnMeters?:0.0)<=300.0)return null
+        val base=s.brief?.approachingBase(cursor?.meters?:return null,s.baseMode,s.baseGate)?:return null
+        return TruckSpeech(base.text) { s.baseGate.accept(base.point,base.stage) }
     }
 
     private fun Location.truckFix()=TruckFix(RoadPoint(latitude,longitude),

@@ -19,7 +19,8 @@ data class NativeAlertSettings(val radar:Boolean=true,val voice:Boolean=true,val
     val delivery:RoadDelivery=RoadDelivery.VOICE,
     val personalLimit:Int?=null,val cameraAlarm:Boolean=true,
     val highlightTurns:Boolean=false,val highlightRoad:Boolean=false,
-    val highlightBeeps:Boolean=false,val highlightSpeed:Boolean=false) {
+    val highlightBeeps:Boolean=false,val highlightSpeed:Boolean=false,
+    val policeBaseNotice:PoliceBaseNotice=PoliceBaseNotice.BOTH) {
     val sound get()=delivery==RoadDelivery.BEEPS
     fun preferences():JSONObject=JSONObject().put("enabled",true).put("background",true)
         .put("radar",radar).put("speed_bump",bumps).put("policia",false)
@@ -35,7 +36,8 @@ data class NativeAlertSettings(val radar:Boolean=true,val voice:Boolean=true,val
                 RoadDelivery.fromStored(p.getString("delivery",null),p.getBoolean("voice",true)),
                 p.getInt("personalLimit",0).takeIf { it>0 },p.getBoolean("cameraAlarm",true),
                 p.getBoolean("highlightTurns",false),p.getBoolean("highlightRoad",false),
-                p.getBoolean("highlightBeeps",false),p.getBoolean("highlightSpeed",false))
+                p.getBoolean("highlightBeeps",false),p.getBoolean("highlightSpeed",false),
+                PoliceBaseNotice.fromStored(p.getString("policeBaseNotice",null)))
         }
         fun save(c:Context,s:NativeAlertSettings) {
             c.getSharedPreferences("native_alert_settings",Context.MODE_PRIVATE).edit().putBoolean("radar",s.radar)
@@ -43,7 +45,8 @@ data class NativeAlertSettings(val radar:Boolean=true,val voice:Boolean=true,val
                 .putInt("personalLimit",s.personalLimit?:0).putBoolean("cameraAlarm",s.cameraAlarm)
                 .putBoolean("highlightTurns",s.highlightTurns).putBoolean("highlightRoad",s.highlightRoad)
                 .putBoolean("highlightBeeps",s.highlightBeeps).putBoolean("highlightSpeed",s.highlightSpeed)
-                .putBoolean("bumps",s.bumps).putBoolean("restrictions",s.restrictions).putInt("distance",s.distance).apply()
+                .putBoolean("bumps",s.bumps).putBoolean("restrictions",s.restrictions).putInt("distance",s.distance)
+                .putString("policeBaseNotice",s.policeBaseNotice.name).apply()
             revision++
             if(s.delivery!=RoadDelivery.SYSTEM)RoadAlerts.dismissSystem(c)
         }
@@ -130,6 +133,14 @@ class NativeAlertSettingsActivity:GpsActivity() {
             setSelection(distances.indexOf(current.distance).takeIf { it>=0 }?:4)
             root.addView(this)
         }
+        label("Aviso de base policial fixa na rota")
+        val baseModes=PoliceBaseNotice.entries
+        val baseNotice=Spinner(this).apply {
+            adapter=ArrayAdapter(this@NativeAlertSettingsActivity,android.R.layout.simple_spinner_dropdown_item,baseModes.map { it.label })
+            setSelection(baseModes.indexOf(current.policeBaseNotice))
+            root.addView(this)
+        }
+        label("Aviso por voz durante a viagem, sem repetir por reconexão. Base cadastrada não indica fiscalização ativa.")
         heading("Som sobre a música")
         label("Desmarcado, o aviso acompanha o volume de mídia. Marque para destacar o aviso e baixar a música por alguns instantes, inclusive no Bluetooth. Depende do aplicativo de música.")
         val turns=check("Destacar voz das manobras",current.highlightTurns)
@@ -218,7 +229,7 @@ class NativeAlertSettingsActivity:GpsActivity() {
                 val mode=modes.entries.first { it.value.isChecked }.key
                 NativeAlertSettings.save(this@NativeAlertSettingsActivity,NativeAlertSettings(radar.isChecked,voice.isChecked,
                     volume.progress,bumps.isChecked,restrictions.isChecked,distances[distance.selectedItemPosition],mode,limit,cameraAlarm.isChecked,
-                    turns.isChecked,road.isChecked,beeps.isChecked,speed.isChecked))
+                    turns.isChecked,road.isChecked,beeps.isChecked,speed.isChecked,baseModes[baseNotice.selectedItemPosition]))
                 if(mode==RoadDelivery.SYSTEM && android.os.Build.VERSION.SDK_INT>=33 &&
                     checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)
                     requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),303)

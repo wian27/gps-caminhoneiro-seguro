@@ -27,6 +27,22 @@ internal class TripBrief private constructor(
         return info+lang.text(" perto da rota. Mais próxima • $title, a $measure.",
             " near the route. Nearest • $title, in $measure."," cerca de la ruta. Más cercana • $title, a $measure.")
     }
+    internal data class BasePrompt(val point:RoadPoint,val stage:Int,val text:String)
+    fun approachingBase(progress:Double,mode:PoliceBaseNotice,gate:PoliceBaseVoiceGate):BasePrompt? {
+        if(!hasCatalog || mode==PoliceBaseNotice.OFF || !progress.isFinite())return null
+        for(pass in bases) {
+            val distance=pass.at-progress
+            val stage=mode.stage(distance)?:continue
+            if(!gate.allowed(pass.record.point,stage))continue
+            val name=pass.record.name.trim().take(60)
+            val measure=if(distance<1000)"${distance.roundToInt()} "+lang.text("metros","meters","metros")
+                else "%.1f ".format(lang.locale,distance/1000)+lang.text("quilômetros","kilometers","kilómetros")
+            val title=lang.text("Base policial fixa cadastrada","Registered fixed police base","Base policial fija registrada")
+            return BasePrompt(pass.record.point,stage,"$title. $name. "+
+                lang.text("A aproximadamente $measure.","Approximately $measure ahead.","Aproximadamente a $measure."))
+        }
+        return null
+    }
     fun message(progress:Double=0.0)=police(progress)+"\n\n"+tollText
     fun voice(progress:Double):String?=if(hasCatalog)police(progress,true) else null
 

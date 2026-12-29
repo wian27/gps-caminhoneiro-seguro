@@ -6,10 +6,12 @@ internal data class TruckFix(val point:RoadPoint,val heading:Double?,val speed:D
                             val accuracy:Double,val time:Long)
 internal data class TruckUpdate(val text:String,val voice:String?=null,
                                 val reroute:Boolean=false,val arrived:Boolean=false,val panel:TruckPanelData?=null,
-                                val voiceKey:String?=null)
+                                val notice:ManeuverNotice?=null)
 
 /** Distances refer to the continuous polyline, but matching never crosses a pending stop. */
-internal class TruckNavigator(val route:NativeRoute,originTime:Long?=null) {
+internal class TruckNavigator(val route:NativeRoute,originTime:Long?=null,
+                            private val voiceGate:ManeuverVoiceGate=ManeuverVoiceGate()) {
+    private val token=Any()
     private val plan=requireNotNull(route.guidance)
     private val lang=plan.language
     private val along=plan.distances
@@ -24,9 +26,8 @@ internal class TruckNavigator(val route:NativeRoute,originTime:Long?=null) {
     var course=route.courseFrom(0)
         private set
     private var misses=0
-    private var spoken:String?=null
     fun confirmVoice(update:TruckUpdate) {
-        if(update.voice!=null && update.voiceKey!=null)spoken=update.voiceKey
+        if(update.voice!=null)update.notice?.let(voiceGate::accept)
     }
     private var finished=false
     fun remaining(point:RoadPoint)=listOf(TripStop(lang.myLocation,point))+route.stops.drop(legIndex+1)
@@ -135,18 +136,17 @@ internal class TruckNavigator(val route:NativeRoute,originTime:Long?=null) {
     private fun guidance(leg:TruckLeg):TruckUpdate {
         val turn=leg.turns.firstOrNull { along[it.index]>progress+2 }?:leg.turns.last()
         val distance=max(0.0,along[turn.index]-progress)
-        val band=when { distance<=100->100;distance<=500->500;distance<=1500->1500;else->0 }
-        val key="$legIndex/${turn.index}/$band"
+        val notice=voiceGate.candidate(route.path[turn.index],route.stops[legIndex+1].point,turn.type,distance,token,legIndex,turn.index)
         val target=if(turn==leg.turns.last()) {
             if(legIndex==plan.legs.lastIndex)lang.text("Ponto de destino","Destination","Destino") else lang.text("Próxima parada","Next stop","Próxima parada")
         } else turn.instruction
         val prompt=if(distance<5)target else lang.prompt(distance.roundToInt(),target)
-        val voice=prompt.takeIf { key!=spoken }
+        val voice=prompt.takeIf { notice!=null }
         val left=leftMeters
         val eta=ceil(leftSeconds/60).toInt()
         val label=TruckPanelData.distance(distance)
         val panel=TruckPanelData(turn.type,distance,target,left,leftSeconds,turn.exitNumber)
         val remaining=lang.text("Restam %.1f km","%.1f km remaining","Quedan %.1f km").format(lang.locale,left/1000)
-        return TruckUpdate("$label • $target\n$remaining • "+"~%dh %02dmin".format(lang.locale,eta/60,eta%60),voice,panel=panel,voiceKey=key)
+        return TruckUpdate("$label • $target\n$remaining • "+"~%dh %02dmin".format(lang.locale,eta/60,eta%60),voice,panel=panel,notice=notice)
     }
 }

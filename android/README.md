@@ -42,3 +42,8 @@ Ainda não foi produzido AAB nem chave de upload. Guarde a keystore fora do repo
 - Superfície inicial de mapa: diagrama geográfico norte para cima do traçado real e pontos de referência próximos; sem mapa-base/ruas adjacentes. Pontos de catálogo não confirmam sentido, acesso, fiscalização ou liberação de rodovia.
 - O Google Play precisa ser a origem confiável da instalação para testar a projeção numa central real (compartilhamento interno de apps ou faixa de teste interno); o ajuste de fontes desconhecidas do Android Auto não libera apps da Car App Library. DHU é a opção de emulação em ambiente de desenvolvimento. Não é uma publicação da Play Store nem comprovação de conformidade com sua revisão.
 - Faça o primeiro teste com o caminhão parado. Sem validação em central real: não utilize o piloto como única orientação na estrada.
+
+### Ajuste de avisos de voz
+- Uma instrução inicial por viagem; seguintes avisos apenas a até 1.500, 500 e 100 m da manobra, cada etapa uma vez.
+- O controle permanece durante recálculos e recargas de catálogo, e só confirma o aviso quando o TTS aceita a fala.
+- Configurações de alertas: base policial fixa na rota (desativado, 5 km, 10 km, 10 e 5 km, padrão). Os avisos não representam fiscalização ativa; seguem secundários às manobras imediatas.
