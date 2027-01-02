@@ -4,6 +4,8 @@ const {test,expect}=require('@playwright/test');
 async function perfil(page, role) {
   await page.goto('/');
   await page.waitForFunction(()=>typeof map!=='undefined' && !!map && typeof menuDePontos==='function');
+  // A primeira notificação do Firebase pode apagar o perfil simulado.
+  await page.waitForFunction(()=> !window.firebase?.apps?.length || document.getElementById("adminAccessStatus").textContent.startsWith("Entre com sua conta"));
   await page.evaluate(role=>{
     currentUser={uid:'teste-local'};
     currentAdminUid=currentUser.uid;

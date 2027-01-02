@@ -2,7 +2,9 @@
 
 Projeto nativo inicial que abre a aplicação web e adiciona o serviço de localização para navegação minimizada.
 
-## Versão 1.5.0 (código 7)
+## Versão 1.5.2 (código 9)
+
+Edição WebView. Os catálogos públicos são revalidados ao carregar a aplicação, com a última cópia válida disponível no cache em caso de falha. Reabra com internet para atualizar. A análise de geometria também considera inversões a menos de 18 m dos extremos se houver pelo menos 5 m úteis de cada lado. É um aviso, sem garantia de raio de giro ou sentido permitido.
 
 O APK abre a página oficial no WebView. O cálculo de caminhão pelo Valhalla, a consulta de empresas e a análise de conversões chegam pelo site. Para obter a atualização, reabra o aplicativo com internet. O motor de rotas depende de conexão. Confira o [guia da interface](../MANUTENCAO.md) antes de usar em produção.
 
