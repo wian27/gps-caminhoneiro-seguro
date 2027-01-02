@@ -124,10 +124,20 @@ test('registro de Nova Mutum documenta revisão sem inventar portaria nem coorde
 
 test('scripts de busca e catálogo usam URL versionada para evitar mistura de versões do PWA',()=>{
   const index=ler('index.html'),sw=ler('service-worker.js'),empresa=ler('js/empresas.js');
-  for(const asset of ['./js/modular/app-legado.js?v=102','./js/empresas.js?v=102']){
+  for(const asset of ['./js/modular/app-legado.js?v=108','./js/empresas.js?v=102']){
     assert(index.includes('src="'+asset+'"'));
     assert(sw.includes("'"+asset+"'"));
   }
   assert(sw.includes("'./dados/empresas.json?v=102'"));
   assert(empresa.includes("fetch('./dados/empresas.json?v=102')"));
+});
+
+test('inversão a 9 m da portaria é detectada também no sentido inverso',()=>{
+  const api=contexto().GPSSelecaoRotas;
+  const coords=[p,q,[-55.99908,-13.00001]];
+  for(const linha of [coords,[...coords].reverse()]){
+    const r=route(linha,[step('depart',90,90,linha[0]),step('arrive',270,0,linha.at(-1))]);
+    assert.equal(api.analisarCurvas(r).criticas.length,1);
+    assert.equal(api.recomendada([avaliacao(api,r),avaliacao(api,marginal())]),1);
+  }
 });

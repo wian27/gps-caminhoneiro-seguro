@@ -79,6 +79,6 @@ test('a versão distribuída contém as funções novas e o cache atualizado',()
   const html=fs.readFileSync('index.html','utf8');
   const sw=fs.readFileSync('service-worker.js','utf8');
   assert.match(html,/id="passwordVisibility"[^>]*type="button"/);
-  assert.match(html,/app-legado\.js\?v=106/);
-  assert.match(sw,/app-legado\.js\?v=106/);
+  assert.match(html,/app-legado\.js\?v=108/);
+  assert.match(sw,/app-legado\.js\?v=108/);
 });

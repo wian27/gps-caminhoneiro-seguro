@@ -58,5 +58,5 @@ test('PBTC opcional vazio não é sincronizado como null incompatível com Fires
 test('bundle contém fonte atualizada e HTML dispõe de seletor de unidade versionado',()=>{
   assert(read('js/modular/app-legado.js').includes(read('fontes/js/caminhao-e-conta.js')));
   assert(read('index.html').includes('id="truckPbtcUnit"'));
-  assert(read('service-worker.js').includes('app-legado.js?v=102'));
+  assert(read('service-worker.js').includes('app-legado.js?v=108'));
 });

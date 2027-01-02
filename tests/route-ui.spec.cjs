@@ -602,6 +602,8 @@ test('excesso de altura impede iniciar a alternativa mesmo com GPS disponível',
 });
 
 test('prévia identifica o ângulo e escolhe a alternativa mais suave', async ({page}) => {
+  // Domingo, sem a restrição horária de SP na segunda alternativa.
+  await page.clock.setFixedTime(new Date("2026-12-27T13:32:00Z"));
   await mockServices(page,true);
   await prepareRoute(page);
   const opcoes = page.locator('#routePreviewOptions .route-preview-option');
@@ -609,4 +611,12 @@ test('prévia identifica o ângulo e escolhe a alternativa mais suave', async ({
   await expect(opcoes.nth(1)).toHaveAttribute('aria-pressed','true');
   await opcoes.first().click();
   await expect(opcoes.first()).toHaveAttribute('aria-pressed','true');
+});
+
+test('curva suave não supera restrição ativa no horário de chegada', async ({page}) => {
+  await page.clock.setFixedTime(new Date('2026-12-29T13:32:00Z'));
+  await mockServices(page,true);
+  await prepareRoute(page);
+  expect(await page.evaluate(()=>avaliacoesRotas[1].bloqueios.map(x=>x.nome))).toContain('Av. Jornalista Roberto Marinho');
+  await expect(page.locator('#routePreviewOptions .route-preview-option').first()).toHaveAttribute('aria-pressed','true');
 });

@@ -1,9 +1,9 @@
-const CACHE_NAME = 'gps-caminhoneiro-shell-v107-catalogos-br';
+const CACHE_NAME = 'gps-caminhoneiro-shell-v108-curvas-pontos';
 const VENDOR_CACHE = 'gps-caminhoneiro-vendor-v1';
 const APP_SHELL = [
   './index.html', './js/portaria-rota.js', './js/empresas.js?v=102', './dados/empresas.json?v=102', './css/empresas.css',
   './js/pre-perfis.js', './dados/pre-perfis-locais.json',
-  './js/modular/app-legado.js?v=106', './css/modular/base.css?v=106', './css/modular/complementos.css',
+  './js/modular/app-legado.js?v=108', './css/modular/base.css?v=106', './css/modular/complementos.css',
   './notification-sounds.js?v=20261215-dark',
   './notification-sounds.css?v=20261215-dark',
   './offline-maps.js?v=1',
@@ -30,7 +30,7 @@ const APP_SHELL = [
   './dados/bases-pmrv-sp-atlas.json',
   './dados/pedagios-sp.json',
   './restricoes-sp.js?v=20261215b',
-  './selecao-rotas.js?v=5',
+  './selecao-rotas.js?v=6',
   './balancas.js?v=2',
   './dados/restricoes-caminhoes-sp.json',
   './dados/locais-descanso-sp.json',
@@ -51,6 +51,30 @@ const APP_SHELL = [
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];
+const CATALOGOS = new Set(APP_SHELL.filter(path=>path.startsWith('./dados/'))
+  .map(path=>new URL(path,self.location.href).href));
+
+async function atualizarCatalogo(request) {
+  const cache = await caches.open(CACHE_NAME).catch(()=>null);
+  const anterior = async () => (await cache?.match(request)) || Response.error();
+  const controle = new AbortController();
+  // A tela de radares espera até 8 s. Reserve tempo para ler a cópia offline.
+  const prazo = setTimeout(()=>controle.abort(), 5500);
+  try {
+    const resposta = await fetch(request, {cache:'no-cache', signal:controle.signal});
+    if (resposta.status !== 200 || resposta.redirected) return anterior();
+    const dados = await resposta.clone().json();
+    const objeto = /\/(areas-de-escape-antt|estradas-terra-[^/]+|pre-perfis-locais|restricoes-caminhoes-sp)\.json$/.test(request.url);
+    if (objeto ? !dados || typeof dados !== 'object' || Array.isArray(dados) : !Array.isArray(dados)) return anterior();
+    await cache?.put(request,resposta.clone()).catch(()=>{});
+    return resposta;
+  } catch {
+    return anterior();
+  } finally {
+    clearTimeout(prazo);
+  }
+}
+
 const OFFLINE_VENDOR_URLS = [
   'https://unpkg.com/maplibre-gl@5.11.0/dist/maplibre-gl.css',
   'https://unpkg.com/maplibre-gl@5.11.0/dist/maplibre-gl.js',
@@ -125,8 +149,14 @@ self.addEventListener('fetch', event => {
 
   if (url.origin !== self.location.origin) return;
 
-  if (url.pathname.endsWith('/js/modular/app-legado.js') || url.pathname.includes('/css/modular/') || url.pathname.endsWith('/dados/postos-anp-sp.json') || url.pathname.endsWith('/dados/postos-anp-br-adicionais.json') || url.pathname.endsWith('/dados/radares-prf.json') || url.pathname.endsWith('/dados/pedagios-antt.json') || url.pathname.endsWith('/dados/bases-pmrv-sp-osm.json') || url.pathname.endsWith('/dados/bases-policiais-sul.json') ||
-      ['/selecao-rotas.js','/js/empresas.js','/js/portaria-rota.js','/js/pre-perfis.js','/dados/empresas.json','/dados/pre-perfis-locais.json'].some(path=>url.pathname.endsWith(path))) {
+  // Apenas os catálogos públicos da aplicação. Nunca armazenar respostas privadas.
+  if (CATALOGOS.has(url.href)) {
+    event.respondWith(atualizarCatalogo(request));
+    return;
+  }
+
+  if (url.pathname.endsWith('/js/modular/app-legado.js') || url.pathname.includes('/css/modular/') ||
+      ['/selecao-rotas.js','/js/empresas.js','/js/portaria-rota.js','/js/pre-perfis.js'].some(path=>url.pathname.endsWith(path))) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       try {

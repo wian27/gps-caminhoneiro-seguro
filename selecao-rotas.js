@@ -41,11 +41,12 @@
     }
     for(let i=1;i<linha.length-1;i++) {
       const m=dist[i];
-      if (m<JANELA_METROS || total-m<JANELA_METROS) continue;
-      while(antes+1<i && dist[antes+1]<=m-JANELA_METROS) antes++;
+      // Perto da portaria, use o trecho disponível. anguloVetores exige 5 m por lado.
+      const inicio=Math.max(0,m-JANELA_METROS), fim=Math.min(total,m+JANELA_METROS);
+      while(antes+1<i && dist[antes+1]<=inicio) antes++;
       depois=Math.max(depois,i);
-      while(depois+1<linha.length-1 && dist[depois+1]<m+JANELA_METROS) depois++;
-      const graus=anguloVetores(interpolar(antes,m-JANELA_METROS),linha[i],interpolar(depois,m+JANELA_METROS));
+      while(depois+1<linha.length-1 && dist[depois+1]<fim) depois++;
+      const graus=anguloVetores(interpolar(antes,inicio),linha[i],interpolar(depois,fim));
       if (graus===null || graus<LIMIAR_CRITICO) continue;
       const item={graus,local:linha[i].slice(0,2),metros:m,retorno:false,via:'',critica:true,origem:'geometria'};
       const ultimo=criticas.at(-1);
