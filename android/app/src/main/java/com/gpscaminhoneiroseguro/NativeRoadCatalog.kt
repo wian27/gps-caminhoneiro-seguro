@@ -196,6 +196,7 @@ internal class NativeRoadCatalog(context:Context,private val update:(List<RoadRe
     private val worker=Executors.newSingleThreadExecutor()
     private val main=android.os.Handler(android.os.Looper.getMainLooper())
     @Volatile private var closed=false
+    @Volatile private var loadedRevision=-1L
     private var local=emptyList<Pair<String,JSONObject>>()
     private var last=0L
     private val subscriptions=mutableListOf<ListenerRegistration>()
@@ -227,6 +228,11 @@ internal class NativeRoadCatalog(context:Context,private val update:(List<RoadRe
         }
         pending=deliver
         worker.execute { loadLocal() }
+        WebPointCatalog.sync(app) {
+            main.post {
+                if(!closed && loadedRevision!=WebPointCatalog.revision.get())pending?.run()
+            }
+        }
         for((source,q) in sources)subscriptions+=q.addSnapshotListener(MetadataChanges.INCLUDE) { snap,error ->
             if(closed || ticket!=generation)return@addSnapshotListener
             if(snap!=null && snap.metadata.hasPendingWrites())return@addSnapshotListener
@@ -284,15 +290,16 @@ internal class NativeRoadCatalog(context:Context,private val update:(List<RoadRe
         if(subscriptions.isEmpty())refresh(true)
     }
     private fun loadLocal() {
-        if(local.isEmpty()) {
+        val revision=WebPointCatalog.revision.get()
+        if(local.isEmpty() || revision!=loadedRevision) {
+            val initial=local.isEmpty()
             local=RoadCatalog.sources.flatMap { (source,files) ->
                 files.flatMap { file ->
-                    runCatching { app.assets.open("$file.json").bufferedReader().use { reader ->
-                        RoadCatalog.rows(source,reader.readText()).map { source to it }
-                    } }.getOrDefault(emptyList())
+                    runCatching { RoadCatalog.rows(source,WebPointCatalog.read(app,source,file)).map { source to it } }.getOrDefault(emptyList())
                 }
             }
-            publish(local.mapNotNull { (s,r)->RoadCatalog.record(s,r) },"Catálogos locais. Restrições remotas não confirmadas.",initial=true)
+            loadedRevision=revision
+            if(initial)publish(local.mapNotNull { (s,r)->RoadCatalog.record(s,r) },"Catálogos locais. Restrições remotas não confirmadas.",initial=true)
         }
     }
 

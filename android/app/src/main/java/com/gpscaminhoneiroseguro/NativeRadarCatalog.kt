@@ -72,7 +72,7 @@ object NativeRadarCatalog {
     }
     internal fun current(context:Context):Snapshot=latest?:snapshot(
         RoadCatalog.sources.getValue("radar").flatMap { name ->
-            val raw=context.assets.open("$name.json").bufferedReader().use { it.readText() }
+            val raw=WebPointCatalog.read(context,"radar",name)
             RoadCatalog.rows("radar",raw).mapNotNull { RoadCatalog.record("radar",it) }
         }
     )

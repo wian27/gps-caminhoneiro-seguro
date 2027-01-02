@@ -115,4 +115,13 @@ class CurveFilterTest {
         assertEquals(a,a.between(b,-1.0,route))
         assertEquals(b,a.between(b,1.2,route))
     }
+    @Test fun gateReversalYieldsToLongerBypassInBothDirections() {
+        val points=listOf(point(0.0,0.0),point(100.0,0.0),point(91.5,3.0))
+        for(path in listOf(points,points.reversed())) {
+            val routes=CurveFilter.advise(listOf(route(path),route(arc(40.0)).copy(seconds=215.0)))
+            assertEquals(CurveFilter.Risk.REVERSAL,routes.first().bends.single().risk)
+            assertEquals(1,CurveFilter.preferredIndex(routes))
+            assertEquals(0,CurveFilter.preferredIndex(listOf(routes[0],routes[1].copy(routerWarning=true))))
+        }
+    }
 }

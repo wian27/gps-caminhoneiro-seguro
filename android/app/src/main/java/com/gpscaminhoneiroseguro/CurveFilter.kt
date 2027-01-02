@@ -57,7 +57,11 @@ internal object CurveFilter {
     // prefer fewer curve warnings, then fewer apparent exits/reentries, then time.
     fun preferredIndex(routes:List<NativeRoute>):Int {
         if(routes.size<2)return 0
-        val group=routes.indices.filter { !routes[it].routerWarning }.ifEmpty { routes.indices.toList() }
+        val eligible=routes.indices.filter { !routes[it].routerWarning }.ifEmpty { routes.indices.toList() }
+        // A reversal near a gate should not win just because the bypass takes longer.
+        val group=eligible.filter { index ->
+            routes[index].bends.none { it.risk==Risk.REVERSAL }
+        }.ifEmpty { eligible }
         val fastest=group.mapNotNull { routes[it].seconds }.minOrNull()?:return group.first()
         return group.filter { (routes[it].seconds?:Double.POSITIVE_INFINITY)<=fastest*1.15+0.001 }
             .minWithOrNull(compareBy<Int> { routes[it].curvePenalty }
@@ -180,6 +184,7 @@ internal object CurveFilter {
                 val cosine=(u*x+v*y)/scale
                 val sine=abs(u*y-v*x)/scale
                 val risk=when {
+                    min(incoming,outgoing)>=5.0 && cosine<=cos(Math.toRadians(150.0)) -> Risk.REVERSAL
                     cosine< -0.985 && sine*min(incoming,outgoing)<truck.width -> Risk.REVERSAL
                     minimum==null -> if(cosine<=0.000001)Risk.UNRESOLVED else null
                     max(incoming,outgoing)>minimum*1.6 -> if(cosine<0.26)Risk.UNRESOLVED else null
